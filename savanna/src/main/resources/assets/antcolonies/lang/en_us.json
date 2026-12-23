@@ -36,6 +36,7 @@
   "entity.antcolonies.driver_ant_small": "Small Driver Ant",
   "entity.antcolonies.driver_ant_medium": "Medium Driver Ant",
   "entity.antcolonies.driver_ant_soldier": "Driver Ant Soldier",
+  "block.antcolonies.clear_glass": "Clear Glass",
   "entity.antcolonies.driver_ant_queen": "Driver Ant Queen",
   "item.antcolonies.driver_ant_small_spawn_egg": "Small Driver Ant Spawn Egg",
   "item.antcolonies.driver_ant_medium_spawn_egg": "Medium Driver Ant Spawn Egg",

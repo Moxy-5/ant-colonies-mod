@@ -61,9 +61,9 @@ public final class BoneMesh {
      * Numbers a face: its normal (3), a number of marks (1: which of its box's sizes are 0, {@link #WHOLE},
      * {@link #INWARD}), then four corners of x y z u v.
      */
-    private static final int FACE = 24;
+    public static final int FACE = 24;
     /** Marks of a face: its box is whole and not flat, so the face never shows from behind; its normal points into its box (a mirrored box). */
-    static final int WHOLE = 8, INWARD = 16;
+    public static final int WHOLE = 8, INWARD = 16;
     /**
      * How far the eye may be from the middle the corners are measured from (blocks): a face is left out only when
      * that middle is this far behind it. The view's bob as the player walks moves the eye up to about 0.11.
@@ -192,6 +192,11 @@ public final class BoneMesh {
             System.arraycopy(faces.get(i), 0, mesh, i * FACE, FACE);
         }
         return mesh;
+    }
+
+    /** The bone's faces that can ever be seen, each {@link #FACE} numbers, in the model's own blocks (for a crowd's own drawing). */
+    public static List<float[]> faces(GeoBone bone) {
+        return faces(bone, List::of);
     }
 
     /** The bone's faces, each {@link #FACE} numbers, cut up by {@code cut} and the buried pieces left out. */

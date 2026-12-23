@@ -435,7 +435,9 @@ neoForge {
             if (project.hasProperty('filmDebug')) {
                 jvmArguments.add '-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=127.0.0.1:5005'
             }
-            programArguments.addAll '--width', '960', '--height', '540'
+            // -PfilmSize=1920x1080: bigger pictures than the usual ones
+            def filmSize = (project.findProperty('filmSize') ?: '960x540').toString().split('x')
+            programArguments.addAll '--width', filmSize[0], '--height', filmSize[1]
         }
 
         data {

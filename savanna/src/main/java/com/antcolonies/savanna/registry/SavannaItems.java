@@ -60,6 +60,7 @@ public class SavannaItems {
     public static final DeferredItem<BlockItem> WET_SILT = ITEMS.registerSimpleBlockItem(SavannaBlocks.WET_SILT);
     public static final DeferredItem<BlockItem> RIVER_MUD = ITEMS.registerSimpleBlockItem(SavannaBlocks.RIVER_MUD);
     /** The honey bees' hives (docs/plans/honey-bees-game.md, stage 1), for putting down by hand in creative. */
+    public static final DeferredItem<BlockItem> CLEAR_GLASS = ITEMS.registerSimpleBlockItem(CurtainBlocks.CLEAR_GLASS);
     public static final DeferredItem<BlockItem> HANGING_HIVE = ITEMS.registerSimpleBlockItem(HiveBlocks.HANGING_HIVE);
     public static final DeferredItem<BlockItem> ACACIA_CAVITY_HIVE = ITEMS.registerSimpleBlockItem(HiveBlocks.ACACIA_CAVITY_HIVE);
     public static final DeferredItem<BlockItem> BAOBAB_CAVITY_HIVE = ITEMS.registerSimpleBlockItem(HiveBlocks.BAOBAB_CAVITY_HIVE);

@@ -1,0 +1,57 @@
+# The room for the driver ants' living curtain (CurtainRoom): from 6 and 3 blocks before the glass at the player's eye, from
+# inside, from above at an angle and from behind, at noon and at midnight. The window's foot is at 0 -60 0, looking south.
+cmd gamerule doDaylightCycle false
+cmd gamerule randomTickSpeed 3
+cmd weather clear
+cmd time set noon
+view 6
+lens 70
+camera 0 -60 7 180 0
+wait 20
+cmd execute positioned 0 -60 0 run antcolonies curtain_room_test south
+wait 80
+shot day_6
+camera 0 -60 4 180 0
+wait 7
+shot day_3
+camera 0 -61.2 0.4 180 0
+wait 7
+shot day_inside
+camera 0 -61.2 -3.3 0 0
+wait 7
+shot day_inside_out
+camera 9 -53 12 143 33
+wait 7
+shot day_above
+camera 0 -59 13 180 -8
+wait 7
+shot day_whole
+camera -11 -56 -13 -40 20
+wait 7
+shot day_behind
+camera -7 -58.5 6 -140 14
+wait 7
+shot day_left
+camera -5.5 -60.3 5 180 0
+wait 7
+shot day_hole_left
+camera 5.5 -60.3 5 180 0
+wait 7
+shot day_hole_right
+camera 3 -53.4 5 150 45
+wait 7
+shot day_heap
+cmd time set midnight
+camera 0 -60 7 180 0
+wait 30
+shot night_6
+camera 0 -60 4 180 0
+wait 7
+shot night_3
+camera 9 -53 12 143 33
+wait 7
+shot night_above
+camera 0 -61.2 0.4 180 0
+wait 7
+shot night_inside
+quit

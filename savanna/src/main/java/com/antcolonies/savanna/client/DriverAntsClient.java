@@ -4,9 +4,11 @@ import com.antcolonies.client.AntRenderer;
 import com.antcolonies.client.InsectModel;
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.entity.DriverAnt;
+import com.antcolonies.savanna.entity.DriverAntEntity;
 import com.antcolonies.savanna.registry.SavannaEntities;
 import com.antcolonies.savanna.species.InsectSizes;
 
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
@@ -34,7 +36,13 @@ public final class DriverAntsClient {
 
     private static <T extends DriverAnt> AntRenderer<T> renderer(EntityRendererProvider.Context context, String name, float far) {
         ResourceLocation model = ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, name);
-        AntRenderer<T> renderer = new AntRenderer<>(context, new InsectModel<T>(model));
+        AntRenderer<T> renderer = new AntRenderer<>(context, new InsectModel<T>(model)) {
+            /** One who hangs in a living curtain is drawn with its other ants ({@code client/curtain}). */
+            @Override
+            public boolean shouldRender(T ant, Frustum frustum, double x, double y, double z) {
+                return !(ant instanceof DriverAntEntity worker && worker.curtain() != 0) && super.shouldRender(ant, frustum, x, y, z);
+            }
+        };
         if (far > 0.0F) {
             renderer.withFarLook(context, InsectModel.farLook(model, model.withSuffix("_far")), far);
         }

@@ -1,0 +1,184 @@
+package com.antcolonies.savanna.client.curtain;
+
+import org.joml.Vector3f;
+
+import com.antcolonies.savanna.curtain.CurtainMotion;
+import com.antcolonies.savanna.curtain.CurtainPlan;
+import com.antcolonies.savanna.curtain.CurtainPlan.Slot;
+import com.antcolonies.savanna.curtain.LivingCurtain;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * What a player's game keeps for one living curtain: how light it is in its room, how deep in the mass each ant sits, whether
+ * anything of it can be seen at all, and the shiver that runs over it when somebody comes close.
+ */
+final class CurtainView {
+    /** The blocks whose light is read: the room's own 4 x 2 x 3 and one more all round; the first one's middle in the room. */
+    private static final int NX = 6, NY = 4, NZ = 5;
+    private static final float X0 = -2.5F, Y0 = -0.5F, Z0 = -2.0F;
+    /** Somebody this near (blocks from the mass, level) makes it shiver; again only after they were this far. */
+    private static final double CLOSE = 2.6, OFF = 3.6;
+
+    final LivingCurtain curtain;
+    final CurtainPlan plan = CurtainPlan.current();
+    /** Each ant's own tone, so that one can be told from the next. */
+    final float[] tone;
+    private final float[] block = new float[NX * NY * NZ], sky = new float[NX * NY * NZ];
+    private final boolean[] open = new boolean[NX * NY * NZ];
+    private int openAt;
+    private float openShare;
+    boolean seen = true;
+    private int unseen;
+    private boolean near;
+    /** Game time of the last shiver's start, and where it came from. */
+    double shiverAt = -1.0E9;
+    final Vector3f shiverFrom = new Vector3f();
+    private float shiverNear;
+
+    CurtainView(LivingCurtain curtain) {
+        this.curtain = curtain;
+        int n = plan.slots.size();
+        tone = new float[n];
+        for (int i = 0; i < n; i++) {
+            tone[i] = 0.90F + 0.22F * CurtainMotion.hash(i, 201);
+        }
+        countOpen();
+        readLight();
+    }
+
+    /** How much light gets in to a hanging ant with as many hanging as now: 0 to 1. */
+    float open(Slot slot) {
+        return Mth.lerp(openShare, slot.open()[openAt], slot.open()[Math.min(openAt + 1, slot.open().length - 1)]);
+    }
+
+    /** Which two of the plan's counts the number hanging now lies between. */
+    private void countOpen() {
+        int[] counts = plan.counts;
+        int hanging = curtain.hangingNow();
+        openAt = 0;
+        while (openAt < counts.length - 1 && hanging >= counts[openAt + 1]) {
+            openAt++;
+        }
+        openShare = openAt == counts.length - 1 ? 0.0F : Mth.clamp((hanging - counts[openAt]) / (float) (counts[openAt + 1] - counts[openAt]), 0.0F, 1.0F);
+    }
+
+    // ---------------------------------------------------------------- once a tick
+
+    void tick(Level level, Vec3 eye) {
+        if ((curtain.tickCount & 7) == 0) {
+            readLight();
+        }
+        countOpen();
+        boolean canSee = look(level, eye);
+        unseen = canSee ? 0 : unseen + 1;
+        seen = unseen < 4;
+        double closest = Double.MAX_VALUE;
+        Vec3 from = null;
+        Vec3 middle = curtain.position().add(0, 1.0, 0);
+        for (Player player : level.players()) {
+            Vec3 at = player.getEyePosition();
+            double d = Math.max(at.subtract(middle).horizontalDistance(), Math.abs(at.y - middle.y) - 1.0);
+            if (d < closest && !player.isSpectator()) {
+                closest = d;
+                from = at;
+            }
+        }
+        if (closest < CLOSE && !near) {
+            near = true;
+            shiver(level.getGameTime(), curtain.toRoom(from));
+        } else if (closest > OFF) {
+            near = false;
+        }
+    }
+
+    void shiver(double when, Vector3f from) {
+        if (when - shiverAt > 40) {
+            shiverAt = when;
+            shiverFrom.set(from);
+            shiverNear = Float.MAX_VALUE;
+            for (Slot s : plan.slots) {
+                shiverNear = Math.min(shiverNear, s.at().distance(from));
+            }
+        }
+    }
+
+    /** How hard the shiver has an ant at {@code at} just now: 0 to 1. */
+    float shiver(Vector3f at, double now) {
+        float since = (float) ((now - shiverAt) / 20.0);
+        if (since < 0 || since > 6.0F) {
+            return 0.0F;
+        }
+        // a band runs over the mass from the side the fright comes from; behind it the ants are quiet again
+        since -= Math.max(0.0F, at.distance(shiverFrom) - shiverNear) / plan.motion.shiverSpeed();
+        float lasts = 3.0F * plan.motion.shiverWidth() / plan.motion.shiverSpeed();
+        return since <= 0 || since >= lasts ? 0.0F : Mth.sin(Mth.PI * Mth.sqrt(since / lasts));
+    }
+
+    /** Whether the eye can see any of some points about the mass past the blocks that hide things. */
+    private boolean look(Level level, Vec3 eye) {
+        if (eye.distanceToSqr(curtain.position()) < 9.0) {
+            return true;
+        }
+        int seed = curtain.tickCount % 3;
+        for (int i = 0; i < 18; i++) {
+            Vector3f p = new Vector3f((i % 3 - 1) * 1.45F + (seed - 1) * 0.3F, 0.15F + 0.85F * (i / 3 % 3), i < 9 ? 0.9F : -0.9F);
+            if (clear(level, eye, curtain.toWorld(p))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean clear(Level level, Vec3 eye, Vec3 to) {
+        return BlockGetter.traverseBlocks(eye, to, level, (l, pos) -> l.getBlockState(pos).isSolidRender(l, pos) ? Boolean.FALSE : null, l -> Boolean.TRUE);
+    }
+
+    // ---------------------------------------------------------------- light
+
+    private void readLight() {
+        Level level = curtain.level();
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int y = 0; y < NY; y++) {
+            for (int z = 0; z < NZ; z++) {
+                for (int x = 0; x < NX; x++) {
+                    Vec3 at = curtain.toWorld(new Vector3f(X0 + x, Y0 + y, Z0 + z));
+                    pos.set(Mth.floor(at.x), Mth.floor(at.y), Mth.floor(at.z));
+                    int i = (y * NZ + z) * NX + x;
+                    open[i] = !level.getBlockState(pos).isSolidRender(level, pos);
+                    block[i] = level.getBrightness(LightLayer.BLOCK, pos);
+                    sky[i] = level.getBrightness(LightLayer.SKY, pos);
+                }
+            }
+        }
+    }
+
+    /** The light at a place in the room, evened out between the blocks about it, as Minecraft packs it. */
+    int light(float x, float y, float z) {
+        float fx = Mth.clamp(x - X0, 0, NX - 1.001F), fy = Mth.clamp(y - Y0, 0, NY - 1.001F), fz = Mth.clamp(z - Z0, 0, NZ - 1.001F);
+        int ix = (int) fx, iy = (int) fy, iz = (int) fz;
+        fx -= ix;
+        fy -= iy;
+        fz -= iz;
+        float b = 0, s = 0, w = 0;
+        for (int c = 0; c < 8; c++) {
+            int i = ((iy + (c >> 1 & 1)) * NZ + iz + (c >> 2)) * NX + ix + (c & 1);
+            if (open[i]) {
+                float k = ((c & 1) == 0 ? 1 - fx : fx) * ((c >> 1 & 1) == 0 ? 1 - fy : fy) * ((c >> 2) == 0 ? 1 - fz : fz);
+                b += k * block[i];
+                s += k * sky[i];
+                w += k;
+            }
+        }
+        if (w < 1.0E-3F) {
+            return 0;
+        }
+        return Math.round(b / w) << 4 | Math.round(s / w) << 20;
+    }
+}

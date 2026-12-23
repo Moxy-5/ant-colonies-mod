@@ -457,6 +457,7 @@ public class SavannaEvents {
             event.accept(SavannaItems.SILT);
             event.accept(SavannaItems.WET_SILT);
             event.accept(SavannaItems.RIVER_MUD);
+            event.accept(SavannaItems.CLEAR_GLASS);
             event.accept(SavannaItems.HANGING_HIVE);
             event.accept(SavannaItems.ACACIA_CAVITY_HIVE);
             event.accept(SavannaItems.BAOBAB_CAVITY_HIVE);

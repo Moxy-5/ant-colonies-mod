@@ -1,6 +1,13 @@
 package com.antcolonies.savanna.entity;
 
+import com.antcolonies.savanna.curtain.LivingCurtain;
+
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 
@@ -38,6 +45,10 @@ public class DriverAntEntity extends DriverAnt {
                     : longest - (float) Math.sqrt((1.0F - u) * (longest - shortest) * (longest - commonest));
         }
     }
+
+    /** The living curtain she hangs in (its number in the game, 0: none) and her place there ({@code curtain/LivingCurtain}). */
+    private static final EntityDataAccessor<Integer> DATA_CURTAIN = SynchedEntityData.defineId(DriverAntEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_PLACE = SynchedEntityData.defineId(DriverAntEntity.class, EntityDataSerializers.INT);
 
     private final Build build;
 
@@ -78,5 +89,80 @@ public class DriverAntEntity extends DriverAnt {
     @Override
     protected void registerGoals() {
         walkAbout(1.6, 15, 5); // always in a hurry: she stands a second or two between strolls
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DATA_CURTAIN, 0);
+        builder.define(DATA_PLACE, 0);
+    }
+
+    // ---------------------------------------------------------------- hanging in a living curtain
+
+    /**
+     * Takes her place in a living curtain: from now the curtain moves her and draws her with its other ants, and she thinks
+     * nothing, so she costs next to nothing. She is never saved: the curtain makes her anew.
+     */
+    public void hangIn(LivingCurtain curtain, int place) {
+        entityData.set(DATA_CURTAIN, curtain.getId());
+        entityData.set(DATA_PLACE, place);
+        setNoGravity(true);
+        setLengthMm(build.commonest);
+        setPersistenceRequired();
+    }
+
+    /** The curtain she hangs in, 0 when she is an ant like any other. */
+    public int curtain() {
+        return entityData.get(DATA_CURTAIN);
+    }
+
+    /** She lets go for good: her place stays empty, and she falls, lands and runs off. */
+    private void letGo() {
+        int curtain = curtain();
+        if (curtain == 0 || level().isClientSide) {
+            return;
+        }
+        entityData.set(DATA_CURTAIN, 0);
+        setNoGravity(false);
+        if (level().getEntity(curtain) instanceof LivingCurtain of) {
+            of.lost(entityData.get(DATA_PLACE));
+        }
+    }
+
+    @Override
+    public void tick() {
+        if (curtain() == 0) {
+            super.tick();
+            return;
+        }
+        if (!level().isClientSide && !(level().getEntity(curtain()) instanceof LivingCurtain)) {
+            letGo();                            // its curtain is gone without her
+        }
+        if (level().isClientSide && lerpSteps > 0) {
+            setPos(lerpX, lerpY, lerpZ);
+            lerpSteps = 0;
+        }
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        if (curtain() != 0) {
+            if (source.is(DamageTypes.IN_WALL) || isInvulnerableTo(source)) {
+                return false;
+            }
+            letGo();
+        }
+        return super.hurt(source, amount);
+    }
+
+    @Override
+    public boolean shouldBeSaved() {
+        return curtain() == 0 && super.shouldBeSaved();
+    }
+
+    @Override
+    public boolean isPushable() {
+        return curtain() == 0 && super.isPushable();
     }
 }
