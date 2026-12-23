@@ -506,14 +506,15 @@ def room():
     bump = 9.6
     stop = sx + 1.4 + 7.9
     sleeper = Actor('medium', [(0, 'doze', (sx, zc + 2.4), 0), (bump, 'wake_up', (sx, zc + 2.4), 0), (bump + 2.65, 'groom_antenna_l', (sx, zc + 2.4), 0)], label='sleeper')
-    way = Way('medium', [(stop + 60, zc), (stop + 30, zc), (stop, zc)])
+    far_ = 122                                      # she is on her way from the first picture on
+    way = Way('medium', [(stop + far_, zc), (stop + 30, zc), (stop, zc)])
     start = bump - way.seconds
     on = bump + 1.75
     home = Way('medium', [(stop, zc), (stop - 1.2, zc - 1.2), (stop - 2.4, zc - 4), (stop - 4, zc - 9), (stop - 9, zc - 20), (stop - 14.5, zc - 34)])
     end, yaw, _ = home(home.seconds)
     lay = on + home.seconds
-    touch = start + (stop + 60 - (stop + 34)) / way.pace                # where they pass
-    carrier = Actor('medium', [(0, way, 'carry') if start <= 0 else (start, way, 'carry'), (bump, 'idle', (stop, zc), 90), (on, home, 'carry'), (lay, 'lay_down', end, yaw), (lay + 2.35, 'idle', end, yaw)],
+    touch = start + (far_ - 34) / way.pace                # where they pass
+    carrier = Actor('medium', [(start, way, 'carry'), (bump, 'idle', (stop, zc), 90), (on, home, 'carry'), (lay, 'lay_down', end, yaw), (lay + 2.35, 'idle', end, yaw)],
                     label='carrier', over=[(touch - .37, touch + .58, 'pass_loaded'), (bump, on - BLEND, 'carry')])
     carrier.turning = 1.0
     k = dc.FIT['medium'][0]
@@ -540,8 +541,8 @@ def room():
     st = touch + .9
     soldier = Actor('soldier', [(0, 'idle', (76, 30), 40), (st, 'notice_r', (76, 30), 40), (st + 2.85, 'idle', (76, 30), 40)], label='guard')
     # and one who comes to the queen's head and touches her
-    come = Way('small', [(28, -20), (18, -34.2), (7.2, -34.8)])
-    asks = Actor('small', [(0, 'idle', (28, -20), 45), (20.22 - come.seconds, come), (20.22, 'wake_other', (7.2, -34.8), 90), (23.17, 'idle', (7.2, -34.8), 90)], label='asks')
+    come = Way('small', [(27, -12), (17.5, -26), (13.5, -34), (7.2, -34.8)])
+    asks = Actor('small', [(0, 'idle', (27, -12), 34), (20.22 - come.seconds, come), (20.22, 'wake_other', (7.2, -34.8), 90), (23.17, 'idle', (7.2, -34.8), 90)], label='asks')
     return dict(actors=[q, *court, asks, sleeper, carrier, sister, *brood, nurse, fed, *pair, soldier], props=[food], heart=heart, stop=(stop, zc), bump=bump, lay=lay, end=end, touch=touch)
 
 
@@ -558,7 +559,7 @@ def shot(title, a, b, view):
 
 LIFE = {
     'l1': shot('the room by day: the queen and those who press round her', 0, 5.2, lambda r: ((48, 34, -56), (27, 3, 2), 3.7)),
-    'l2': shot('one comes home with food', 5.2, 9.0, lambda r: ((10, 40, -66), (r['stop'][0] + 18, 2, r['stop'][1] - 1), 1.75)),
+    'l2': shot('one comes home with food', 5.2, 9.0, lambda r: ((10, 40, -66), (r['stop'][0] + 18, 2, r['stop'][1] + 1.5), 1.7)),
     'l3': shot('... and somebody was asleep there', 9.0, 13.4, lambda r: ((34, 30, -62), (r['stop'][0] - 4, 2, r['stop'][1] - 2), .95)),
     'l4': shot('the crumb is for the grubs', 13.4, 18.4, lambda r: ((62, 36, -30), (r['heart'][0] - 2, 1.5, r['heart'][1] + 3), 1.05)),
     'l5': shot('the queen is cleaned, and touched', 18.4, 25.0, lambda r: ((44, 34, -56), (8, 4, -20), 1.3))}
