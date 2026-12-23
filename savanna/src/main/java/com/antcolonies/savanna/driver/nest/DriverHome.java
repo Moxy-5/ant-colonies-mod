@@ -149,6 +149,8 @@ public final class DriverHome {
     private boolean shown;
     private int dug, laid, lost;
     private final Map<UUID, BlockPos> heading = new HashMap<>();
+    /** How often in a row each found no way to a pile that others can walk to. */
+    private final Map<UUID, Integer> fencedIn = new HashMap<>();
     private final Map<UUID, Integer> caught = new HashMap<>();
     /** Soil the window took the place of, to be put back before it is dug ({@link DriverWindow}). */
     private final Map<BlockPos, BlockState> behindGlass = new HashMap<>();
@@ -370,9 +372,10 @@ public final class DriverHome {
         return colony == null ? cut : DriverPlan.stageFor(colony.getMemberCount());
     }
 
-    /** What a job still waits for: the finished cell it is dug from. */
+    /** What a job still waits for: the finished cell it is dug from. (Not one half dug, though no body bumps into what is left there: no carrier finds a way over it.) */
     private boolean within(ServerLevel level, Job job) {
-        return Nest.isDugOut(level, DriverFace.approach(plan, job)) || DriverSite.isFree(level, DriverFace.approach(plan, job));
+        BlockPos from = DriverFace.approach(plan, job);
+        return Nest.isDugOut(level, from) || DriverSite.isFree(level, from) && !(level.getBlockState(from).getBlock() instanceof com.antcolonies.cubes.CutSoilBlock);
     }
 
     /** Soil somebody put into the very cell they would dig from (the hole's mouth) comes loose after a while: else all would wait for good. */
@@ -706,6 +709,21 @@ public final class DriverHome {
     void outOfReach(ServerLevel level, DriverAntEntity ant, Pile pile) {
         noWayToPile.put(ant.getUUID(), level.getGameTime() + 200);
         pile.restUntil = level.getGameTime() + 20;
+        BlockPos mouth = plan.mouth(plan.firstHole());
+        com.antcolonies.nav.LevelCellMap map = new com.antcolonies.nav.LevelCellMap(level);
+        if (com.antcolonies.nav.AntPathFinder.find(map, mouth, DriverFace.approach(plan, jobs.get(pile.job)), 3000) == null) {
+            fencedIn.remove(ant.getUUID());         // (nobody comes there just now)
+        } else if (fencedIn.merge(ant.getUUID(), 1, Integer::sum) >= 3) {
+            // others have a way and she has none, again and again: roots fence her in, and she climbs over them when nobody looks
+            List<Vec3> eyes = colony.population().viewersInSight(level);
+            Vec3 to = Vec3.atBottomCenterOf(mouth);
+            if (com.antcolonies.colony.Population.outOfSight(level, ant.getEyePosition(), eyes) && com.antcolonies.colony.Population.outOfSight(level, to.add(0.0, 0.2, 0.0), eyes)) {
+                com.antcolonies.savanna.SavannaMod.LOGGER.info("[driver nest] an ant fenced in at {} is set at the hole", ant.blockPosition().toShortString());
+                ant.getNavigator().stop();
+                ant.moveTo(to.x, to.y, to.z);
+                fencedIn.remove(ant.getUUID());
+            }
+        }
     }
 
     /** She lifts a load off the pile. How many cubes it is. */
