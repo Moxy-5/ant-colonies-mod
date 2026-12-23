@@ -133,6 +133,16 @@ public class SavannaEntities {
                     .sized(0.36F, 0.24F)
                     .build("driver_ant_queen"));
 
+    /** The driver ants' living curtain: one entity in the middle of its room's floor ({@code curtain/LivingCurtain}). */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.curtain.LivingCurtain>> LIVING_CURTAIN =
+            ENTITY_TYPES.register("living_curtain", () -> EntityType.Builder
+                    .<com.antcolonies.savanna.curtain.LivingCurtain>of(com.antcolonies.savanna.curtain.LivingCurtain::new, MobCategory.MISC)
+                    .sized(0.1F, 0.1F)
+                    .clientTrackingRange(6)
+                    .updateInterval(20)
+                    .fireImmune()
+                    .build("living_curtain"));
+
     // The Nile tilapia (M9 river life, 2026-11-14): a river fish about 0.6 blocks long grown (my pick, made
     // bigger than life so it is seen, the user's ask), its box the
     // grown fish's; young and big fish are scaled through their SCALE attribute.

@@ -317,6 +317,7 @@ public class SavannaBlocks {
         RaisinBushBlocks.init(); // the raisin bush (docs/plans/raisin-bush.md, step 2)
         LilyBlocks.init(); // the river lily and the impala lily (docs/plans/lilies-and-moth.md, step 2)
         WoodlandPlantBlocks.init(); // Neon's woodland flowers and bushes (docs/plans/woodland-color.md, step 2)
+        CurtainBlocks.init(); // the driver ants' living curtain (docs/plans/driver-ants-game/curtain-game.md)
         HiveBlocks.init(); // the honey bees' hives (docs/plans/honey-bees-game.md, stage 1)
         TreeHoleBlocks.init(); // the tree hole (docs/plans/tree-holes.md, step 1)
         GroundBlocks.init(); // the dry savanna's ground (docs/plans/dry-savanna.md, step 2)
