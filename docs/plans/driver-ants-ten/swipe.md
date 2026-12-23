@@ -2,6 +2,7 @@
 
 `tools/driver_ants_swipe.py`, film `Blockbench/Driver-ant-films/films/swipe.mp4` (15.4 seconds, then the first bite and swipe, and the shake of the head, 5 times slower).
 Medium workers, in a tunnel 8 by 8 pixels cut open at the side. A cube is 4 by 4 by 4 pixels. The film only: nothing of this is in the game yet.
+**The user has seen the film and loves it (23 December 2026): a game clip should match it.**
 
 **What happens.** She feels the wall with both feelers, gives it one quick bite, rears a little and strikes with her front feet by turns, standing on the other four. Cracks grow
 with each stroke; at the fifth, two cubes break into crumbs (the lower one, and the one above it, which nothing holds up any more). Six more strokes throw the crumbs low under her
@@ -47,6 +48,6 @@ kit's 0.05, though it is only 0.05 of a pixel. For one moment (3.3) a passing cr
 **What the helpers changed.** The view was too far off, so there are three closer ones. The wall turned to crumbs in one picture: now it falls as lumps, the bottom first, that crumble on the way. The load
 appeared at once: now it grows with each hug. The clod joke was too short. The last version was looked at by me only, as still pictures.
 
-**Left out, on purpose.** The small worker (1 cube a swipe) and the soldier (now and then a chunk of 4 with her jaws): the main scene comes first, and they should wait for the user's word on it.
+**Left out, on purpose.** The small worker (1 cube a swipe) and the soldier (now and then a chunk of 4 with her jaws): the main scene comes first, which the user has now approved. These two are not made yet.
 
 **Unsure.** The rhythm, which stills cannot show. How much of it shows in the game, where she is 0.2 of a block long. How many crumbs the game can draw when many ants dig at once.
