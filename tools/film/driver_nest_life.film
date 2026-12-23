@@ -20,13 +20,13 @@ wait 5
 burst day_window 160 1
 cmd tick unfreeze
 lens 45
-camera 0.3 -59.9 0.4 185 42
+camera 1.6 -59.95 0.6 150 40
 wait 5
 cmd tick freeze
 wait 5
 burst day_queen 160 1
 cmd tick unfreeze
-cmd time set 11300
+cmd time set 12700
 lens 50
 camera -10.2 -54.6 -5.0 318 36
 wait 160
