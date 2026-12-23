@@ -68,7 +68,7 @@ public final class CurtainRenderer {
     /** Where the shine's light is: outside the window, over the player's head. */
     private static final Vector3f LAMP = new Vector3f(0.0F, 2.4F, 3.2F);
     /** How much light is left to an ant deep in the mass (the look session's number). */
-    private static final float DEEP = 0.30F;
+    private static final float DEEP = 0.24F;
     private static ShaderInstance antShader;
 
     static {
@@ -337,7 +337,7 @@ public final class CurtainRenderer {
             }
             default -> {
                 time = seconds + slot.phase() * 7.0 + extra;
-                shade = tone * Mth.lerp(view.open(slot), DEEP, 1.0F);
+                shade = tone * Mth.lerp(view.open(slot), DEEP, 1.08F);
             }
         }
         if (size == Size.GRUB) {
@@ -377,6 +377,9 @@ public final class CurtainRenderer {
         float breath = m.breath() * Mth.sin(round * (float) (seconds / m.breathSeconds() % 1.0) - h * 1.3F) * Math.min(1.0F, h / 0.4F) * share;
         at.x += m.swayX() * k * sx + breath * x;
         at.y -= breath * 0.18F * h;
+        // and each strand a little for itself (Claude's pick): neighbours still go together, the two ends of the mass do not
+        float own = Mth.sin(round * (float) (seconds / 4.7 % 1.0) + x * 4.0F + at.z * 3.0F);
+        at.x += m.swayX() * 0.45F * k * own;
         at.z += m.swayZ() * k * sz + breath * 2.2F * at.z;
         if (turn != null) {
             float g = 1.6F * (float) Math.pow(h / 1.3F, 0.6) / 1.3F * share;
@@ -417,10 +420,10 @@ public final class CurtainRenderer {
         if (view.queen != null) {
             AntMesh mesh = MESHES.brood(CurtainMeshes.QUEEN);
             Vector3f at = view.curtain.toRoom(view.queen.position());
-            // she lays now and then, two rounds at a time
+            // she lays most of the time (a driver ant queen lays by the hundred thousand), and rests a round between
             AntMesh.Clip rest = mesh.clips.get(CurtainMeshes.STAND), lay = mesh.clips.get(CurtainMeshes.LAY);
-            double part = seconds % (2 * rest.seconds() + 2 * lay.seconds());
-            float frame = part < 2 * rest.seconds() ? rest.at(part) : lay.at(part - 2 * rest.seconds());
+            double part = seconds % (rest.seconds() + 3 * lay.seconds());
+            float frame = part < rest.seconds() ? rest.at(part) : lay.at(part - rest.seconds());
             Pass pass = new Pass(mesh, projection, turn, distance, shaders);
             pass.draw(at.x, at.y, at.z, Q.rotationY(Mth.PI - view.queen.yBodyRot * Mth.DEG_TO_RAD - turn), frame, mesh.facesFor(at.distance(EYE) / reach),
                     view.light(at.x, at.y + 0.2F, at.z), 1.1F);

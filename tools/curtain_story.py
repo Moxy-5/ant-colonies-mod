@@ -65,7 +65,7 @@ def day():
 
 
 def night():
-    r = Reel('noon').say('cmd time set 14500', 'cmd antcolonies curtain night', 'cmd tick freeze')
+    r = Reel('noon').say('cmd time set 14500', 'wait 30', 'cmd antcolonies curtain night', 'cmd tick freeze')
     r.still(25).go((0, -60.35, 1.6, 180, 0), 80).still(60).run(200)
     r.go((0.2, -60.3, 0.6, 177, 0), 50).still(60).say('cmd time set 0', 'cmd antcolonies curtain day').run(40).still(120)
     r.save('night')

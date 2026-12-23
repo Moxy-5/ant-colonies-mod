@@ -82,6 +82,23 @@ class CurtainMotionTest {
         }
     }
 
+    /** The queen's court walk to and fro and turn about, never at a jump. */
+    @Test
+    void theCourtNeverJumps() {
+        CurtainMotion motion = new CurtainMotion(PLAN, CurtainState.still(1000));
+        Spot spot = new Spot();
+        for (int i = 0; i < CurtainMotion.COURT.length; i++) {
+            Vector3f last = null, ahead = new Vector3f();
+            for (int t = 0; t < 1200; t++) {
+                motion.court(i, t, spot);
+                Vector3f now = spot.turn.transform(new Vector3f(0, 0, -1));
+                assertTrue(last == null || last.distance(spot.at) < 0.06F && now.dot(ahead) > 0.75F, "nurse " + i + " at tick " + t + ": " + last + " to " + spot.at + ", " + ahead + " to " + now);
+                last = new Vector3f(spot.at);
+                ahead = now;
+            }
+        }
+    }
+
     /** A mended roof block: its ants come in from the burrows, the others hang on, and at the end all are there. */
     @Test
     void aMendedRoofFillsAgain() {
