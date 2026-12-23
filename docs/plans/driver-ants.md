@@ -78,3 +78,6 @@ Open: the pace (64 cubes against today's 6 bites), whether ants walk in half-dug
 tunnel instead of 64). Seen in `tools/half_tunnels.py`. Measured mid-walk, legs out, in pixels wide: termite worker 1.7, minor soldier 2.1, major soldier 3.9, king 5.3, Matabele minor 3.0,
 usual big Matabele 5.7 (3.1 tall), the biggest (18 mm) 6.8. So everybody but the grown termite queen fits as they are; two big Matabele ants cannot pass side by side. At 70 percent they
 can (4.0 each), but then a big one is 5.6 long against the major soldier's 6.4. Claude's other way: keep their size and let one pass on the ceiling (3.1 + 3.1 is less than 8).
+
+**The order (the user, 23 December).** The user takes the idea to Astra. The resizing comes first; digging by cubes and the half-size tunnels are Claude's project after that. Until then nothing of it is
+built. When the new sizes are in, put them in `tools/half_tunnels.py` (`MM`, `SMALL`) and look again before any code: who fits, who can pass.
