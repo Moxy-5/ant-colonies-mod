@@ -3,6 +3,7 @@ who stands where and why each clip plays: docs/plans/driver-ants-game/clips.md).
 
     python tools/driver_ant_clips.py [small|medium|soldier|queen|grub ...] [clip or pattern ...]     makes and writes the clips, all of them or these
     python tools/driver_ant_clips.py draft FOLDER       the ants' model files from another copy of the project, to check the clips with (never committed)
+    python tools/driver_ant_clips.py stands             who stands where in the scenes for two or three
     python tools/driver_ant_clips.py checks [medium ...]     the "checks" part for her body plan
 
 A film moves real points in space: every moment the feet are told where to stand and the legs are solved. A clip only turns bones. So a clip
@@ -74,6 +75,7 @@ class Take:
         self.ant, self.film, self.length, self.loop, self.start = ant, pose, length, loop, start
         self.anchor, self.notes, self.fps, self.root, self.soft = anchor, notes, fps, root, soft
         self.rate, self.close, self.only, self.way, self.first = rate, close, only, way, None
+        self.mend, self.about = (), (0.0, 0.0)          # mend: what is put right in a pose afterwards, each f(ant, pose); about: where a turn turns
 
     def pose(self, t):
         p = self._pose(t)
@@ -85,6 +87,8 @@ class Take:
     def _pose(self, t):
         a, t = self.ant, self.start + t * self.rate
         p = self.film(t)
+        for f in self.mend:
+            p = f(a, dict(p))
         if self.anchor is None:
             return p
         (x0, z0), yaw0 = self.anchor(t) if callable(self.anchor) else self.anchor
@@ -150,6 +154,100 @@ def mirrored(p):
                 break
         out[b] = ((r[0], -r[1], -r[2]), (-o[0], o[1], o[2]), c)
     return out
+
+
+def lowest(ant, p, bones):
+    """The lowest corner of these bones, in her own units: under 0 is in the ground."""
+    out = 99.0
+    for n in bones:
+        for c in ant.model.by[n]['cubes']:
+            o, z = c['origin'], c['size']
+            for k in range(8):
+                q = [o[i] + (k >> i & 1) * z[i] for i in range(3)]
+                if 'rotation' in c:
+                    q = [u + v for u, v in zip(c['pivot'], lab.turn(tuple(da.sub(q, c['pivot'])), c['rotation']))]
+                out = min(out, ant.model.world(n, tuple(q), p)[1])
+    return out
+
+
+def feelers_dry(ant, p):
+    """No feeler goes into the ground: it is lifted from its root until it lies on it."""
+    for f in 'lr':
+        one, two = f'antenna_{f}_1', f'antenna_{f}_2'
+        for _ in range(8):
+            y = lowest(ant, p, (two,))
+            if y >= 0:
+                break
+            r, o, c = p[one]
+            p[one] = ((r[0] + max(-9.0, 14 * y - .4), r[1], r[2]), o, c)
+    return p
+
+
+def feelers_out(ant, p):
+    """The soldier's head is so wide that a feeler laid back would go through her cheek: its first piece stays out, the second does the folding."""
+    for f, w in (('l', 1), ('r', -1)):
+        (r1, o1, c1), (r2, o2, c2) = p[f'antenna_{f}_1'], p[f'antenna_{f}_2']
+        y = w * r1[1]
+        less = max(0.0, y - 18) * .85
+        p[f'antenna_{f}_1'], p[f'antenna_{f}_2'] = ((r1[0], r1[1] - w * less, r1[2]), o1, c1), ((r2[0], r2[1] + w * less, r2[2]), o2, c2)
+    return p
+
+
+def mended(take, *how):
+    take.mend = how
+    return take
+
+
+def footed(ant, p, goals):
+    """The same pose with these feet (by the model's names, 'l1' to 'r3') brought to these places: the kit's own way of bending a leg."""
+    rp = ant._turn('thorax', p)
+    for k, goal in goals.items():
+        n, side = f'leg_{k}', next(s for s in 'lr' if da.SIDE[s] == k[0]) + k[1]
+        hip0, knee0, foot0 = ant.pivot[n], ant.knee[side], ant.tip[side]
+        hip = list(ant.model.world('thorax', tuple(hip0), p))
+        a0, b0 = da.sub(knee0, hip0), da.sub(foot0, knee0)
+        out = da.mk.unit([goal[0] - hip[0], 0, goal[2] - hip[2]])
+        knee, foot, _ = da.mk.two_bone(hip, da.mk.vlen(a0), da.mk.vlen(b0), goal, [out[0] * .15, 1.0, out[2] * .15], reach=.995)
+        n0, n1 = da.cross(a0, b0), da.cross(da.sub(knee, hip), da.sub(foot, knee))
+        r1 = da.mul(da.frame(da.sub(knee, hip), n1), da.tr(da.frame(a0, n0)))
+        r2 = da.mul(da.frame(da.sub(foot, knee), n1), da.tr(da.frame(b0, n0)))
+        swing = math.degrees(math.atan2(foot[0] - hip[0], foot[2] - hip[2]) - math.atan2(foot0[0] - hip0[0], foot0[2] - hip0[2]))
+        for b, m in ((n, da.mul(da.tr(rp), r1)), (n + '_lower', da.mul(da.tr(r1), r2)), (n + '_foot', da.mul(da.tr(r2), da.rot((0, swing, 0))))):
+            p[b] = (da.euler(m), (0, 0, 0), (1, 1, 1))
+    return p
+
+
+def over(ant, p, q, k):
+    """From one pose to another (k 0 to 1) with the feet on the ground: one that must go somewhere else steps there, one three after the other."""
+    if k <= 0 or k >= 1:
+        return p if k <= 0 else q
+    out, goals = between(p, q, smooth(k)), {}
+    for side in da.LEGS:
+        n = f'{da.SIDE[side[0]]}{side[1]}'
+        a, b = (ant.model.world(f'leg_{n}_foot', tuple(ant.tip[side]), x) for x in (p, q))
+        first = side in ('l1', 'r2', 'l3')
+        u = smooth(min(1, max(0, (k - (.05 if first else .5)) / .45)))
+        far = math.dist(a, b)
+        goals[n] = [v + (w - v) * u for v, w in zip(a, b)]
+        goals[n][1] += min(.9, far) * math.sin(math.pi * u) if far > .15 else 0
+    return footed(ant, out, goals)
+
+
+class Joined(Take):
+    """A piece of film with a way in from the pose it follows, or a way out to the one that comes after it: so that clips which are played one
+    after another meet in the same pose. pose_: that pose; into, out: how many seconds each way takes."""
+
+    def __init__(self, take, pose_, into=0.0, out=0.0):
+        super().__init__(take.ant, take.film, into + take.length + out, take.loop, take.start - into, take.anchor, take.notes, take.fps, take.root, take.soft)
+        self.inner, self.meet, self.into, self.out = take, pose_, into, out
+
+    def pose(self, t):
+        u = t - self.into
+        if u < 0:
+            return over(self.ant, self.meet, self.inner.pose(0.0), t / self.into)
+        if self.out and u > self.inner.length:
+            return over(self.ant, self.inner.pose(self.inner.length), self.meet, min(1.0, (u - self.inner.length) / self.out))
+        return self.inner.pose(min(u, self.inner.length))
 
 
 def there(ant, film, t):
@@ -222,6 +320,7 @@ def slide(take, made):
         pose, r = c.pose(t), math.radians(note.get('turn', 0) * i / n)
         for k, p in feet.items():
             x, y, z = m.world(k, p, pose)
+            x, z = x - take.about[0], z - take.about[1]
             x, z = x + take.way[0] * note.get('stride', 0) * i / n, z - take.way[1] * note.get('stride', 0) * i / n
             where[k].append((x * math.cos(r) + z * math.sin(r), -x * math.sin(r) + z * math.cos(r)) if r else (x, z))
             up[k].append(y - p[1])
@@ -244,7 +343,7 @@ def slide(take, made):
 SWAP = dw.DOWN / 2                                  # the moment one three stand in the middle of their step and the other three swing past them
 SLOW = {'small': dict(period=.36, travel=3.9, lift=.85, heavy=.4), 'medium': dict(period=.56, travel=4.9, lift=1.1, heavy=.8),
         'soldier': dict(period=1.0, travel=4.4, lift=1.35, heavy=1.5)}
-GAME = {'small': 84.0, 'medium': 67.0, 'soldier': 38.0}     # how fast each goes in the game when nothing hurries her (part 1's picks)
+GAME = {'small': 83.0, 'medium': 83.0, 'soldier': 43.0}     # how fast each goes in the game when nothing hurries her (part 1's picks)
 
 
 class Loop(ws.Mover):
@@ -397,7 +496,7 @@ def lost_walk(name, lost):
     def pose(t):
         change.t = t + 2 * P
         return m.pose(t + 2 * P)
-    return Take(a, pose, P, True, fps=round(60 / P), notes=(f'stride {travel:.4f}', f'swap {lost_swap(m, g, duty):.4f}'))
+    return mended(Take(a, pose, P, True, fps=round(60 / P), notes=(f'stride {travel:.4f}', f'swap {lost_swap(m, g, duty):.4f}')), feelers_dry)
 
 
 def lost_swap(m, g, duty):
@@ -437,20 +536,25 @@ def death(name, long=False):
     f = hurt.Fall(a, dict(hurt.STAND), {}, held=0.0)
     if name == 'soldier':                                       # her long middle leg folds a little less suddenly
         f.fast = hurt.Track((0, 0.0), (.09, .48), (.17, .84), (.30, 1.20), (.47, hurt.LAND), (.64, 1.92), (.82, 2.5), (.93, 3.5), (1.0, 4.25))
-    return Take(a, f.long if long else f.short, 4.4 if long else 1.0, soft=0 if long else 2)
+    return Take(a, f.long if long else f.short, 4.4 if long else 1.0, fps=60 if long or name == 'small' else 90, soft=0 if long else 2 if name == 'small' else 3)
 
 
 clip('death_long')(lambda name: death(name, True))
 
 
 # --- the queen ---------------------------------------------------------------------------------------------------------
+BACK = 7.185                                        # the game's queen model lies this much further back than the films' (part 1 put her feet round the middle)
+
+
 class RoyalWalk(dq.QueenWalk):
     """The queen's walk, one stride for ever: her breathing belongs to the standing clips and is left out."""
 
     def __init__(self, degrees=0.0):
         self.turning = degrees
         P = dq.GAIT['period']
-        path = (lambda t: (0.0, 0.0, degrees * t / P)) if degrees else (lambda t: (0.0, -dq.GAIT['travel'] * 2.5 * t / P, 0.0))
+        L = BACK * da.SIZE['queen']                             # she turns about the middle of the game's model, which is not the film's
+        turned = lambda t: math.radians(degrees * t / P)  # noqa: E731
+        path = (lambda t: (L * math.sin(turned(t)), L * math.cos(turned(t)) - L, degrees * t / P)) if degrees else (lambda t: (0.0, -dq.GAIT['travel'] * 2.5 * t / P, 0.0))
         super().__init__(dq.Queen('queen'), path, None, seconds=14.0)
         if degrees:
             self.lag = [.45 * v for v in self.lag]             # on the spot the belly swings after her, it does not follow a trail
@@ -475,9 +579,11 @@ class RoyalWalk(dq.QueenWalk):
 
 def royal(degrees=0.0):
     m = RoyalWalk(degrees)
-    P, reach = m.period, max(math.hypot(m.a.tip[k][0], m.a.tip[k][2]) for k in da.LEGS)
+    P, reach = m.period, max(math.hypot(m.a.tip[k][0], m.a.tip[k][2] + BACK) for k in da.LEGS)
     notes = (f'turn {degrees:g}', f'swap {SWAP:.4f}', f'reach {reach:.2f}') if degrees else (f'stride {dq.GAIT["travel"]:.4f}', f'swap {SWAP:.4f}', 'speeds 0 99999')
-    return Take(m.a, lambda t: m.pose(t + 10 * P), P, True, fps=48, notes=notes)
+    t = Take(m.a, lambda t: m.pose(t + 10 * P), P, True, fps=48, notes=notes)
+    t.about = (0.0, -BACK) if degrees else (0.0, 0.0)
+    return t
 
 
 clip('walk', 'queen')
@@ -559,13 +665,18 @@ def queen_death(name):
         for j in range(1, 7):                                   # and lies on the ground, however low her front end is: the ground holds it up
             spine[j][0] += 5.0 * smooth(t / .5)
         a.spine = [tuple(v) for v in spine]
-        p = a.pose(up=m.g['up'], chest=(m.g['chest'], 0, 0), head=(m.g['head'], 0, 0), waist=(0, 0, 0), belly=(0, 0, 0), feet=feet)
+        for _ in range(9):                                      # her chin comes to lie on the ground, not in it
+            p = a.pose(up=m.g['up'], chest=(m.g['chest'], 0, 0), head=(m.g['head'], 0, 0), waist=(0, 0, 0), belly=(0, 0, 0), feet=feet)
+            y = lowest(a, p, ('head', 'mandible_l', 'mandible_r'))
+            if y >= .02:
+                break
+            more['head'] = (more['head'][0] + min(14, 11 * (.05 - y)), *more['head'][1:])
         for s in 'lr':
             f, w = da.SIDE[s], droop[s](t)
             for i, (hi, lo) in ((1, ((0, 0, 0), (-10, 0, 0))), (2, ((0, 0, 0), (-16, 0, 0)))):
                 b = f'antenna_{f}_{i}'
                 p[b] = (tuple(u - v * w for u, v in zip(base[b][0], lo)), (0, 0, 0), (1, 1, 1))
-        return p
+        return feelers_dry(a, p)
     return Take(a, pose, 1.2)
 
 
@@ -600,7 +711,7 @@ QUICK = 1.2                                         # the small worker is this m
 
 @clip('dig', 'small', 'medium')
 def dig(name):
-    """Feel the wall, bite, strike by turns, come down. The cubes break 1.30 after the bite; the small one strikes less and quicker, for one cube."""
+    """Feel the wall, bite, strike by turns, come down. The cubes break 1.30 after the bite (at 2.25); the small one strikes less and quicker, for one cube (bite .79, break 1.73)."""
     sw.GIVE, sw.STROKES = (3, 8) if name == 'small' else (4, 11)
     sw.BREAK, sw.LAST = sw.contact(sw.GIVE), sw.contact(sw.STROKES - 1)
     sw.BOUTS = [(BITE, 1, 0.0)]
@@ -615,13 +726,13 @@ def dig(name):
 
 @clip('dig', 'soldier')
 def dig_soldier(name):
-    """No film shows it. She has no use for the swipe: she drives her long jaws in to the hilt, works them to and fro with her whole body, each
+    """No film shows it. She has no use for the swipe: she knocks twice with her shut jaws (.15 and .45), drives her long jaws in to the hilt, works them to and fro with her whole body, each
     time further, and throws her front half up: a chunk of four cubes cracks out and comes down in crumbs."""
-    W, G, b = sw.W, sw.W + 2.3, 1.25
+    W, G, b = sw.W, sw.W + 3.4, 1.25
     pry = [(b + .42, 1, .55), (b + .84, -1, .8), (b + 1.28, 1, 1.0)]            # when each wrench is at its furthest, to which side, how hard
     up = b + 1.95                                   # it cracks out
-    T = {'jaw': [(0, (0, 2.7, W - .9)), (.22, (.8, 3.2, W - .7)), (.52, (-.6, 2.6, W - .85)), (b - .26, (0, 2.7, W - 2.6)), (b, (0, 2.6, G), 1.6), (b + .16, (0, 2.6, G)), (up - .38, (0, 2.2, G - .15)),
-                 (up - .04, (0, 2.0, G - .5)), (up + .14, (0, 6.2, W - 1.2), .6), (up + .42, (0, 5.4, W - 1.6)), (up + .95, (0, 3.2, W - 1.5)), (up + 1.75, (0, 2.7, W - .9))],
+    T = {'jaw': [(0, (0, 2.9, W - .7)), (.15, (.5, 3.1, W + .06), .7), (.28, (.3, 3.1, W - .6)), (.45, (-.5, 2.7, W + .06), .7), (.58, (-.3, 2.7, W - .7)), (b - .26, (0, 2.7, W - 2.6)), (b, (0, 2.6, G), 1.6), (b + .16, (0, 2.6, G)), (up - .38, (0, 2.2, G - .15)),
+                 (up - .04, (0, 2.0, G - .5)), (up + .14, (0, 6.2, W - 1.2), .6), (up + .42, (0, 5.4, W - 1.6)), (up + .95, (0, 3.2, W - 1.5)), (up + 1.75, (0, 2.9, W - .7))],
          'pitch': [(0, 1), (b - .26, 5), (b, -1, 1.6), (up - .3, -4), (up - .04, -5), (up + .14, 13, .6), (up + .42, 10), (up + .95, 1), (up + 1.75, 1)],
          'chest': [(0, 0), (b - .26, 3), (b, 0, 1.6), (up - .04, -4), (up + .14, 8, .6), (up + .42, 6), (up + .95, 0)],
          'head': [(0, (-4, 0, 0)), (.22, (1, 6, -2)), (.52, (-6, -5, 2)), (b - .26, (8, 0, 0)), (b, (-5, 0, 0), 1.6), (up - .3, (-9, 0, 0)), (up - .04, (-11, 0, 0)), (up + .14, (26, 0, 0), .6), (up + .42, (16, 0, 0)),
@@ -630,9 +741,9 @@ def dig_soldier(name):
          'waist': [(0, -2), (b - .26, 4), (b + .08, -8), (up - .04, 2), (up + .2, -17), (up + .5, -13), (up + 1.05, -2)],
          'belly': [(0, 4), (b, 2), (b + .1, 9), (up - .04, 12), (up + .24, -8), (up + .55, -4), (up + 1.1, 5), (up + 1.75, 4)],
          'jaws': [(0, 4), (.6, 4), (b - .24, 46), (b - .03, 44), (b + .08, 20), (up + .02, 20), (up + .16, 34, .6), (up + .5, 30), (up + 1.0, 4)],
-         'feel_l': [(0, (3.4, 3.6, W - 2.4)), (.12, (3.4, 3.4, W - 2.2)), (.3, (3.0, 5.4, W - 3)), (.44, (3.1, 5.2, W - 2.3)), (b - .3, (5.0, 6.4, W - 5)), (b, sw.FOLD['l']), (up + .5, sw.FOLD['l']), (up + 1.0, (4.6, 5.6, W - 4)), (up + 1.75, (3.4, 3.6, W - 2.4))],
-         'feel_r': [(0, (-3.2, 5.0, W - 3)), (.18, (-3.1, 4.4, W - 2.3)), (.36, (-3.6, 4.2, W - 3)), (.5, (-3.5, 3.0, W - 2.2)), (b - .24, (-5.0, 6.4, W - 5)), (b + .05, sw.FOLD['r']), (up + .56, sw.FOLD['r']), (up + 1.1, (-4.6, 5.4, W - 4)),
-                    (up + 1.75, (-3.2, 5.0, W - 3))]}
+         'feel_l': [(0, (4.4, 5.6, W - 3.4)), (.16, (4.2, 5.2, W - 3.0)), (.3, (4.7, 6.2, W - 3.8)), (.5, (4.3, 5.4, W - 3.1)), (b - .3, (5.0, 6.4, W - 5)), (b, sw.FOLD['l']), (up + .5, sw.FOLD['l']), (up + 1.0, (4.6, 5.8, W - 4)), (up + 1.75, (4.4, 5.6, W - 3.4))],
+         'feel_r': [(0, (-4.6, 6.0, W - 3.8)), (.2, (-4.2, 5.3, W - 3.1)), (.34, (-4.6, 6.0, W - 3.7)), (.52, (-4.1, 5.0, W - 3.0)), (b - .24, (-5.0, 6.4, W - 5)), (b + .05, sw.FOLD['r']), (up + .56, sw.FOLD['r']), (up + 1.1, (-4.6, 5.8, W - 4)),
+                    (up + 1.75, (-4.6, 6.0, W - 3.8))]}
 
     def lever(t):
         w = 0.0
@@ -650,11 +761,12 @@ def dig_soldier(name):
 
 @clip('dig_shake')
 def dig_shake(name):
-    """A clod has come down on her head: a still moment, one feeler goes up to it, and she shakes it off (it goes .67 after the start)."""
+    """A clod has come down on her head: a still moment, one feeler goes up to it, and she shakes it off (it goes .67 after the start, the soldier's .73)."""
     w = sw.digger()
     T = {k: [q for q in v if sw.SHAKE - .53 <= q[0] <= sw.SHAKE + .5] or [(0, K_(v, sw.SHAKE))] for k, v in w.tracks.items()}
     if name == 'soldier':                           # her jaws are as long as her feelers: they stay outside them
-        T['feel_l'] = [(t, (max(v[0], 3.4), *v[1:]), *r) for t, v, *r in T['feel_l']]
+        u = lambda t: t - sw.SHAKE + .5  # noqa: E731                but for the one that goes up over her head to the clod
+        T['feel_l'] = [(t, (1.7, 7.4, 3.6) if .15 < u(t) < .47 else (max(v[0], 3.4), *v[1:]), *r) for t, v, *r in T['feel_l']]
     slow = .74 if name == 'soldier' else 1.0        # her heavy head swings slower
     d = worker(name, T, None, None, lambda t: {k: tuple(slow * x for x in v) if isinstance(v, tuple) else slow * v for k, v in sw.shake(sw.SHAKE + (t - sw.SHAKE) * slow).items()})
     return Take(d.a, d.pose, 1.12 if slow == 1 else 1.3, start=sw.SHAKE - .50)
@@ -672,6 +784,13 @@ class Sideways(Loop):
         k = 2.9 * FIT[ant.name][0]
         self.reach_ = k
         self.path = lambda t: (way * k * ant.size * t / self.period, 0.0, 0.0)
+        self.wall = sw.W * FIT[ant.name][0] + FIT[ant.name][1]
+        back = -JAWS[ant.name][2] + .25 - self.wall              # the wall is before her: she leans back from it, her feelers go along it
+        ant.change = lambda kw: dict(kw, slide=(kw.get('slide', (0, 0))[0], kw.get('slide', (0, 0))[1] - back))
+
+    def _reach(self, p, s, goal, lead):
+        w = 1 if s == 'l' else -1
+        super()._reach(p, s, (goal[0] + .5 * w, max(goal[1], 1.6 + .5 * w) + .8, max(goal[2], -self.wall + .12)), lead)
 
 
 @clip('side_l')
@@ -692,7 +811,7 @@ def carrier(name):
 
 @clip('load', 'small', 'medium')
 def load(name):
-    """Feel the pile, five hugs with the front feet, shut the jaws under it and lift. The load begins at .95 (a crumb), is whole at 2.3 and leaves the ground at 2.75."""
+    """Feel the pile, five hugs with the front feet, shut the jaws under it and lift. The first hug is at .95; the load shows from 1.15 (a crumb), is whole at 2.3 and leaves the ground at 2.75."""
     w = carrier(name)
     return Take(w.a, w.pose, 3.45, start=4.0)
 
@@ -748,11 +867,17 @@ def pull(name):
 
 @clip('drop')
 def drop(name, wipe=False):
-    """She lowers the load, opens her jaws (it goes at .65), looks up and feels it."""
+    """She lowers the load, opens her jaws (it goes at .65), lifts her head from it and feels with one feeler that it lies."""
     d = puller(name)
     if not wipe:
         for k, v in d.tracks.items():
-            d.tracks[k] = [q for q in v if q[0] < 7.3]
+            d.tracks[k] = [q for q in v if q[0] < dg.OPEN + .3]
+        dg.WIPE = [(99.0,), (99.0,)]                # and the foot does not wipe
+        O = dg.OPEN                                 # her head comes up from it, and one feeler goes down to feel that it lies
+        fit = fitted({'jaw': [(O + .55, (0, 3.6, 7.7)), (O + .9, (0, 3.4, 7.8))], 'feel_l': [(O + .3, (4.0, 4.4, 8.4)), (O + .52, (2.0, .5, 9.0)), (O + .64, (2.0, .5, 9.0)), (O + .85, (2.7, 1.5, 9.2))],
+                      'feel_r': [(O + .5, (-4.2, 5.2, 8.0)), (O + .85, (-3.4, 3.2, 8.8))], 'head': [(O + .55, (7, 4, 0)), (O + .9, (0, 1, 0))], 'pitch': [(O + .5, 5), (O + .9, 3)]}, name)
+        for k, v in fit.items():
+            d.tracks[k] = [q for q in d.tracks[k] if q[0] < v[0][0]] + v
         shut = 25 if name != 'soldier' else 20
         d.tracks['jaws'] = [(0, shut), (dg.OPEN, shut), (dg.OPEN + .13, 44, .7), (dg.OPEN + .5, 38), (dg.OPEN + .85, 2)]
     return Take(d.a, d.pose, 2.75 if wipe else 1.5, start=6.37 + dg.LATE[0], anchor=there(d.a, d.pose, 6.9))
@@ -775,10 +900,19 @@ def spots(name, words):
     return f
 
 
+def steady(name, words, roll, nose):
+    """The soldier's jaws reach far down: she tips her head less, and holds it a little higher while it is tipped."""
+    def f(t):
+        w, touch, feet = words(t)
+        h = w['head']
+        return dict(w, head=(h[0] + nose * min(1.0, .5 + abs(h[2]) / 6), h[1], roll * h[2])), touch, feet
+    return f if name == 'soldier' else words
+
+
 @clip('look')
 def look(name):
     """She feels about: the ground to her left, the air to her right, the ground before her."""
-    t = stand_take(name, spots(name, st.feel), st.FEEL + .35, True)
+    t = stand_take(name, steady(name, spots(name, st.feel), .5, 5), st.FEEL + .35, True)
     t.close = .4
     return t
 
@@ -786,7 +920,7 @@ def look(name):
 @clip('groom_antenna_l')
 def groom(name, side='l'):
     """The front foot of that side takes the feeler and draws it through; she tries it on the ground, stops, and does it once more."""
-    t = stand_take(name, spots(name, st.clean), st.CLEAN)
+    t = stand_take(name, steady(name, spots(name, st.clean), .6, 5), st.CLEAN)
     if side == 'r':
         film = t.film
         t.film = lambda u: mirrored(film(u))
@@ -854,8 +988,19 @@ def greet_pass(name):
 
 # --- on guard ---------------------------------------------------------------------------------------------------------------
 def guarding():
-    g = gd.Guard()
+    g = still(gd.Guard())
     return g, there(g.a, g.pose, 0.0)
+
+
+def still(g):
+    """In the film somebody runs into her middle foot and it shifts; at her post nobody does."""
+    film = g.kw
+
+    def kw(t):
+        w = film(t)
+        return {**w, 'feet': {**w['feet'], 'l2': (0, 0, 0)}}
+    g.kw = kw
+    return g
 
 
 @clip('guard', 'soldier')
@@ -880,13 +1025,10 @@ def guard_up(name):
 def guard_hold(name):
     """Up, and quite still but for the breath in her back end."""
     g, at = guarding()
-    calm = {'l2': (0, 0, 0)}
 
     def pose(t):
-        kw = g.kw(5.4 + t)
-        kw['feet'] = {**kw['feet'], **calm}
         f, tips = g.feelers(5.4 + t)
-        return g.a.pose(**kw, feelers=f, tips=tips)
+        return g.a.pose(**g.kw(5.4 + t), feelers=f, tips=tips)
     return Take(g.a, pose, 1.8, True, anchor=at)
 
 
@@ -895,32 +1037,37 @@ _CAST = []
 
 def asked():
     if not _CAST:
-        _CAST.extend(gd.cast()[:2])
+        g, b = gd.cast()[:2]
+        _CAST.extend((still(g), b))
     return _CAST
 
 
 @clip('guard_ask', 'soldier')
 def guard_ask(name):
-    """Only her left feeler comes down, waits, and touches the little one's forehead twice (at 2.06 and 2.5); nothing else of her moves."""
+    """Only her left feeler comes down, waits, and touches the little one's forehead twice (at 3.16 and 3.6), and goes up again; nothing else of her moves."""
     g, _ = asked()
-    return Take(g.a, g.pose, 4.0, start=5.6, anchor=there(g.a, g.pose, 0.0))
+    return Joined(Take(g.a, g.pose, 5.1, start=4.5, anchor=there(g.a, g.pose, 0.0)), guard_hold(name).pose(0.0), out=.4)
 
 
 @clip('guard_down', 'soldier')
 def guard_down(name):
     """Jaws first, then the body, the head last with a small sink, the front feet home."""
     g, at = guarding()
-    return Take(g.a, g.pose, 2.3, start=gd.DOWN - .35, anchor=at)
+    return Joined(Take(g.a, g.pose, 2.3, start=gd.DOWN - .35, anchor=at), guard_hold(name).pose(0.0), into=.25)
 
 
 @clip('guard_asked', 'small')
 def guard_asked(name):
-    """The little one stretches up on four feet to the big feeler, is touched (at .56 and 1.0) and comes down to go on. Begun 1.5 after guard_ask."""
+    """The little one stretches up on four feet to the big feeler, is touched (at .56 and 1.0) and comes down to go on. Begun 2.6 after guard_ask."""
     _, b = asked()
     return Take(b.a, b.pose, 1.45, start=7.1, anchor=there(b.a, b.pose, 7.9))
 
 
 # --- bite and hold ----------------------------------------------------------------------------------------------------------
+def wide(name, take):
+    return mended(take, feelers_out) if name == 'soldier' else take
+
+
 def biter(name):
     return bt.scene(name)[1].__self__
 
@@ -931,12 +1078,14 @@ CUTS = {'bite': ((1.12, 2.35), (.34, 1.05)), 'let_go': ((8.45, 10.45), (2.35, 3.
 def bite_cut(name, what):
     b = biter(name)
     t0, t1 = CUTS[what][name != 'soldier']
-    return Take(b.a, b.pose, t1 - t0, start=t0, anchor=there(b.a, b.pose, 0.0))
+    t = wide(name, Take(b.a, b.pose, t1 - t0, start=t0, anchor=there(b.a, b.pose, 0.0)))
+    way = .35
+    return Joined(t, clamp_hold(name).pose(0.0), **{'out' if what == 'bite' else 'into': way})
 
 
 @clip('bite')
 def bite(name):
-    """She gathers, lunges, and the jaws snap shut (soldier .78, the workers .46 after the start)."""
+    """She gathers, lunges, and the jaws snap shut (soldier .78, the workers .46 after the start); it ends as clamp_hold begins."""
     return bite_cut(name, 'bite')
 
 
@@ -945,19 +1094,19 @@ def clamp_hold(name):
     """She holds, with three uneven tugs, for as long as the other end pulls."""
     b = biter(name)
     s = {} if name == 'soldier' else {'settled': 1.6}
-    return Take(b.a, lambda t: b.loop(t, **s)[b.a.label], bt.LOOP, True)
+    return wide(name, Take(b.a, lambda t: b.loop(t, **s)[b.a.label], bt.LOOP, True))
 
 
 @clip('clamp_lifted', 'soldier')
 def clamp_lifted(name):
-    """All her weight on it, then it springs back and takes her front half off the ground; she treads the air, finds the ground foot by foot, and never opens her jaws."""
+    """All her weight on it, then it springs back and takes her front half off the ground; she treads the air, finds the ground foot by foot, and never opens her jaws; it ends as clamp_hold begins."""
     b = biter(name)
-    return Take(b.a, b.pose, 4.2, start=3.75, anchor=there(b.a, b.pose, 0.0))
+    return Joined(wide(name, Take(b.a, b.pose, 4.2, start=3.75, anchor=there(b.a, b.pose, 0.0))), clamp_hold(name).pose(0.0), out=.5)
 
 
 @clip('let_go')
 def let_go(name):
-    """It pulls no more: she gives it back, opens (soldier .6, the workers .1 after the start) and turns her head away."""
+    """It pulls no more: she gives it back, opens (soldier .95, the workers .45 after the start) and turns her head away."""
     return bite_cut(name, 'let_go')
 
 
@@ -969,8 +1118,11 @@ def flinch_l(name, mirror=False):
 
     def pose(t):
         p = a.free_pose(hurt.with_flinch(dict(hurt.STAND), min(t, hurt.FLINCH - 1e-6)), {}, {})
+        if name == 'soldier':                       # so big a head swings less
+            r, o, c = p['head']
+            p['head'] = (tuple(u + (v - u) * .75 for u, v in zip((-hurt.STAND['head'][0], 0, 0), r)), o, c)
         return mirrored(p) if mirror else p
-    return Take(a, pose, hurt.FLINCH)
+    return wide(name, Take(a, pose, hurt.FLINCH))
 
 
 clip('flinch_r')(lambda name: flinch_l(name, True))
@@ -987,7 +1139,7 @@ def limp(name):
     m = hurt.Limp(a, path, home, 0.0, beats)
     m.t0, m.t1 = -1e5, 1e5                          # she has limped for ever: half way between fresh and spent
     m.beats = [i * P for i in range(-2, 12)]
-    thigh, shin = ((.74, .95, .16), (-.50, -.42, -.34)) if name == 'small' else hurt.HELD
+    thigh, shin = ((.86, .86, .02), (-.08, -.72, -.46)) if name == 'small' else ((.86, .70, .02), (-.08, -.80, -.42)) if name == 'soldier' else hurt.HELD
 
     def pose(t):
         a.at, a.yaw = path(t)[:2], 0.0
@@ -995,7 +1147,7 @@ def limp(name):
         if name == 'small':                         # she stands lower: the sore foot must not come to the ground when she dips
             st_, swing = {**st_, 'up': (.5 * st_['up'][0],), 'turn': (.6 * st_['turn'][0], *st_['turn'][1:])}, .5 * swing
         return a.free_pose(st_, m.feet(t)[0], {'l1': (1.0, (thigh[0], thigh[1] - .05 * swing, thigh[2]), (shin[0] + .06 * swing, shin[1], shin[2] + .24 * swing), 0)})
-    return Take(a, lambda t: pose(t + 5 * P), P, True, fps=round(48 / P), notes=(f'stride {far:.4f}', 'swap 0.2300'))
+    return Take(a, lambda t: pose(t + 5 * P), P, True, fps=round(48 / P), notes=(f'stride {far:.4f}',))
 
 
 # --- a big load for two: grub or prey ------------------------------------------------------------------------------------------
@@ -1052,7 +1204,7 @@ def two_walk(name, alone):
         at = lambda t: ((lambda q: (tuple(q[:2]), q[2]))(lead.path(t)))  # noqa: E731
         return Take(s.load.a, lambda t: s.pose_at(t)['grub'], P, True, start=10.5, anchor=at, fps=round(36 / P))
     p = getattr(s, TWO[name])
-    return Take(p.a, lambda t: s.pose_at(t)[name], P, True, start=10.5, fps=round(36 / P), notes=(f'stride {far / p.a.size:.4f}', f'swap {SWAP:.4f}'))
+    return Take(p.a, lambda t: s.pose_at(t)[name], P, True, start=10.5, fps=round(36 / P), notes=(f'stride {far / p.a.size:.4f}',))        # no swap note: her sister and she must begin together
 
 
 LIFTERS, PAIR = ('medium', 'grub_mature'), ('medium', 'small', 'grub_mature')
@@ -1109,22 +1261,30 @@ def larva(name, beg):
     g, L = da.Grub(name), 4.2 if beg else 5.2
     k = {'grub_mature': 1.0, 'grub_hatchling': 1.3}[name]
     folds = sorted(b for b in g.pivot if b.startswith('fold_'))
-    front, still = folds[:len(folds) // 2], ((0, 0, 0), (0, 0, 0), (1, 1, 1))
+    still = ((0, 0, 0), (0, 0, 0), (1, 1, 1))
 
     def pose(t):
         w = lambda n, a=0.0: math.sin(2 * math.pi * n * t / L + a)  # noqa: E731
         if beg:
-            p = g.pose(sway=k * (7 * w(3) + 2 * w(5)), head=(-(10 + 5 * w(2)), k * (9 * w(3, -.7)), 0))
-            for i, f in enumerate(reversed(front)):
-                up = (i + 1) ** 1.5 * .16 * (1 + .15 * w(2, 1))
-                r, o, c = p.get(f, still)
-                p[f] = (r, (o[0], o[1] + up, o[2]), c)
-            r, o, c = p['head']
-            p['head'] = (r, (o[0], o[1] + (len(front) + .6) ** 1.5 * .16 * (1 + .15 * w(2, 1)), o[2]), c)
+            p = g.pose(sway=k * (8 * w(3) + 3 * w(5)), head=(0, 0, 0))
+            full = {'grub_mature': 34.0, 'grub_hatchling': 30.0}[name]        # how far up her face looks in the end: every ring a little more than the one behind it
+            chain = [*reversed(folds[:len(folds) // 2 + 1]), 'head']
+            turn_, place = da.rot((0, 0, 0)), list(g.pivot[chain[0]])
+            for i, (last, f) in enumerate(zip(chain, chain[1:])):
+                share = 2 * (i + 1) / (len(chain) * (len(chain) - 1))
+                up = full * share * (1 + .16 * w(2, 1 - .5 * i))
+                side = k * (9 * w(3, -.4 * i) + 3 * w(5)) * share
+                old, turn_ = turn_, da.mul(turn_, da.rot((-up, side, 0)))
+                step = da.sub(g.pivot[f], g.pivot[last])
+                half = [v / 2 for v in step]
+                place = [q + u + v for q, u, v in zip(place, da.app(old, half), da.app(turn_, half))]
+                more = da.rot((-4 * w(4), k * 7 * w(3, -1.2), 0)) if f == 'head' else da.rot((0, 0, 0))
+                p[f] = (da.euler(da.mul(turn_, more)), tuple(da.sub(place, g.pivot[f])), (1, 1, 1))
         else:
-            p = g.pose(sway=k * 2.2 * w(1) * (.6 + .4 * w(2)), head=(1.5 * w(2, .8), k * 2.5 * w(1, -.8), 0))
+            once = math.exp(-((t / L - .62) / .07) ** 2) * math.sin(2 * math.pi * (t / L - .62) / .11)         # now and then a wriggle, no even sway
+            p = g.pose(sway=k * (1.8 * w(1) + 5 * once), head=(1.5 * w(2, .8), k * (2 * w(1, -.8) + 8 * once), 0))
         for i, f in enumerate(folds):
-            s = 1 + .012 * w(2, -.45 * i)
+            s = 1 + (.014 if beg else .024) * w(2, .55 * i)      # a breath runs from the tail to the head
             p[f] = (*p.get(f, still)[:2], (s, s, 1.0))
         return p
     return Take(g, pose, L, True, fps=30)
@@ -1142,8 +1302,14 @@ LAY0, LAY1 = 3.7, 8.6                               # the film's seconds
 def queen_lay(name):
     """The shiver, two waves from the waist to the tip, the tip goes down, the egg slides out along the shelf (1.8 to 2.55) and lies (2.75); she lifts her tail off it."""
     m = RoyalRest()
-    dq.AWAY = 6.4                                   # nobody is waited for: the tail goes down again by itself
-    return Take(m.a, lambda t: m.pose(t, lambda u, spine, swell: dq.laying(LAY0 + u, spine, swell)), LAY1 - LAY0)
+
+    def pose(t):
+        was, dq.AWAY = dq.AWAY, 6.4                 # nobody is waited for: the tail goes down again by itself
+        try:
+            return m.pose(t - LAY0, lambda u, spine, swell: dq.laying(LAY0 + u, spine, swell))
+        finally:
+            dq.AWAY = was
+    return Take(m.a, pose, LAY1 - LAY0, start=LAY0)
 
 
 MAKERS['queen', 'lay'] = queen_lay
@@ -1151,7 +1317,7 @@ MAKERS['queen', 'lay'] = queen_lay
 
 @clip('egg_take', 'small')
 def egg_take(name):
-    """The nurse pats the egg, opens her jaws, does not take it, strokes it once more, and then takes it (at 2.75)."""
+    """The nurse pats the egg, opens her jaws, does not take it, strokes it once more, and then takes it (at 2.70)."""
     _, pose_at, _ = dq.scene()
     w = pose_at.walks['nurse']
     return Take(w.a, lambda t: pose_at(t)['nurse'], 3.3, start=6.85, anchor=there(w.a, pose_at, 7.1))
@@ -1192,6 +1358,73 @@ AIR = {'dig': ('l1', 'r1'), 'pull': ('l1', 'r1'), 'load': ('l1', 'r1'), 'drop_wi
        'guard_*': ('l1', 'r1'), 'clamp_lifted': ('l1', 'r1', 'l2', 'r2'), 'limp': ('l1',), 'egg_take': ('l1', 'r1', 'l2', 'r2', 'l3', 'r3')}
 
 
+SCENES = {'greet': (('medium', 'greet'), ('small', 'greet')), 'greet_last': (('medium', 'greet'), ('small', 'greet_last')), 'guard_ask': (('soldier', 'guard_ask'), ('small', 'guard_asked')),
+          'lift': (('medium', 'lift'), ('grub_mature', 'lift')), 'pair_start': (('medium', 'pair_start'), ('small', 'pair_start'), ('grub_mature', 'pair_start')),
+          'walk_pair': (('medium', 'walk_pair'), ('small', 'walk_pair'), ('grub_mature', 'walk_pair')), 'set_down': (('medium', 'set_down'), ('small', 'set_down'), ('grub_mature', 'set_down')),
+          'feed': (('small', 'feed'), ('grub', 'eat')), 'feed_held': (('small', 'feed_held'), ('grub', 'hold_on')), 'lay': (('queen', 'lay'), ('small', 'egg_take'))}
+
+
+QUEEN_BACK = BACK * da.SIZE['queen'] / da.PER_BLOCK         # BACK in blocks
+
+
+def shelf(q, pose):
+    m, R = dq.egg_frame(q, pose, 1.0)
+    back = (R[0][2], R[2][2])
+    n = math.hypot(*back)
+    return (m[0] + back[0] / n * .8, m[2] + back[1] / n * .8), math.degrees(math.atan2(back[0], back[1]))
+
+
+def egg_of(take):
+    """Where the egg lies when the clip has laid it, and how it is turned: on a stage where she stands in the middle."""
+    p = take.pose(dq.OUT[1] - LAY0)
+    take.ant.at, take.ant.yaw = (0.0, 0.0), 0.0
+    return shelf(take.ant, p)
+
+
+def film_egg_yaw(pose_at):
+    q = pose_at.walks['queen'].a
+    return shelf(q, pose_at.walks['queen'].pose(dq.OUT[1]))[1]
+
+
+def stands():
+    """Who stands where in a scene for two or three: from the first one's own place and heading, in blocks; and who begins when."""
+    for scene, cast in SCENES.items():
+        who = [(w, c, MAKERS[w, c](w)) for w, c in cast]
+        spots = []
+        for w, c, take in who:
+            take.pose(0.0)
+            if w == 'queen':                        # the film's queen lies a little bent; the clip's lies straight: her own egg is the measure
+                egg = egg_of(take)
+                spots.append((w, c, egg, take))
+                x_, z_, yaw_ = egg[0][0] / da.PER_BLOCK, egg[0][1] / da.PER_BLOCK, egg[1]
+                print(f'{scene:12}the egg lies {z_ + QUEEN_BACK:.4f} blocks behind her middle, {x_:+.4f} to her left, turned {yaw_:+.1f}')
+                continue
+            a = take.anchor(take.start) if callable(take.anchor) else take.anchor or (tuple(take.ant.at), take.ant.yaw)
+            spots.append((w, c, a, take))
+        (_, _, ((x0, z0), yaw0), first), rest = spots[0], spots[1:]
+        if scene == 'greet_last':                   # she has walked on: counted from where she is when the last touch comes
+            (x0, z0), yaw0 = there(first.ant, first.film, 6.05)
+        if scene == 'lay':                          # from the film's egg to the clip's
+            _, pose_at, _ = dq.scene()
+            pose_at(dq.LAID)
+            (ex, _, ez), film_yaw = pose_at.lies, film_egg_yaw(pose_at)
+            k = math.radians(yaw0 - film_yaw)
+            turn_ = lambda q: ((q[0] - ex) * math.cos(k) + (q[1] - ez) * math.sin(k) + x0, -(q[0] - ex) * math.sin(k) + (q[1] - ez) * math.cos(k) + z0)  # noqa: E731
+            rest = [(w, c, (turn_(p), y + yaw0 - film_yaw), t) for w, c, (p, y), t in rest]
+            x0, z0, yaw0 = 0.0, 0.0, 0.0
+        r = math.radians(yaw0)
+        for w, c, ((x, z), yaw), take in rest:
+            dx, dz = (x - x0) / da.PER_BLOCK, (z - z0) / da.PER_BLOCK
+            ahead, left = -dx * math.sin(r) - dz * math.cos(r), dx * math.cos(r) - dz * math.sin(r)
+            turn = (yaw - yaw0 + 180) % 360 - 180
+            ahead -= QUEEN_BACK if scene == 'lay' else 0
+            size = f', drawn at size {take.ant.size}' if w in GRUBS else ''
+            print(f'{scene:12}{w} ({c}): {ahead:+.4f} blocks ahead of the {spots[0][0]}, {left:+.4f} to her left, facing {turn:+.1f} degrees to her right{size}; '
+                  f'begins {take.start - first.start:+.2f} s after')
+    for name in ANTS:
+        print(f'{"wall":12}{name}: her middle is {(sw.W * FIT[name][0] + FIT[name][1]) * da.SIZE[name] / da.PER_BLOCK:.4f} blocks from the face she digs')
+
+
 def draft(where):
     """Part 1's model files and body plans from its copy of the project, with the "checks" part put in: only to check the clips with, never committed from here."""
     for who in (*ANTS, 'queen'):
@@ -1207,6 +1440,8 @@ def draft(where):
 def main(argv):
     if argv[:1] == ['draft']:
         return draft(argv[1])
+    if argv[:1] == ['stands']:
+        return stands()
     if argv[:1] == ['checks']:
         return print(json.dumps({w: checks(w) for w in argv[1:] or (*ANTS, 'queen')}, indent=1))
     who = [a for a in argv if a in (*ANTS, 'queen', *GRUBS)]
