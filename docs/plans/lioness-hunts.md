@@ -150,6 +150,24 @@ her paws on it until it lands and her rump sliding back; its head leads its turn
   lean, the faces and the paw are the scene's.
 - **Harder:** paws and teeth in the rump at a run, a plunge and a haul back; a feint and a snap at its face while it aims; a blow that knocks its horns aside; no wait before she goes up; her teeth stay in it all
   the way down and she backs off with it, hauling, so it comes down in front of her and not under her.
-- **The neck:** from 0.4 s after it lands her teeth are in it and stay there about three seconds. It heaves three times, each less, she drives it down again and shakes it. Her right paw is on its shoulder.
+- **The neck:** half a second after it lands her teeth are in it, and they stay there more than three seconds. It heaves with its ribs, not with its neck alone; each time she drives it down and shakes it, and its neck and
+  head go with her teeth. Her right paw is on its shoulder.
 - **Its head lies tucked** (nose to the chest): so both horns point away past her left side. Thrown back, as first made, one horn always ran through her cheek; no small turn cured that.
 - **Too close makes a hump:** from her hips to her teeth she is 40 px long. Set nearer to what she bites, her neck folds and her back bunches up. Every bite here is posed at about that length.
+
+**What two more rounds of critics changed.** Both said the chase and the neck hold were there and the fight was not hard enough yet, and the reason was one mistake: on the gemsbok, turning a bone's y up turns it to its
+RIGHT, and every slash had been written the other way round, so its neck cancelled its horns. Her blow moved the points 4 px; now it is 28. After that: it stabs back past her cheek while she is still biting, and she is
+thrown half a block aside; her two arms are no pair (one over the rump, one on its thigh, and that one slips and grabs again); she steps back with every pull, so her neck stays straight; no wait before she goes up.
+Last round: "nothing here must stop the filming".
+
+**The flags of `clip_check.py`, and why they stay**
+| Flag | Why |
+|---|---|
+| her head and its neck 1.2 px in each other | the bite: teeth are in it |
+| tongue, jaw, a paw, its tail tip up to 1.5 px in the other, a tick or two each | soft parts touching while they fight |
+| her jaw 0.6 px, its horns 1.1 px in the ground | she is flat under the swords; a horn lying in the grass |
+| the chase: feet "slide" | both run round bends, and one paw is swiping: a run, not a stand |
+| the chase: its tail 1.9 px over her face in the last tick | she runs with her nose at its tail |
+
+**Picks:** the chase's length (3.2 s), its break to the right, one miss and not two, three heaves, that she looks up at the watcher before she lies down.
+**Known and left:** she lies down in `pant`, the game's own clip, whose knees stick up behind her; that clip is shared with her resting and is not this scene's to change.
