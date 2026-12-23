@@ -3,6 +3,7 @@
 Read 22 December 2026, before planning (the plan is `docs/plans/driver-ants.md`). Nothing here is a decision unless it says
 the user made it. **Read** = the paper itself. **Summary** = a search summary or a page about the paper: check it before leaning on it.
 Rechecked the same day with Google in the browser pane; **Google summary** = only Google's own AI text says it.
+**Review** = Tercel and others 2026, the big review of driver ants, read with Exa (all but its last pages).
 
 ## Which one is ours
 
@@ -50,10 +51,12 @@ Which heads count as "medium" is Claude's cut. There are no true castes, only on
 - **Stay:** 3 to 111 days, half of them 17 or less (*D. molestus*, read). No fixed cycle: they leave when food runs out nearby, now
   and then after a pangolin breaks in (summary).
 - **Move:** about 93 m; it can take several days (read). The queen walks or is helped along in the column. The trail can run in a
-  sunken trench (photos). A living arch of soldiers over it: often told, **not confirmed**, no source or photo found. A bridge of their own
-  bodies over a small stream: Savage 1849, quoted.
+  sunken trench (photos). **The living arch is real**: photographed in Equatorial Guinea (Review) and in
+  Kenya, seen by Perkins in 1869: where the trail is exposed, soldiers climb on each other, hook jaws, and the carriers pass under them.
+  Small workers build the earth walls and roofs, grain by grain, stuck with bits of plant. Living bridges over streams are photographed too.
 - **Brood:** no batches, so eggs, grubs and pupae of every age lie side by side (summary). That is what makes Astra's whole set usable at once.
-- **Queen:** 3 to 4 million eggs a month (read, *D. wilverthi*). No emergency queen. When the queen was taken
+- **Queen:** 3 to 4 million eggs a month (read, *D. wilverthi*). A new queen mates with 17 or 18 males, and the spare young queens are killed (Review).
+  No emergency queen. When the queen was taken
   from 10 colonies, 6 joined a neighbour, most within 4 to 10 days, and were let in without a fight; columns run back along the old
   trail, probably looking for her (*D. molestus*, Kronauer 2010, read).
 - **Growing up:** about 38 days for a worker, 56 for a male (*D. wilverthi*, read).
@@ -61,9 +64,26 @@ Which heads count as "medium" is Claude's cut. There are no true castes, only on
 - **Males:** big winged "sausage flies" that come by night to lights (read). Workers take one in and pull its wings off (Wikipedia).
 - **Neighbours:** two colonies that meet turn away; they do not fight (summary).
 
+## Lamto, the savanna with our species in it
+
+Leroux's thesis, four years there (as summed up by A. Lenoir and in Gotwald 1982; his colonies were a mix of ours and *D. nigricans*):
+
+- **They moved about once a week**, 26 to 125 m, in 15 to 33 hours, in the cool hours. Longer stays, up to 48 days, were for raising queens
+  and males. (Elsewhere every 10 to 20 days is usual, 1 to 125 the extremes: Review.)
+- 68% of raids began between 18:00 and 8:00; 63% went only 26 to 75 m from the nest.
+- One colony to 13 hectares in savanna, four in forest. Most nests at the foot of a tree, 27% in open soil without roots.
+- 4 to 12 million ants. The queen is blind and walks in the middle of the column.
+- What killed colonies most often: **other, underground army ants** (Review).
+
 ## A raid
 
-- A mass pours out, fans into a front, columns join behind it into one trail. It ends by thinning and drawing back (summary).
+- A mass gathers outside the nest, also up on the plants round it; it sets off, a column forms behind it, and it fans into a front with many
+  small branches joining the main trail. In Ivory Coast it spreads into a fan at once. It ends by thinning and drawing back into the
+  column. Usually 9 to 27 hours (Review).
+- **They climb:** some species over 10 m up trees. What jumps down lands in ants. Then the ants drop off the plants in thousands (Review).
+- **Big prey** is cut up on the spot by a knot of hundreds behind the front; the rest flows past (Review).
+- **Left alone:** a big millipede that walked right over the trail, probably for its poison; adult beetles are seldom taken either (Review).
+- In very dry weather some kinds stop raiding (Review).
 - About 20 m an hour (Wikipedia). Front 10 m wide on average on Mount Kenya (summary), 20 m and more elsewhere (read).
 - Routes look half random; the same ground is seldom raided twice (interview).
 - The sound: a hum and a "tick tick tick", from the ants and from everything running (Science News 2023, read).
@@ -74,6 +94,15 @@ Which heads count as "medium" is Claude's cut. There are no true castes, only on
   (Schöning and Moffett 2007).
 
 ## Who lives off them
+
+- **Beetles** (Review; Maruyama and Parker 2017; Kistner 1966), three kinds of trick: *Dorylomimus* looks like an ant and is patted by
+  the ants as one of them; *Dorylogaster* hitches a ride on a worker's back when the crowd is thick; *Doryloxenus* is round and smooth like
+  a tiny horseshoe crab, so jaws slide off, and it rides and climbs about on them. Others eat dropped scraps and dead ants.
+- **Blind snakes** go along in the moving column, unharmed; told in Kenya, Tanzania and Ghana, hardly studied (Review).
+- **Pangolin:** digs them up, shivering its scales and brushing them off while it licks. The colony moves within hours (Review).
+- **Aardvarks and toads** eat them; weaver ants and stink ants pick single ones off the trail unnoticed (Review).
+- **The rubbish heap** by the nest, about 20 cm across, full of bits of shell; beetles live in it (Review).
+
 
 Rove beetles that feel like an ant and walk in the column; small flies over it; robber flies (*Bengalia*) that sit on a grass blade by the
 column, dash in and pull the load away in a tug of war (Wikipedia, quoting an eyewitness);
@@ -129,4 +158,7 @@ nest door to see which way the ants went (Science News, read); chimpanzees and p
 - Science News 2023, https://www.sciencenews.org/article/birds-driver-ants-africa-ecology (read)
 - Esthetic Ants, https://www.estheticants.com/post/how-driver-ants-hunt (read; an ant shop's blog that names its papers)
 - Savage 1849, quoted at https://twig.technology/blog/army-ant-bridge-building (read)
-- **Not read yet, the best one:** Tercel and others 2026, "The ecological world of driver ants", https://ecoevorxiv.org/repository/view/15381/
+- **Review:** Tercel, Huber, Rodrigues, Vicente, Powell 2026, "The ecological world of driver ants (*Dorylus*)",
+  https://ecoevorxiv.org/repository/view/15381/ (a preprint: not yet checked by other scientists)
+- Gotwald 1982, "Army ants", in Social Insects (parts, through Exa); Lenoir on Leroux's thesis, https://dictionnaire-amoureux-des-fourmis.fr
+- Perkins 1869, "The Drivers", American Naturalist (parts, through Exa); Maruyama and Parker 2017, Current Biology 27 (supplement, parts)
