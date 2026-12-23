@@ -37,7 +37,6 @@ import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsE
 import net.neoforged.neoforge.client.model.BakedModelWrapper;
 import net.neoforged.neoforge.client.model.data.ModelData;
 import net.neoforged.neoforge.client.model.data.ModelProperty;
-import net.neoforged.neoforge.client.model.pipeline.QuadBakingVertexConsumer;
 
 /**
  * How a cut block looks ({@link CutSoilBlock}): its soil's own faces where the old outside still stands, cut to size (so
@@ -64,7 +63,13 @@ public final class CutSoilModel extends BakedModelWrapper<BakedModel> {
             {{false, true}, {false, false}, {true, false}, {true, true}},       // west
             {{true, true}, {true, false}, {false, false}, {false, true}}};      // east
     /** Ints of one corner in a baked quad, and where its texture place starts. */
-    private static final int STRIDE = 8, UV = 4;
+    private static final int STRIDE = 8, UV = 4, NORMAL = 7;
+    /**
+     * Every face is drawn this much larger than it is, all round (in blocks). Joined faces have corners in the middle of
+     * their neighbours' edges, and there the graphics card's rounding leaves single pixels open to the sky; overlapping
+     * by a hair closes them (seen in the first pictures, December 2026).
+     */
+    private static final float HAIR = 1 / 2048F;
 
     private CutSoilModel(BakedModel plain) {
         super(plain);
@@ -164,8 +169,8 @@ public final class CutSoilModel extends BakedModelWrapper<BakedModel> {
         for (int i = 0; i < 4; i++) {
             float na = Mth.clamp(get(from, i, atA), a0, a1), nb = Mth.clamp(get(from, i, atB), b0, b1);
             float s = ((na - a) * fb - (nb - b) * fa) / area, t = ((nb - b) * ea - (na - a) * eb) / area;
-            put(to, i, atA, na);
-            put(to, i, atB, nb);
+            put(to, i, atA, na + (na * 2 > a0 + a1 ? HAIR : -HAIR));
+            put(to, i, atB, nb + (nb * 2 > b0 + b1 ? HAIR : -HAIR));
             put(to, i, UV, u + s * eu + t * fu);
             put(to, i, UV + 1, v + s * ev + t * fv);
             lowA = Math.min(lowA, na);
@@ -193,20 +198,20 @@ public final class CutSoilModel extends BakedModelWrapper<BakedModel> {
     private static BakedQuad cutFace(BakedQuad earth, int side, float plane, float a0, float b0, float a1, float b1) {
         TextureAtlasSprite sprite = earth.getSprite();
         Direction d = SIDES[side];
-        QuadBakingVertexConsumer quad = new QuadBakingVertexConsumer();
-        quad.setSprite(sprite);
-        quad.setDirection(d);
-        quad.setTintIndex(earth.getTintIndex());
-        quad.setShade(true);
-        quad.setHasAmbientOcclusion(false);
-        for (boolean[] corner : CORNERS[side]) {
-            float a = corner[0] ? a1 : a0, b = corner[1] ? b1 : b0;
-            quad.addVertex(side < 4 ? a : plane, side < 2 ? plane : b, side < 2 ? b : side < 4 ? plane : a);
-            quad.setColor(255, 255, 255, 255);
-            quad.setUv(sprite.getU(d == Direction.NORTH || d == Direction.EAST ? 1 - a : a), sprite.getV(d == Direction.UP ? b : 1 - b));
-            quad.setNormal(d.getStepX(), d.getStepY(), d.getStepZ());
+        int normal = (d.getStepX() * 127 & 255) | (d.getStepY() * 127 & 255) << 8 | (d.getStepZ() * 127 & 255) << 16;
+        int[] to = earth.getVertices().clone();
+        for (int i = 0; i < 4; i++) {
+            boolean highA = CORNERS[side][i][0], highB = CORNERS[side][i][1];
+            float a = highA ? a1 : a0, b = highB ? b1 : b0;
+            float drawnA = a + (highA ? HAIR : -HAIR), drawnB = b + (highB ? HAIR : -HAIR);
+            put(to, i, 0, side < 4 ? drawnA : plane);
+            put(to, i, 1, side < 2 ? plane : drawnB);
+            put(to, i, 2, side < 2 ? drawnB : side < 4 ? plane : drawnA);
+            put(to, i, UV, sprite.getU(d == Direction.NORTH || d == Direction.EAST ? 1 - a : a));
+            put(to, i, UV + 1, sprite.getV(d == Direction.UP ? b : 1 - b));
+            to[i * STRIDE + NORMAL] = normal;
         }
-        return quad.bakeQuad();
+        return new BakedQuad(to, earth.getTintIndex(), d, sprite, true, false);
     }
 
     // --- signing up ------------------------------------------------------------------------------------------------------

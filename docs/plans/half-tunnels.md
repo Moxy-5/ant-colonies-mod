@@ -46,9 +46,26 @@ Piece 3, built 22 December 2026 on `claude/cube-block-b1ca90`: `framework`, pack
 - An old version does not stop a dig, it is only said. Take over the new number only when nobody else changed the ground.
 - Points are saved with the colony, cubes with the chunk. After a crash they can be a few minutes apart, as mound soil is today.
 
-**What the critic found**, all cured: a route worked out while land was missing stayed "true" once it loaded; stone counted as dug; the first picture of a loaded chunk could stay whole dirt; most bites would not have been seen; soil made of itself crashed the game; daylight at full strength through holes that do not meet.
+**What the critic found**, all cured: a route worked out while land was missing stayed "true" once it loaded; stone counted as dug; the first picture of a loaded chunk could stay whole dirt; most bites would not have been seen; soil made of itself crashed the game; daylight at full strength through holes that do not meet. The first pictures showed one more: single sky pixels in cut walls, where joined faces meet; every face is now drawn 1/2048 of a block larger (`CutSoilModel.HAIR`), and in 99 pictures none was left.
 
-**Known and left:** no shadow under an animal on a cut top (as on slabs); a painting stays on a side dug away; an arrow can hang in a dug wall; animals step a little clumsily on a bitten top; a building file turned round does not turn the cubes.
+**The measured cost** (22 December 2026, i9-10900KF and RTX 3080, a flat test world, medians of 5 rounds taken in turns, 1,000 cut blocks against 1,000 ordinary ones):
+
+| | ordinary | cut |
+|---|---|---|
+| Graphics card, a frame, standing in the open | 0.052 ms | 0.063 ms |
+| Graphics card, a frame, as tunnels in a hill (against whole-block tunnels) | 0.052 ms | 0.056 ms, inside the noise |
+| Drawing the 8 sections anew, in the open, on the background thread | 19 ms | 33 ms |
+| The same as tunnels in a hill | 29 ms | 29 ms |
+| Saving, main thread, in the open | 0.5 ms | 1.1 ms |
+| Loading the block entities, main thread | 0 | 1.3 ms |
+| Zipped on disk | 5 KB | 17 KB |
+| One dig, one a tick | 0.03 ms | 0.02 to 0.04 ms, the first bite of a block 0.06 to 0.1 ms |
+
+- The worst pattern there is (all checkerboards of lone cubes) costs 0.30 ms a frame and 115 ms to draw anew.
+- **To watch in piece 5:** asking whether an ant-size box is free takes 1.4 millionths of a second in a cut tunnel against 0.26 in a whole-block one. Ants that walk by their own cube rules should not ask Minecraft often.
+- **Open:** in a first short run frames of 28 to 115 ms came during bites; 200 seconds each of digs and bites in turns did not show it again (2 frames over 17 ms with bites, 1 with ordinary digs).
+
+**Known and left:** no shadow under an animal on a cut top (as on slabs); a painting stays on a side dug away; an arrow can hang in a dug wall; animals step a little clumsily on a bitten top; a building file turned round does not turn the cubes; cut faces have no soft corner shadow, so a bright cut floor can meet a darker ordinary wall.
 
 **Before piece 7:** mound soils are not `cuttable` (`Mound.isMoundBlock` would call a cut one missing, and it would stop drying); `Nest.isSoil` and `isDugOut`, `NestLayout`, `ForagingHoles` and the pellet's look know no cut soil; cut turf gives its neighbours no ragged edge (`GroundEdgeModel`).
 

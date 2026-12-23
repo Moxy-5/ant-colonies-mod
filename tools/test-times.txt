@@ -200,6 +200,7 @@ agrownwebsgallerystepdoesnotaskforfoodeverysecond 0.54
 agrownwebssecondlygallerystepistimed 0.10
 aguardingfathergoesforamonitornearhiseggs 0.00
 aguardingfatherlungesatatilapiaathiseggs 0.01
+ahalfdugblocksurvivessaveandload 0.00
 ahalffedcolonysscoutspassoverlonetermitesandtakearicherspotfurtherout 0.18
 ahangingcombhangsfromwoodandfallswithit 0.00
 aharebeingeatensurvivesasaveandends 0.22
@@ -672,6 +673,7 @@ crocodilenestsitescomeevery250to350blocksofriver 0.67
 crocodilescourtnestandthemothercarriesheryoungtothewater 0.01
 crocodilesgrowthroughhatchlingandteenandoldonesloadgrown 0.00
 crocodilesspawnapartandbasktogether 0.22
+cubesgoandtheworldfollows 0.00
 deadantsnobodycancarryawaycrumbletodust 2.27
 deadmoundsofrealsavannahavelivingtermitesinreach 0.45
 deadwaterbugsinkstothebed 0.04

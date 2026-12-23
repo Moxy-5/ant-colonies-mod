@@ -58,6 +58,11 @@ public final class GroundVersions {
         return newest;
     }
 
+    /** A closed world is let go of (called when the server stops). */
+    public static void clear() {
+        CLOCKS.clear();
+    }
+
     @SubscribeEvent
     static void onChunkUnload(ChunkEvent.Unload event) {
         if (event.getLevel() instanceof ServerLevel level) {
