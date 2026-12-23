@@ -347,13 +347,17 @@ final class LeopardTortoiseGoals {
 
         @Override
         public void start() {
-            grazed = null;
+            grazed = plant = null;
             missed.clear();
-            seek();
+            on = WALKING;
+            until = t.tickCount;                             // it looks for its first plant on its first turn standing
         }
 
         @Override
         public void tick() {
+            if (!t.onGround() && !t.isInLiquid()) {
+                return;                                      // in the air (just come, or dropped): Minecraft plans no way there, and it would take its plant for out of reach
+            }
             if (on == GRAZING) {
                 if (plant == null || !Grazing.edible(t.level().getBlockState(plant))) {
                     seek();
