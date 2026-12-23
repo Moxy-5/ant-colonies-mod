@@ -19,7 +19,7 @@ from model_parts import aim, euler, mat_mul, mat_vec, rot, transpose, unit, vadd
 
 BONES = [f'trunk_{i}' for i in range(1, 8)]
 MOST = 1.30                       # the longest it grows, of its own length
-SHARE = [0.4, 0.6, 0.8, 1.0, 1.2, 1.4, 0.0]      # how the growing is shared out, face to tip (the fingers do not)
+SHARE = [0.6, 0.8, 1.0, 1.1, 1.15, 1.1]    # how growing and shrinking are shared out, face to tip (the fingers do neither)
 
 
 def _bezier(p0, p1, p2, p3, n=40):
@@ -59,6 +59,8 @@ class Trunk:
         d0 = unit(leave) if leave else unit(self.bind[0])
         want = self.length * min(MOST, max(0.85, stretch))
         gap = vlen(vsub(target, p0))
+        ahead = max(0.0, min(1.0, (sum(a * b for a, b in zip(unit(vsub(target, p0)), d1)) - .25) / .5))
+        want += (min(want, max(.80 * self.length, 1.07 * gap)) - want) * ahead     # reaching ahead it draws its slack in: no elbow
         soft, least = 0.04 * self.length, min(gap * 1.01, self.length * MOST)      # slack runs out gently: a sharp 'at least
         x = (want - least) / soft                                                  # this long' makes the whole trunk snap taut
         want = min(least + soft * (x if x > 30 else math.log1p(math.exp(x))), self.length * MOST * 1.01)
@@ -80,16 +82,23 @@ class Trunk:
 
     def lay(self, pts):
         """The seven bones along a curve that starts at the face; returns {bone: {'rotation', 'position'}}."""
-        mean = sum(a * b for a, b in zip(SHARE, self.len)) / self.length
-        lo, hi = -0.45, 0.60                              # how much it grows so that its last joint is on the curve's end
-        for _ in range(18):
-            g = 0.5 * (lo + hi)
-            joints, over = self._march(pts, [L * (1.0 + g * w / mean) for L, w in zip(self.len, SHARE)])
-            if over:
-                hi = g
-            else:
-                lo = g
-        joints[7] = list(pts[-1])
+        s, end, L = _along(pts), pts[-1], self.len[6]
+        j = len(pts) - 1
+        while j > 1 and vlen(vsub(pts[j - 1], end)) < L:  # walking back from the tip to one finger's length away
+            j -= 1
+        near, far = vlen(vsub(pts[j], end)), vlen(vsub(pts[j - 1], end))
+        f = max(0.0, min(1.0, (L - near) / max(1e-9, far - near)))
+        last = s[j] + (s[j - 1] - s[j]) * f
+        rest = self.length - L                            # the other six share what is left, growing or shrinking most near the tip
+        grow, mean = last / rest - 1.0, sum(a * b for a, b in zip(SHARE, self.len[:6])) / rest
+        joints, at, j = [list(pts[0])], 0.0, 0
+        for size, w in zip(self.len[:6], SHARE):
+            at += size * (1.0 + grow * w / mean)
+            while j < len(s) - 2 and s[j + 1] < at:
+                j += 1
+            f = (at - s[j]) / max(1e-9, s[j + 1] - s[j])
+            joints.append([a + (b - a) * f for a, b in zip(pts[j], pts[j + 1])])
+        joints.append(list(end))
         pose, R = {}, [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
         slide = [0.0, 0.0, 0.0]                           # how far this bone's joint has moved off its rest place
         for i, name in enumerate(BONES):
@@ -101,29 +110,6 @@ class Trunk:
             slide = [c * stretch for c in self.bind[i]]
             R = Rn
         return pose
-
-    @staticmethod
-    def _march(pts, pieces):
-        """Joints set on the curve, each a piece's straight length from the one before; whether they run past its end."""
-        out, i, frm = [list(pts[0])], 0, 0.0
-        for L in pieces:
-            c = out[-1]
-            while i < len(pts) - 1:
-                ab, ca = vsub(pts[i + 1], pts[i]), vsub(pts[i], c)
-                A, B, C = sum(x * x for x in ab), 2 * sum(x * y for x, y in zip(ab, ca)), sum(x * x for x in ca) - L * L
-                disc = B * B - 4 * A * C
-                f = (-B + math.sqrt(disc)) / (2 * A) if A > 1e-12 and disc >= 0 else -1.0
-                if frm - 1e-9 <= f <= 1.0:
-                    frm = f
-                    out.append([a + b * f for a, b in zip(pts[i], ab)])
-                    break
-                i, frm = i + 1, 0.0
-            else:
-                way = unit(vsub(pts[-1], pts[-2]))
-                while len(out) < len(pieces) + 1:
-                    out.append(vadd(out[-1], [x * 5.0 for x in way]))
-                return out, True
-        return out, False
 
     def tip(self, pose):
         """Where the tip is in this pose, in the head's frame (the check: compare with the target)."""

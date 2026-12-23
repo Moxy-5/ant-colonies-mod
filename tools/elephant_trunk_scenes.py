@@ -14,7 +14,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import clip_check as cc  # noqa: E402
 import hunt_film as hf  # noqa: E402
-from model_parts import euler, mat_mul, mat_vec, transpose, unit, vadd, vsub  # noqa: E402
+from model_parts import cross, euler, mat_mul, mat_vec, transpose, unit, vadd, vsub  # noqa: E402
 from trunk_kit import BONES, Trunk  # noqa: E402
 
 GEO = Path(__file__).resolve().parent.parent / 'savanna/src/main/resources/assets/antcolonies/geo/entity'
@@ -90,38 +90,36 @@ class Elephant:
             self.add(pose, bone, *chans)
         return pose
 
-    def trunk_at(self, scene, t):
-        t = round(t * 360) / 360                          # (frames share these moments: a film asks for each many times)
-        if (scene, t) not in self.known:
-            self.known[scene, t] = self._trunk_at(scene, t)
-        return self.known[scene, t]
-
-    def _trunk_at(self, scene, t):
-        """The whole trunk at one moment. At each key it is laid on a curve whose tip is on the mark, worked out for where
-        the head is NOW; between keys the joints turn from one to the next. (One curve sliding from mark to mark folds
-        through a kink where an S becomes a hook; joints that turn cannot.)"""
-        pose = self.body(scene, t)
-        R, T = self.frame(pose, 'head')
-        inv, keys = transpose(R), scene.aim
-        i = max(0, min(len(keys) - 2, sum(1 for k in keys if k[0] <= t) - 1))
-        near, idle = [], [c for b in BONES for ch in pose[b][:2] for c in ch]
-        for j in range(max(0, i - 1), min(len(keys), i + 3)):
-            k = keys[j][1]
-            if k[10] < .5:
-                near.append((keys[j][0], idle))
-                continue
-            a, on = math.radians(k[3]), k[11]              # its curl: 0 hangs down, -90 forward, 90 back, 180 up under itself
+    def key_now(self, scene, j, t):
+        """The trunk's 42 numbers for key j, worked out for where the head is at t."""
+        t = round(t * 360) / 360
+        if (scene, j, t) in self.known:
+            return self.known[scene, j, t]
+        pose, k = self.body(scene, t), scene.aim[j][1]
+        if k[10] < .5:
+            v = [c for b in BONES for ch in pose[b][:2] for c in ch]
+        else:
+            R, T = self.frame(pose, 'head')
+            inv, a, on = transpose(R), math.radians(k[3]), k[11]      # curl: 0 hangs down, -90 forward, 90 back, 180 up under itself
             way = unit([k[4], -math.cos(a), math.sin(a)])
-            spot = k[0:3] if on else mat_vec(inv, vsub(k[0:3], T))
-            laid = self.trunk.reach(spot, way if on else mat_vec(inv, way), k[5:8], k[8], k[9])
-            near.append((keys[j][0], [c for b in BONES for ch in (laid[b]['rotation'], laid[b]['position']) for c in ch]))
-        v = flowing(near, t)
-        return {b: (tuple(v[6 * n:6 * n + 3]), tuple(v[6 * n + 3:6 * n + 6]), pose[b][2]) for n, b in enumerate(BONES)}
+            laid = self.trunk.reach(k[0:3] if on else mat_vec(inv, vsub(k[0:3], T)), way if on else mat_vec(inv, way), k[5:8], k[8], k[9])
+            v = [c for b in BONES for ch in (laid[b]['rotation'], laid[b]['position']) for c in ch]
+        self.known[scene, j, t] = v
+        return v
 
     def pose(self, scene, t):
-        pose = self.body(scene, t)
-        for i, b in enumerate(BONES):                      # each joint a moment behind the one nearer the tip
-            pose[b] = self.trunk_at(scene, t - LEAD * (1 - i / 6.0))[b]
+        """At each key the tip is on its mark; between keys the joints turn from one to the next, the tip's first and the
+        face's last. (One curve sliding from mark to mark folds through a kink where an S becomes a hook; joints cannot.)"""
+        pose, keys = self.body(scene, t), scene.aim
+        swell = getattr(scene, 'swell', lambda t, i: 0.0)
+        before = 1.0
+        for n, b in enumerate(BONES):
+            at = t - LEAD * (1 - n / 6.0)
+            i = max(0, min(len(keys) - 2, sum(1 for k in keys if k[0] <= at) - 1))
+            v = flowing([(keys[j][0], self.key_now(scene, j, t)[6 * n:6 * n + 6]) for j in range(max(0, i - 1), min(len(keys), i + 3))], at)
+            fat = 1 + swell(t, n)                          # (a bone's size passes on to the next: each takes the last one's back off)
+            pose[b] = (tuple(v[:3]), tuple(v[3:]), (fat / before, 1.0, 1.0))
+            before = fat
         return pose
 
     def tip(self, pose):
@@ -185,114 +183,133 @@ def box(mid, half, turn=None):
 
 # --- the real drink ----------------------------------------------------------------------------------------------------
 class Drink:
-    length, zoom, look = 7.0, 1.25, ([0, 35, -56], [10, 33, 32])
-    POOL = [0.0, 0.6, -61.0]
-    SUCK, SQUIRT = (1.45, 2.95), (4.15, 5.35)
+    length, zoom, look = 7.4, 1.25, ([0, 35, -56], [10, 33, 32])
+    TOUCH, SUCK, SQUIRT = 1.25, (1.55, 3.0), (4.25, 5.35)
+    MOUTH = [0.0, 43.5, -51.0]                             # on the head: the gap before the open jaw, over the tongue
     #        where the tip is  its curl  side  leaving the face  long belly hold on the head
     aim = [(0.00, [0, 14, -50, 17, 0, 0, -1, -.45, 1.0, .5, 0, 0]),
-           (0.90, [0, 6, -61, -8, 0, 0, -1, -0.2, 0.86, 0.35, 1, 0]),
-           (1.35, [0, .8, -60, 3, 0, 0, -1, -0.2, 0.86, 0.35, 1, 0]),
-           (3.00, [0, .8, -59, 3, 0, 0, -1, -0.2, 0.86, 0.35, 1, 0]),
-           (3.40, [0, 9, -58, 50, 0, 0, -1, -0.5, 1, 0.35, 1, 0]),
-           (4.05, [0, 30.5, -46.5, 172, 0, 0, -1, -2, 0.95, 0.35, 1, 1]),
-           (5.40, [0, 31.2, -46.5, 172, 0, 0, -1, -2, 0.95, 0.35, 1, 1]),
-           (6.05, [0, 13, -53, 32, 0, 0, -1, -0.2, 0.86, 0.35, 1, 0]),
-           (6.90, [0, 14, -50, 17, 0, 0, -1, -.45, 1.0, .5, 0, 0])]
+           (0.80, [0, 6, -61, -8, 0, 0, -1, -.2, .9, .35, 1, 0]),
+           (1.25, [0, .8, -60, 3, 0, 0, -1, -.2, .9, .35, 1, 0]),
+           (3.05, [0, .8, -59, 3, 0, 0, -1, -.2, .9, .35, 1, 0]),
+           (3.45, [0, 9, -60, 40, 0, 0, -1, -.5, 1.0, .35, 1, 0]),
+           (4.15, [0, 28.0, -54.5, 171, 0, 0, -1, -1.8, .97, .38, 1, 1]),
+           (5.40, [0, 29.0, -54.5, 173, 0, 0, -1, -1.8, .97, .38, 1, 1]),
+           (6.10, [0, 14, -56, 40, 0, 0, -1, -.4, .95, .4, 1, 0]),
+           (7.00, [0, 14, -50, 17, 0, 0, -1, -.45, 1.0, .5, 0, 0])]
+
+    def swell(self, t, i):
+        """The water going up: bulges that run from the tip to the face; and back down when it blows."""
+        up = smooth((t - 1.5) / .2) * (1 - smooth((t - 3.0) / .2)) * max(0.0, math.sin((t * 1.9 + i * .16) * 2 * math.pi)) ** 2
+        out = smooth((t - 4.2) / .1) * (1 - smooth((t - 5.2) / .3)) * max(0.0, math.sin((t * 3.2 - i * .16) * 2 * math.pi)) ** 2
+        return .15 * up + .10 * out
 
     def head(self, t):
-        dip = keyed([(0, 0), (1.3, 1), (3.0, 1), (3.9, 0)], t)
-        up = keyed([(3.1, 0), (4.1, 1), (5.4, 1), (6.4, 0)], t)
-        gape = keyed([(3.35, 0), (4.0, 1), (5.4, 1), (5.75, 0)], t)
-        gulp = bump(t, 5.75, 6.15) + bump(t, 6.15, 6.6) * .6
-        draw = bump(t, 1.45, 2.3) + bump(t, 2.3, 2.95)
-        flap = bump(t, 5.9, 6.9)
+        dip = keyed([(0, 0), (1.2, 1), (3.05, 1), (4.0, 0)], t)
+        up = keyed([(3.2, 0), (4.15, 1), (5.4, 1), (6.4, 0)], t)
+        gape = keyed([(3.5, 0), (4.1, 1), (5.35, 1), (5.65, 0)], t)
+        gulp = bump(t, 5.7, 6.1) + bump(t, 6.1, 6.55) * .7
+        draw = math.sin((t - 1.5) * 1.9 * 2 * math.pi) * smooth((t - 1.5) / .3) * (1 - smooth((t - 2.8) / .3))
+        flap = bump(t, 6.0, 7.1)
         ear = 7 * dip + 16 * flap
-        shut = max(bump(t, 1.05, 1.35), smooth((t - 4.2) / .3) * (1 - smooth((t - 5.3) / .3)) * .75)
-        return {'neck': ((6 * dip - 5 * up, 0, 0),), 'head': ((8 * dip - 9 * up + 1.2 * draw + 2.5 * gulp, 0, 0),),
-                'jaw': ((25 * gape + 7 * gulp, 0, 0),), 'tongue': ((9 * gape, 0, 0),), 'chest': ((.7 * draw, 0, 0),),
+        shut = max(bump(t, .95, 1.25), smooth((t - 4.3) / .3) * (1 - smooth((t - 6.3) / .4)) * .8)
+        return {'neck': ((6 * dip - 5 * up + 2 * gulp, 0, 0),), 'head': ((8 * dip - 9 * up + .8 * draw + 4 * gulp, 0, 0),),
+                'jaw': ((29 * gape + 13 * gulp, 0, 0),), 'tongue': ((9 * gape, 0, 0),), 'chest': ((.7 * draw, 0, 0),),
                 'ear_l': ((0, ear, 0),), 'ear_r': ((0, -ear, 0),),
                 'lid_l': ((0, 0, 0), (0, -3.1 * shut, 0)), 'lid_r': ((0, 0, 0), (0, -3.1 * shut, 0))}
 
-    def props(self, el):
-        n = 34
+    def hard(self, t):
+        """How hard the water comes: two blows into the mouth, and a few drips off the tip on the way up."""
+        a, b = self.SQUIRT
+        blow = smooth((t - a) / .06) * (1 - smooth((t - b + .25) / .25)) * (1 - .55 * bump(t, 4.65, 4.95))
+        return max(blow, .045 * (3.15 < t < 4.0), .03 * (b < t < 6.3))
 
-        def water(t):
-            pose = el.pose(self, t)
-            tip = el.tip(pose)
-            R, T = el.frame(pose, 'head')
-            mouth = vadd(mat_vec(R, [0, 44.5, -48.0]), T)
-            out = [box([0, .15, -61], (15, .15, 13))]
-            for i in range(3):                                          # rings where the tip is in the water
-                f = (t * 1.5 + i / 3) % 1
-                on = self.SUCK[0] - .1 < t < self.SUCK[1] + .4
-                out.append(box([tip[0], .32, tip[2]] if on else AWAY, (2.5 + 7 * f, .06, 2.5 + 7 * f)))
-            for i in range(n):                                          # the stream, then what runs out of the mouth
-                f = (t * 3.4 + i / n) % 1
-                on = self.SQUIRT[0] < t - f * .12 < self.SQUIRT[1]
-                w = [math.sin(i * 7.1) * .5, math.sin(i * 3.7) * .35, math.sin(i * 5.3) * .5]
-                p = [a + (b - a) * f + c for a, b, c in zip(tip, mouth, w)]
-                p[1] += 5.0 * f * (1 - f)
-                out.append(box(p if on else AWAY, .85 + .3 * math.sin(i * 2.3)))
-            for i in range(14):
-                f = (t * (1.2 + .3 * math.sin(i * 5.1)) + i * .618) % 1
-                late = self.SQUIRT[0] + .3 < t < self.SQUIRT[1] + .7
-                drip = 2.95 < t < 4.1
-                start = vadd(mouth, [math.sin(i * 9.1) * 2.8, -3 - i % 3, -2 + math.sin(i * 4.3) * 2.2]) if late else tip
-                p = vadd(start, [0, -44 * f * f, 0])
-                out.append(box(p if (late or drip and i % 3 == 0) and p[1] > .3 else AWAY, .45 + .25 * math.sin(i * 3.3)))
+    def props(self, el):
+        import water_spray
+        spot = [0.0, .32, -59.8]
+
+        def pool(t):
+            out = [box([0, .15, -60], (16, .15, 14))]
+            for i in range(3):                             # rings run in to the tip while it sucks, and out where it leaves
+                f = (t * 1.3 + i / 3) % 1
+                on = self.TOUCH < t < self.SUCK[1] + .8
+                far = 2.5 + 8 * ((1 - f) if t < self.SUCK[1] else min(1.0, f * .4 + (t - self.SUCK[1])))
+                out.append(box(spot if on else AWAY, (far, .05 + .01 * i, far)))
             return out
-        cols = ['4f8fc0'] + ['8fc3e6', '7ab4dc', '6aa7d2'] + [('ffffff', 'd4efff', 'a8dcfa')[i % 3] for i in range(n)] + ['d4efff'] * 14
-        return [hf.Actor('prop:' + ','.join(cols), water)]
+
+        def mouth(t):
+            R, T = el.frame(el.body(self, t), 'head')
+            return vadd(mat_vec(R, self.MOUTH), T), 3.6
+        tip = water_spray.trunk_nozzle(el, self, self.hard)
+
+        def nozzle(t):
+            at, way, hard = tip(t)
+            if hard > .1:                                  # it points its nostrils at its own mouth (a little high: water falls)
+                way = unit(vadd(vsub(mouth(t)[0], at), [0, 1.0, 0]))
+            return at, way, hard
+        water = water_spray.Water(self.length, nozzle, water_spray.back_height(el, jaw=True), speed=112.0, mouth=mouth, tight=.55, most=(800, 160))
+        return [hf.Actor('prop:4f8fc0,79b4da,6ba9d3,5f9fcb', pool)] + water.actors()
 
 
 # --- an apple from a hand ------------------------------------------------------------------------------------------------
 class Apple:
-    length, zoom, look = 8.2, 1.08, ([0, 34, -74], [10, 33, 42])
+    length, zoom, look = 8.8, 1.08, ([0, 34, -74], [10, 33, 42])
     HAND = [0.0, 25.5, -96.0]
-    TAKE, EAT = 3.35, 4.95
+    IN = .7                                                # how far the apple's middle is past the tip: half sunk in the ring of the fingers
+    TAKE, GO, EAT = 3.40, 3.95, 5.42
     aim = [(0.00, [0, 14, -50, 17, 0, 0, -1, -.45, 1.0, .5, 0, 0]),
-           (1.05, [2, 17, -80, -84, 0, 0, -1, -0.5, 1.08, 0.5, 1, 0]),
-           (1.70, [2.5, 26, -88.5, -96, -.2, 0, -1, -0.5, 1.16, 0.35, 1, 0]),
-           (2.10, [-2.5, 28.5, -89.5, -79, .2, 0, -1, -0.9, 1.1, 0.35, 1, 0]),
-           (2.50, [1.5, 24, -89, -109, -.1, 0, -1, -0.9, 1.16, 0.45, 1, 0]),
-           (3.05, [0, 25.5, -93.6, -93, 0, 0, -1, -0.9, 1.16, 0.35, 1, 0]),
-           (3.40, [0, 25.5, -93.6, -93, 0, 0, -1, -0.9, 1.16, 0.35, 1, 0]),
-           (3.85, [0, 21, -81, -55, 0, 0, -1, -0.5, 0.92, 0.35, 1, 0]),
-           (4.85, [0, 42.5, -48.5, 163, 0, 0, -1, -3, 0.86, 0.42, 1, 1]),
-           (5.15, [0, 43.5, -48, 163, 0, 0, -1, -3, 0.86, 0.42, 1, 1]),
-           (5.95, [0, 13, -53, 32, 0, 0, -1, -0.2, 0.86, 0.35, 1, 0]),
-           (6.90, [0, 14, -50, 17, 0, 0, -1, -.45, 1.0, .5, 0, 0])]
+           (1.05, [2, 17, -80, -84, 0, 0, -1, -.5, 1.06, .5, 1, 0]),
+           (1.70, [2.5, 26, -88.5, -96, -.2, 0, -1, -.6, 1.1, .4, 1, 0]),
+           (2.10, [-2.5, 27.5, -89.5, -88, .2, 0, -1, -.8, 1.1, .4, 1, 0]),
+           (2.50, [1.5, 24, -90, -98, -.1, 0, -1, -.8, 1.1, .4, 1, 0]),
+           (3.10, [0, 25.5, -95.3, -91, 0, 0, -1, -.9, 1.1, .35, 1, 0]),
+           (3.45, [0, 25.5, -95.3, -91, 0, 0, -1, -.9, 1.1, .35, 1, 0]),
+           (3.68, [0, 26.3, -93.2, -80, 0, 0, -1, -.9, 1.1, .35, 1, 0]),
+           (3.84, [0, 26.1, -93.4, -84, 0, 0, -1, -.9, 1.1, .35, 1, 0]),
+           (4.30, [0, 21, -81, -45, 0, 0, -1, -.6, .95, .35, 1, 0]),
+           (5.20, [0, 37.5, -54.0, 165, 0, 0, -1, -2.2, .92, .4, 1, 1]),
+           (5.50, [0, 41.0, -52.5, 165, 0, 0, -1, -2.2, .92, .4, 1, 1]),
+           (6.40, [0, 14, -56, 40, 0, 0, -1, -.4, .95, .4, 1, 0]),
+           (7.40, [0, 14, -50, 17, 0, 0, -1, -.45, 1.0, .5, 0, 0])]
+    CHEW = (5.95, 6.5, 7.05, 7.6)
 
     def head(self, t):
-        low = keyed([(0, 0), (1.6, 1), (3.5, 1), (4.6, 0)], t)
-        up = keyed([(3.9, 0), (4.75, 1), (5.2, 1), (5.9, 0)], t)
-        gape = keyed([(4.1, 0), (4.7, 1), (5.05, 1), (5.4, 0)], t)
-        chew = sum(bump(t, a, a + .5) for a in (5.5, 6.05, 6.6, 7.15))
-        keen = keyed([(.2, 0), (.9, 1), (3.4, 1), (4.2, 0)], t)
-        flap = bump(t, 5.6, 6.5) + bump(t, 6.5, 7.4)
+        low = keyed([(0, 0), (1.6, 1), (3.8, 1), (5.0, 0)], t)
+        up = keyed([(4.2, 0), (5.2, 1), (5.6, 1), (6.3, 0)], t)
+        tug = bump(t, 3.5, 4.0)
+        gape = keyed([(4.4, 0), (5.1, 1), (5.45, 1), (5.8, 0)], t)
+        chew = sum(bump(t, a, a + .5) for a in self.CHEW)
+        keen = keyed([(.2, 0), (.9, 1), (3.6, 1), (4.5, 0)], t)
+        flap = bump(t, 6.0, 6.9) + bump(t, 6.9, 7.8)
         ear = 13 * keen + 17 * flap
-        shut = max(bump(t, .7, .95), bump(t, 3.5, 3.8), .85 * smooth((t - 5.5) / .3) * (1 - smooth((t - 7.2) / .4)))
-        return {'neck': ((6 * low - 4 * up, 0, 0),), 'head': ((7 * low - 8 * up, 0, 0),),
-                'jaw': ((25 * gape + 9 * chew, 0, 3 * math.sin(t * 5.7) * min(1, chew)),), 'tongue': ((9 * gape, 0, 0),),
+        shut = max(bump(t, .7, .95), bump(t, 3.55, 3.85), .85 * smooth((t - 5.7) / .3) * (1 - smooth((t - 7.8) / .4)))
+        return {'neck': ((6 * low - 4 * up - 1.5 * tug, 0, 0),), 'head': ((7 * low - 8 * up - 2 * tug + 2.5 * chew, 0, 0),),
+                'jaw': ((29 * gape + 15 * chew, 0, 5 * math.sin(t * 5.7) * min(1, chew)),), 'tongue': ((9 * gape, 0, 0),),
                 'ear_l': ((0, ear, 0),), 'ear_r': ((0, -ear, 0),),
                 'lid_l': ((0, 0, 0), (0, -3.1 * shut, 0)), 'lid_r': ((0, 0, 0), (0, -3.1 * shut, 0))}
 
     def props(self, el):
-        def stage(t):
+        def tip_of(t):
             pose = el.pose(self, t)
-            tip = el.tip(pose)
-            R, _ = el.frame(pose, 'trunk_7')
-            way = mat_vec(R, unit(el.trunk.bind[6]))
-            apple = vadd(tip, [c * 1.8 for c in way]) if t > self.TAKE else list(self.HAND)
-            if t > self.EAT:
-                apple = AWAY
-            out = [box(apple, 2.1), box(AWAY if apple is AWAY else vadd(apple, [0, 2.6, 0]), (.35, .8, .35))]
-            z = -108.0                                                  # the player: 1.8 blocks, one arm held out
-            arm = keyed([(3.6, 1), (4.5, 0)], t)
-            sh = [0.0, 20.5, z]
-            dx = unit([0, .08 * arm - (1 - arm), arm + .001])
+            return el.tip(pose), el.frame(pose, 'trunk_7')[0]
+        tip0, R0 = tip_of(self.TAKE)
+        held = mat_vec(transpose(R0), vsub(self.HAND, tip0))   # where the apple is in the fingers when they close: it stays there
+
+        def stage(t):
+            apple, turn = list(self.HAND), None
+            if t > self.TAKE:
+                tip, R = tip_of(t)
+                turn = mat_mul(R, transpose(R0))
+                apple = vadd(tip, mat_vec(R, held))
+            gone = t > self.EAT
+            stem = vadd(apple, mat_vec(turn, [0, 2.4, 0]) if turn else [0, 2.4, 0])
+            out = [box(AWAY if gone else apple, 1.95, turn), box(AWAY if gone else stem, (.35, .8, .35), turn)]
+            z = -108.0                                         # the player: 1.8 blocks, one arm held out until the apple is pulled free
+            sh, hand = [0.0, 20.5, z], vadd(apple if self.TAKE < t < self.GO else self.HAND, [0, -3.4, 0])
+            arm = keyed([(self.GO, 1), (4.7, 0)], t)
+            to = unit(vsub(hand, sh))
+            dx = unit([to[0] * arm, to[1] * arm - (1 - arm), to[2] * arm + .001])
             side = [1, 0, 0]
-            up = [dx[1] * side[2] - dx[2] * side[1], dx[2] * side[0] - dx[0] * side[2], dx[0] * side[1] - dx[1] * side[0]]
+            up = cross(dx, side)
             turn = [[side[i], up[i], dx[i]] for i in range(3)]
             out.append(box(vadd(sh, [c * 5.0 for c in dx]), (1.8, 1.8, 5.4), turn))
             out += [box([-5.4, 16.2, z], (3.6, 5.4, 1.8)), box([-10.8, 16.2, z], (1.8, 5.4, 1.8)), box([-5.4, 25.2, z], 3.6),
@@ -314,8 +331,8 @@ if __name__ == '__main__':
     el, scene, cast = actors(which)
     if '--stills' in sys.argv:
         n = 12
-        LOOK_AT[:] = scene.look if '--close' in sys.argv else []
-        hf.stills(cast, [round(scene.length * k / n, 2) for k in range(n)], f'{folder}/{which}.png', cams=((1, .1, -.12),), cols=4,
+        LOOK_AT[:] = scene.look
+        hf.stills(cast, [round(scene.length * k / n, 2) for k in range(n)] if which != "drink" else [.8, 1.7, 2.2, 3.4, 3.7, 4.3, 4.4, 4.6, 4.9, 5.2, 5.5, 5.9], f'{folder}/{which}.png', cams=((1, .1, -.12),), cols=4,
                   w=470, h=350, zoom=1 if LOOK_AT else scene.zoom)
     else:
         LOOK_AT[:] = scene.look
