@@ -1,0 +1,20 @@
+# Driver ants in the small tunnel (docs/plans/driver-ants-game): two that come from its two ends meet and pass, seen through
+# the window on the north side of the first leg and on the south side of the second. Needs /antcolonies cubes busy.
+# Run: tools/film.sh once tunnel_meet     Pictures: run-film/screenshots/tunnel_meet/
+cmd time set noon
+cmd weather clear
+lens 10
+cmd summon antcolonies:driver_ant_medium 1.5 -60 2.5 {Rotation:[-90f,0f],BodyLength:6.08f,CustomName:'"film-a"'}
+cmd summon antcolonies:driver_ant_medium 1.5 -60 3.5 {Rotation:[-90f,0f],BodyLength:6.5f,CustomName:'"film-b"'}
+camera 0.5 -60 0.5 -90 0
+wait 20
+cmd antcolonies cubes busy 2
+wait 5
+cmd tick freeze
+aim film-a
+cam north 0 0.25 -3
+cam south 0 0.25 3
+burst walk 220 3
+cam off
+aim off
+quit

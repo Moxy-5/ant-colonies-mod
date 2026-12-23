@@ -1,6 +1,8 @@
 package com.antcolonies.command;
 
+import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.IntFunction;
 
@@ -12,6 +14,7 @@ import com.antcolonies.cubes.CubeShape;
 import com.antcolonies.cubes.CutSoils;
 import com.antcolonies.cubes.GroundVersions;
 import com.antcolonies.entity.AbstractAntEntity;
+import com.antcolonies.entity.body.BodySizes;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
@@ -20,9 +23,11 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -34,12 +39,15 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 /**
  * Trying out the digging by cubes by hand (docs/plans/half-tunnels.md): {@code /antcolonies cubes bite}, {@code straight},
  * {@code slope}, {@code steep}, {@code shaft} and {@code info}, all at the block looked at. They dig the way an insect
- * will, through {@link CubeDig}, for no colony.
+ * will, through {@link CubeDig}, for no colony. {@code bank} and {@code busy} lay a whole tunnel and send insects through it.
  */
 @EventBusSubscriber(modid = ColonyFrameworkMod.MODID)
 public final class CubeCommands {
     private static final double REACH = 8;
     private static final int LONGEST = 32;
+    /** From how far (blocks) {@code bank} takes its one insect, and {@code busy} its many. */
+    private static final double NEAR = 16, NEAR_MANY = 24;
+    private static final int USUAL_CROWD = 24;
     private static final SimpleCommandExceptionType NOTHING_THERE = new SimpleCommandExceptionType(Component.literal("Look at a block near you."));
 
     private CubeCommands() {
@@ -60,6 +68,9 @@ public final class CubeCommands {
                             return dig(context.getSource(), blocks, i -> new CubeJob(start.relative(way, i), CubeShape.straight(way, 1)));
                         })));
         cubes.then(Commands.literal("bank").executes(context -> bank(context.getSource())));
+        cubes.then(Commands.literal("busy").executes(context -> busy(context.getSource(), USUAL_CROWD))
+                .then(Commands.argument("how_many", IntegerArgumentType.integer(2, TunnelBank.MOST))
+                        .executes(context -> busy(context.getSource(), IntegerArgumentType.getInteger(context, "how_many")))));
         for (String kind : new String[] {"slope", "steep", "shaft"}) {
             cubes.then(Commands.literal(kind)
                     .then(Commands.argument("blocks", IntegerArgumentType.integer(1, LONGEST)).executes(context -> {
@@ -79,22 +90,55 @@ public final class CubeCommands {
 
     /** Lays a bank with a tunnel through it before the player, with a window along it, and sends the nearest small insect through. */
     private static int bank(CommandSourceStack source) throws CommandSyntaxException {
-        ServerPlayer player = source.getPlayerOrException();
-        ServerLevel level = source.getLevel();
-        Direction way = player.getDirection();
-        TunnelBank bank = TunnelBank.everything(level, player.blockPosition().relative(way, 2), way);
-        bank.openWindows();
-        AbstractAntEntity insect = level.getEntitiesOfClass(AbstractAntEntity.class, player.getBoundingBox().inflate(16),
-                each -> each.isAlive() && each.fitsSmallTunnels()).stream().min(java.util.Comparator.comparingDouble(player::distanceToSqr)).orElse(null);
-        if (insect == null) {
+        TunnelBank bank = layBank(source);
+        List<AbstractAntEntity> near = smallOnes(source, NEAR);
+        if (near.isEmpty()) {
             return say(source, 0, "The bank is laid. No insect small enough for its tunnel is near: summon one, then give this command again.");
         }
-        insect.removeFreeWill();
-        insect.keepOutOfColonies();
-        insect.getNavigator().stop();
-        insect.moveTo(bank.at(0, 0, 0).getBottomCenter());
+        AbstractAntEntity insect = near.get(0);
+        TunnelBank.place(insect, bank.at(0, 0, 0));
         TunnelBank.sendThrough(insect, bank);
         return say(source, 1, "The bank is laid; the " + insect.getType().getDescription().getString() + " goes through it and back, over and over.");
+    }
+
+    /** The same bank with many insects in it at once, half of them from each end. */
+    private static int busy(CommandSourceStack source, int wanted) throws CommandSyntaxException {
+        TunnelBank bank = layBank(source);
+        List<AbstractAntEntity> near = smallOnes(source, NEAR_MANY);
+        int sent = bank.sendAll(near.subList(0, Math.min(wanted, near.size())));
+        String words = sent == 0 ? "The bank is laid, but nobody goes through it." : "The bank is laid; " + sent + (sent == 1 ? " insect goes" : " insects go")
+                + " through it and back, over and over.";
+        if (near.size() < wanted) {
+            words += " You asked for " + wanted + ", and I found " + near.size() + " small enough within " + (int) NEAR_MANY + " blocks. Summon more, for example "
+                    + example(source.getLevel(), near) + ", then give this command again.";
+        } else if (sent < wanted) {
+            words += " There is no room at its ends for all " + wanted + ": stand on open, flat ground, and give this command again.";
+        }
+        return say(source, sent, words);
+    }
+
+    private static TunnelBank layBank(CommandSourceStack source) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        Direction way = player.getDirection();
+        TunnelBank.sendNobody();
+        TunnelBank bank = TunnelBank.everything(source.getLevel(), player.blockPosition().relative(way, 2), way);
+        bank.openWindows();
+        return bank;
+    }
+
+    /** The insects near the player that fit the small tunnels, the nearest first. */
+    private static List<AbstractAntEntity> smallOnes(CommandSourceStack source, double reach) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        return source.getLevel().getEntitiesOfClass(AbstractAntEntity.class, player.getBoundingBox().inflate(reach), each -> each.isAlive() && each.fitsSmallTunnels())
+                .stream().sorted(Comparator.comparingDouble(player::distanceToSqr)).toList();
+    }
+
+    /** How to summon an insect that fits: one like the nearest, else the first kind there is that does. */
+    private static String example(ServerLevel level, List<AbstractAntEntity> near) {
+        EntityType<?> kind = !near.isEmpty() ? near.get(0).getType() : BuiltInRegistries.ENTITY_TYPE.stream()
+                .filter(each -> BodySizes.modelLength(each) > 0 && each.create(level) instanceof AbstractAntEntity insect && insect.fitsSmallTunnels())
+                .findFirst().orElse(null);
+        return kind == null ? "a small insect" : "/summon " + BuiltInRegistries.ENTITY_TYPE.getKey(kind);
     }
 
     private static Direction way(CommandSourceStack source) throws CommandSyntaxException {

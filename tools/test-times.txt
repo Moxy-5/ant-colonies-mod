@@ -50,6 +50,7 @@ abullunderalowbranchstepstheoldway 0.23
 abullwalksupanddownablockonhismoves 0.34
 aburrowinunloadedlandisnotlookedat 0.05
 abushgoesrounditsstagesonrandomticks 0.00
+abusysmalltunnelneverjams 0.06
 acalmcheetahcomesoutofapool 0.01
 acalmgemsbokwalksoutofapool 0.07
 acalmmatabeleneststandsstillmostofthetime 0.10
@@ -560,6 +561,7 @@ astooptheharehearsendsinastrikeatemptyground 0.02
 astrandedsharkflopsbackintothewater 0.00
 astrandedsharksuffocatesslowly 0.00
 astrayedcowandcalfwalkbacktotheirbull 0.01
+astruckdriverantrunsoffonceshelands 0.01
 asummonedbuffalonexttoaherdtakesitshome 0.05
 asummonedlionjoinsaprideanditscoatsurvivesasave 0.10
 asunbeetleasleepisstalkedunnoticed 0.61
@@ -695,6 +697,8 @@ dragonflyfliesbeatsoveritswaterandperchesbyit 0.63
 dragonflypointsitstailatthesunatmidday 0.12
 dragonflyroostsstillatnight 0.62
 driedpanslieonthedeadwoodflats 5.03
+driverantshatchfromtheireggsandkeeptheirsizeoverasave 0.04
+driverantsofeverysizeclimbapillarandcomedown 0.04
 drygrassdriesoutandtermitesonlyeatitdry 0.00
 drygrasseatenbyaholeleavesbaregroundandgrowsback 0.43
 drywallowsitescomeabout150blocksapartonopensavanna 0.11
@@ -987,6 +991,7 @@ thecrocodileleavestheplayersownanimalsalone 0.00
 thecrocodiletakesthesavannasanimalsbutleavesaherditsbreeders 0.00
 thedeadarecarriedoutandtheparalysedcarriedin 0.11
 thedigsmarksfallonitsblocks 0.00
+thedriverantqueenisnotcaughtbyasmalltunnel 0.02
 thedrygroundsaresoilandonlytheturfisgrassground 0.00
 thedrysavannagrowsonlyitsowngrass 0.00
 thedrysavannaisthebiggerhalfanditsriversend 1.22
