@@ -30,7 +30,18 @@ SIT = -5.25 * S                                     # how far it lets itself dow
 SHELL = ('body', 'elytron_l', 'elytron_r', 'pronotum')
 # folded legs: which way thigh, shin and toes point (to its side, up, forward), lying under the belly
 FOLD = {'1': ((.15, -.40, .90), (-.46, .0, -.89), (-.28, 0, -.96)), '2': ((.04, -.42, .90), (-.155, 0, -.99), (-.1, 0, -.99)), '3': ((-.03, -.40, -.92), (-.44, 0, .90), (-.2, 0, .98))}
-CHIN = (-2.0, -1.75, -1.7)                          # a folded feeler, from its root: in under the chin (to its side, up, forward)
+CHIN = (-2.0, -1.0, -1.85)                          # a folded feeler, from its root: in under the chin (to its side, up, forward)
+
+
+# --- the stage all scenes of this fight share: it sits at (0, 0), looks up the stream and half to the camera, which stands on the sunny side, at +x
+YAW = 220
+
+
+def LOC(n, f, up=None):
+    """A place in its own terms on the stage: n towards the camera (its own right side), f ahead of it."""
+    a = math.radians(YAW)
+    x, z = -n * math.cos(a) - f * math.sin(a), n * math.sin(a) - f * math.cos(a)
+    return (x, z) if up is None else (x, up, z)
 
 
 @functools.lru_cache(None)
@@ -77,13 +88,13 @@ class Rhino(da.Body):
         self.model = cf.lab.Model('driver_ant_rhino', bones=self.bones)
         self.pivot = {b['name']: list(b['pivot']) for b in self.bones}
         self.rest = {b['name']: tuple(b.get('rotation') or ZERO) for b in self.bones}
-        self.hip, self.knee, self.ankle, self.tip, self.end = {}, {}, {}, {}, {}
+        self.hip, self.knee, self.ankle, self.toe, self.end = {}, {}, {}, {}, {}
         for k in LEGS:
             n = f'leg_{k}_'
             self.hip[k], self.knee[k], self.ankle[k] = (list(self.model.world(n + x, tuple(self.pivot[n + x]), {})) for x in ('femur', 'tibia', 'tarsus'))
             c = next(b for b in self.bones if b['name'] == n + 'tarsus')['cubes'][1]
             pts = [[c['origin'][i] + c['size'][i] * v for i, v in enumerate(q)] for q in ((0, 0, .5), (1, 0, .5), (0, 1, .5), (1, 1, .5))]
-            self.tip[k] = list(min((self.model.world(n + 'tarsus', q, {}) for q in pts), key=lambda q: q[1]))
+            self.toe[k] = list(min((self.model.world(n + 'tarsus', q, {}) for q in pts), key=lambda q: q[1]))
         self.club = {i: [w * 7.4 * S, 6.35 * S, -13.8 * S] for i, w in (('l', 1), ('r', -1))}
         self.missed = {}
 
@@ -159,10 +170,10 @@ class Rhino(da.Body):
         rp = da.tr([da.sub(self.model.world('body', e, p), o) for e in ((1, 0, 0), (0, 1, 0), (0, 0, 1))])
         for k in LEGS:
             n, w = f'leg_{k}_', 1 if k[0] == 'l' else -1
-            goal = self.own(spots[k]) if spots and k in spots else list(self.tip[k])
+            goal = self.own(spots[k]) if spots and k in spots else list(self.toe[k])
             hip = list(self.model.world('body', tuple(self.hip[k]), p))
-            a0, b0, c0 = da.sub(self.knee[k], self.hip[k]), da.sub(self.ankle[k], self.knee[k]), da.sub(self.tip[k], self.ankle[k])
-            swing = math.degrees(math.atan2(goal[0] - hip[0], goal[2] - hip[2]) - math.atan2(self.tip[k][0] - self.hip[k][0], self.tip[k][2] - self.hip[k][2]))
+            a0, b0, c0 = da.sub(self.knee[k], self.hip[k]), da.sub(self.ankle[k], self.knee[k]), da.sub(self.toe[k], self.ankle[k])
+            swing = math.degrees(math.atan2(goal[0] - hip[0], goal[2] - hip[2]) - math.atan2(self.toe[k][0] - self.hip[k][0], self.toe[k][2] - self.hip[k][2]))
             r3 = da.rot((0, swing, 0))
             c1 = da.app(r3, c0)
             flat = da.mk.unit([goal[0] - hip[0], 0, goal[2] - hip[2]])
@@ -188,6 +199,19 @@ class Rhino(da.Body):
                      da.mul(da.mul(da.frame(f[2], [0, 1, 0]), da.tr(da.frame(c0, [0, 1, 0]))), rests[2])]
                 T = [T[0], da.mul(da.tr(T[0]), T[1]), da.mul(da.tr(T[1]), T[2])]
                 local = [between(u, v, a) for u, v in zip(local, T)]
+                for _ in range(12):                 # on its way in it does not go through the ground
+                    w0 = da.mul(rp, local[0])
+                    w1 = da.mul(w0, local[1])
+                    w2 = da.mul(w1, local[2])
+                    q1 = [i + j for i, j in zip(hip, da.app(da.mul(w0, da.tr(rests[0])), a0))]
+                    q2 = [i + j for i, j in zip(q1, da.app(da.mul(w1, da.tr(rests[1])), b0))]
+                    q3 = [i + j for i, j in zip(q2, da.app(da.mul(w2, da.tr(rests[2])), c0))]
+                    deep, far = max((r - v[1] - self.lift, math.hypot(v[0] - hip[0], v[2] - hip[2])) for v, r in ((q1, 1.42 * S), (q2, 1.12 * S), (q3, .04)))
+                    if deep < .01:
+                        break
+                    to = max((q1, q2, q3), key=lambda v: math.hypot(v[0] - hip[0], v[2] - hip[2]))
+                    d = da.mk.unit([to[0] - hip[0], 0, to[2] - hip[2]])
+                    local[0] = da.mul(da.tr(rp), da.mul(about([-d[2], 0, d[0]], min(.25, 1.05 * deep / max(far, 1.5))), w0))
             for part, m in zip(('femur', 'tibia', 'tarsus'), local):
                 p[n + part] = (tuple(u - v for u, v in zip(da.euler(m), self.rest[n + part])), ZERO, ONE)
             self.end[k] = self.world(n + 'tarsus', self._toe(k), p)
@@ -258,7 +282,7 @@ class Trundle:
 
     def home(self, k, t):
         x, z, yaw = self.place(t)
-        d = da.app(turned(yaw), self.b.tip[k])
+        d = da.app(turned(yaw), self.b.toe[k])
         return x + d[0], z + d[2]
 
     def spots(self, t, high=2.4 * S):

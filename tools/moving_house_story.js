@@ -179,6 +179,7 @@ const STORY = (() => {
     X.cam(0, P, T0);
   }
   function frame(t) { P.to(T0 + t, P.feed); draw(P, T0 + t); const l = X.light || [0, 0]; STAGE.light(ramp(l[0], l[1], t / X.seconds), X.fill || 1); STAGE.look(X.cam(t, P, T0 + t)); }
-  return { list: w => LISTS[w].map(s => ({ name: s.name, seconds: s.seconds, moments: s.moments || [], words: s.words })), open, frame, report: () => 'worst reach ' + worst.toFixed(4) + ' ' + whose, house, begin, draw };
+  const add = (name, shots) => { LISTS[name] = shots({ house, near, beside, still, follow, raid, load }); };      // a film of its own, in a file of its own: tools/march_moments/<name>.film.js
+  return { add, list: w => LISTS[w].map(s => ({ name: s.name, seconds: s.seconds, moments: s.moments || [], words: s.words })), open, frame, report: () => 'worst reach ' + worst.toFixed(4) + ' ' + whose, house, begin, draw };
 })();
 if (typeof module !== 'undefined') module.exports = STORY;

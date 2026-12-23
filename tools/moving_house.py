@@ -4,10 +4,12 @@
     python tools/moving_house.py test [OUT.mp4]            the test reel: the same march at other speeds, sizes and grounds
     python tools/moving_house.py cricket [OUT.mp4]         a raid catches a field cricket and marches home with the pieces
     python tools/moving_house.py moments [OUT.mp4]         little scenes that did not fit into the film
+    python tools/moving_house.py NAME [OUT.mp4]            a film with a file of its own, tools/march_moments/NAME.film.js
     python tools/moving_house.py film OUT.mp4 shot,shot    only these shots
     python tools/moving_house.py stills OUT.jpg film|test|cricket|moments [shot,shot] [n] [width]     n pictures of every shot on one sheet
 
-The land is moving_house_world.js, the march march.js, the bodies march_play.js, who comes when and the shots moving_house_story.js."""
+The land is moving_house_world.js, the march march.js, the bodies march_play.js, who comes when and the shots moving_house_story.js.
+MOVING_HOUSE_AT_ONCE=2 in front: at most two browsers at once."""
 import importlib
 import io
 import json
@@ -26,7 +28,9 @@ from PIL import Image, ImageDraw  # noqa: E402
 TOOLS = Path(__file__).resolve().parent
 FILMS = TOOLS.parent / 'Blockbench' / 'Driver-ant-films' / 'films'
 FPS = 60
-MORE = ['march_play.js', 'moving_house_story.js']
+OWN = sorted((TOOLS / 'march_moments').glob('*.film.js'))
+MORE = ['march_play.js', 'moving_house_story.js', *map(str, OWN)]
+AT_ONCE = int(os.environ.get('MOVING_HOUSE_AT_ONCE', 5))
 
 
 def moments(names):
@@ -113,7 +117,7 @@ def stage(size, ss, names=()):
 
 def shots(what):
     """[{name, seconds, moments}], as the story has them."""
-    js = f"const m=require({json.dumps(str(TOOLS / 'moving_house_story.js'))});console.log(JSON.stringify(m.list({json.dumps(what)})))"
+    js = f"const m=global.STORY=require({json.dumps(str(TOOLS / 'moving_house_story.js'))});{''.join(f'require({json.dumps(str(p))});' for p in OWN)}console.log(JSON.stringify(m.list({json.dumps(what)})))"
     return json.loads(subprocess.run(['node', '-e', js], capture_output=True, text=True, check=True).stdout)
 
 
@@ -153,7 +157,7 @@ def pick(what, only):
     return [s for s in shots(what) if not only or s['name'] in only]
 
 
-def film(what, out, only=None, size=(1280, 720), ss=1.5, at_once=5, crf=22):
+def film(what, out, only=None, size=(1280, 720), ss=1.5, at_once=AT_ONCE, crf=22):
     L = pick(what, only)
     moments(sorted({m for s in L for m in s['moments']}))
     tmp = Path(tempfile.mkdtemp(prefix='moving_house_film_'))
@@ -177,8 +181,8 @@ def stills(out, what, only=None, n=3, w=640):
     L = pick(what, only)
     moments(sorted({m for s in L for m in s['moments']}))
     bodies()
-    with ProcessPoolExecutor(5) as ex:
-        rows = list(ex.map(some, [(what, g, (1280, 720), 1.5, [(i + .5) / n for i in range(n)]) for g in share(L, 5)]))
+    with ProcessPoolExecutor(AT_ONCE) as ex:
+        rows = list(ex.map(some, [(what, g, (1280, 720), 1.5, [(i + .5) / n for i in range(n)]) for g in share(L, AT_ONCE)]))
     cols = n if n <= 4 else 4
     ims = [x[1:] for x in sorted((x for r in rows for x in r), key=lambda x: x[0]) if len(x) == 4 or print(*x)]
     h = w * 9 // 16
@@ -195,7 +199,7 @@ if __name__ == '__main__':
     a = sys.argv[1:]
     if a and a[0] == 'stills':
         stills(a[1], a[2], a[3].split(',') if len(a) > 3 and a[3] != 'all' else None, int(a[4]) if len(a) > 4 else 3, int(a[5]) if len(a) > 5 else 640)
-    elif a and a[0] in ('film', 'test', 'moments', 'cricket'):
-        film(a[0], a[1] if len(a) > 1 else FILMS / {'film': 'moving_house.mp4', 'test': 'march_test.mp4', 'moments': 'march_moments.mp4', 'cricket': 'march_cricket.mp4'}[a[0]], a[2].split(',') if len(a) > 2 else None)
+    elif a and a[0] in ('film', 'test', 'moments', 'cricket', *(p.name[:-8] for p in OWN)):
+        film(a[0], a[1] if len(a) > 1 else FILMS / {'film': 'moving_house.mp4', 'test': 'march_test.mp4', 'moments': 'march_moments.mp4', 'cricket': 'march_cricket.mp4'}.get(a[0], a[0] + '.mp4'), a[2].split(',') if len(a) > 2 else None)
     else:
         raise SystemExit(__doc__)
