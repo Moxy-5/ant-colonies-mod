@@ -33,9 +33,19 @@ def length(a):
     return hi - lo
 
 
+NEW = Path(r'C:\Users\jfena\.codex\worktrees\astra-colonies\Ant Mod\Blockbench\Phase-8C\Matabele\Coal-polish\Blend polished')
+
+
 class Walker(cf.Actor):
+    folder = None
+
     def __init__(self, name, label, share=1.0):
         super().__init__(name, label=label)
+        if self.folder:
+            geo = json.loads(Path(f'{self.folder}.geo.json').read_text(encoding='utf-8'))['minecraft:geometry'][0]
+            self.bones, self.texture = geo['bones'], Path(f'{self.folder}.png')
+            self.tw, self.th = geo['description']['texture_width'], geo['description']['texture_height']
+            self.model = cf.lab.Model(name, bones=self.bones)
         LEN.setdefault(name, length(self))
         self.size = MM[name] * share / 30 * 57.29 / LEN[name]
         f = json.loads((cf.ASSETS / f'animations/entity/{name}.animation.json').read_text(encoding='utf-8'))['animations']
@@ -109,17 +119,20 @@ class Narrow(Walker):
     keeps the stance it was set down with until it is lifted, so it never slides."""
     LEGS = ('l1', 'l2', 'l3', 'r1', 'r2', 'r3')
 
-    def __init__(self, name, label, share=1.0):
+    def __init__(self, name, label, share=1.0, new=False):
+        if new:                                     # Astra's approved redesign of the big one (only read, from Astra's folder)
+            self.folder = NEW
         super().__init__(name, label, share)
         self.k = self.size / U                      # her model's units as pixels
         by = {b['name']: b for b in self.data()['bones']}
-        self.tips, self.down = {}, {}
+        self.tips, self.down, self.home, self.pairs = {}, {}, {}, 0.0
         for g in self.LEGS:
             pts = [q for c in by[f'leg_{g}_foot']['cubes'] for q in c['c']]
             y = min(q[1] for q in pts)
             lo = [q for q in pts if q[1] < y + .3]
             self.tips[g] = tuple(sum(q[i] for q in lo) / len(lo) for i in range(3))
             hs = [self.model.world(f'leg_{g}_foot', self.tips[g], cf.as_lab(cf.clip_pose(self.walk, self.T * i / 40)))[1] for i in range(40)]
+            self.home[g] = self.model.world(f'leg_{g}_foot', self.tips[g], {})[2]
             low = min(hs) + .12 * (max(hs) - min(hs))
             on = [h <= low for h in hs]
             start = next(i for i in range(40) if on[i] and not on[i - 1])
@@ -137,10 +150,11 @@ class Narrow(Walker):
             u = ph - a
             i = u // 1
             f = u - i
-            s = stance((i + a) * P)
+            lead = -self.home[g] * self.size * self.pairs      # how far ahead of her middle this foot is put
+            s = stance((i + a) * P + lead)
             if f > n:
                 v = (f - n) / (1 - n)
-                s += (stance((i + 1 + a) * P) - s) * v * v * (3 - 2 * v)
+                s += (stance((i + 1 + a) * P + lead) - s) * v * v * (3 - 2 * v)
             q = self.model.world(f'leg_{g}_foot', self.tips[g], p)
             ahead = {'1': -.8, '2': 0.0, '3': .8}[g[1]] / self.k * min(1.0, (1 - s) / .45) if s < 1 else 0.0
             want[g] = (q[0] * s, q[1], q[2] + ahead)
@@ -263,6 +277,78 @@ def draw(im, t, w):
         d.text((x, y), text, font=f, fill=(240, 236, 228))
 
 
+# --- coming out, pair by pair (Astra's idea): the front legs spread first, then the middle ones, then the hind ones ----------
+OUT_END = 8.5
+
+
+def out_scene():
+    # opened from above: a floor, and the tunnel's two walls up to its roof
+    c = {(x, y, z) for x in range(-7, 7) for y in range(0, 3) for z in range(-HALF, HALF)}
+    soil = Soil(c - {q for q in c if q[1] and ((q[0] in (0, 1)) or (q[2] < MOUTH and -6 <= q[0] <= 5 and q[2] > -HALF))})
+    cast, plan = [], {}
+    for i, (share, tight, lane, stop, late) in enumerate(((1.2, .48, 2.0, -27.0, 0.0), (1.0, .55, -7.0, -22.0, 20.0))):
+        a = Narrow('matabele_major', f'c{i}', share, new=True)
+        a.lift, a.pairs = 4 * U, 1.0
+        cast.append(a)
+        plan[a.label] = (a, tight, lane, stop, late)
+    smooth = lambda v: (lambda v: v * v * (3 - 2 * v))(max(0.0, min(1.0, v)))  # noqa: E731
+
+    def pose_at(t):
+        import math
+        out = {}
+        for k, (a, tight, lane, stop, late) in plan.items():
+            z0, fast = 4 + late, 6.0
+            far, gone = z0 - stop, fast * t
+            if gone > far - 3:
+                gone = far - 3 + 3 * (1 - 2.718 ** (-(gone - far + 3) / 3))
+            x = lambda z: 4 + (lane - 4) * smooth((-15 - z) / 11)  # noqa: E731
+            z = z0 - gone
+            a.at = (x(z) * U, z * U)
+            stand = smooth((fast * t - far) / 4)
+            a.yaw = math.degrees(math.atan2(x(z + .5) - x(z - .5), 1.0)) * (1 - stand)
+            # the edge is at -8: a foot put down a little beyond it stands wide
+            p = a.stood(gone * U, lambda q: tight + (1 - tight) * smooth((-8.5 - (z0 - q / U)) / 1.5))
+            if stand and a.idle:
+                q, zero = cf.as_lab(cf.clip_pose(a.idle, t)), ((0, 0, 0), (0, 0, 0), (1, 1, 1))
+                p = {b: tuple(tuple(m + (n - m) * stand for m, n in zip(u, w)) for u, w in zip(p.get(b, zero), q.get(b, zero))) for b in {*p, *q}}
+            out[k] = p
+        return out
+
+    def hidden(t):
+        return {k: [b['name'] for b in v[0].bones] for k, v in plan.items() if abs(v[0].at[1]) > (HALF * 4 - 1) * U}
+    return [soil, *cast], pose_at, hidden, plan
+
+
+def out_cams(t):
+    return [{'from': (15 * U, 18 * U, -46 * U), 'to': (2.5 * U, 4 * U, -15 * U), 'fov': 32, 'fixed': True}, {'from': (4.1 * U, 66 * U, -14 * U), 'to': (4 * U, 4 * U, -14 * U), 'fov': 21, 'fixed': True}]
+
+
+def out_check():
+    """How wide each pair stands as she comes out (pixels, foot to foot), widths with the new model, and feet that slide."""
+    for share, stance in ((1, 1), (1, IN), (1.2, .48)):
+        print(f'new model, {15 * share:.0f} mm, feet at {stance}:', *(f'{v:.2f}' for v in widths(share, stance, True)), '(wide, tall, feet miss by)')
+    _, pose_at, _, plan = out_scene()
+    a = plan['c0'][0]
+    prev, worst, wall = {}, 0.0, 9.0
+    for i in range(round(4.2 * 60)):
+        t = i / 60
+        p = pose_at(t)['c0']
+        w = {g: a.world(f'leg_{g}_foot', a.tips[g], p) for g in a.LEGS}
+        gone = 6 * t * U / (a.speed * a.T)
+        for g in a.LEGS:
+            c, n = a.down[g]
+            if .05 < (gone - c) % 1 < n - .05 and a.yaw == 0:
+                worst = max(worst, *(abs(w[g][j] - prev[g][j]) / U for j in (0, 2))) if g in prev else worst
+                prev.setdefault(g, w[g])
+            else:
+                prev.pop(g, None)
+            if w[g][2] / U > -8:
+                wall = min(wall, 4 - abs(w[g][0] / U - 4))
+        if i % 20 == 0:
+            print(f'{t:.2f} s, her middle at {a.at[1] / U + 8:+.1f} from the edge: front {abs(w["l1"][0] - w["r1"][0]) / U:.1f}, middle {abs(w["l2"][0] - w["r2"][0]) / U:.1f}, hind {abs(w["l3"][0] - w["r3"][0]) / U:.1f}')
+    print(f'most a foot moves while down {worst:.2f}; nearest a foot in the tunnel comes to its wall {wall:.2f}')
+
+
 # --- legs in: two full-size ones pass, then a file of them comes out into a chamber and fans out -------------------------------
 IN, CUT, LEGS_END = .55, 5.0, 12.5
 MOUTH = -2                                          # the chamber: from here on (cubes along z)
@@ -343,23 +429,28 @@ def legs_cams(t):
     return [{'from': (195, 22 * U, -20 * U), 'to': (0, 8 * U, -20 * U), 'fov': 30, 'fixed': True}, {'from': (112, 19 * U, -46 * U), 'to': (-2 * U, 6 * U, -22 * U), 'fov': 40, 'fixed': True}]
 
 
+def widths(share, stance, new=False):
+    a = Narrow('matabele_major', 'x', share, new)
+    lo, hi, top, miss = 9e9, -9e9, 0, 0
+    data = a.data()['bones']
+    for i in range(24):
+        p = a.stood(a.speed * a.T * i / 24, lambda q: stance)
+        miss = max(miss, a.miss)
+        for m, b in zip(a.matrices(p), data):
+            if 'anten' in b['name']:
+                continue
+            for q in b['cubes']:
+                for c in q['c']:
+                    x, y = ((c[0] * m[j] + c[1] * m[3 + j] + c[2] * m[6 + j] + m[9 + j]) / U for j in (0, 1))
+                    lo, hi, top = min(lo, x), max(hi, x), max(top, y)
+    return hi - lo, top, miss
+
+
 def legs_check():
     """Width of the tunnel walk for the usual big one and the biggest, and how far a foot that is down slides, all in pixels."""
     for share, stance in ((1, 1), (1, IN), (1.2, IN), (1.2, .48)):
-        a = Narrow('matabele_major', 'x', share)
-        lo, hi, top, miss = 9e9, -9e9, 0, 0
-        data = a.data()['bones']
-        for i in range(24):
-            p = a.stood(a.speed * a.T * i / 24, lambda q: stance)
-            miss = max(miss, a.miss)
-            for m, b in zip(a.matrices(p), data):
-                if 'anten' in b['name']:
-                    continue
-                for q in b['cubes']:
-                    for c in q['c']:
-                        x, y = ((c[0] * m[j] + c[1] * m[3 + j] + c[2] * m[6 + j] + m[9 + j]) / U for j in (0, 1))
-                        lo, hi, top = min(lo, x), max(hi, x), max(top, y)
-        print(f'length {15 * share / 30 * 16:.1f}, feet at {stance}: {hi - lo:.2f} wide, {top:.2f} tall, feet miss their spot by {miss:.2f}')
+        w, h, miss = widths(share, stance)
+        print(f'length {15 * share / 30 * 16:.1f}, feet at {stance}: {w:.2f} wide, {h:.2f} tall, feet miss their spot by {miss:.2f}')
     a = Narrow('matabele_major', 'x')                                   # straight on, her stance opening on the way
     P, prev, worst = a.speed * a.T, {}, 0.0
     for i in range(400):
@@ -419,18 +510,30 @@ def main():
         return holes(out)
     if what == 'legscheck':
         return legs_check()
-    legs = what.startswith('legs')
-    view, end = (legs_cams, LEGS_END) if legs else (cams, SECONDS)
+    if what == 'outcheck':
+        return out_check()
+    legs, coming = what.startswith('legs'), what.startswith('out')
+    view, end = (legs_cams, LEGS_END) if legs else (out_cams, OUT_END) if coming else (cams, SECONDS)
     if legs:
         cast, pose_at, hidden, _ = legs_scene()
+    if coming:
+        cast, pose_at, hidden, _ = out_scene()
     with cf.Stage(cast, cams=view(0), size=(760, 480), ground=U) as s:
+        slowly = f'{float(sys.argv[5]):g} times slower' if len(sys.argv) > 5 else ''
+
         def picture(t):
             s.cams = [s._cam(c, (0, 0, 0), 1) for c in view(t)]
             p = pose_at(t)
             im = Image.new('RGB', (1520, 480))
             for i, q in enumerate(s.pictures(p, hidden=hidden(t))):
                 im.paste(q, (i * 760, 0))
-            if legs:
+            if coming and slowly:
+                d, f = ImageDraw.Draw(im), cf.font(20)
+                d.rectangle([6, 6, 20 + d.textlength(slowly, font=f), 36], fill=(28, 26, 24))
+                d.text((12, 10), slowly, font=f, fill=(240, 236, 228))
+            elif coming:
+                pass
+            elif legs:
                 d, f = ImageDraw.Draw(im), cf.font(20)
                 word = 'Full-size Matabeles, legs drawn in' if t < CUT else 'Out of the tunnel, legs out'
                 d.rectangle([6, 6, 20 + d.textlength(word, font=f), 36], fill=(28, 26, 24))
@@ -438,19 +541,20 @@ def main():
             else:
                 draw(im, t, 760)
             return im
-        if what in ('look', 'legslook'):
-            ts = [1.2, 2.7, 4.0, 6.5, 8.0, 9.2, 10.5, 13.0] if legs else [1.5, 4.2, 6.0, 9.2, 10.6, 12.6]
+        if what in ('look', 'legslook', 'outlook'):
+            ts = [1.2, 2.7, 4.0, 6.5, 8.0, 9.2, 10.5, 13.0] if legs else [1.0, 1.6, 2.1, 2.6, 3.2, 4.2, 6.0, 8.0] if coming else [1.5, 4.2, 6.0, 9.2, 10.6, 12.6]
             sheet = Image.new('RGB', (1520, 480 * len(ts)))
             for i, t in enumerate(ts):
                 sheet.paste(picture(t), (0, 480 * i))
             sheet.save(out / f'{what}.jpg', quality=88)
-        elif what in ('film', 'legsfilm'):
+        elif what in ('film', 'legsfilm', 'outfilm'):
             a, b = float(sys.argv[3]), min(end, float(sys.argv[4]))
             ff = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-r', '30', '-i', '-', '-c:v', 'libx264', '-crf', '20', '-pix_fmt', 'yuv420p',
-                                   str(out / f'{what}_{a:g}.mp4')], stdin=subprocess.PIPE)
-            for i in range(round(a * 30), round(b * 30)):
+                                   str(out / f'{what}_{a:g}{"slow" if len(sys.argv) > 5 else ""}.mp4')], stdin=subprocess.PIPE)
+            slow = float(sys.argv[5]) if len(sys.argv) > 5 else 1
+            for i in range(round((b - a) * slow * 30)):
                 buf = io.BytesIO()
-                picture(i / 30).save(buf, 'JPEG', quality=92)
+                picture(a + i / 30 / slow).save(buf, 'JPEG', quality=92)
                 ff.stdin.write(buf.getvalue())
             ff.stdin.close()
             ff.wait()

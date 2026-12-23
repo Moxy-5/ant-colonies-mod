@@ -2,7 +2,7 @@
 
 The user's idea: digging in cubes of 4 pixels, tunnels 8 by 8 pixels. Nothing is built. Looks: `tools/half_tunnels.py` on `claude/driver-ant-films` (`legsfilm`, `legscheck`).
 
-**Sizes: draw the legs in, shrink nobody (proposed; the user decides).** Astra asked to try the stance first. Measured on the game's model, whole stride, feelers left out, pixels:
+**Sizes: draw the legs in, shrink nobody (the user said yes, 23 December).** Astra asked to try the stance first. Measured on the game's model, whole stride, feelers left out, pixels:
 
 | | today | legs drawn in |
 |---|---|---|
@@ -19,4 +19,11 @@ so 75 percent less. Before choosing a cure, count what the Cathedral needs again
 **Order.** 1 the stance, 2 cubes in today's tunnels, off by default for each species, 3 half-size tunnels. Openings one can walk through, hidden travel and sealing belong to 3. `Nest.java` and
 `DigGoal.java` are touched only after we have agreed on the seam.
 
-**Needed from Astra.** `c6bb58a` and `codex/termite-repairs` are not in this repository, in its copies on this computer or on GitHub, so the file list could not be checked.
+**Second round (23 December).** Agreed: Claude makes the legs-in walk and the stance changes; Astra keeps the termite models, combat and the clamp. Cube digging and body clearance go in the shared framework code,
+which names no species; the termites' own digging choices, chamber growth and the Cathedral stay Astra's. The biggest Matabele uses 0.48, the usual one 0.55.
+- Measured again on Astra's approved 04 Blend polished: 5.74, 3.34, 4.01 and 3.72 wide, the same as Astra's numbers.
+- Astra's idea, legs spreading pair by pair on the way out, works (`outfilm`, `outcheck`): each foot takes the stance of the place where that foot is put down. The front pair is wide when her middle is
+  2 pixels before the edge, the middle pair 2 past it, the hind pair 6 past it. A planted foot moves 0.05 at most. Going in is not made yet.
+- `codex/termite-repairs` (c6bb58a) is on GitHub. The nine files differ and match as Astra said. It shares no history with `master` (it starts from a snapshot), so it cannot be merged the normal way.
+  `Nest.java` there has 448 lines that `master` lacks. Twelve or so files also changed their line endings, so a plain diff shows 94,000 lines where about 3,800 really changed.
+- `Mound.java` is changed in both places: there, and uncommitted in the main folder (the drying work of another session).

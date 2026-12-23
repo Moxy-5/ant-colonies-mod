@@ -79,5 +79,6 @@ tunnel instead of 64). Seen in `tools/half_tunnels.py`. Measured mid-walk, legs 
 usual big Matabele 5.7 (3.1 tall), the biggest (18 mm) 6.8. So everybody but the grown termite queen fits as they are; two big Matabele ants cannot pass side by side. At 70 percent they
 can (4.0 each), but then a big one is 5.6 long against the major soldier's 6.4. Claude's other way: keep their size and let one pass on the ceiling (3.1 + 3.1 is less than 8).
 
-**The order (the user, 23 December).** The user takes the idea to Astra. The resizing comes first; digging by cubes and the half-size tunnels are Claude's project after that. Until then nothing of it is
-built. When the new sizes are in, put them in `tools/half_tunnels.py` (`MM`, `SMALL`) and look again before any code: who fits, who can pass.
+**The order (the user, 23 December).** Nobody is shrunk: the Matabeles stay full size and draw their legs in underground (the user: "I love that idea"). First that walk, which is Claude's (agreed with
+Astra), then digging by cubes in today's tunnels, then the half-size tunnels. `Nest.java` and `DigGoal.java` wait until Claude and Astra have agreed on the shared methods. Nothing of it is in the game yet.
+Numbers and the agreement: `docs/reviews/half-tunnels-answer-to-astra.md`.
