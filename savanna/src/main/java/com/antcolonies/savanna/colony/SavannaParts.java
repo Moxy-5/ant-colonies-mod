@@ -323,6 +323,27 @@ public final class SavannaParts {
             .saves(Raids::save, Raids::load)
             .sample(Raids::fillForTests));
 
+    // The driver ants (docs/plans/driver-ants-game/nest-plan.md): their home and its digging, their food, the hunt at
+    // dusk, and the living curtain with the young beside the queen.
+    public static final Type<com.antcolonies.savanna.driver.nest.DriverHome> DRIVER_HOME = listed("driver_home", com.antcolonies.savanna.driver.nest.DriverHome::new, part -> part
+            .ticks(140, com.antcolonies.savanna.driver.nest.DriverHome::tick)
+            .ticksAway(88, com.antcolonies.savanna.driver.nest.DriverHome::tickAway)
+            .saves(com.antcolonies.savanna.driver.nest.DriverHome::save, com.antcolonies.savanna.driver.nest.DriverHome::load)
+            .sample(com.antcolonies.savanna.driver.nest.DriverHome::fillForTests));
+    public static final Type<com.antcolonies.savanna.driver.life.DriverFood> DRIVER_FOOD = listed("driver_food", com.antcolonies.savanna.driver.life.DriverFood::new, part -> part
+            .ticksAway(89, com.antcolonies.savanna.driver.life.DriverFood::tickAway)
+            .plugs(ColonyHooks.NURSE_FOOD, 40, food -> food)
+            .saves(com.antcolonies.savanna.driver.life.DriverFood::save, com.antcolonies.savanna.driver.life.DriverFood::load)
+            .sample((food, level) -> food.add(7)));
+    public static final Type<com.antcolonies.savanna.driver.life.DriverHunt> DRIVER_HUNT = listed("driver_hunt", com.antcolonies.savanna.driver.life.DriverHunt::new, part -> part
+            .ticks(150, com.antcolonies.savanna.driver.life.DriverHunt::tick)
+            .notSaved("after a load there is no hunt: everybody walks home, the next is at the next dusk"));
+    public static final Type<com.antcolonies.savanna.driver.life.DriverLife> DRIVER_LIFE = listed("driver_life", com.antcolonies.savanna.driver.life.DriverLife::new, part -> part
+            .ticks(155, com.antcolonies.savanna.driver.life.DriverLife::tick)
+            .hears(ColonyNews.COLONY_ENDED, 50, (life, level, news) -> life.colonyEnded(level))
+            .saves(com.antcolonies.savanna.driver.life.DriverLife::save, com.antcolonies.savanna.driver.life.DriverLife::load)
+            .sample(com.antcolonies.savanna.driver.life.DriverLife::fillForTests));
+
     private SavannaParts() {
     }
 

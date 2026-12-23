@@ -1,10 +1,28 @@
 package com.antcolonies.savanna.entity;
 
+import com.antcolonies.colony.Caste;
+import com.antcolonies.colony.Colony;
+import com.antcolonies.colony.ColonyManager;
+import com.antcolonies.colony.ColonyRole;
+import com.antcolonies.entity.ColonyBorn;
+import com.antcolonies.entity.goal.CarryEggGoal;
+import com.antcolonies.entity.goal.FeedLarvaGoal;
+import com.antcolonies.entity.goal.FeedQueenGoal;
+import com.antcolonies.entity.goal.GoInsideGoal;
+import com.antcolonies.entity.goal.WaitAtNestGoal;
+import com.antcolonies.savanna.SavannaSpecies;
 import com.antcolonies.savanna.curtain.LivingCurtain;
+import com.antcolonies.savanna.driver.life.DriverPressGoal;
+import com.antcolonies.savanna.driver.life.DriverRules;
+import com.antcolonies.savanna.driver.life.DriverTrailGoal;
+import com.antcolonies.savanna.driver.nest.DriverDigGoal;
+import com.antcolonies.savanna.driver.nest.DriverHaulGoal;
+import com.antcolonies.savanna.registry.SavannaEntities;
 
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
@@ -14,9 +32,10 @@ import net.minecraft.world.level.Level;
 /**
  * A driver ant worker (Dorylus): small, medium or soldier ({@code docs/plans/driver-ants-game/README.md}, part 1). Real
  * driver ants have no true castes but one run of sizes, so each ant rolls its own length once and keeps it for life, and
- * the three models' lengths overlap. No colony yet: it walks about, stands, climbs, scurries off when hurt, and dies.
+ * the three models' lengths overlap. In a colony ({@code docs/plans/driver-ants-game/nest-plan.md}) she digs, hunts at
+ * dusk and feeds the queen and the young; put down with a spawn egg she joins one near her, else she walks about alone.
  */
-public class DriverAntEntity extends DriverAnt {
+public class DriverAntEntity extends DriverAnt implements ColonyBorn {
     /**
      * The three builds: which lengths each model is drawn at (mm of real ant, jaws in, feelers out; shortest, commonest,
      * longest). My picks: the commonest is about the size of the films ({@code InsectSizes}); the
@@ -50,7 +69,11 @@ public class DriverAntEntity extends DriverAnt {
     private static final EntityDataAccessor<Integer> DATA_CURTAIN = SynchedEntityData.defineId(DriverAntEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_PLACE = SynchedEntityData.defineId(DriverAntEntity.class, EntityDataSerializers.INT);
 
+    /** A driver ant put down within this many blocks of a colony joins it. */
+    private static final double JOIN_RADIUS = 32.0;
+
     private final Build build;
+    private boolean colonyChecked;
 
     private DriverAntEntity(EntityType<? extends DriverAntEntity> type, Level level, Build build) {
         super(type, level);
@@ -88,6 +111,15 @@ public class DriverAntEntity extends DriverAnt {
 
     @Override
     protected void registerGoals() {
+        goalSelector.addGoal(2, new DriverTrailGoal(this));
+        goalSelector.addGoal(3, new DriverHaulGoal(this));
+        goalSelector.addGoal(4, new FeedQueenGoal(this));
+        goalSelector.addGoal(4, new FeedLarvaGoal(this));
+        goalSelector.addGoal(4, new CarryEggGoal(this));
+        goalSelector.addGoal(5, new DriverDigGoal(this));
+        goalSelector.addGoal(6, new GoInsideGoal(this));
+        goalSelector.addGoal(7, new WaitAtNestGoal(this));
+        goalSelector.addGoal(8, new DriverPressGoal(this));
         walkAbout(1.6, 15, 5); // always in a hurry: she stands a second or two between strolls
     }
 
@@ -96,6 +128,76 @@ public class DriverAntEntity extends DriverAnt {
         super.defineSynchedData(builder);
         builder.define(DATA_CURTAIN, 0);
         builder.define(DATA_PLACE, 0);
+    }
+
+    // ---------------------------------------------------------------- her colony
+
+    /** A new worker's body, by the dice: 6 in 10 small, 3 medium, 1 soldier (my picks). */
+    public static EntityType<DriverAntEntity> pickBody(RandomSource random) {
+        float roll = random.nextFloat();
+        return (roll < 0.6F ? SavannaEntities.DRIVER_ANT_SMALL : roll < 0.9F ? SavannaEntities.DRIVER_ANT_MEDIUM : SavannaEntities.DRIVER_ANT_SOLDIER).get();
+    }
+
+    @Override
+    protected boolean hasColonyRole() {
+        return true;
+    }
+
+    @Override
+    public String nestCaste() {
+        return curtain() == 0 ? Caste.WORKER : null;
+    }
+
+    @Override
+    public void keepOutOfColonies() {
+        colonyChecked = true;
+    }
+
+    @Override
+    public void joinColony(Colony colony) {
+        setColonyId(colony.getId());
+        colonyChecked = true;
+        colony.setCount(Caste.WORKER, colony.getCount(Caste.WORKER) + 1);
+    }
+
+    /** Out on her own way only for the hunt, digging and carrying, or while there is no room to be in. */
+    @Override
+    public boolean mayGoOut() {
+        return super.mayGoOut() && DriverRules.mayGoOut(this);
+    }
+
+    /** Any small ant nurses, whatever job her age would give her. */
+    @Override
+    public boolean mayDo(ColonyRole role) {
+        return role == ColonyRole.NURSE && getColonyId() != null ? DriverRules.mayNurse(this) : super.mayDo(role);
+    }
+
+    @Override
+    public void die(DamageSource source) {
+        super.die(source);
+        if (getColonyId() != null && level() instanceof ServerLevel server) {
+            ColonyManager manager = ColonyManager.get(server);
+            Colony colony = manager.getColony(getColonyId());
+            if (colony != null) {
+                dropLoadOnDeath(server, colony);
+                colony.setCount(Caste.WORKER, colony.getCount(Caste.WORKER) - 1);
+                manager.markChanged();
+            }
+        }
+    }
+
+    /** Once: put down with a spawn egg she joins the nearest driver ants. */
+    private void lookForColony(ServerLevel server) {
+        colonyChecked = true;
+        ColonyManager manager = ColonyManager.get(server);
+        if (getColonyId() == null || manager.getColony(getColonyId()) == null) {
+            setColonyId(null);
+            Colony colony = manager.findNearest(blockPosition(), JOIN_RADIUS, SavannaSpecies.DORYLUS);
+            if (colony != null) {
+                joinColony(colony);
+                manager.markChanged();
+            }
+        }
     }
 
     // ---------------------------------------------------------------- hanging in a living curtain
@@ -134,6 +236,9 @@ public class DriverAntEntity extends DriverAnt {
     public void tick() {
         if (curtain() == 0) {
             super.tick();
+            if (!colonyChecked && !isRemoved() && level() instanceof ServerLevel server) {
+                lookForColony(server);
+            }
             return;
         }
         if (!level().isClientSide && !(level().getEntity(curtain()) instanceof LivingCurtain)) {

@@ -35,8 +35,8 @@ import software.bernie.geckolib.animation.RawAnimation;
 
 /**
  * What every driver ant shares, worker or queen: her species, a length of her own kept for life, and dying by her own
- * clip. She belongs to no colony yet, fights nobody and is nobody's foe (the shared rule: an insect of another species
- * is a foe only when it is listed as one or has a colony, {@code Fights.isFoe}).
+ * clip. She fights nobody yet. (The shared rule: an insect of another species is a foe only when it is listed as one or
+ * has a colony, {@code Fights.isFoe}.)
  */
 public abstract class DriverAnt extends AbstractAntEntity {
     private static final String LENGTH_TAG = "BodyLength";
@@ -72,19 +72,42 @@ public abstract class DriverAnt extends AbstractAntEntity {
         super(type, level);
     }
 
-    /** Her goals while she has no colony: she runs off hurt this many times faster, and strolls ({@code every} and {@code far}: {@link AntWanderGoal}). */
+    /** The places of the last two goals; a colony ant's own come before them. */
+    protected static final int FEELERS = 9, STROLL = 10;
+
+    /** Her goals with or without a colony: she runs off hurt this many times faster, and strolls ({@code every} and {@code far}: {@link AntWanderGoal}). */
     protected void walkAbout(double runs, int every, int far) {
         scurry = new ScurryOffGoal(this, runs) {
             @Override
             public boolean canUse() {
-                return !isActing() && super.canUse(); // (she flinches first)
+                return !isActing() && runsWhenHurt() && super.canUse(); // (she flinches first)
             }
         };
         this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(1, scurry);
         feelers = new FeelerGoal(this);
-        this.goalSelector.addGoal(5, feelers);
-        this.goalSelector.addGoal(6, new AntWanderGoal(this, 1.0, every, far, () -> !isActing()));
+        this.goalSelector.addGoal(FEELERS, feelers);
+        this.goalSelector.addGoal(STROLL, new AntWanderGoal(this, 1.0, every, far, () -> !isActing() && strolls()));
+    }
+
+    /** Whether she strolls about when nothing else is to do. */
+    protected boolean strolls() {
+        return true;
+    }
+
+    /** Whether she runs off from what hurts her. */
+    protected boolean runsWhenHurt() {
+        return true;
+    }
+
+    /** How long this clip of hers is (ticks), 0 if she has none such. */
+    public int clipTicks(String clip) {
+        return clips().ticks(clip);
+    }
+
+    /** The clip her whole body plays now ("": none). */
+    public String acts() {
+        return entityData.get(DATA_CLIP);
     }
 
     @Override
