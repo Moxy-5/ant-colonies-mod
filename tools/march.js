@@ -170,7 +170,8 @@ class March {
   walking() { return this.all.filter(a => a.state !== 'gone'); }
 
   step() {
-    const R = this.R, T = this.trail, dt = R.tick, L = this.line = this.walking(); for (const a of L) a.nose = a.s + a.len / 2; L.sort((a, b) => b.nose - a.nose || a.id - b.id); const n = L.length;
+    const R = this.R, T = this.trail, dt = R.tick, L = this.line = this.walking(); for (const a of L) a.nose = a.s + a.len / 2 + (a.front || 0);      // front: how far what she carries sticks out ahead of her
+    L.sort((a, b) => b.nose - a.nose || a.id - b.id); const n = L.length;
     for (let i = 0; i < n; i++) L[i].at = i;
     for (const a of L) { a.s0 = a.s; a.d0 = a.d; a.twist0 = a.twist; a.beat0 = a.beat; a.z0 = a.z; }
     for (let i = 0; i < n; i++) {
@@ -198,7 +199,7 @@ class March {
   /** For so many seconds somebody else moves her (a scene made by hand): where(seconds since) -> {s, d, twist}. The others go round her; then she walks on at speed v. */
   act(a, seconds, where, v) { a.state = 'act'; a.scene = { t0: this.t, seconds, where, v: v ?? a.cruise }; a.layer = 0; a.z = 0; return a; }
   _act(a) {
-    const c = a.scene, t = this.t + this.R.tick - c.t0, p = c.where(Math.min(t, c.seconds)), dt = this.R.tick; a.v = Math.max(0, (p.s - a.s) / dt); a.u = (p.d - a.d) / dt; a.s = p.s; a.d = p.d; a.twist = p.twist || 0; a.want = a.v;
+    const c = a.scene, t = this.t + this.R.tick - c.t0, p = c.where(Math.min(t, c.seconds)), dt = this.R.tick; a.v = Math.max(0, (p.s - a.s) / dt); a.u = (p.d - a.d) / dt; a.s = p.s; a.d = p.d; a.twist = p.twist || 0; a.want = a.v; beat(a, Math.hypot(a.v, a.u) * dt, dt, this.R);
     if (t >= c.seconds) { a.state = c.then || 'walk'; a.since = this.t; a.turned = a.twist; a.v = c.v; a.u = 0; a.aim = clamp(a.d, -this.trail.half * .8, this.trail.half * .8); a.acted = this.t; }
   }
   /** Back into the stream. */
@@ -241,7 +242,7 @@ class March {
       }
       let air = 1;
       for (const b of near) {
-        const gap = Math.abs(b.s - a.s) - (a.len + b.len) / 2, on = this._covers(a, d, b, b.state === 'post' ? b.d : lerp(b.d, b.aim, .5));
+        const gap = Math.abs(b.s - a.s) - (a.len + b.len) / 2 - (b.s > a.s ? a.front || 0 : b.front || 0), on = this._covers(a, d, b, b.state === 'post' ? b.d : lerp(b.d, b.aim, .5));
         if (gap < R.near * a.len * .5) {                // beside her: that lane is taken, and so is what lies behind it
           if (on > 0) cost += .9 * on; else if ((b.d - a.d) * (b.d - d) < 0) cost += .8;
           const c = (Math.abs(d - b.d) - (a.wide + b.wide) / 2) / a.wide; air = Math.min(air, clamp(c * 2));

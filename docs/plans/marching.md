@@ -30,13 +30,13 @@ Rows, lanes, overtaking and closing up are nowhere written down. They come out o
 | walks by herself, blocks a second (film) | .28 | .31 | .25 | .17 |
 | ground a stride covers, blocks: slow, walk, hurry | .031 .044 .051 | .053 .079 .083 | .077 .108 .112 | .14 .17 .18 |
 
-And: how high a foot comes, where the six feet stand, and any of these jobs: `first` (feels her way, nobody before her), `lane` (likes to walk there: the queen in the middle), `post` (leaves the stream there, turns outwards, stands), `keep` (stays at a place beside somebody: the queen's crowd).
+And: how high a foot comes, where the six feet stand, and any of these jobs: `first` (feels her way, nobody before her), `front` (what she carries sticks out that far ahead of her), `lane` (likes to walk there: the queen in the middle), `post` (leaves the stream there, turns outwards, stands), `keep` (stays at a place beside somebody: the queen's crowd).
 
 The game's own paces are higher (.65, .90, .75, .35). The film uses the approved hurry walks, which look right at their own speed; at game speed the legs blur.
 
 ## The way
 
-The ground is laid out as a strip: `s` along it, climbs counted as length, `d` to the left. A one-block step up or down is just more way, so the march does not know about hills. Each lane is laid over the ground by itself; a lane that is much higher or lower than the way (a stone, a hole) is closed there. From every closed place a slanting funnel is worked out backwards: far off she drifts over (0.30 blocks aside for a block ahead), close by the corner itself counts as closed, so nobody stands with her nose at a wall. Something that falls on the way or is taken away: `block`, `open`; the funnel is worked out again round it.
+The ground is laid out as a strip: `s` along it, climbs counted as length, `d` to the left. A one-block step up or down is just more way, so the march does not know about hills. Each lane is laid over the ground by itself; a lane that is much higher or lower than the way (a stone, a hole) is closed there. From every closed place a slanting funnel is worked out backwards: far off she drifts over (0.30 blocks aside for a block ahead), close by the corner itself counts as closed, so nobody stands with her nose at a wall. A run of open lanes that ends blind (beside a log, between a stone and the edge) is closed too, unless the whole row ahead is closed. Something that falls on the way or is taken away: `block`, `open`; the funnel is worked out again round it.
 
 ## The numbers that matter (`RULES`)
 
@@ -72,9 +72,14 @@ No stop and go: the line stays calm as long as `headway` is not shorter than `re
 - *Gaps*: 208 more runs with other dice, sizes, speeds (1 and 3 times) and crowding on the gap, hole, step and fallen stone: nobody stuck.
 - Slower (.35) and faster (3 times), only small, mixed, only soldiers: 0 % in each other on open ground in all nine. At the gap at most 3.9 %. Only soldiers through a gap one soldier wide is slow (40 % stand and wait); that is right, there is room for one.
 - Feet: a foot that is down moves 0 at every speed and on every ground. 99 of 100 stand within the half step they should; at the gap, where they turn on the spot, up to twice that.
+- Known weak spot: on the inside of a tight bend the way turns under her faster than she covers ground, and once a foot was left .14 blocks behind for a moment. In the game: let the bend of the way count for the beat of her legs, too, as her own turning already does.
 - Cost: about 1 millisecond a tick for 290 walkers in JavaScript, 2 at the hole with 320.
 
-Three mistakes on the way, so that nobody makes them again: standing dead before a stone (no funnel yet); two at a gap each waiting for the other (before the nose rule); the biggest one behind shoving the first one off the gap (now whoever is at the gap is not pushed from behind).
+The whole move (400 ants with queen, guards, bridge and step) was run six times, two dice on three widths of way: every one of them gets home, in under 320 s. 48 crowded runs over hard places after the last mends: nobody stuck.
+
+Mistakes on the way, so that nobody makes them again: standing dead before a stone (no funnel yet); two at a gap each waiting for the other (before the nose rule); the biggest one behind shoving the first one off the gap (now whoever is at the gap is not pushed from behind).
+
+And the ones that only showed up in the whole move: ants in a blind corner beside the bridge, stuck for ever (now such corners are closed, and somebody who is caught in one walks out); the queen and one of her crowd each waiting for the other (now whoever is ahead of her leader never stops for her); a guard carried past her post by the stream (she takes the next free one, or stands where she got to); a long body swinging its tail through its neighbours when it changes lanes (now it turns less, the longer it is).
 
 ## What the old marches took for granted
 
@@ -101,5 +106,7 @@ For the Matabele ants 2.0 nothing has to change but the table: their sizes, thei
 **Borrowed from the American army ants (Eciton):** the queen leaves after more than half have gone; the column gets wider and thicker round her; some ride on her; she slows at hard places (Schneirla 1944, Rettenmeyer and others 1978). The last ones run back a little, then after the rest.
 
 **Invented:** the dropped grub, the climb over the soldier's head and the look-out on top, the tumble, the dance of two who cannot pass, waiting for a gap, the pale newborn who is pushed, the drumming at the new hole, the sleeper on the queen, the last egg.
+
+**The field cricket.** Real: driver ants hunt mostly insects; the sting is not used; prey is cut into pieces that can be carried (Gotwald 1972, 1974); two carry one piece facing the same way, the big one in front, a small one behind; in Dorylus wilverthi 39 % of the prey pieces go home in teams (Franks and others 1999, 2001). Borrowed: holding the prey stretched by its legs (weaver ants, Eciton), a short tug against each other before they agree (wood ants, Sudd 1963). Invented: that so few are enough, the one who is thrown off and comes back to the same leg, the soldier who ends it with one bite, who cuts what and in which order, the run along the leg, all the timing.
 
 **Smaller than real:** about 400 ants in the film, 150 in the game's nest, millions in a real one; 14 blocks instead of a hundred metres; one evening instead of days.

@@ -11,7 +11,7 @@ const STORY = (() => {
     for (const k in KINDS) { feet[k] = STAGE.footOf(k); clips[k] = STAGE.clips(k); }
     const P = new Play(T, feet, clips, {}, seed); P.R = dice(seed); P.C = C; return P;
   }
-  const free = (M, s, d, b, air = .03) => M.walking().every(a => Math.abs(a.s - s) > (a.len + b.len) / 2 + air || Math.abs(a.d - d) > (a.wide + b.wide) / 2);
+  const free = (M, s, d, b, air = .03) => M.walking().every(a => Math.abs(a.s - s) > (a.len + b.len) / 2 + air + (b.front || 0) || Math.abs(a.d - d) > (a.wide + b.wide) / 2);
   /** One comes out at the beginning of the way, if there is room for her there. */
   function out(P, b, s = b.len / 2) {
     const hw = P.T.half - b.wide / 2; let d = b.d ?? 0, ok = false;
@@ -46,7 +46,7 @@ const STORY = (() => {
         if (t < c.at) continue; const S = D.scenes[c.name], who = {}, a0 = Object.values(S.actors)[0].at[0]; c.done = true;
         for (const [label, a] of Object.entries(S.actors)) { const kind = a.kind.replace('callow_', ''); if (!KINDS[kind]) continue; const b = body(kind); b.size = 1; b.kind = kind; b.climbs = false; const w = P.add(Object.assign(b, { s: ps - (a.at[0][2] - a0[2]), d: c.d + (a.at[0][0] - a0[0]), v: 0 })); w.twist = -a.at[0][3] * Math.PI / 180; w.shape = a.kind; who[label] = w; }
         c.lead = Object.values(who)[0]; c.who = who; c.playing = P.play(S, c.name, { s: ps, d: c.d }, who, c); c.playing.whole = true; P.when[c.name] = M.t; for (const w of Object.values(who)) w.wide *= c.air || 1.2;
-        for (const q of c.pass || []) { const b = body(q.kind); b.size = 1; b.d = c.d + q.x / 57.29; b.climbs = false; const v = KINDS[q.kind].cruise, w = P.add(Object.assign(b, { s: ps - (a0[2] * -1) - v * q.t, v, d: b.d })); if (q.load) w.load = { kind: q.load, size: 1 }; const s0 = ps + a0[2] - v * q.t; w.s = s0; M.act(w, q.t + 3, e => ({ s: s0 + v * e, d: b.d, twist: 0 }), v); }
+        for (const q of c.pass || []) { const b = body(q.kind); b.size = 1; b.d = c.d + q.x / 57.29 - a0[0]; b.climbs = false; const v = KINDS[q.kind].cruise, s0 = ps + a0[2] - v * q.t, w = P.add(Object.assign(b, { s: s0, v, d: b.d })); if (q.load) w.load = { kind: q.load, size: 1 }; M.act(w, q.t + 3, e => ({ s: s0 + v * e, d: b.d, twist: 0 }), v); }
       }
       for (const x of P.cast || []) if (!x.playing && x.lead.s >= x.s) { x.playing = P.play(D.scenes[x.name], x.name, { s: x.lead.s, d: x.lead.d }, x.who); P.when[x.name] = M.t; for (const w of Object.values(x.who)) w.wide *= x.air || 1.5; }
       for (const x of P.cast || []) if (x.playing && !x.over && t > x.playing.t0 + x.playing.over) { x.over = true; for (const w of Object.values(x.who)) w.wide = w.wasWide; }
@@ -57,6 +57,7 @@ const STORY = (() => {
         else if (guards.length && n > 3 && n % 6 === 0 && !few(t)) { const g = guards[0]; b = body('soldier', R(), R()); b.post = { s: g[0], d: g[1] * (P.T.half + .20), turn: g[1] * (1.0 + .5 * R()) }; }
         else do b = one(P, o.brood ?? (n < 25 ? 0 : n > N - 20 ? .2 : .5)); while (few(t) && b.kind === 'soldier');
         if (o.bits && b.kind !== 'soldier' && b.kind !== 'queen' && R() < o.bits) b.load = { kind: b.kind === 'small' ? 'cricket_leg' : R() < .6 ? 'cricket_hind_l' : 'cricket_head', size: 1 };
+        if (b.load && b.load.kind.startsWith('cricket')) b.front = b.load.kind === 'cricket_hind_l' ? .12 : .05;
         const q0 = o.queen ?? 285, near = n >= q0 - 34 && n < q0 ? 1 : n > q0 && n <= q0 + 32 ? 2 : 0; if (near && b.kind !== 'queen' && !b.post) b.mood = KINDS.queen.cruise / b.cruise * (near === 1 ? 1.01 : 1);      // those before and behind the queen go at her pace: her crowd
         if (near === 2 && !b.post) { b.mood = 1.25; const j = n - q0; b.keep = { who: queen, s: .95 - 1.9 * j / 32, d: (j % 2 ? 1 : -1) * (.28 + (P.T.half - .36) * R()) }; }
         const a = out(P, b, b.kind === 'queen' ? .72 : undefined); if (!a) break; if (b.kind === 'queen') { queen = P.queen = a; P.when.queen = t; } if (b.post) guards.shift(); n++; P.n = n; due += area(b) / (2 * P.T.half * th * b.cruise); if (due < t - 1) due = t;
@@ -71,11 +72,11 @@ const STORY = (() => {
   }
   const clip = (d, m) => Math.min(m, Math.max(-m, d));
   /** Draws everybody at time t. */
-  let worst = 0;
+  let worst = 0, whose = '';
   function draw(P, t) {
     STAGE.begin(); STAGE.time(t);
     for (const a of P.M.walking()) {
-      const o = P.ant(a, t); if (a.shape) o.kind = a.shape; const i = STAGE.ant(o); if (o.feet) worst = Math.max(worst, STAGE.miss[i]);
+      const o = P.ant(a, t); if (a.shape) o.kind = a.shape; const i = STAGE.ant(o); if (o.feet && STAGE.miss[i] > worst) { worst = STAGE.miss[i]; whose = `${a.kind} ${a.state} at ${a.s.toFixed(2)},${a.d.toFixed(2)}, second ${t.toFixed(2)}`; }
       if (!(a.playing && (a.playing.loop || t - a.playing.t0 <= a.playing.over))) { const l = P.load(a, o, STAGE); if (l) STAGE.ant(l); }
     }
     for (const S of P.scenes || []) for (const label in S.scene.actors) if (!S.who[label] && t >= S.t0) thing(P, S, label, t);
@@ -83,7 +84,7 @@ const STORY = (() => {
   }
   /** What a scene brings with it that is nobody: a grub (when the scene is over it goes on with whoever has it), a blade of grass. */
   function thing(P, S, label, t) {
-    const e = t - S.t0, c = S.scene.actors[label]; if (c.kind === 'grass_blade') return; if (S.loop || e <= S.over) { STAGE.ant(P.actor(S, label, e)); return; }
+    const e = t - S.t0, c = S.scene.actors[label]; if (S.loop || e <= S.over) { STAGE.ant(P.actor(S, label, e)); return; }
     let best = null, bd = .2; for (const [l, a] of Object.entries(S.who)) { const p = S.at(l, S.over), q = S.at(label, S.over), d = Math.hypot(p.s - q.s, p.d - q.d); if (d < bd) { bd = d; best = a; } }
     if (best && !best.load && !best.given) { best.given = 1; best.load = { kind: c.kind, size: c.size / LADEN[best.kind].size }; } else if (!best) STAGE.ant(P.actor(S, label, S.over));
   }
@@ -160,7 +161,16 @@ const STORY = (() => {
     { name: 'team', seconds: 6.7, light: [.32, .35], fill: 1.2, moments: ['cricket_team'], house: { ...load, small: [0, 1e9], now: [{ name: 'cricket_team', x: 2.5, d: -.10, at: 28, keep: [-.75, .75, -.32, .16], clear: 8 }] }, warm: .3, start: P => P.when.cricket_team, cam: beside(P => P.scenes[0].who.medium, [.02, .30, .48], [.05, .02, 0], 38) },
     { name: 'parade', seconds: 4.4, light: [.38, .41], fill: 1.7, moments: ['cricket_leg~', 'cricket_team~'], house: { ...load, bits: .55, half: .55, now: [{ name: 'cricket_team~', x: 2.75, d: -.12, at: 26, loop: true }, { name: 'cricket_leg~', x: 3.35, d: .12, at: 26, loop: true }] }, start: P => P.M.t > 31.5, warm: .3, cam: still([1.12, .20, .62], [1.62, .02, .06], 44, [.92, .26, .72], [1.22, .03, .02], 4.4) },
   ];
-  const LISTS = { film: FILM, test: TEST, cricket: CRICKET };
+  // ================================================================ little scenes that did not fit into the film
+  const calm = { thick: .30, grow: 8, guards: false, queen: 1e9 }, by = (kind, x, t, load) => ({ kind, x, t, load });
+  const MOMENTS = [
+    { name: 'gap', words: 'waiting for a gap', seconds: 7.85, light: [.14, .18], fill: 1.2, moments: ['waiting_for_a_gap'], house: { ...calm, small: [0, 1e9], now: [{ name: 'waiting_for_a_gap', x: 3.1, d: -.05, at: 26, keep: [-2.2, 1.3, -.13, .42], clear: 14,
+      pass: [by('medium', -8.25, 1.1), by('small', -8.25, 1.7), by('medium', -8.25, 2.35, 'grub'), by('small', -8.25, 2.95), by('small', -8.25, 3.45), by('medium', -8.25, 4.2), by('medium', -8.25, 4.9, 'grub'), by('small', -9.5, 5.42), by('small', -8.25, 5.94, 'egg')] }] }, warm: .1, start: P => P.when.waiting_for_a_gap, cam: near(3.1, .1, [.22, .21, -.40], [.17, .02, .03], 38, [.18, .19, -.34], [.18, .02, .03], 7) },
+    { name: 'wrong_way', words: 'after you... no, after you', seconds: 6.0, light: [.20, .24], fill: 1.2, moments: ['wrong_way'], house: { ...calm, small: [0, 1e9], now: [{ name: 'wrong_way', x: 2.9, d: -.12, at: 26, keep: [-.5, 1.1, -.25, .02], clear: 8 }] }, warm: .1, start: P => P.when.wrong_way, cam: near(3.25, -.12, [.12, .34, .52], [.02, .02, .0], 36, [.24, .30, .50], [.10, .02, .0], 6) },
+    { name: 'newborn', words: 'one day old, and her first blade of grass', seconds: 6.8, light: [.26, .31], fill: 1.2, moments: ['newborn'], house: { ...calm, small: [0, 1e9], now: [{ name: 'newborn', x: 3.0, d: -.12, at: 26, keep: [-1.0, .9, -.25, .02], clear: 9 }] }, warm: .1, start: P => P.when.newborn, cam: near(3.16, -.12, [.14, .20, .46], [.02, .04, .0], 36, [.26, .20, .46], [.10, .04, .0], 6.8) },
+    { name: 'sleeper', words: 'asleep on the queen', seconds: 7.0, light: [.50, .55], fill: 1.4, moments: ['queen_riders'], house: { half: .60 }, start: P => { if (P.queen && P.queen.s > 3.9) { riders(P); return true; } }, warm: .4, cam: beside(P => P.queen, [-.05, .52, -.62], [-.24, .20, .0], 40) },
+  ];
+  const LISTS = { moments: MOMENTS, film: FILM, test: TEST, cricket: CRICKET };
   let P = null, X = null, T0 = 0, eye = null;
   function open(what, name) {
     X = LISTS[what].find(s => s.name === name); P = window.P = (X.make || house)(Object.assign({ each: X.each }, X.house)); worst = 0; let g = 0; while (!X.start(P)) { P.to(P.M.t + .05, P.feed); if (++g > 9000) throw new Error('never starts: ' + name); }
@@ -169,6 +179,6 @@ const STORY = (() => {
     X.cam(0, P, T0);
   }
   function frame(t) { P.to(T0 + t, P.feed); draw(P, T0 + t); const l = X.light || [0, 0]; STAGE.light(ramp(l[0], l[1], t / X.seconds), X.fill || 1); STAGE.look(X.cam(t, P, T0 + t)); }
-  return { list: w => LISTS[w].map(s => ({ name: s.name, seconds: s.seconds, moments: s.moments || [], words: s.words })), open, frame, report: () => 'worst reach ' + worst.toFixed(4), house, begin, draw };
+  return { list: w => LISTS[w].map(s => ({ name: s.name, seconds: s.seconds, moments: s.moments || [], words: s.words })), open, frame, report: () => 'worst reach ' + worst.toFixed(4) + ' ' + whose, house, begin, draw };
 })();
 if (typeof module !== 'undefined') module.exports = STORY;

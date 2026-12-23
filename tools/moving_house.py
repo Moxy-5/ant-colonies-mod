@@ -153,7 +153,7 @@ def pick(what, only):
     return [s for s in shots(what) if not only or s['name'] in only]
 
 
-def film(what, out, only=None, size=(1280, 720), ss=1.5, at_once=4, crf=20):
+def film(what, out, only=None, size=(1280, 720), ss=1.5, at_once=5, crf=22):
     L = pick(what, only)
     moments(sorted({m for s in L for m in s['moments']}))
     tmp = Path(tempfile.mkdtemp(prefix='moving_house_film_'))
@@ -166,7 +166,7 @@ def film(what, out, only=None, size=(1280, 720), ss=1.5, at_once=4, crf=20):
                     print(*x, flush=True)
         (tmp / 'list.txt').write_text(''.join(f"file '{Path(f).as_posix()}'\n" for f in files if Path(f).exists()), encoding='utf-8')
         Path(out).parent.mkdir(parents=True, exist_ok=True)
-        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', str(tmp / 'list.txt'), '-c:v', 'libx264', '-preset', 'slow', '-crf', str(crf), '-maxrate', '4M' if what == 'x' else '9M', '-bufsize', '12M',
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', str(tmp / 'list.txt'), '-c:v', 'libx264', '-preset', 'slow', '-crf', str(crf), '-maxrate', '3400k', '-bufsize', '7M',
                         '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(out)], check=True)
         print(out, round(Path(out).stat().st_size / 1e6, 1), 'MB', round(sum(s['seconds'] for s in L), 1), 's')
     finally:
