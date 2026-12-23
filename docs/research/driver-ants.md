@@ -2,12 +2,16 @@
 
 Read 22 December 2026, before planning (the plan is `docs/plans/driver-ants.md`). Nothing here is a decision unless it says
 the user made it. **Read** = the paper itself. **Summary** = a search summary or a page about the paper: check it before leaning on it.
+Rechecked the same day with Google in the browser pane; **Google summary** = only Google's own AI text says it.
 
 ## Which one is ours
 
-*Dorylus burmeisteri*: the driver ant of West Africa that also lives in drier savanna; the others there keep to wet forest
-(summary of Schöning and others 2026). *D. rubellus* was watched in savanna too (Schöning and Moffett 2007). "Pitchy black" with
+*Dorylus burmeisteri*: Senegal to Ghana, in moist forest and also in drier savanna (its species page in Schöning and others 2026,
+read). Several of the colonies Leroux followed for years at Lamto, a savanna in Ivory Coast, were this species (read). *D. rubellus* was watched in savanna too (Schöning and Moffett 2007). "Pitchy black" with
 "pitchy red" legs and thorax (the 1840 description, read): Astra's Black Cherry fits.
+Its big workers have a brightly shining, smooth head, wider in front than behind, and jaws like claws with one tooth; the first
+abdomen plate has a pale band. The queen is blackish brown, her abdomen shinier than the rest. **Nobody has described its male for
+certain** (all read): ours would be modelled on its relatives' males.
 
 ## Sizes, and the approved models beside them
 
@@ -32,19 +36,27 @@ Which heads count as "medium" is Claude's cut. There are no true castes, only on
   trail holds the small ones. Guards stand along the edges, head up, jaws wide open.
 - **Touch the trail and they climb whatever touched it** and bite into it (read: a string, 15 seconds).
 - **Loads:** prey is cut up; prey and brood are slung under the body; about 4 in 10 loads go by team, one ahead and the rest behind
-  (summary, *D. wilverthi*).
+  (39%, and by Google's summary 64% of the weight; *D. wilverthi*,
+  Franks 1999, the 39% seen in the paper's own words). The one in front is unusually big, her helper unusually small (abstract, Franks 2001).
+- **Clearing the road:** they drag sticks and roll stones off the trail, and call others when one is not enough (Savage 1849, quoted).
 - They are blind. All of it is smell and touch.
 
 ## A colony's life
 
+- **In the savanna:** nests mostly at the foot of a tree, roots laid bare; queen 20 to 50 cm down; old nest holes used again, by the
+  same colony or a neighbour (Google summary of Leroux; his page is behind a robot check).
 - **Home:** clusters of ants in partly dug hollows under the ground (read), 1 to 4 m deep in galleries and rooms (summary); a lot of
   soil is brought up, about 35 kg a stay (read). In the savanna case: at the foot of a tree, then partly under a rock.
 - **Stay:** 3 to 111 days, half of them 17 or less (*D. molestus*, read). No fixed cycle: they leave when food runs out nearby, now
   and then after a pangolin breaks in (summary).
-- **Move:** about 93 m; it can take several days (read). The queen walks or is helped along in the column. Workers can form a living
-  arch over the trail (summary).
+- **Move:** about 93 m; it can take several days (read). The queen walks or is helped along in the column. The trail can run in a
+  sunken trench (photos). A living arch of soldiers over it: often told, **not confirmed**, no source or photo found. A bridge of their own
+  bodies over a small stream: Savage 1849, quoted.
 - **Brood:** no batches, so eggs, grubs and pupae of every age lie side by side (summary). That is what makes Astra's whole set usable at once.
-- **Queen:** 3 to 4 million eggs a month (read, *D. wilverthi*). If she dies the colony dies, or joins a neighbour. No emergency queen.
+- **Queen:** 3 to 4 million eggs a month (read, *D. wilverthi*). No emergency queen. When the queen was taken
+  from 10 colonies, 6 joined a neighbour, most within 4 to 10 days, and were let in without a fight; columns run back along the old
+  trail, probably looking for her (*D. molestus*, Kronauer 2010, read).
+- **Growing up:** about 38 days for a worker, 56 for a male (*D. wilverthi*, read).
 - **A new colony:** one colony splits in two, each half with a queen (read). No founding pair, no mating flight for her.
 - **Males:** big winged "sausage flies" that come by night to lights (read). Workers take one in and pull its wings off (Wikipedia).
 - **Neighbours:** two colonies that meet turn away; they do not fight (summary).
@@ -54,13 +66,19 @@ Which heads count as "medium" is Claude's cut. There are no true castes, only on
 - A mass pours out, fans into a front, columns join behind it into one trail. It ends by thinning and drawing back (summary).
 - About 20 m an hour (Wikipedia). Front 10 m wide on average on Mount Kenya (summary), 20 m and more elsewhere (read).
 - Routes look half random; the same ground is seldom raided twice (interview).
-- Prey: insects, spiders, worms, snails, millipedes, carcasses (read). Things jump and run ahead of it. Termites almost never.
-- In the savanna: out from about 18:00 to 10:00. Colonies are 3 to 4 times rarer there than in forest (summary).
+- The sound: a hum and a "tick tick tick", from the ants and from everything running (Science News 2023, read).
+- Prey: insects, spiders, worms, snails, millipedes, carcasses (read). Things jump and run ahead of it. Termites rarely, but it
+  happens: in Nigeria in 2005 about 220,000 were carried off along one trail (page about Schöning and Moffett 2007).
+- **Outside the forest they hunt at night in dry weather and are home before 9 in the morning; on cloudy or rainy days they come out
+  by day too** (*D. molestus*, page about Schöning 2006). Colonies are 4 times rarer in savanna than in the forest along its rivers
+  (Schöning and Moffett 2007).
 
 ## Who lives off them
 
-Rove beetles that feel like an ant and walk in the column; small flies over it; flies that rob the carriers (seen round the columns);
-birds that follow the raid for what flees; chimpanzees and pangolins that eat the ants. Matabele pull driver ants off each other's legs.
+Rove beetles that feel like an ant and walk in the column; small flies over it; robber flies (*Bengalia*) that sit on a grass blade by the
+column, dash in and pull the load away in a tug of war (Wikipedia, quoting an eyewitness);
+birds that follow the raid for what flees, and look in at the
+nest door to see which way the ants went (Science News, read); chimpanzees and pangolins that eat the ants. Matabele pull driver ants off each other's legs.
 
 ## What we already decided that binds this
 
@@ -89,6 +107,14 @@ birds that follow the raid for what flees; chimpanzees and pangolins that eat th
 - **Cost:** 100 real Matabele take 5.2 to 5.5 ms to draw of a frame's 16.7; 100 real ants about 2 to 4.5 ms of the server's 50 (worked out,
   not measured). Astra's soldier has more boxes than a Matabele, the small worker far fewer.
 
+## The approved models beside real photos (Google Images)
+
+- Soldier: big dark head, sickle jaws, red-brown legs: a good match. On guard the real ones rear up, head high and jaws wide.
+- Queen: real ones are glossy black; when full of eggs, broad pale bands show between the plates. Nocturne's bands are thin and dark.
+  Approved as it is; pale bands could be an egg-full look later, only if the user wants it.
+- Males are orange-brown and wasp-like, with a long sausage body and smoky wings. We have no male design.
+- A worker with a grub carries it lengthwise underneath, legs on both sides.
+
 ## Sources
 
 - Braendle, Hockley, Brevig, Shingleton, Keller 2003, Naturwissenschaften 90: 277 to 281 (read)
@@ -97,4 +123,10 @@ birds that follow the raid for what flees; chimpanzees and pangolins that eat th
 - Schöning and Moffett 2007, Biotropica 39: 663 to 667 (the savanna colony; read for the first plan)
 - Schöning, Njagi, Franks 2005, Ecological Entomology 30: 532 to 540 (summary)
 - Franks, Sendova-Franks, Anderson 2001, Animal Behaviour 62: 635 to 642 (summary)
+- Its page for our species: http://treatment.plazi.org/GgServer/xhtml/4EB49FF78A39579B86061FE3511122C7 (read)
+- Kronauer, Schöning, d'Ettorre, Boomsma 2010, https://pmc.ncbi.nlm.nih.gov/articles/PMC2842746/ (mostly read)
+- Franks and others 1999, Proc. R. Soc. B, "Convergent evolution, superefficient teams and tempo" (one line seen)
+- Science News 2023, https://www.sciencenews.org/article/birds-driver-ants-africa-ecology (read)
+- Esthetic Ants, https://www.estheticants.com/post/how-driver-ants-hunt (read; an ant shop's blog that names its papers)
+- Savage 1849, quoted at https://twig.technology/blog/army-ant-bridge-building (read)
 - **Not read yet, the best one:** Tercel and others 2026, "The ecological world of driver ants", https://ecoevorxiv.org/repository/view/15381/
