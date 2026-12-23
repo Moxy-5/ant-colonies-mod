@@ -56,6 +56,9 @@ class Flung(Carrier):
 
     def feet_at(self, t, *a):
         feet = super().feet_at(t, *a)
+        n = smooth((t - LET) / .1) * (1 - smooth((t - BACK - .02) / .16))       # she comes down square on her six feet
+        if n > .001:
+            feet = {k: (x * (1 - n), up, f * (1 - n)) for k, (x, up, f) in feet.items()}
         k, h = fly(t), arc(t) / self.a.size
         if k > .001 or h > .001:
             for leg, (x, up, f) in feet.items():

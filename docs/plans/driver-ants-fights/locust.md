@@ -31,6 +31,7 @@ The film: `Blockbench/Driver-ant-films/films/fight_locust.mp4` (`python tools/mo
 
 - The ant who climbs over it and bends its feeler; that one ant alone notices; how far she flies; her bent feeler; that she gets that very leg.
 - That the ants go for the hind legs first on purpose; how few ants it takes; the small one who rides the wing; that one bite ends it. (In truth it is a crowd and takes longer.)
+- The parade carries more wings than one locust has: read it as a raid that caught several.
 - The wing that walks off, the gust, the last kick (a cut leg can still twitch; that it does so just then, and hard enough to throw an ant, is ours), and every timing. The kick and the wingbeats are slowed down so that they can be seen.
 
 ## How it is built
@@ -38,6 +39,12 @@ The film: `Blockbench/Driver-ant-films/films/fight_locust.mp4` (`python tools/mo
 - `tools/march_moments/_locust.py`: the game's own locust as an actor, whole, dead and in pieces. Its coat in the film is the emerald one.
 - Scenes, one file each: `locust_still`, `locust_lands`, `locust_cut`, `locust_sail`, `locust_leg` in `tools/march_moments/`. The shots: `tools/fights/locust.js`.
 - `locust_cut` starts from the pose in which `locust_lands` ends (`_locust.STILL`); the two right wings are gone by then. In the film this one shot is turned round, left for right (`mirror: true`), so that the locust's head stays on the same side of the picture.
+
+## Weak in the film
+
+- The bent feeler is too small to see: hardly anyone will notice that the kicked ant and the ant with the leg are the same one.
+- Between the kill and the cutting up time jumps: the far wings are gone and a second soldier is there.
+- The soldier's head hides the cut through the hind leg. What becomes of the body is not shown.
 
 ## If it goes into the game
 

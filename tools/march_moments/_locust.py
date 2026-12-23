@@ -311,8 +311,7 @@ def _piece(kind):
 def piece(kind, label=None):
     if kind == STRAW:
         HIGH[kind] = .15 * S
-        c, f = _pale((-.2, 0, -2.6), (.2, .3, 2.6)), next(b for b in _bones() if b['name'] == 'hindwing_l')['cubes'][0]['uv']['up']
-        c['uv'] = {k: {'uv': [f['uv'][0] + f['uv_size'][0] / 2, f['uv'][1] + f['uv_size'][1] / 2], 'uv_size': [1, 1]} for k in c['uv']}      # (yellow as its fan)
+        c = _pale((-.2, 0, -2.6), (.2, .3, 2.6))
         return Thing(kind, [{'name': 'piece', 'pivot': [0, .15, 0], 'cubes': [c]}], label or kind)
     return Thing(kind, json.loads(_piece(kind)), label or kind)
 

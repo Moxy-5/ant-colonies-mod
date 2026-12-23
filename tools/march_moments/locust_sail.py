@@ -29,7 +29,7 @@ tr, smooth = bb.track, bb.smooth
 KIND = 'locust_fan_l'
 # bits of dry grass the wind brings: when they come by her, how far behind her (before her: -), how high, how fast (blocks a second), size
 STRAWS = [(HIT - .22 + .085 * i if i < 17 else PUFF - .12 + .06 * (i - 17), -36 - 18 * (.37 * i % 1) if i % 4 == 0 else 7 + 26 * (.61 * i % 1),
-           2.5 + 11 * (.618 * i % 1), 1.5 + .9 * (.43 * i % 1), .55 + .5 * (.29 * i % 1)) for i in range(26)]
+           2.5 + 11 * (.618 * i % 1), 1.5 + .9 * (.43 * i % 1), 1.1 + .6 * (.29 * i % 1)) for i in range(26)]
 OUT.update({f'straw_{i}': .3 for i in range(len(STRAWS))})
 IN.update({f'straw_{i}': .21 for i in range(len(STRAWS))})
 

@@ -256,7 +256,7 @@ class Rider:
             p = ws.Mover.pose(self.m, t)
             angles(p, ((34, 30, 20, 16), (34, 30, 20, 16)), max(k, j))
             return p
-        hang = 1 - ease(t, self.DROP - .25, self.DROP)
+        hang = 1 - ease(t, self.DROP - .72, self.DROP - .22)      # (she straightens as the wing lets her down)
         q, q0, q1 = self.at(t), self.at(t - .07), self.at(t - .14)
         v, v0 = (q[1] - q0[1]) / .07, (q0[1] - q1[1]) / .07              # the wing's own way: she comes after it
         k = ease(t, BITE_W, BITE_W + .12) * hang
@@ -276,7 +276,7 @@ class Rider:
         a.lift = 0.0
         j = a.jaw(p)
         a.at = (q[0] - j[0], q[2] - j[2])
-        a.lift = (q[1] - j[1]) * ease(t, BITE_W - .001, BITE_W + .05) * (k > 0)
+        a.lift = (q[1] - j[1]) * ease(t, BITE_W - .001, BITE_W + .05) * (t < self.DROP)
         if t > self.DROP - .25:                     # let down with the wing: where her feet come to the ground they stay
             e = self.stand()
             m = ease(t, self.DROP - .25, self.DROP)
