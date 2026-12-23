@@ -74,6 +74,7 @@ public class Brood {
     public AntEggEntity spawnEgg(Level level, double x, double y, double z) {
         AntEggEntity egg = new AntEggEntity(ModEntities.ANT_EGG.get(), level);
         egg.setColonyId(id);
+        egg.setSize(com.antcolonies.species.SpeciesBodies.eggSize(colony.getSpecies()));
         egg.moveTo(x, y, z, colony.random().nextFloat() * 360.0F, 0.0F);
         level.addFreshEntity(egg);
         return egg;

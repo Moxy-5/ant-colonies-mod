@@ -722,6 +722,7 @@ public class SavannaEntities {
                 Map.of(MatabeleEntity.CASTE, MatabeleEntity::pickBody), MATABELE_DRAW_SIZE));
         // The driver ants' small, medium and soldier are one caste too (real Dorylus: one run of sizes). Their grubs and
         // dead look like the Matabele's, small (the dead are not left lying yet).
+        SpeciesBodies.eggs(SavannaSpecies.DORYLUS, 0.2F);
         SpeciesBodies.register(SavannaSpecies.DORYLUS, new SpeciesBodies(DRIVER_ANT_LARVA, DRIVER_ANT_CORPSE,
                 Map.of(com.antcolonies.colony.Caste.WORKER, DRIVER_ANT_SMALL),
                 ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "textures/entity/matabele_larva.png"),
