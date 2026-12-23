@@ -1181,7 +1181,7 @@
      "kind": "event"
     },
     {
-     "t": 6.5,
+     "t": 6.45,
      "name": "the tree",
      "kind": "contact",
      "bone_a": "leg_fr_paw",
@@ -1194,7 +1194,7 @@
      "kind": "event"
     },
     {
-     "t": 7.9,
+     "t": 7.85,
      "name": "teeth in its neck",
      "kind": "contact",
      "bone_a": "jaw",
@@ -1202,7 +1202,7 @@
      "max_gap": 2.5
     },
     {
-     "t": 9.95,
+     "t": 10.2,
      "name": "still holding it down",
      "kind": "contact",
      "bone_a": "jaw",
@@ -1210,7 +1210,7 @@
      "max_gap": 2.5
     },
     {
-     "t": 10.35,
+     "t": 10.65,
      "name": "she lets go",
      "kind": "event"
     }

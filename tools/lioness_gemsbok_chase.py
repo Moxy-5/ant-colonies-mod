@@ -140,10 +140,10 @@ def at_l(t):
     hk.add(p, "head", rotation=[-3 * low, 0.35 * look, -0.8 * r])
     w = env(t, HIT - 0.24, HIT - 0.12, HIT + 0.09, HIT + 0.27)       # the paw: back beside her ear, out, and across
     k = hk.ss(HIT - 0.10, HIT + 0.03, t)
-    for b, v in zip(L.seg["fl"], ((-74 - 26 * k, 0, 64 - 112 * k), (-56 + 50 * k, 0, 0), (40 - 48 * k, 0, 0))):
+    for b, v in zip(L.seg["fl"], ((-92 - 14 * k, 0, 56 - 100 * k), (-50 + 44 * k, 0, 0), (36 - 44 * k, 0, 0))):
         had = p.setdefault(b, {}).setdefault("rotation", [0.0] * 3)
         p[b]["rotation"] = [x + w * (y - x) for x, y in zip(had, v)]
-    hk.add(p, "chest", rotation=[-13 * w, (14 - 34 * k) * w, 0])
+    hk.add(p, "chest", rotation=[-13 * w, (10 - 28 * hk.ss(HIT, HIT + 0.14, t)) * w, 0])
     miss = hit(t, HIT + 0.01, 0.07, 0.24)                            # nothing there: her own blow pulls her shoulder down and round
     hk.add(p, "body", rotation=[-6 * miss, 0, -13 * miss], position=[0, -1.4 * miss, 0])
     hk.add(p, "jaw", rotation=[20 * w, 0, 0])
