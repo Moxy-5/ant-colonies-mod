@@ -821,8 +821,8 @@ public final class BuffaloGoals {
 
     /**
      * A calf's (or a teen's) day and fear in one (lion step 2, {@code docs/plans/lion-hunt.md}, part A): it keeps at its
-     * mother's left side (her herd's nearest cow if she is dead or gone), at her pace, and lies down when she lies, gets up
-     * when she gets up, grazes now and then when she grazes. Danger to the herd (her temper on someone, a mate's charge or
+     * mother's side, whichever it is on (her herd's nearest cow if she is dead or gone), at her pace, and lies down when she
+     * lies, gets up when she gets up, grazes now and then when she grazes. Danger to the herd (her temper on someone, a mate's charge or
      * bunching, or her running from a lion) sends it to her far side from the danger, her body between them. It never
      * warns or fights; grown, the herd's day takes it.
      */
@@ -911,6 +911,10 @@ public final class BuffaloGoals {
                 if (side.x * away.x + side.z * away.z < 0) {
                     side = side.scale(-1);                          // her far side from the danger
                 }
+            } else if (side.x * (b.getX() - mom.getX()) + side.z * (b.getZ() - mom.getZ()) < 0) {
+                // the side it is on: sent to her left from her right it walked into her flank and shoved her along, came no
+                // nearer for 10 s, took itself for cut off and strayed up to 18 blocks (7 of 64 in a herd, 2026-12-22)
+                side = side.scale(-1);
             }
             double off = CALF_BESIDE * mom.getScale();
             Vec3 spot = mom.position().add(side.scale(off));
