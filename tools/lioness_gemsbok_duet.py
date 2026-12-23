@@ -764,8 +764,17 @@ LAG_G = {"hips": 0.02, "tail_base": 0.05, "tail_mid": 0.10, "tail_tip": 0.15, "e
 
 
 # === the small things: what jerks, what answers, what breathes ===========================================================
+def shaken(t):
+    """How hard she shakes it by the neck."""
+    return env(t, 10.56, 10.62, 10.82, 10.90) + 1.15 * env(t, 11.60, 11.66, 11.86, 11.96)
+
+
 def extra_g(t):
     e = {}
+    b = shaken(t) * wave(t, 5.0, 0.04)                               # (its neck goes with her teeth, its ribs after it, its head last)
+    hk.add(e, "neck_base", [0, 9 * b, 0])
+    hk.add(e, "body", [0, 0, 3 * shaken(t) * wave(t, 5.0, -0.04)])
+    hk.add(e, "head", [0, -7 * shaken(t) * wave(t, 5.0, -0.06), 0])
     b = hit(t, 2.25, 0.06, 0.16)                                     # all of her arrives on one end
     hk.add(e, "hips", [-7 * b, 0, 0])
     hk.add(e, "body", [0, 0, 0], [0, 0, -2.4 * hit(t, 2.24, 0.05, 0.14)])
@@ -865,7 +874,7 @@ def extra_l(t):
         b = a * hit(t, t0, 0.04, 0.14)
         hk.add(e, "chest", [5 * b, 0, -3 * b])
         hk.add(e, "tail_1", [-9 * b, 0, 0])
-    b = env(t, 10.56, 10.62, 10.82, 10.90) + 1.15 * env(t, 11.60, 11.66, 11.86, 11.96)      # and she shakes it
+    b = shaken(t)      # and she shakes it
     hk.add(e, "waist", [0, 7.0 * b * wave(t, 5.0), 0])
     hk.add(e, "hips", [0, -8.0 * b * wave(t, 5.0, -0.06), 0])
     for t0, a in ((9.86, 1.0), (10.40, -1.0), (11.2, 0.9), (11.75, -0.8)):   # her tail lashes with every one of them, and sinks when it is over
