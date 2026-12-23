@@ -1,0 +1,100 @@
+package com.antcolonies.savanna.curtain;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.StringReader;
+import java.util.BitSet;
+
+import org.joml.Vector3f;
+import org.junit.jupiter.api.Test;
+
+import com.antcolonies.savanna.curtain.CurtainMotion.Gait;
+import com.antcolonies.savanna.curtain.CurtainMotion.Spot;
+
+/** The living curtain's sums: the shipped plan reads, a broken one is refused in words, and no ant ever jumps or leaves the room. */
+class CurtainMotionTest {
+    private static final CurtainPlan PLAN = CurtainPlan.current();
+
+    @Test
+    void theShippedPlanReadsAndItsFirstAntsAreAlwaysAWholeCurtain() {
+        assertNull(PLAN.problem);
+        assertTrue(PLAN.slots.size() >= 1000, "only " + PLAN.slots.size() + " places");
+        for (CurtainPlan.Slot s : PLAN.slots) {
+            for (int h : s.holds()) {
+                assertTrue(h < s.index(), s.index() + " hangs on a later one, " + h);
+            }
+        }
+        for (int real : new int[] {0, 1, 25, 150}) {
+            BitSet own = PLAN.real(500, real);
+            assertEquals(real, own.cardinality());
+            assertTrue(own.length() <= 500);
+        }
+    }
+
+    @Test
+    void aBrokenPlanIsRefusedInWords() {
+        for (String bad : new String[] {"", "{}", "{\"poses\":{},\"slots\":[{}]}",
+                "{\"poses\":{\"small\":{\"a\":{\"frames\":[{}]}}},\"slots\":[{\"size\":\"small\",\"pose\":\"a\",\"at\":[0,1,0],\"turn\":[0,0,0,0]}]}",
+                "{\"poses\":{\"small\":{\"a\":{\"frames\":[{}]}}},\"slots\":[{\"size\":\"small\",\"pose\":\"a\",\"at\":[0,1,0],\"turn\":[0,0,0,1],\"holds\":[7]}]}"}) {
+            assertThrows(RuntimeException.class, () -> CurtainPlan.read(new StringReader(bad)), bad);
+        }
+    }
+
+    @Test
+    void nobodyJumpsWhenTheCurtainFills() {
+        follow(new CurtainState(100, 1000, 0, CurtainState.NEVER, new Vector3f(), 0, 0, 0, 0, CurtainState.NEVER), 30 * 20, "filling");
+    }
+
+    @Test
+    void nobodyJumpsWhenItThinsOut() {
+        follow(new CurtainState(1000, 350, 0, CurtainState.NEVER, new Vector3f(), 0, 0, 0, 0, CurtainState.NEVER), 30 * 20, "thinning");
+    }
+
+    @Test
+    void nobodyJumpsInAFrightAndAllAreHomeAfterIt() {
+        CurtainState state = new CurtainState(1000, 1000, 0, 40, new Vector3f(0, 1, 2), 0, 0, 0, 0, CurtainState.NEVER);
+        follow(state, 40 + (int) (CurtainMotion.DROP_OVER * 20), "fright");
+        CurtainMotion motion = new CurtainMotion(PLAN, state);
+        Spot spot = new Spot();
+        for (int k = 0; k < 1000; k++) {
+            motion.place(k, 40 + CurtainMotion.DROP_OVER * 20.0, spot);
+            assertEquals(Gait.HANG, spot.gait, "ant " + k + " is not home when the curtain goes back to its usual ways, at " + spot.at);
+        }
+    }
+
+    /** Every ant, tick by tick: a number, in the room or a burrow, no further from the last tick than she can run or fall. */
+    private static void follow(CurtainState state, int ticks, String what) {
+        CurtainMotion motion = new CurtainMotion(PLAN, state);
+        Spot spot = new Spot();
+        int passing = motion.most() / CurtainMotion.PASSING;
+        for (int k = -passing; k < motion.most(); k++) {        // (under 0: who comes and goes)
+            Vector3f last = null;
+            for (int t = 0; t <= ticks; t++) {
+                if (k < 0) {
+                    motion.passing(-k - 1, t, spot);
+                } else {
+                    motion.place(k, t, spot);
+                }
+                if (spot.gait == Gait.GONE) {
+                    assertTrue(last == null || Math.abs(last.x) > 2.7F, what + ": ant " + k + " blinks out at tick " + t + " at " + last);
+                    last = null;
+                    continue;
+                }
+                assertTrue(spot.at.isFinite() && Float.isFinite(spot.turn.lengthSquared()), what + ": ant " + k + " at tick " + t + " is " + spot.at);
+                assertTrue(Math.abs(spot.at.x) < 3.4F && spot.at.y > -0.05F && spot.at.y < 2.05F && Math.abs(spot.at.z) < 1.6F,
+                        what + ": ant " + k + " at tick " + t + " is outside, " + spot.at);
+                assertEquals(1.0F, spot.turn.lengthSquared(), 0.01F, what + ": ant " + k + "'s turn at tick " + t);
+                assertTrue(last != null || t == 0 || Math.abs(spot.at.x) > 2.7F, what + ": ant " + k + " appears at tick " + t + " at " + spot.at);
+                if (last != null) {
+                    float way = last.distance(spot.at);
+                    assertFalse(way > 0.26F, what + ": ant " + k + " jumped " + way + " blocks at tick " + t + " (" + spot.gait + ") from " + last + " to " + spot.at);
+                }
+                last = new Vector3f(spot.at);
+            }
+        }
+    }
+}

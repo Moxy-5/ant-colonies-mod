@@ -51,7 +51,7 @@ public final class SavannaTests {
         // The legs: climbing, crawling through termite tunnels, reloads of climbing insects, the Matabele up a pillar.
         TestFilter.addCategory("legs", TermiteClimbingTests.class, TermiteTunnelTests.class, MatabeleTests.class, LegsTests.class);
         // The driver ants: they keep their size over a save, and the smallest to the largest climb a pillar.
-        TestFilter.addCategory("driver_ants", DriverAntTests.class);
+        TestFilter.addCategory("driver_ants", DriverAntTests.class, LivingCurtainTests.class);
         // The body (the animation engine): what the server decides about how a termite holds itself.
         TestFilter.addCategory("body", TermiteBodyTests.class, MatabeleBodyTests.class);
         // The termite mound: its blocks, the cathedral, doorways and chimney mouths, mending the nest.

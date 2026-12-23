@@ -137,7 +137,8 @@ public class DriverAntEntity extends DriverAnt {
             return;
         }
         if (!level().isClientSide && !(level().getEntity(curtain()) instanceof LivingCurtain)) {
-            letGo();                            // its curtain is gone without her
+            discard();                          // her curtain's land was unloaded: it makes its ants anew when it comes back
+            return;
         }
         if (level().isClientSide && lerpSteps > 0) {
             setPos(lerpX, lerpY, lerpZ);

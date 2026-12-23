@@ -158,7 +158,7 @@ public final class CurtainMotion {
             spot.gait = Gait.GONE;
             return;
         }
-        if (state.mended() != 0 && (state.mended() >> rootCell(slot) & 1) != 0) {
+        if (k < Math.min(from, to) && state.mended() != 0 && (state.mended() >> rootCell(slot) & 1) != 0) {
             float s = (float) ((now - state.mendedAt()) / 20.0) - 6.0F * hash(k, 3);
             coming(slot, s, spot);
             return;
@@ -261,19 +261,52 @@ public final class CurtainMotion {
     /** The {@code i}th of those who come and go all the time; places her at {@code now}. Returns whose size she has. */
     public Slot passing(int i, double now, Spot spot) {
         spot.gait = Gait.GONE;
-        int hanging = Math.min(Math.min(state.from(), state.to()), plan.slots.size());
-        if (hanging == 0 || state.dropping()) {
+        boolean fled = state.dropping() && now >= state.dropAt();
+        double then = fled ? state.dropAt() : now;
+        float round = 17.0F + 9.0F * hash(i, 101);
+        double t = then / 20.0 + round * hash(i, 102);
+        long turn = (long) Math.floor(t / round);
+        double setOff = then - (t - turn * round) * 20.0;
+        // (who set off before a change goes on among the ants of then, so nobody blinks out)
+        int hanging = Math.min(setOff < state.changeAt() ? state.from() : Math.min(state.from(), state.to()), plan.slots.size());
+        if (i >= hanging / PASSING || setOff < state.passingFrom()) {
             return null;
         }
-        float round = 17.0F + 9.0F * hash(i, 101);
-        double t = now / 20.0 + round * hash(i, 102);
-        long turn = (long) Math.floor(t / round);
-        Slot slot = plan.slots.get((int) (hash((int) turn * 31 + i, 103) * hanging));
-        if (slot.layer() == CurtainPlan.Layer.CORE || roofless(slot)) {
+        Slot slot = plan.slots.get((int) (hash((int) turn * 31 + i, 103) * plan.slots.size()));
+        if (slot.index() >= hanging || slot.layer() == CurtainPlan.Layer.CORE || roofless(slot)) {
             return slot;
         }
+        passing(slot, i, t - turn * round, spot);
+        if (fled && spot.gait != Gait.GONE) {
+            flees(slot, i, (float) ((now - state.dropAt()) / 20.0), spot);
+        }
+        return slot;
+    }
+
+    /** One who was only passing when the fright came: she drops where she is and runs straight out at her side. */
+    private void flees(Slot slot, int i, float t, Spot spot) {
+        t -= 0.05F + 0.5F * hash(i, 105);
+        if (t < 0) {
+            return;
+        }
+        float fall = fallTime(spot.at.y), side = spot.at.x < 0 ? -1.0F : 1.0F, y = spot.at.y;
+        spot.onMass = 0.0F;
+        if (t < fall) {
+            spot.at.y = y - fallen(t);
+            spot.turn.slerp(q.rotationY(-side * (float) Math.PI / 2), t / fall);
+            spot.gait = Gait.FALL;
+            return;
+        }
+        float ran = (t - fall) * slot.size().pace * FRIGHT;
+        spot.at.set(spot.at.x + side * ran, 0, Math.clamp(spot.at.z, -1.38F, 1.38F));
+        spot.turn.rotationY(-side * (float) Math.PI / 2);
+        spot.walked = ran;
+        spot.gait = Math.abs(spot.at.x) > WALL ? Gait.GONE : Gait.WALK;
+    }
+
+    private void passing(Slot slot, int i, double since, Spot spot) {
         Way way = wayFromHole(slot);
-        float d = (float) (t - turn * round) * slot.size().pace * BRISK, end = way.length() - SETTLE - 0.02F, rest = 0.6F * hash(i, 104);
+        float d = (float) since * slot.size().pace * BRISK, end = way.length() - SETTLE - 0.02F, rest = 0.6F * hash(i, 104);
         if (d < end) {
             follow(way, slot, d, true, spot);
         } else if (d < end + rest) {
@@ -282,7 +315,51 @@ public final class CurtainMotion {
         } else if (d < 2 * end + rest) {
             follow(way, slot, 2 * end + rest - d, false, spot);
         }
-        return slot;
+    }
+
+    /** One who tends the queen: her place on the floor and the point she looks at (blocks). */
+    public record Nurse(CurtainPlan.Size size, float x, float z, float toX, float toZ) {
+    }
+
+    /** The queen lies along x, her head to -x; places clear of the brood ({@code client/curtain/BroodHeap}). Claude's picks. */
+    public static final Nurse[] COURT = {
+            new Nurse(CurtainPlan.Size.SMALL, -0.87F, 0.05F, -0.60F, 0.0F), new Nurse(CurtainPlan.Size.SMALL, -0.20F, 0.33F, -0.18F, 0.0F),
+            new Nurse(CurtainPlan.Size.MEDIUM, 0.02F, 0.37F, 0.05F, 0.0F), new Nurse(CurtainPlan.Size.SMALL, 0.86F, -0.04F, 0.6F, 0.0F),
+            new Nurse(CurtainPlan.Size.MEDIUM, -0.10F, -0.38F, -0.12F, 0.0F), new Nurse(CurtainPlan.Size.SMALL, 0.14F, -0.34F, 0.16F, 0.0F),
+            new Nurse(CurtainPlan.Size.SMALL, -0.45F, 0.34F, -0.42F, 0.0F), new Nurse(CurtainPlan.Size.SOLDIER, -1.18F, 0.42F, -2.5F, 1.2F),
+            new Nurse(CurtainPlan.Size.SMALL, -0.80F, -0.22F, -0.62F, -0.42F), new Nurse(CurtainPlan.Size.MEDIUM, 0.98F, 0.30F, 0.72F, 0.42F),
+            new Nurse(CurtainPlan.Size.SMALL, -0.80F, 0.22F, -0.58F, 0.04F), new Nurse(CurtainPlan.Size.SOLDIER, 1.30F, -0.15F, 2.6F, 0.6F),
+            new Nurse(CurtainPlan.Size.SMALL, 0.62F, 0.72F, 0.62F, 0.5F), new Nurse(CurtainPlan.Size.MEDIUM, 0.30F, 0.86F, 0.32F, 0.5F)};
+
+    /** The {@code i}th of the queen's court: she tends, stands a while, steps back, and comes up again. A fright does not move them. */
+    public void court(int i, double now, Spot spot) {
+        Nurse nurse = COURT[i];
+        float round = 16.0F + 12.0F * hash(i, 301), t = (float) ((now / 20.0 + round * hash(i, 302)) % round);
+        float back = 0.16F + 0.12F * hash(i, 303), takes = back / (nurse.size().pace * 0.55F), away = round * 0.62F, stand = round * 0.18F;
+        ahead.set(nurse.toX() - nurse.x(), 0, nurse.toZ() - nurse.z()).normalize();
+        float off;
+        spot.walked = 0.0F;
+        spot.onMass = 0.0F;
+        if (t < away) {
+            off = 0.0F;
+            spot.gait = Gait.HANG;                  // busy with the queen
+        } else if (t < away + takes) {
+            off = back * (t - away) / takes;
+            spot.gait = Gait.WALK;
+            spot.walked = -off;
+        } else if (t < away + takes + stand) {
+            off = back;
+            spot.gait = Gait.STAND;
+        } else if (t < away + 2 * takes + stand) {
+            off = back * (1.0F - (t - away - takes - stand) / takes);
+            spot.gait = Gait.WALK;
+            spot.walked = -off;
+        } else {
+            off = 0.0F;
+            spot.gait = Gait.HANG;
+        }
+        spot.at.set(nurse.x() - ahead.x * off, 0.0F, nurse.z() - ahead.z * off);
+        facing(ahead, up.set(0, 1, 0), spot.turn);
     }
 
     private Way wayFromHole(Slot slot) {
@@ -402,7 +479,7 @@ public final class CurtainMotion {
             float grow = 1.0F / Math.max(in, 0.05F);
             floor.mul(Math.min(grow, 20.0F));
         }
-        floor.x = Math.clamp(floor.x, -1.88F, 1.88F);
+        floor.x = Math.clamp(floor.x, -2.80F, 2.80F);
         floor.z = Math.clamp(floor.z, -1.38F, 1.38F);
         float fall = fallTime(y0), since = t - go;
         float yaw = (float) (Math.PI * 2 * hash(k, 15));
@@ -421,7 +498,7 @@ public final class CurtainMotion {
         float speed = slot.size().pace * FRIGHT;
         spot.onMass = 0.0F;
         // she runs round the queen's place from spot to spot; a spot is an angle and how far out
-        float angle = (float) Math.atan2(floor.z / 1.35F, floor.x / 1.85F), far = Math.clamp(((float) Math.sqrt(sq(floor.x / 1.85F) + sq(floor.z / 1.35F)) - 0.5F) * 2.0F, 0.0F, 1.0F);
+        float angle = (float) Math.atan2(floor.z / RING_Z, floor.x / RING_X), far = 0.4F * hash(k, 19);
         ring(angle, far, a);
         float x = floor.x, z = floor.z, walked = 0.0F, busy = LANDS * (0.55F + 0.45F * hash(k, 18));
         float end = homeward - go - fall;
@@ -435,7 +512,7 @@ public final class CurtainMotion {
         }
         float heading = yaw;
         for (int hop = 0; hop < 12; hop++) {
-            float turnTo = angle + (hash(k, 20 + hop) < 0.5F ? -1 : 1) * (0.35F + 0.9F * hash(k, 40 + hop)), out = 0.15F + 0.85F * hash(k, 60 + hop);
+            float turnTo = angle + (hash(k, 20 + hop) < 0.5F ? -1 : 1) * (0.35F + 0.9F * hash(k, 40 + hop)), out = (float) Math.sqrt(hash(k, 60 + hop));
             ring(turnTo, out, a);
             float way = Math.max(0.05F, 1.08F * (float) Math.sqrt(sq(a.x - x) + sq(a.z - z)));
             float takes = way / speed, rests = hop < 3 ? 0.15F * hash(k, 80 + hop) : 1.4F * hash(k, 80 + hop);
@@ -486,14 +563,22 @@ public final class CurtainMotion {
     /** Where she was when the fright came. */
     private void filling0(int k, Spot spot) {
         filling(k, state.dropAt(), spot);
-        if (spot.gait == Gait.GONE && k < state.to() && roofless(plan.slots.get(k)) && k < state.from()) {
+        if (spot.gait == Gait.GONE && k < Math.min(state.from(), state.to()) && (state.fell() >> rootCell(plan.slots.get(k)) & 1) != 0) {
             hang(plan.slots.get(k), spot);      // the block over her is the one just broken: she falls with the rest
         }
     }
 
+    /** The innermost round about the queen (blocks); the outermost goes to the hollow's corners. */
+    private static final float RING_X = 0.80F, RING_Z = 0.42F;
+
+    /** Rounds bulge towards the corners, so the running ants fill a hollow with corners and not an egg. */
+    private static float bulge(float angle) {
+        float s = (float) Math.sin(2.0F * angle);
+        return 1.0F + 0.16F * s * s;
+    }
+
     private static void ring(float angle, float far, Vector3f out) {
-        float rx = 1.10F + 0.75F * far, rz = 0.58F + 0.77F * far;
-        out.set(rx * (float) Math.cos(angle), 0, rz * (float) Math.sin(angle));
+        out.set(ringX(angle, far), 0, ringZ(angle, far));
     }
 
     private static void between(float x, float z, float angle, float far, float turnTo, float out, int hop, float u, Vector3f to) {
@@ -505,11 +590,11 @@ public final class CurtainMotion {
     }
 
     private static float ringX(float angle, float far) {
-        return (1.10F + 0.75F * far) * (float) Math.cos(angle);
+        return (RING_X + 1.95F * far) * bulge(angle) * (float) Math.cos(angle);
     }
 
     private static float ringZ(float angle, float far) {
-        return (0.58F + 0.77F * far) * (float) Math.sin(angle);
+        return (RING_Z + 0.95F * far) * bulge(angle) * (float) Math.sin(angle);
     }
 
     private static float fallen(float t) {

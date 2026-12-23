@@ -31,6 +31,7 @@ import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -85,7 +86,7 @@ public final class CurtainRenderer {
         int[] what = new int[3 * 256];
         int count;
 
-        void add(float x, float y, float z, Quaternionf q, float shade, int frame, int faces, int light) {
+        void add(float x, float y, float z, Quaternionf q, float shade, float frame, int faces, int light) {
             if (count * 3 == what.length) {
                 at = Arrays.copyOf(at, at.length * 2);
                 what = Arrays.copyOf(what, what.length * 2);
@@ -99,7 +100,7 @@ public final class CurtainRenderer {
             at[i + 5] = q.z;
             at[i + 6] = q.w;
             at[i + 7] = shade;
-            what[k] = frame;
+            what[k] = Float.floatToRawIntBits(frame);
             what[k + 1] = faces;
             what[k + 2] = light;
             count++;
@@ -107,6 +108,16 @@ public final class CurtainRenderer {
     }
 
     private CurtainRenderer() {
+    }
+
+    /** Whether a curtain draws this queen with its ants, in the same light. */
+    public static boolean drawsHer(Entity queen) {
+        for (CurtainView view : VIEWS.values()) {
+            if (view.queen == queen && view.drawn) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @EventBusSubscriber(modid = SavannaMod.MODID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
@@ -156,6 +167,7 @@ public final class CurtainRenderer {
         if (VIEWS.isEmpty()) {
             return;
         }
+        CurtainMeter.begin();
         long start = System.nanoTime();
         Minecraft mc = Minecraft.getInstance();
         Vec3 eye = event.getCamera().getPosition();
@@ -164,6 +176,7 @@ public final class CurtainRenderer {
         for (CurtainView view : VIEWS.values()) {
             LivingCurtain curtain = view.curtain;
             double away = Math.sqrt(curtain.distanceToSqr(eye));
+            view.drawn = false;
             AABB box = new AABB(curtain.position(), curtain.position()).inflate(2.7, 0.2, 2.7).expandTowards(0, 2.3, 0);
             if (away > REACH || !view.seen || curtain.level() != mc.level || !event.getFrustum().isVisible(box)) {
                 continue;
@@ -172,9 +185,11 @@ public final class CurtainRenderer {
                 break;
             }
             now = mc.level.getGameTime() + (double) event.getPartialTick().getGameTimeDeltaPartialTick(false);
+            view.drawn = true;
             draw(view, eye, now, event.getProjectionMatrix(), mc.getWindow().getHeight(), shaders);
         }
         passMs = (System.nanoTime() - start) / 1.0E6F;
+        CurtainMeter.end(VIEWS.keySet().iterator().next());
     }
 
     private static final Matrix4f ROOM = new Matrix4f(), ANT = new Matrix4f(), SCREEN = new Matrix4f();
@@ -208,14 +223,23 @@ public final class CurtainRenderer {
                 ant(view, view.plan.slots.get(k), k, now, seconds, reach, zoom);
             }
         }
-        int passing = Math.min(curtain.state().from(), curtain.state().to()) / CurtainMotion.PASSING;
+        int passing = Math.max(curtain.state().from(), curtain.state().to()) / CurtainMotion.PASSING;
         for (int i = 0; i < passing; i++) {
             Slot slot = motion.passing(i, now, SPOT);
             if (SPOT.gait != Gait.GONE) {
                 ant(view, slot, -1, now, seconds, reach, zoom);
             }
         }
-        send(view, projection, turn, (float) off.length(), reach, shaders || antShader == null);
+        int court = view.queen == null ? 0 : Math.min(CurtainMotion.COURT.length, most / 12);
+        for (int i = 0; i < court; i++) {
+            motion.court(i, now, SPOT);
+            float away = SPOT.at.distance(EYE);
+            Size size = CurtainMotion.COURT[i].size();
+            boolean walks = SPOT.gait == Gait.WALK;
+            add(size, SPOT.at, SPOT.turn, walks ? CurtainMeshes.WALK : SPOT.gait == Gait.STAND ? CurtainMeshes.STAND : CurtainMeshes.TEND,
+                    walks ? SPOT.walked / size.stride : seconds + i * 1.7, walks, 1.0F, away, reach, zoom, view.light(SPOT.at.x, SPOT.at.y, SPOT.at.z));
+        }
+        send(view, projection, turn, (float) off.length(), reach, shaders || antShader == null, seconds);
         HangingRoots.draw(view, off, turn, seconds);
     }
 
@@ -315,7 +339,7 @@ public final class CurtainRenderer {
 
     // ---------------------------------------------------------------- to the graphics card
 
-    private static void send(CurtainView view, Matrix4f projection, float turn, float distance, float reach, boolean shaders) {
+    private static void send(CurtainView view, Matrix4f projection, float turn, float distance, float reach, boolean shaders, double seconds) {
         for (int i = 0; i < GROUPS; i++) {
             Group group = GROUP[i];
             if (group.count == 0) {
@@ -328,8 +352,20 @@ public final class CurtainRenderer {
                 int a = k * KEPT, w = k * 3;
                 float[] at = group.at;
                 Q.set(at[a + 3], at[a + 4], at[a + 5], at[a + 6]);
-                pass.draw(at[a], at[a + 1], at[a + 2], Q, group.what[w], group.what[w + 1], group.what[w + 2], at[a + 7]);
+                pass.draw(at[a], at[a + 1], at[a + 2], Q, Float.intBitsToFloat(group.what[w]), group.what[w + 1], group.what[w + 2], at[a + 7]);
             }
+            pass.end();
+        }
+        if (view.queen != null) {
+            AntMesh mesh = MESHES.brood(CurtainMeshes.QUEEN);
+            Vector3f at = view.curtain.toRoom(view.queen.position());
+            // she lays now and then, two rounds at a time
+            AntMesh.Clip rest = mesh.clips.get(CurtainMeshes.STAND), lay = mesh.clips.get(CurtainMeshes.LAY);
+            double part = seconds % (2 * rest.seconds() + 2 * lay.seconds());
+            float frame = part < 2 * rest.seconds() ? rest.at(part) : lay.at(part - 2 * rest.seconds());
+            Pass pass = new Pass(mesh, projection, turn, distance, shaders);
+            pass.draw(at.x, at.y, at.z, Q.rotationY(Mth.PI - view.queen.yBodyRot * Mth.DEG_TO_RAD - turn), frame, mesh.facesFor(at.distance(EYE) / reach),
+                    view.light(at.x, at.y + 0.2F, at.z), 1.1F);
             pass.end();
         }
         for (BroodHeap.Lot lot : BroodHeap.LOTS) {
@@ -350,7 +386,7 @@ public final class CurtainRenderer {
         private final ShaderInstance shader;
         private final boolean whole;
         /** Her place and turn, told straight to the card. */
-        private Uniform place, turn;
+        private Uniform place, turn, step;
 
         Pass(AntMesh mesh, Matrix4f projection, float turn, float distance, boolean shaders) {
             this.mesh = mesh;
@@ -369,12 +405,13 @@ public final class CurtainRenderer {
                 shader.safeGetUniform("Lamp").set(LAMP.x, LAMP.y, LAMP.z);
                 place = shader.getUniform("AntPlace");
                 this.turn = shader.getUniform("AntTurn");
+                step = shader.getUniform("AntStep");
             }
             shader.apply();
             mesh.bind(shaders);
         }
 
-        void draw(float x, float y, float z, Quaternionf q, int frame, int faces, int light, float shade) {
+        void draw(float x, float y, float z, Quaternionf q, float frame, int faces, int light, float shade) {
             if (whole) {                        // a shader pack works more out of the matrix than the matrix
                 shader.MODEL_VIEW_MATRIX.set(ANT.set(ROOM).translate(x, y, z).rotate(q));
                 shader.apply();
@@ -388,7 +425,12 @@ public final class CurtainRenderer {
                     turn.upload();
                 }
             }
-            mesh.draw(frame, faces, light, whole ? Math.min(1.0F, shade * 1.25F) : -1.0F);
+            int first = (int) frame;
+            if (step != null && !whole) {
+                step.set(frame - first);
+                step.upload();
+            }
+            mesh.draw(whole ? Math.round(frame) : first, faces, light, whole ? Math.min(1.0F, shade * 1.25F) : -1.0F);
             drawnAnts++;
             drawnFaces += faces;
         }

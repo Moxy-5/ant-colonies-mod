@@ -21,13 +21,9 @@ shot day_aslant
 camera 0 -61.2 1.6 180 -25
 wait 7
 shot day_below
-cmd antcolonies curtain ants 500
-camera 0 -60.4 3.6 180 0
-wait 420
-shot day_500
 cmd time set midnight
 cmd antcolonies curtain night
-wait 420
+wait 380
 camera 0 -60.4 3.6 180 0
 wait 7
 shot night_3

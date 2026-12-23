@@ -1,0 +1,132 @@
+# written by tools/curtain_story.py
+cmd time set noon
+cmd weather clear
+cmd gamerule doDaylightCycle false
+view 6
+lens 70
+camera 0 -60 9.5 180 2
+wait 10
+cmd execute positioned 0 -60 5 rotated 180 0 run antcolonies curtain room
+wait 100
+camera 0 -60.35 1.6 180 0
+wait 5
+cmd time set 13500
+cmd antcolonies curtain night
+cmd tick freeze
+burst p000 150 1
+cmd tick unfreeze
+wait 120
+cmd tick freeze
+cmd time set midnight
+burst p001 40 1
+cmd tick unfreeze
+wait 100
+cmd tick freeze
+camera 0.000 -60.350 1.599 179.996 0.000
+burst p002 1 1
+camera 0.001 -60.350 1.595 179.986 0.000
+burst p003 1 1
+camera 0.002 -60.349 1.590 179.969 0.000
+burst p004 1 1
+camera 0.004 -60.349 1.582 179.945 0.000
+burst p005 1 1
+camera 0.006 -60.349 1.572 179.916 0.000
+burst p006 1 1
+camera 0.008 -60.348 1.560 179.881 0.000
+burst p007 1 1
+camera 0.011 -60.347 1.547 179.840 0.000
+burst p008 1 1
+camera 0.014 -60.347 1.531 179.794 0.000
+burst p009 1 1
+camera 0.017 -60.346 1.514 179.743 0.000
+burst p010 1 1
+camera 0.021 -60.345 1.496 179.688 0.000
+burst p011 1 1
+camera 0.025 -60.344 1.476 179.628 0.000
+burst p012 1 1
+camera 0.029 -60.343 1.455 179.565 0.000
+burst p013 1 1
+camera 0.034 -60.342 1.432 179.497 0.000
+burst p014 1 1
+camera 0.038 -60.340 1.409 179.426 0.000
+burst p015 1 1
+camera 0.043 -60.339 1.384 179.352 0.000
+burst p016 1 1
+camera 0.048 -60.338 1.358 179.275 0.000
+burst p017 1 1
+camera 0.054 -60.337 1.332 179.195 0.000
+burst p018 1 1
+camera 0.059 -60.335 1.305 179.114 0.000
+burst p019 1 1
+camera 0.065 -60.334 1.277 179.030 0.000
+burst p020 1 1
+camera 0.070 -60.332 1.248 178.944 0.000
+burst p021 1 1
+camera 0.076 -60.331 1.219 178.857 0.000
+burst p022 1 1
+camera 0.082 -60.329 1.190 178.769 0.000
+burst p023 1 1
+camera 0.088 -60.328 1.160 178.680 0.000
+burst p024 1 1
+camera 0.094 -60.326 1.130 178.590 0.000
+burst p025 1 1
+camera 0.100 -60.325 1.100 178.500 0.000
+burst p026 1 1
+camera 0.106 -60.324 1.070 178.410 0.000
+burst p027 1 1
+camera 0.112 -60.322 1.040 178.320 0.000
+burst p028 1 1
+camera 0.118 -60.321 1.010 178.231 0.000
+burst p029 1 1
+camera 0.124 -60.319 0.981 178.143 0.000
+burst p030 1 1
+camera 0.130 -60.318 0.952 178.056 0.000
+burst p031 1 1
+camera 0.135 -60.316 0.923 177.970 0.000
+burst p032 1 1
+camera 0.141 -60.315 0.895 177.886 0.000
+burst p033 1 1
+camera 0.146 -60.313 0.868 177.805 0.000
+burst p034 1 1
+camera 0.152 -60.312 0.842 177.725 0.000
+burst p035 1 1
+camera 0.157 -60.311 0.816 177.648 0.000
+burst p036 1 1
+camera 0.162 -60.310 0.791 177.574 0.000
+burst p037 1 1
+camera 0.166 -60.308 0.768 177.503 0.000
+burst p038 1 1
+camera 0.171 -60.307 0.745 177.435 0.000
+burst p039 1 1
+camera 0.175 -60.306 0.724 177.372 0.000
+burst p040 1 1
+camera 0.179 -60.305 0.704 177.312 0.000
+burst p041 1 1
+camera 0.183 -60.304 0.686 177.257 0.000
+burst p042 1 1
+camera 0.186 -60.303 0.669 177.206 0.000
+burst p043 1 1
+camera 0.189 -60.303 0.653 177.160 0.000
+burst p044 1 1
+camera 0.192 -60.302 0.640 177.119 0.000
+burst p045 1 1
+camera 0.194 -60.301 0.628 177.084 0.000
+burst p046 1 1
+camera 0.196 -60.301 0.618 177.055 0.000
+burst p047 1 1
+camera 0.198 -60.301 0.610 177.031 0.000
+burst p048 1 1
+camera 0.199 -60.300 0.605 177.014 0.000
+burst p049 1 1
+camera 0.200 -60.300 0.601 177.004 0.000
+burst p050 1 1
+camera 0.200 -60.300 0.600 177.000 0.000
+burst p051 1 1
+burst p052 50 1
+cmd time set 0
+cmd antcolonies curtain day
+cmd tick unfreeze
+wait 40
+cmd tick freeze
+burst p053 120 1
+quit
