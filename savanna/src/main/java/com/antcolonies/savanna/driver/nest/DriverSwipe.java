@@ -9,9 +9,10 @@ import com.antcolonies.savanna.entity.DriverAntEntity;
  * @param swap    the cubes leave the block and loose bits stand in their place, just before the first stroke
  * @param gives   the stroke that brings most of it down
  * @param loosens the strokes (a soldier: the wrenches of her jaws) that knock bits off
- * @param sweeps  the strokes that throw what lies there back under her
+ * @param sweeps  the strokes that throw what lies there back past her
+ * @param back    so far behind her middle the nearest of it comes to lie (steps of 2 pixels): beyond her end
  */
-record DriverSwipe(int swap, int gives, float[] loosens, float[] sweeps) {
+record DriverSwipe(int swap, int gives, float[] loosens, float[] sweeps, float back) {
     /** So long before the first stroke, so that the land is drawn anew before the first bit moves (ticks). */
     private static final int AHEAD = 3;
 
@@ -42,7 +43,15 @@ record DriverSwipe(int swap, int gives, float[] loosens, float[] sweeps) {
                 }
             }
         }
-        return new DriverSwipe(Math.max(1, (int) loosens[0] - AHEAD), gives, loosens, sweeps);
+        return new DriverSwipe(Math.max(1, (int) loosens[0] - AHEAD), gives, loosens, sweeps, back(build));
+    }
+
+    static float back(DriverAntEntity.Build build) {
+        return switch (build) {
+            case SMALL -> 2.1F;
+            case MEDIUM -> 2.6F;
+            case SOLDIER -> 3.6F;
+        };
     }
 
     /** The same, so many times quicker (tests). */
@@ -58,6 +67,6 @@ record DriverSwipe(int swap, int gives, float[] loosens, float[] sweeps) {
             b[i] /= pace;
         }
         int soon = Math.max(1, swap / pace);
-        return new DriverSwipe(soon, Math.max(soon + 1, gives / pace), a, b);
+        return new DriverSwipe(soon, Math.max(soon + 1, gives / pace), a, b, back);
     }
 }

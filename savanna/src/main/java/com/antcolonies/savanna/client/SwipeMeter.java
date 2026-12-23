@@ -97,7 +97,7 @@ public final class SwipeMeter {
     // ---------------------------------------------------------------- what they cost
 
     private static final int[] ANTS = {0, 1, 4, 8};
-    private static final int ROUNDS = 5;
+    private static final int ROUNDS = 3;
     /** A swipe takes 4.1 seconds: after one all of them are at it, and each look sees a whole one of every ant. */
     private static final long SETTLE = 4_300_000_000L, LOOK = 4_200_000_000L;
     private static final int FRAME = 0, SOIL = 1, CARD = 2, SERVER = 3, CLIENT = 4, SLOW = 5, SLOWEST = 6, SECTIONS = 7;

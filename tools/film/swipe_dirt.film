@@ -1,0 +1,38 @@
+# Two medium driver ants dig side by side at the end of a tunnel one block wide, open above: the soil drops, is swept back and
+# comes to lie along each one's own wall (savanna's driver/nest/SwipeBench, "hall"). By day, when more lies there, and by a torch.
+#   python tools/swipe_films.py swipe_dirt
+# Pictures: run-film/screenshots/swipe_dirt/
+cmd gamerule doDaylightCycle false
+cmd gamerule randomTickSpeed 0
+cmd weather clear
+cmd time set noon
+view 4
+lens 36
+camera 1.5 -60 0 100 20
+wait 20
+cmd tick freeze
+wait 5
+cmd execute positioned 0 -60 0 rotated 0 0 run antcolonies driverbench 2 medium hall antcolonies:red_earth
+cmd summon item_display 0.5 -59.95 0.55 {CustomName:'"SwipeSpot"'}
+step 28
+wait 10
+aim SwipeSpot
+cam above 0.0 1.15 -0.75
+cam low 0.1 0.42 -1.05
+burst begin 130 1
+cam off
+step 330
+wait 10
+cam above 0.0 1.35 -1.25
+burst later 90 1
+cam off
+# (a roof over it, a torch behind them)
+cmd time set midnight
+cmd fill 0 -58 -5 0 -58 1 antcolonies:red_earth
+cmd setblock 0 -60 -2 minecraft:torch
+wait 20
+cam low 0.0 0.95 -1.15
+burst torch 90 1
+cam off
+cmd tick unfreeze
+quit

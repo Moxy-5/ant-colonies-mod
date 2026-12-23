@@ -59,7 +59,7 @@ public final class DriverStep {
     }
 
     /** Whoever is stuck in soil by a little (some was poured at her feet) comes up out of it, at most half a block. */
-    private static void lift(DriverAnt ant) {
+    public static void lift(DriverAnt ant) {
         AABB box = ant.getBoundingBox().deflate(1.0E-3);
         for (int n = 0; n <= 10; n++) {
             if (ant.level().noCollision(ant, box.move(0.0, n * 0.0625, 0.0))) {

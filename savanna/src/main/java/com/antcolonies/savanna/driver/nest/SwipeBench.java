@@ -65,8 +65,8 @@ public final class SwipeBench {
     /** The ants' and piles' numbers in the game: always the same, as the crumbs' dice are made from them. */
     private static final int IDS = 1_900_000_000;
 
-    /** What is built: enough to build it again. {@code at}: where the first ant's cell is. */
-    public record Spot(ServerLevel level, BlockPos at, Direction ahead, Build build, boolean down, BlockState soil, boolean hidden) {
+    /** What is built: enough to build it again. {@code at}: where the first ant's cell is. {@code hall}: a tunnel one block wide, an ant at each half of its end. */
+    public record Spot(ServerLevel level, BlockPos at, Direction ahead, Build build, boolean down, BlockState soil, boolean hidden, boolean hall) {
         /** The two blocks the first ant digs at. */
         public List<BlockPos> digs() {
             return SwipeBench.job(this, 0).parts().stream().map(Part::block).toList();
@@ -76,6 +76,7 @@ public final class SwipeBench {
     private static final class Digger {
         final DriverAntEntity ant;
         final Job job;
+        final int half;
         DriverSwipe swipe;
         int wait, ticks, endsAt, swipes, side = -1, cubes;
         boolean struck;
@@ -83,11 +84,12 @@ public final class SwipeBench {
         DriverFace.Strike strike;
         @Nullable
         SoilPile pile;
-        Vec3 pileAt = Vec3.ZERO;
+        LyingSoil dirt = new LyingSoil();
 
-        Digger(DriverAntEntity ant, Job job) {
+        Digger(DriverAntEntity ant, Job job, int half) {
             this.ant = ant;
             this.job = job;
+            this.half = half;
         }
     }
 
@@ -111,30 +113,26 @@ public final class SwipeBench {
     /** SOIL PILE, THE BEGINNING OF A SWIPE: the pile lies behind her, what goes and when. */
     private static void tellBegin(ServerLevel level, Digger d) {
         SoilPile pile = pile(level, d);
-        pile.setSize(Math.min(1.0F, d.cubes / (float) DriverHome.PILE_FULL));
         pile.bites(d.strike.cubes(), List.of(), d.strike.cubes().stream().map(Part::block).toList(), d.swipe, d.strike.stand(), SoilPile.groundUnder(level, d.strike.stand()), d.strike.yaw(), d.strike.down());
     }
 
     /** SOIL PILE, THE BREAK: these cubes have just gone, and the pile has grown. */
     private static void tellBreak(ServerLevel level, Digger d, List<Part> gone) {
         SoilPile pile = pile(level, d);
-        pile.setSize(Math.min(1.0F, d.cubes / (float) DriverHome.PILE_FULL));
-        pile.breaks(gone);
+        LyingSoil.Lane lane = new LyingSoil.Lane(d.job.parts().get(0).block(), DriverFace.facing(d.job), d.half, d.strike.stand(),
+                DriverSwipe.back(d.ant.build()) + (d.strike.down() ? 2 * Math.max(0, d.strike.front() - 1) : 0), d.strike.down(), plan::inQueen);
+        int[] to = d.dirt.fit(LyingSoil.Ground.of(level), lane, DIGGERS.stream().map(o -> o.dirt).toList(), d.cubes);
+        pile.lies(d.dirt);
+        pile.breaks(gone, d.dirt, to);
     }
 
-    /** Her pile, at its place. It moves on with her while it is small, as in a nest ({@code DriverHome.pileBehind}). */
+    /** Her pile, where she stands first. */
     private static SoilPile pile(ServerLevel level, Digger d) {
-        if (d.cubes < DriverHome.LOAD || d.strike.down() && DriverFace.covers(d.pileAt, d.strike)) {
-            d.pileAt = DriverFace.pile(plan, d.strike.stand(), d.strike.yaw(), DriverFace.behind(d.strike));
-        }
-        boolean fresh = d.pile == null || d.pile.isRemoved();
-        if (fresh) {
+        if (d.pile == null || d.pile.isRemoved()) {
             d.pile = new SoilPile(SavannaEntities.SOIL_PILE.get(), level);
             d.pile.setId(d.ant.getId() + 100);
             d.pile.setLook(DriverSoil.loose(spot.soil()));
-        }
-        d.pile.setPos(d.pileAt.x, SoilPile.groundUnder(level, d.pileAt), d.pileAt.z);
-        if (fresh) {
+            d.pile.setPos(d.strike.stand());
             level.addFreshEntity(d.pile);
         }
         return d.pile;
@@ -144,6 +142,9 @@ public final class SwipeBench {
 
     /** The ants stand to the right and left of the first one by turns. */
     private static BlockPos cell(Spot s, int n) {
+        if (s.hall()) {
+            return s.at();
+        }
         return s.at().relative(s.ahead().getClockWise(), (n + 1) / 2 * (n % 2 == 1 ? 1 : -1));
     }
 
@@ -153,6 +154,10 @@ public final class SwipeBench {
         Direction from = s.ahead().getOpposite();
         return s.down() ? new Job(0, Kind.RAMP, List.of(new Part(block.below(), DriverPlan.carved(from)), new Part(block, CubeMask.FULL)), List.of(), from, from)
                 : new Job(0, Kind.ROOM, List.of(new Part(block, CubeMask.FULL), new Part(block.above(), CubeMask.FULL)), List.of(), from, null);
+    }
+
+    private static int half(Spot s, int n) {
+        return s.hall() ? n & 1 : 0;
     }
 
     private static void clear() {
@@ -175,14 +180,14 @@ public final class SwipeBench {
         for (int x = -LEFT - 1; x <= RIGHT + 1; x++) {
             for (int z = -5; z < wall + DEEP; z++) {
                 for (int y = -2; y < 4; y++) {
-                    boolean soil = y < 0 || y < 2 && z >= wall && x >= -LEFT && x <= RIGHT;
+                    boolean soil = y < 0 || y < 2 && (z >= wall || s.hall() && x != 0) && x >= -LEFT && x <= RIGHT;
                     set(s.level(), s.at().relative(right, x).relative(s.ahead(), z).above(y), soil ? s.soil() : Blocks.AIR.defaultBlockState());
                 }
             }
         }
         plan = new DriverPlan(s.at().above(-DriverPlan.FLOOR).relative(s.ahead(), 64), s.ahead(), 0, true, 4, 4, s.at());
         for (int n = 0; n < ants; n++) {
-            DIGGERS.add(new Digger(ant(s, n), job(s, n)));
+            DIGGERS.add(new Digger(ant(s, n), job(s, n), half(s, n)));
         }
         for (int n = 0; n < ants; n++) {            // (their swipes begin evenly spread over one)
             DIGGERS.get(n).wait = 1 + n * swipeTicks(DIGGERS.get(n).ant, s.down()) / ants;
@@ -211,7 +216,7 @@ public final class SwipeBench {
         ant.setInvulnerable(true);
         ant.keepOutOfColonies();
         ant.forgetGoalsForFilm();
-        DriverFace.Strike first = strike(s.level(), ant, job(s, n), -1);
+        DriverFace.Strike first = strike(s.level(), ant, job(s, n), half(s, n), -1);
         ant.moveTo(first.stand().x, first.stand().y, first.stand().z, first.yaw(), 0.0F);
         ant.setYBodyRot(first.yaw());
         ant.setYHeadRot(first.yaw());
@@ -222,9 +227,9 @@ public final class SwipeBench {
     // ---------------------------------------------------------------- the swipes (DriverDigGoal's, without the walks)
 
     @Nullable
-    private static DriverFace.Strike strike(ServerLevel level, DriverAntEntity ant, Job job, int side) {
+    private static DriverFace.Strike strike(ServerLevel level, DriverAntEntity ant, Job job, int half, int side) {
         return DriverFace.next(block -> DriverSite.isSoil(level.getBlockState(block)) ? CutSoils.remaining(level, block) : CubeMask.EMPTY,
-                plan, job, 0, DriverHome.cubesAStrike(ant.build()), DriverHome.reach(ant, false), DriverHome.reach(ant, true), side);
+                plan, job, half, DriverHome.cubesAStrike(ant.build()), DriverHome.reach(ant, false), DriverHome.reach(ant, true), side);
     }
 
     private static int swipeTicks(DriverAntEntity ant, boolean down) {
@@ -267,7 +272,7 @@ public final class SwipeBench {
     }
 
     private static void begin(Spot s, Digger d) {
-        d.strike = d.swipes < SWIPES ? strike(s.level(), d.ant, d.job, d.side) : null;
+        d.strike = d.swipes < (s.hall() ? 12 : SWIPES) ? strike(s.level(), d.ant, d.job, d.half, d.side) : null;
         if (d.strike == null) {                     // the wall and the pile as they were
             for (int i = s.down() ? 1 : 0; i < d.job.parts().size(); i++) {
                 set(s.level(), d.job.parts().get(i).block(), s.down() ? Blocks.AIR.defaultBlockState() : s.soil());
@@ -278,7 +283,11 @@ public final class SwipeBench {
             d.swipes = 0;
             d.cubes = 0;
             d.side = -1;
-            d.strike = strike(s.level(), d.ant, d.job, d.side);
+            d.strike = strike(s.level(), d.ant, d.job, d.half, d.side);
+            d.dirt = new LyingSoil();
+            if (d.pile != null) {
+                d.pile.lies(d.dirt);
+            }
         }
         d.swipes++;
         d.ant.setPos(d.strike.stand());
@@ -322,19 +331,20 @@ public final class SwipeBench {
         RequiredArgumentBuilder<CommandSourceStack, Integer> ants = Commands.argument("ants", IntegerArgumentType.integer(0, 8));
         for (Build build : Build.values()) {
             ants.then(Commands.literal(build.name().toLowerCase(java.util.Locale.ROOT))
-                    .then(way("wall", event.getBuildContext(), build, false)).then(way("down", event.getBuildContext(), build, true)));
+                    .then(way("wall", event.getBuildContext(), build, false, false)).then(way("down", event.getBuildContext(), build, true, false))
+                    .then(way("hall", event.getBuildContext(), build, false, true)));
         }
         event.getDispatcher().register(Commands.literal("antcolonies").requires(source -> source.hasPermission(2)).then(Commands.literal("driverbench").then(ants)));
     }
 
-    private static LiteralArgumentBuilder<CommandSourceStack> way(String name, CommandBuildContext context, Build build, boolean down) {
-        return Commands.literal(name).executes(c -> bench(c, build, down, false, false))
-                .then(Commands.literal("hidden").executes(c -> bench(c, build, down, false, true)))
-                .then(Commands.argument("block", BlockStateArgument.block(context)).executes(c -> bench(c, build, down, true, false))
-                        .then(Commands.literal("hidden").executes(c -> bench(c, build, down, true, true))));
+    private static LiteralArgumentBuilder<CommandSourceStack> way(String name, CommandBuildContext context, Build build, boolean down, boolean hall) {
+        return Commands.literal(name).executes(c -> bench(c, build, down, hall, false, false))
+                .then(Commands.literal("hidden").executes(c -> bench(c, build, down, hall, false, true)))
+                .then(Commands.argument("block", BlockStateArgument.block(context)).executes(c -> bench(c, build, down, hall, true, false))
+                        .then(Commands.literal("hidden").executes(c -> bench(c, build, down, hall, true, true))));
     }
 
-    private static int bench(CommandContext<CommandSourceStack> c, Build build, boolean down, boolean named, boolean hidden) {
+    private static int bench(CommandContext<CommandSourceStack> c, Build build, boolean down, boolean hall, boolean named, boolean hidden) {
         CommandSourceStack source = c.getSource();
         BlockState soil = named ? BlockStateArgument.getBlock(c, "block").getState() : GroundBlocks.RED_EARTH.get().defaultBlockState();
         if (!DriverSite.isSoil(soil)) {
@@ -342,7 +352,7 @@ public final class SwipeBench {
             return 0;
         }
         int ants = IntegerArgumentType.getInteger(c, "ants");
-        build(new Spot(source.getLevel(), BlockPos.containing(source.getPosition()), Direction.fromYRot(source.getRotation().y), build, down, soil, hidden), ants);
+        build(new Spot(source.getLevel(), BlockPos.containing(source.getPosition()), Direction.fromYRot(source.getRotation().y), build, down, soil, hidden, hall), hall ? Math.min(2, ants) : ants);
         source.sendSuccess(() -> Component.literal("Swipe bench: " + ants + " at " + spot.at().toShortString()), false);
         return 1;
     }

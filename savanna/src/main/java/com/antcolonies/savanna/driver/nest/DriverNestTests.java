@@ -79,6 +79,22 @@ public class DriverNestTests {
         helper.assertTrue(home(colony).freed() == 0, home(colony).freed() + " ants were caught in the ground and had to be set free");
     }
 
+    /** Nobody down there stands in the soil three seconds in a row (the rescue's count does not see those who are buried in a slope). */
+    private static void nobodyBuried(GameTestHelper helper, Colony colony, java.util.Map<java.util.UUID, Integer> since) {
+        if (helper.getTick() % 20 != 0) {
+            return;
+        }
+        for (var member : colony.population().realMembers(helper.getLevel())) {
+            boolean in = member instanceof DriverAntEntity ant && !ant.isClimbing() && !ant.isPassenger() && ant.getNavigator().getTunnelPose() == null && ant.getY() < home(colony).highest() - 0.01
+                    && !helper.getLevel().noCollision(ant, ant.getBoundingBox().deflate(1.0E-3));
+            int seconds = in ? since.merge(member.getUUID(), 1, Integer::sum) : 0;
+            if (!in) {
+                since.remove(member.getUUID());
+            }
+            helper.assertTrue(seconds < 4, "an ant stands in the soil at " + member.position() + " and does not come out");
+        }
+    }
+
     private static void end(GameTestHelper helper, Colony colony) {
         ColonyManager.get(helper.getLevel()).kill(helper.getLevel(), colony);
         helper.succeed();
@@ -112,7 +128,9 @@ public class DriverNestTests {
     public static void theDiggingGoesOnAfterASaveInTheMiddleOfIt(GameTestHelper helper) {
         Colony colony = arrive(helper, 34L, 20);
         boolean[] saved = {false};
+        java.util.Map<java.util.UUID, Integer> buried = new java.util.HashMap<>();
         helper.onEachTick(() -> {
+            nobodyBuried(helper, colony, buried);
             int[] soil = home(colony).soilCount();
             // (in the middle of a swipe: the cubes are out of the wall, their bits still seem to stand in it)
             if (!saved[0] && soil[0] > 100 && soil[1] > 0 && !home(colony).halfway().isEmpty()) {
@@ -136,7 +154,9 @@ public class DriverNestTests {
     public static void noSoilIsLostWhenTheyStopInTheMiddleOfASwipe(GameTestHelper helper) {
         Colony colony = arrive(helper, 21L, 20);
         int[] stopped = {0};
+        java.util.Map<java.util.UUID, Integer> buried = new java.util.HashMap<>();
         helper.onEachTick(() -> {
+            nobodyBuried(helper, colony, buried);
             if (helper.getTick() % 7 == 0 && !liesHome(helper, colony)) {
                 for (DriverHome.Place place : home(colony).halfway()) {
                     home(colony).leave(helper.getLevel(), place);

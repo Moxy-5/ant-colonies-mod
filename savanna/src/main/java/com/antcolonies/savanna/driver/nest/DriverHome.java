@@ -85,6 +85,11 @@ public final class DriverHome {
         /** What the players see of it. Never saved. */
         @Nullable
         SoilPile shown;
+        private int shownAs = -1;
+        /** How its soil lies about, and for whom it was laid so last. */
+        final LyingSoil dirt = new LyingSoil();
+        @Nullable
+        LyingSoil.Lane lane;
 
         Pile(int job, int half, Vec3 at, int cubes, BlockState soil) {
             this.job = job;
@@ -547,11 +552,12 @@ public final class DriverHome {
         // (it stays where the soil was told to fly to, even if somebody has just taken a load off it)
         Pile pile = pileAt(place.job, place.half);
         pile = pile == null ? pileBehind(level, place, strike) : pile;
-        int cubes = lands(level, pile, gone, soil[0]);
+        pile.lane = lane(place.job, place.half, strike.stand(), DriverSwipe.back(ant.build()) + (strike.down() ? 2 * Math.max(0, strike.front() - 1) : 0));
+        int[] to = lands(level, pile, gone, soil[0]);
         if (pile.shown != null) {
-            pile.shown.breaks(gone);
+            pile.shown.breaks(gone, pile.dirt, to);
         }
-        return cubes;
+        return count(gone);
     }
 
     /** Digs these cubes for the colony, or for nobody in particular ({@code ant} null). Those that really went; {@code soil}: of what, the first told. */
@@ -567,16 +573,20 @@ public final class DriverHome {
         return gone;
     }
 
-    private int lands(ServerLevel level, Pile pile, List<Part> gone, BlockState soil) {
-        int cubes = gone.stream().mapToInt(p -> CubeMask.count(p.cubes())).sum();
+    private static int count(List<Part> cubes) {
+        return cubes.stream().mapToInt(p -> CubeMask.count(p.cubes())).sum();
+    }
+
+    /** It is on the pile from now on. The places where it comes to lie. */
+    private int[] lands(ServerLevel level, Pile pile, List<Part> gone, BlockState soil) {
+        int cubes = count(gone);
         dug += cubes;
         if (pile.cubes == 0) {
             pile.soil = DriverSoil.loose(soil);
         }
         pile.cubes += cubes;
-        show(level, pile);
         changed(level);
-        return cubes;
+        return show(level, pile);
     }
 
     /** The soil has given: if that was the last of the piece, its slope is trodden smooth and its ragged edges come down. Also when she is called away before. */
@@ -597,12 +607,12 @@ public final class DriverHome {
             List<Part> gone = takes(level, null, job.edges(), soil);
             Pile pile = pileAt(place.job, place.half);
             if (!gone.isEmpty() && pile != null) {
-                lands(level, pile, gone, soil[0]);
+                int[] to = lands(level, pile, gone, soil[0]);
                 if (pile.shown != null) {
-                    pile.shown.comesDown(gone);
+                    pile.shown.comesDown(gone, pile.dirt, to);
                 }
             } else if (!gone.isEmpty()) {
-                int cubes = gone.stream().mapToInt(p -> CubeMask.count(p.cubes())).sum();
+                int cubes = count(gone);
                 dug += cubes;
                 leaves(level, soil[0], cubes);
             }
@@ -626,7 +636,6 @@ public final class DriverHome {
             for (Pile there : piles) {
                 if (there.job == place.job && DriverFace.covers(there.at, strike)) {
                     there.at = behind;
-                    show(level, there);
                 }
             }
         }
@@ -888,15 +897,29 @@ public final class DriverHome {
         changed(level);
     }
 
-    private void show(ServerLevel level, Pile pile) {
+    /** Its soil lies as much as it is, and the players see it so. The places of what came to lie just now. */
+    private int[] show(ServerLevel level, Pile pile) {
+        if (pile.lane == null) {                    // (loaded: as if she stood before it)
+            Vec3 stand = pile.at.add(Vec3.directionFromRotation(0, DriverFace.facing(jobs.get(pile.job)).toYRot()).scale(BEHIND));
+            pile.lane = lane(pile.job, pile.half, stand, DriverSwipe.back(DriverAntEntity.Build.MEDIUM));
+        }
+        int[] came = pile.dirt.fit(LyingSoil.Ground.of(level), pile.lane, piles.stream().map(p -> p.dirt).toList(), pile.cubes);
         if (pile.shown == null || pile.shown.isRemoved()) {
             pile.shown = SoilPile.put(level, pile.at, pile.soil, 0.0F, 0);
+            pile.shownAs = -1;
         }
-        if (pile.shown != null) {
-            pile.shown.setLook(pile.soil);
-            pile.shown.setPos(pile.at.x, SoilPile.groundUnder(level, pile.at), pile.at.z);
-            pile.shown.setSize(Math.min(1.0F, pile.cubes / (float) PILE_FULL));
+        pile.shown.setLook(pile.soil);
+        if (pile.shownAs != pile.dirt.version()) {
+            pile.shownAs = pile.dirt.version();
+            pile.shown.lies(pile.dirt);
         }
+        pile.shown.stays();
+        return came;
+    }
+
+    private LyingSoil.Lane lane(int job, int half, Vec3 stand, float back) {
+        Job of = jobs.get(job);
+        return new LyingSoil.Lane(of.parts().get(0).block(), DriverFace.facing(of), half & 1, stand, back, of.kind() == Kind.RAMP, plan::inQueen);
     }
 
     private static void hide(Pile pile) {
@@ -1096,6 +1119,28 @@ public final class DriverHome {
         return null;
     }
 
+    /** The height of its higher mouth: on a hillside a slope begins over the ground at the tree. */
+    int highest() {
+        return Math.max(plan.ground().getY(), Math.max(plan.mouth(DriverPlan.LEFT).getY(), plan.mouth(DriverPlan.RIGHT).getY()));
+    }
+
+    /** The slope she can step out onto from the half dug piece she stands in with no work there; null if she is in none. */
+    @Nullable
+    BlockPos wayOutOf(ServerLevel level, DriverAntEntity ant) {
+        BlockPos at = ant.blockPosition();
+        if (plan == null || at.getY() > highest() || isAtWall(ant.getUUID())) {
+            return null;
+        }
+        for (int i = 0; i < jobs.size(); i++) {
+            Job job = jobs.get(i);
+            if (states[i] == State.OPEN && job.kind() != Kind.BITES && job.parts().stream().anyMatch(p -> p.block().equals(at))) {
+                BlockPos out = DriverFace.approach(plan, job);
+                return level.getBlockState(out).getBlock() instanceof com.antcolonies.nav.Slope ? out : null;
+            }
+        }
+        return null;
+    }
+
     private boolean isAtWall(UUID ant) {
         return places.stream().anyMatch(p -> p.digger.equals(ant)) || piles.stream().anyMatch(p -> ant.equals(p.carrier));
     }
@@ -1244,6 +1289,7 @@ public final class DriverHome {
             t.putDouble("Z", pile.at.z);
             t.putInt("Cubes", pile.cubes);
             t.put("Soil", NbtUtils.writeBlockState(pile.soil));
+            pile.dirt.save(t);
             list.add(t);
         }
         home.put("Piles", list);
@@ -1296,6 +1342,7 @@ public final class DriverHome {
             if (p.getInt("Job") >= 0 && p.getInt("Job") < jobs.size() && p.getInt("Cubes") > 0) {
                 piles.add(new Pile(p.getInt("Job"), p.getInt("Half") & 3, new Vec3(p.getDouble("X"), p.getDouble("Y"), p.getDouble("Z")), p.getInt("Cubes"),
                         DriverSoil.loose(NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), p.getCompound("Soil")))));
+                piles.get(piles.size() - 1).dirt.load(p);
             }
         }
         places.clear();

@@ -76,6 +76,11 @@ final class WallLook {
         return new WallLook(faces, underside(blocks, soil, pos));
     }
 
+    /** Any cut in this soil: for what nobody saw come out of its wall. */
+    static WallLook bare(BlockState earth, BlockPos pos) {
+        return new WallLook(List.of(), underside(Minecraft.getInstance().getBlockRenderer(), earth, pos));
+    }
+
     /** The picture inside a cut: that of the soil's underside (as CutSoilModel has it). */
     private static TextureAtlasSprite underside(BlockRenderDispatcher blocks, BlockState soil, BlockPos pos) {
         BakedModel model = blocks.getBlockModel(soil);
@@ -149,8 +154,8 @@ final class WallLook {
             float pa = order[i][0] ? high[a] : low[a], pb = order[i][1] ? high[b] : low[b];
             int c = i * SIZE;
             to[c + n] = plane;
-            to[c + a] = pa + (order[i][0] ? HAIR : -HAIR);
-            to[c + b] = pb + (order[i][1] ? HAIR : -HAIR);
+            to[c + a] = pa;                         // (no hair here: it would look out as a bright line round the face before it)
+            to[c + b] = pb;
             before(to, i, side);
             to[c + U] = earth.getU(side == Direction.NORTH || side == Direction.EAST ? 1 - pa : pa);
             to[c + U + 1] = earth.getV(side == Direction.UP ? pb : 1 - pb);

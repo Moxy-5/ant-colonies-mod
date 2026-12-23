@@ -19,44 +19,23 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The soil of one swipe, as each player's game shows it: when the cubes leave their block, every one stands there still as
- * eight bits of 2 pixels, looking just the same ({@link WallLook}). Stroke by stroke they come loose, lowest and nearest first;
- * what has lost its hold under it hangs on for a stroke at most and drops, now and then a few bits in one lump. On the ground
- * a bit breaks into its own eight crumbs, and those are swept low under her onto the heap. No soil comes from anywhere else.
+ * eight little blocks of 2 pixels, looking just the same ({@link WallLook}). Stroke by stroke they come loose, lowest and nearest
+ * first; what has lost its hold under it hangs on for a stroke at most and drops, now and then a few in one lump. They lie at her
+ * feet until a stroke sweeps them low past her, and each comes to lie where the server says ({@link LyingSoil}). What breaks out
+ * is what lies there: none is made, none is lost.
  *
- * <p>Sums only (this game knows nothing of the server's side): everything is worked out when the bite begins, from one seed.
+ * <p>Sums only (this game knows nothing of the server's side): the die is thrown from one seed.
  */
 public final class SwipeBits {
-    /** A bit and a crumb (blocks). */
-    public static final float BIT = 0.125F, CRUMB = 0.0625F;
+    /** How big one is (blocks). */
+    public static final float BIT = 0.125F;
     /** How quickly things fall: a little slower than Minecraft's own falling, so that the eye follows (blocks a tick, a tick). */
     private static final double FALL = 0.045;
-    /** A bit tips over for so long before it lets go; crumbs that nobody sweeps lie so long (ticks). */
-    private static final float TIPS = 1.6F, LIES = 45.0F;
+    /** A bit tips over for so long before it lets go, and lies flat so long after it has hit the ground (ticks). */
+    private static final float TIPS = 1.6F, FLAT = 2.0F;
     private static final float NEVER = 1.0E9F;
-    /** So far before the place she stands on no soil comes to rest (blocks): her head is there. */
-    private static final double HEAD = 0.13;
-
-    /** One crumb: an eighth of a bit. */
-    public static final class Crumb {
-        /** Where it comes to rest on the ground, and where on the heap it lands. */
-        Vec3 rest, heap;
-        /** Where it goes through under her, null: over the rim, straight (she digs in the floor). */
-        @Nullable
-        Vec3 under;
-        float rests, sweeps, lands, arch, size, spin;
-        /** Nobody swept it: from here on it sinks away into the heap ({@link #NEVER}: it was swept). */
-        float fades = NEVER;
-
-        /** Its way from the ground to the heap, {@code u} 0 to 1: flat under her belly, and only behind her up onto the heap. */
-        Vec3 swept(float u) {
-            if (under == null) {
-                return rest.lerp(heap, u).add(0, arch * 4 * u * (1 - u), 0);
-            }
-            double a = (1 - u) * (1 - 2 * u), b = 4 * u * (1 - u), c = u * (2 * u - 1); // (a curve through all three)
-            double y = u < 0.6F ? Mth.lerp(Math.min(1.0F, u * 4), rest.y, under.y) : Mth.lerp((u - 0.6F) / 0.4F, under.y, heap.y) + arch * 25 * (u - 0.6F) * (1 - u);
-            return new Vec3(rest.x * a + under.x * b + heap.x * c, y, rest.z * a + under.z * b + heap.z * c);
-        }
-    }
+    /** So small it is pressed as it goes past her. */
+    private static final float SQUEEZED = 0.55F;
 
     /** One bit of 2 pixels. */
     public static final class Bit {
@@ -66,12 +45,20 @@ public final class SwipeBits {
         public final int cube;
         /** For each side ({@link Direction}): the bit that lies there, -1: soil that stays, -2: nothing. */
         public final int[] beside = {-2, -2, -2, -2, -2, -2};
-        public final Crumb[] crumbs = new Crumb[8];
         final Vec3 middle;
         /** The lump it is in: the middle it turns about; which way it tips, and how far it has when it lands (radians). */
         Vec3 pivot, to = Vec3.ZERO;
         public float axisX, axisZ, turns;
         public float loose = NEVER, falls, hits = NEVER;
+        /** Where it lies at her feet, where it goes past her, where behind her, and where it comes to lie (null: no room was left for it). */
+        private Vec3 rest = Vec3.ZERO, past = Vec3.ZERO, behind = Vec3.ZERO;
+        @Nullable
+        private Vec3 home;
+        /** That place, as the server tells it; and when it sets out and is there. */
+        int place = -1;
+        float goes = NEVER, lands = NEVER;
+        /** Somebody has carried its place off meanwhile: from now on it dwindles. */
+        private float lost = NEVER;
         /** The cubes have left the block: from now on the bit is drawn. */
         public boolean out;
         /** What it looks like; made by who draws it. */
@@ -92,28 +79,84 @@ public final class SwipeBits {
             return now >= loose;
         }
 
-        public boolean broken(float now) {
-            return now >= hits;
+        /** It has come to lie: from now on it is one of those that lie there. */
+        boolean lies(float now) {
+            return now >= lands;
         }
 
-        /** How far it has tipped, 0 to 1. */
+        /** How far it is tipped, 0 to 1: more and more as it falls, and flat again on the ground. */
         public float tipped(float now) {
             if (now <= loose) {
                 return 0.0F;
             }
-            float tip = Math.min(1.0F, (now - loose) / TIPS), fall = Mth.clamp((now - falls) / Math.max(0.01F, hits - falls), 0.0F, 1.0F);
+            float tip = Math.min(1.0F, (now - loose) / TIPS);
+            if (to.y > -0.02) {                     // (it stood on the ground already: loose, it leans there till a foot takes it)
+                return 0.6F * tip * (2 - tip) * (1.0F - Math.min(1.0F, way(now) * 1.6F));
+            }
+            if (now >= hits) {
+                return Math.max(0.0F, 1.0F - (now - hits) / FLAT);
+            }
+            float fall = Mth.clamp((now - falls) / Math.max(0.01F, hits - falls), 0.0F, 1.0F);
             return 0.22F * tip * tip + 0.78F * fall;
         }
 
         /** Where the middle of its lump has gone, and its own middle seen from there before it is turned. */
-        public Vec3 lump(float now) {
+        Vec3 lump(float now) {
             float u = Mth.clamp((now - falls) / Math.max(0.01F, hits - falls), 0.0F, 1.0F), out = Math.min(1.0F, u * 1.6F);
             return new Vec3(pivot.x + to.x * out, pivot.y + to.y * u * u, pivot.z + to.z * out);
         }
 
-        public Vec3 inLump() {
+        Vec3 inLump() {
             return middle.subtract(pivot);
         }
+
+        /** How far it is on its way from her feet to its place, 0 to 1. */
+        float way(float now) {
+            return Mth.clamp((now - goes) / Math.max(0.01F, lands - goes), 0.0F, 1.0F);
+        }
+
+        /** Once it has hit the ground: its middle. {@code fell}: where it was then. */
+        Vec3 along(float now, Vec3 fell) {
+            if (now < goes) {
+                return fell.lerp(rest, Mth.clamp((now - hits) / FLAT, 0.0F, 1.0F));
+            }
+            float u = way(now), size = size(now) * BIT / 2;
+            if (home == null) {
+                return rest.lerp(behind, u);
+            }
+            // flat along the ground past her and out behind her (a curve through all four), then a hop up onto what lies there
+            Vec3 at = curve(rest, past, behind, home, u);
+            float turn = rolled(now), up = Mth.clamp((u - 0.62F) / 0.38F, 0.0F, 1.0F);
+            double ground = u < 0.4F ? Mth.lerp(u / 0.4F, rest.y - BIT / 2, past.y) : Mth.lerp(Math.min(1.0F, (u - 0.4F) / 0.3F), past.y, behind.y);
+            // (out of the pit she digs in the slope: over its rim)
+            ground += Math.max(0, past.y - rest.y) * 0.7 * Mth.sin(Mth.PI * Math.min(1.0F, u / 0.5F));
+            double rolls = ground + size * (Math.abs(Mth.cos(turn)) + Math.abs(Mth.sin(turn)));
+            return new Vec3(at.x, Mth.lerp(up * up * (3 - 2 * up), rolls, home.y) + 0.22 * up * (1 - up) * Math.min(1.0, 0.5 + Math.max(0, home.y - behind.y) * 4), at.z);
+        }
+
+        /** It rolls over once on its way, so that it lies square again (radians). */
+        float rolled(float now) {
+            float u = Math.min(1.0F, way(now) / 0.86F);
+            return Mth.TWO_PI * u * u * (3 - 2 * u);
+        }
+
+        float size(float now) {
+            float u = way(now);
+            return home == null ? 1.0F - u : (1.0F - (1.0F - SQUEEZED) * Mth.sin(Mth.PI * Mth.clamp(u / 0.75F, 0.0F, 1.0F))) * Mth.clamp(1.0F - (now - lost) / 5, 0.0F, 1.0F);
+        }
+    }
+
+    /** At {@code u} 0 to 1 on a soft way through four points (Catmull and Rom's), the middle two at 0.4 and 0.7. */
+    private static Vec3 curve(Vec3 a, Vec3 b, Vec3 c, Vec3 d, float u) {
+        return u < 0.4F ? part(a, a, b, c, u / 0.4F) : u < 0.7F ? part(a, b, c, d, (u - 0.4F) / 0.3F) : part(b, c, d, d, (u - 0.7F) / 0.3F);
+    }
+
+    private static Vec3 part(Vec3 a, Vec3 b, Vec3 c, Vec3 d, float t) {
+        return new Vec3(part(a.x, b.x, c.x, d.x, t), 0, part(a.z, b.z, c.z, d.z, t));
+    }
+
+    private static double part(double a, double b, double c, double d, double t) {
+        return 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
     }
 
     /** A speck of dust where a foot strikes. */
@@ -124,19 +167,21 @@ public final class SwipeBits {
     private final Map<Long, Integer> at = new HashMap<>();
     private final List<Speck> dust = new ArrayList<>();
     private final RandomSource random;
-    private final Vec3 stand, ahead, heap;
+    private final Map<Integer, Bit> places = new HashMap<>();
+    private final Vec3 stand, ahead;
     private final double floor;
     private final float yaw;
     private final boolean down;
-    private final float swap;
-    private final float[] sweeps;
+    private final float swap, back;
+    private float[] sweeps;
+    /** What the places of these are counted from. */
+    private BlockPos base = BlockPos.ZERO;
     /** Which bite of the pile's this is. */
     final int number;
     /** The blocks whose look is wanted before the cubes go. */
     public final List<BlockPos> blocks;
     /** Told by the server that they went, and which. */
     private boolean told;
-    private float over = NEVER;
     /** When the first cube was seen to be gone. */
     private float goneSince = NEVER;
     /** The server was behind: so much later than told all of it comes (ticks). */
@@ -147,21 +192,20 @@ public final class SwipeBits {
      * @param along  what loses its hold with it
      * @param blocks every block that may lose something in this swipe
      * @param starts now, on the clock all the times here are told in
-     * @param heap   the middle of the heap behind her, on the ground
      * @param number of this bite, as the server counts
      */
     SwipeBits(Level level, List<DriverPlan.Part> cubes, List<DriverPlan.Part> along, List<BlockPos> blocks, DriverSwipe swipe, float starts, Vec3 stand, double floor, float yaw, boolean down,
-            Vec3 heap, int number, long seed) {
+            int number, long seed) {
         this.number = number;
         this.blocks = blocks;
         this.stand = stand;
         this.floor = floor;
         this.yaw = yaw;
         this.down = down;
-        this.heap = heap;
         random = RandomSource.create(seed);
         ahead = Vec3.directionFromRotation(0, yaw);
         swap = starts + swipe.swap();
+        back = swipe.back() / 8;
         sweeps = moved(swipe.sweeps(), starts);
         float[] strokes = moved(swipe.loosens(), starts);
         List<Bit> struck = add(cubes), hanging = add(along);
@@ -170,7 +214,7 @@ public final class SwipeBits {
         float gives = starts + swipe.gives();
         drops(hanging, gives);
         for (Bit bit : bits) {
-            breaks(bit);
+            falls(bit);
         }
         for (float stroke : strokes) {
             for (int i = 0; i < 4; i++) {
@@ -357,7 +401,7 @@ public final class SwipeBits {
             middle = middle.add(bit.middle.scale(1.0 / lump.size()));
             low = Math.min(low, bit.middle.y - BIT / 2);
         }
-        double high = down ? 0 : Math.max(0, low - floor), turn = random.nextDouble() * Math.PI * 2;
+        double high = down && low < floor - 0.01 ? 0 : Math.max(0, low - floor), turn = random.nextDouble() * Math.PI * 2;
         Vec3 slide = Vec3.ZERO;
         for (Bit bit : lump) {
             if (high > 0.02 && bit.beside[Direction.DOWN.ordinal()] == -1) { // (soil under it: it rolls out before the wall)
@@ -382,50 +426,117 @@ public final class SwipeBits {
         }
     }
 
-    /** The rest of a bit's way: down, in pieces, and onto the heap. */
-    private void breaks(Bit bit) {
+    /** When a bit lets go and hits the ground. */
+    private static void falls(Bit bit) {
         bit.falls = bit.loose + TIPS;
         bit.hits = bit.falls + (bit.to.y < 0 ? (float) Math.sqrt(-2.0 * bit.to.y / FALL) : 0.0F) + 0.3F;
-        Vec3 there = bit.lump(bit.hits).add(bit.inLump());
-        for (int i = 0; i < 8; i++) {
-            Crumb crumb = bit.crumbs[i] == null ? bit.crumbs[i] = new Crumb() : bit.crumbs[i];
-            Vec3 from = there.add(((i & 1) - 0.5) * CRUMB, ((i >> 1 & 1) - 0.5) * CRUMB, ((i >> 2) - 0.5) * CRUMB);
-            crumb.size = CRUMB * (0.5F + 0.4F * random.nextFloat());
-            crumb.spin = random.nextFloat() * 5 - 2.5F;
-            double wide = down ? 0.02 : 0.07;
-            crumb.rest = new Vec3(from.x + (random.nextDouble() - 0.5) * wide - ahead.x * 0.02, down ? from.y : floor + crumb.size * (0.4 + 0.5 * random.nextDouble() * (i >> 1 & 1)),
-                    from.z + (random.nextDouble() - 0.5) * wide - ahead.z * 0.02);
-            // (not onto her head: before her feet)
-            double near = HEAD - crumb.rest.subtract(stand).dot(ahead);
-            if (!down && near > 0) {
-                crumb.rest = crumb.rest.add(ahead.scale(near + 0.04 * random.nextDouble()));
+    }
+
+    // ---------------------------------------------------------------- from her feet to where it lies
+
+    /**
+     * The way of these, each to a place of its own: the first to be swept takes the first place, as each place lies on those told
+     * before it.
+     *
+     * @param to places, as the server counts them from {@code base}
+     */
+    private void ways(Level level, List<Bit> all, BlockPos base, int[] to) {
+        this.base = base;
+        List<Bit> order = new ArrayList<>(all);
+        order.sort(java.util.Comparator.comparingDouble(b -> b.hits));
+        LyingSoil.Ground ground = LyingSoil.Ground.of(level);
+        int[] load = new int[sweeps.length];
+        int most = Mth.ceil(order.size() / (float) sweeps.length);
+        for (Bit bit : order) {                     // (a few with each stroke, none before it lies there)
+            int k = 0;
+            while (k < sweeps.length - 1 && (sweeps[k] < bit.hits + FLAT || load[k] >= most)) {
+                k++;
             }
-            crumb.rests = bit.hits + (down ? 0.3F : 1.8F + 2.0F * random.nextFloat());
-            // (one of the strokes still to come, so that it goes under her in a thin stream and not all at once)
-            int first = 0;
-            while (first < sweeps.length && sweeps[first] < crumb.rests) {
-                first++;
+            load[k]++;
+            bit.goes = Math.max(sweeps[k], bit.hits + FLAT) + random.nextFloat() * 1.2F;
+            double side = (k & 1) == 0 ? -1 : 1;    // (the foot that strikes: her left one first, and the first sweep is the second stroke)
+            Vec3 end = bit.lump(bit.hits).add(bit.inLump());
+            int under = 0;
+            for (Bit other : order) {
+                under += other != bit && other.hits < bit.hits && other.goes > bit.hits && Math.max(Math.abs(other.rest.x - end.x), Math.abs(other.rest.z - end.z)) < BIT * 0.7 ? 1 : 0;
             }
-            float when = first == sweeps.length ? NEVER : sweeps[first + random.nextInt(sweeps.length - first)];
-            crumb.sweeps = (when == NEVER ? Math.max(sweeps[sweeps.length - 1], crumb.rests) + 2 * random.nextFloat() : when) + 1.5F * random.nextFloat();
-            crumb.lands = crumb.sweeps + 5.0F + 3.5F * random.nextFloat();
-            crumb.arch = (float) (0.02 + 0.03 * random.nextDouble() + (down ? Math.max(0, floor - crumb.rest.y) * 0.8 : 0));
-            double r = Math.sqrt(random.nextDouble()) * 0.07, a = random.nextDouble() * Math.PI * 2;
-            crumb.heap = heap.add(r * Math.cos(a), 0.02 + 0.02 * random.nextDouble(), r * Math.sin(a));
-            crumb.under = down ? null : new Vec3(stand.x, floor + 0.006 + 0.012 * random.nextDouble(), stand.z).add(left().scale((random.nextDouble() - 0.5) * 0.09));
+            if (bit.rest == Vec3.ZERO) {
+                bit.rest = new Vec3(end.x, down && end.y < floor ? end.y : floor + BIT * (0.5 + Math.min(2, under)), end.z);
+            }
+            Vec3 past = stand.add(left().scale(side * back * (0.38 + 0.12 * random.nextDouble()))), behind = stand.subtract(ahead.scale(back * 0.85)).add(left().scale(side * back * 0.2));
+            bit.past = new Vec3(past.x, floorBy(ground, past), past.z);
+            bit.behind = new Vec3(behind.x, floorBy(ground, behind), behind.z);
         }
+        order.sort(java.util.Comparator.comparingDouble(b -> b.goes));
+        for (int i = 0; i < order.size(); i++) {
+            Bit bit = order.get(i);
+            bit.home = i < to.length ? LyingSoil.middle(base, to[i]) : null;
+            bit.place = i < to.length ? to[i] : -1;
+            double far = bit.home == null ? 0 : Math.hypot(bit.home.x - bit.rest.x, bit.home.z - bit.rest.z);
+            bit.lands = bit.goes + Math.min(11.0F, 5.0F + 5.0F * (float) far);
+            if (bit.home != null) {
+                Bit below = places.get(LyingSoil.beside(bit.place, Direction.DOWN));
+                bit.lands = below == null ? bit.lands : Math.max(bit.lands, below.lands + 1);
+                places.put(bit.place, bit);
+            }
+        }
+    }
+
+    private static double floorBy(LyingSoil.Ground ground, Vec3 at) {
+        int x = Mth.floor(at.x * 8), y = Mth.floor(at.y * 8 + 0.5), z = Mth.floor(at.z * 8);
+        for (int up = 0; up < 3 && ground.full(x, y, z); up++) {
+            y++;
+        }
+        for (int down = 0; down < 3 && !ground.full(x, y - 1, z); down++) {
+            y--;
+        }
+        return y / 8.0;
+    }
+
+    /** So the soil lies now: a bit whose place is not there any more has nowhere to go. */
+    void lies(int[] places, float now) {
+        java.util.Set<Integer> there = new java.util.HashSet<>();
+        for (int place : places) {
+            there.add(place);
+        }
+        this.places.forEach((place, bit) -> {
+            if (!there.contains(place) && bit.lost == NEVER) {
+                bit.lost = Math.max(now, Math.min(bit.goes, bit.lands - 5));
+            }
+        });
+    }
+
+    /** It rolls the way it goes, backwards past her: the axis it turns about. */
+    float rollX() {
+        return (float) -ahead.z;
+    }
+
+    float rollZ() {
+        return (float) ahead.x;
+    }
+
+    /** Is one still on its way to this place? */
+    boolean isComing(int place, float now) {
+        Bit bit = places.get(place);
+        return bit != null && bit.hits > 0 && !bit.lies(now);
     }
 
     // ---------------------------------------------------------------- what the server tells
 
-    /** These cubes really went; the others stay where they are. */
-    void went(List<DriverPlan.Part> gone, float now) {
+    /** These cubes really went, and there their soil comes to lie; the others stay where they are. */
+    void went(Level level, List<DriverPlan.Part> gone, BlockPos base, int[] to, float now) {
         told = true;
         late = now > swap + 1 ? Math.round(now - swap) : 0;
+        List<Bit> going = new ArrayList<>();
         for (Bit bit : bits) {
-            bit.out &= has(gone, bit);
+            if (has(gone, bit)) {
+                going.add(bit);
+            } else {
+                bit.out = false;
+                bit.loose = bit.falls = bit.hits = -NEVER;
+            }
         }
-        bits.stream().filter(b -> !has(gone, b)).forEach(b -> b.loose = b.falls = b.hits = -NEVER);
+        ways(level, going, base, to);
     }
 
     private static boolean has(List<DriverPlan.Part> parts, Bit bit) {
@@ -438,39 +549,33 @@ public final class SwipeBits {
     }
 
     /** More comes down, right now: the last ragged edges when a piece is done. */
-    void comesDown(Level level, List<DriverPlan.Part> gone, float now) {
+    void comesDown(Level level, List<DriverPlan.Part> gone, BlockPos base, int[] to, float now) {
         List<Bit> more = add(gone);
         meet(level);
         lumps(more, now);
         more.forEach(b -> {
             b.out = true;
-            breaks(b);
+            falls(b);
         });
-        if (over < NEVER) {
-            more.forEach(b -> nobodySweeps(b, now));
-        }
+        ways(level, more, base, to);
     }
 
-    /** She has stopped: what is loose crumbles down and lies there, nobody sweeps it. */
-    void crumbles(float now) {
-        over = now;
+    /** She has stopped: what is loose comes down at once and tumbles to where it is to lie, nobody sweeps it. */
+    void crumbles(Level level, float now) {
+        List<Bit> left = new ArrayList<>();
         for (Bit bit : bits) {
-            if (bit.loose > now + 6 && bit.loose < NEVER) {
-                bit.loose = now + random.nextFloat() * 6;
-                breaks(bit);
-            }
-            nobodySweeps(bit, now);
-        }
-    }
-
-    private void nobodySweeps(Bit bit, float now) {
-        for (Crumb crumb : bit.crumbs) {
-            if (crumb != null && crumb.sweeps > now) {
-                crumb.sweeps = NEVER;
-                crumb.fades = Math.max(now, crumb.rests) + LIES * (0.7F + 0.6F * random.nextFloat());
-                crumb.lands = crumb.fades + 8;
+            if (bit.hits > 0 && bit.goes > now) {
+                if (bit.loose > now) {
+                    bit.loose = now + random.nextFloat() * 6;
+                    falls(bit);
+                    bit.rest = Vec3.ZERO;
+                }
+                left.add(bit);
             }
         }
+        left.sort(java.util.Comparator.comparingDouble(b -> b.goes));
+        sweeps = new float[] {now + 6, now + 8, now + 10, now + 12, now + 14, now + 16};
+        ways(level, left, base, left.stream().filter(b -> b.home != null).mapToInt(b -> b.place).toArray());
     }
 
     // ---------------------------------------------------------------- once a frame and once a tick
@@ -521,7 +626,11 @@ public final class SwipeBits {
 
     /** Whether the look of the blocks is still to be taken: the cubes will go in a moment. */
     public boolean waits(float now) {
-        return now >= swap - 3 && untouched();
+        return now >= swap - 3 && now < swap + 20 && untouched();
+    }
+
+    boolean told() {
+        return told;
     }
 
     /** No cube of it has gone yet. */
@@ -530,18 +639,16 @@ public final class SwipeBits {
     }
 
     public boolean isOver(float now) {
-        return told && bits.stream().allMatch(b -> b.hits < 0 || b.crumbs[0] == null || java.util.Arrays.stream(b.crumbs).allMatch(c -> c.lands + 4 < now)) || bits.isEmpty();
+        return told && bits.stream().allMatch(b -> b.hits < 0 || b.lies(now)) || bits.isEmpty();
     }
 
-    /** How much of it is not on the heap yet (cubes). */
-    float onItsWay(float now) {
+    /** A number that changes whenever one has come to lie. */
+    int lying(float now) {
         int n = 0;
         for (Bit bit : bits) {
-            for (Crumb crumb : bit.crumbs) {
-                n += bit.out && crumb != null && crumb.lands > now ? 1 : 0;
-            }
+            n += bit.lies(now) ? 1 : 0;
         }
-        return n / 64.0F;
+        return n;
     }
 
     public List<Bit> bits() {

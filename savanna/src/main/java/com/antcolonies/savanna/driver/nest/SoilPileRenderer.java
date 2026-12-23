@@ -19,7 +19,7 @@ import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
-/** Draws a {@link SoilPile}: a mound of little lumps with the soil's own picture on them, and what comes to it from the wall ({@link BitDrawer}). */
+/** Draws a {@link SoilPile}: a mound of little lumps for a crumb; a digger's soil in little blocks ({@link BitDrawer}). */
 public final class SoilPileRenderer extends EntityRenderer<SoilPile> {
     /** Lumps in a whole mound, its half width and its height (blocks). */
     private static final int LUMPS = 96;
@@ -69,7 +69,6 @@ public final class SoilPileRenderer extends EntityRenderer<SoilPile> {
             TextureAtlasSprite sprite = sprite(pile.look());
             int tint = tint(pile, pile.look());
             float share = Math.max(0.07F, grown * grown);
-            Vec3 heap = pile.drawnAt(part).subtract(at);
             for (int i = 0; i < LUMPS; i++) {
                 float[] m = MOUND[i];
                 // (every lump has its own turn to come, so that the others lie still while the heap grows)
@@ -78,7 +77,6 @@ public final class SoilPileRenderer extends EntityRenderer<SoilPile> {
                     continue;
                 }
                 poses.pushPose();
-                poses.translate(heap.x, heap.y, heap.z);
                 poses.translate(m[0] * wide, m[1] * high + m[3] * 0.25F, m[2] * wide);
                 poses.mulPose(Axis.YP.rotationDegrees(m[4]));
                 lump(solid, poses, in * m[3] * (0.75F + 0.25F * grown), sprite, (int) m[5], light, tint);
@@ -86,7 +84,7 @@ public final class SoilPileRenderer extends EntityRenderer<SoilPile> {
             }
         }
         SwipeBits bits = pile.bits(part);
-        if (bits != null) {
+        if (bits != null || pile.lies().length > 0) {
             LOOSE.draw(pile, bits, pile.clock() + part, at, poses, buffers, light);
         }
     }

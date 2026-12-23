@@ -11,7 +11,7 @@ lens 75
 camera 0 -60.8 -2.3 0 5
 wait 20
 cmd execute positioned 0 -60 0 rotated 0 0 run antcolonies driverbench 0 medium wall
-# (20 looks of 8.5 seconds)
-wait 3560
+# (12 looks of 8.5 seconds)
+wait 2160
 shot end
 quit
