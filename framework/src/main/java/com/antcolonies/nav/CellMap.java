@@ -1,5 +1,9 @@
 package com.antcolonies.nav;
 
+import com.antcolonies.cubes.Spots;
+
+import org.jetbrains.annotations.Nullable;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 
@@ -43,6 +47,31 @@ public interface CellMap {
      */
     default int channelSides(BlockPos cell) {
         return 0;
+    }
+
+    /**
+     * The ways through the block in this cell ({@link Spots#ways}: a tunnel dug by cubes), for an insect small enough;
+     * {@link Spots#NONE} in every other block. Such a cell is not open ({@link #isOpen}).
+     */
+    default long[] ways(BlockPos cell) {
+        return Spots.NONE;
+    }
+
+    /**
+     * Whether a way of the block in this cell has a door on that side: a spot from which one cube further lies a free one
+     * in the cell beside. (Whether that cell is open is asked apart.)
+     */
+    default boolean hasDoor(BlockPos cell, long way, Direction side) {
+        return false;
+    }
+
+    /**
+     * The hole in the ground of this floor cell where a tunnel dug by cubes comes up through it: west, north, east and south
+     * edge (blocks, world axes), or null.
+     */
+    @Nullable
+    default double[] cutHole(BlockPos floorCell) {
+        return null;
     }
 
     /**

@@ -99,6 +99,15 @@ public final class ColonyNews {
     public static final Kind<BlockDug> BLOCK_DUG = Kind.of("block_dug");
     public static final Kind<PlantEaten> PLANT_EATEN = Kind.of("plant_eaten");
 
+    /**
+     * Digging by cubes ({@link com.antcolonies.cubes.CubeDig}): a shape was finished, told once, by the bite that took its
+     * last cube; {@code where}: the block it is laid at. {@link #BLOCK_DUG} is told only when all 64 cubes of a block are gone.
+     */
+    public record ShapeDug(BlockPos where, com.antcolonies.cubes.CubeJob job) {
+    }
+
+    public static final Kind<ShapeDug> SHAPE_DUG = Kind.of("shape_dug");
+
     // Step 9a: the shared goals', the ant body's and the event file's tellings to a species part.
 
     /** A player jumped (the ground shook) somewhere on the colony's ground. */

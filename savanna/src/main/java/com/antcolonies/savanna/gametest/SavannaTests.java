@@ -44,12 +44,12 @@ public final class SavannaTests {
         TestFilter.addGroup("plants", "trees", "flowers");
         TestFilter.addGroup("trees", "treelife", "acacia", "treeholes", "shepherd", "steppetrees", "rivertrees", "mopane");
         TestFilter.addGroup("flowers", "raisin", "lilies", "woodland", "thorns", "finds", "steppeflora", "riverplants");
-        TestFilter.addGroup("world", "lands", "worldgen", "landedge", "landsaving", "speed", "highland", "ground", "mud");
+        TestFilter.addGroup("world", "lands", "worldgen", "landedge", "landsaving", "cutsoil", "speed", "highland", "ground", "mud");
         TestFilter.addGroup("ground", "dryground", "kopje", "wind", "air");
 
         // --- colonies: the termites and the Matabele ants ---
         // The legs: climbing, crawling through termite tunnels, reloads of climbing insects, the Matabele up a pillar.
-        TestFilter.addCategory("legs", TermiteClimbingTests.class, TermiteTunnelTests.class, MatabeleTests.class, LegsTests.class);
+        TestFilter.addCategory("legs", TermiteClimbingTests.class, TermiteTunnelTests.class, MatabeleTests.class, LegsTests.class, SmallTunnelTests.class);
         // The body (the animation engine): what the server decides about how a termite holds itself.
         TestFilter.addCategory("body", TermiteBodyTests.class, MatabeleBodyTests.class);
         // The termite mound: its blocks, the cathedral, doorways and chimney mouths, mending the nest.
@@ -149,6 +149,7 @@ public final class SavannaTests {
         // --- world: new land, the ground and its weather ---
         TestFilter.addCategory("lands", LandSharesTests.class);         // which animal lives in which land
         TestFilter.addCategory("worldgen", SavannaWorldTests.class, SavannaLoadingTests.class);
+        TestFilter.addCategory("cutsoil", CutSoilTests.class);          // soil dug away cube by cube
         TestFilter.addCategory("landsaving", LandSavingTests.class);    // a chunk written to the world's files
         TestFilter.addCategory("landedge", LandEdgeTests.class);        // Minecraft's blocks beside land still being made
         TestFilter.addCategory("speed", SpeedTests.class);              // the shortcuts in Minecraft's own work give its answers

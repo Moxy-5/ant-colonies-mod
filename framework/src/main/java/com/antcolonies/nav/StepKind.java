@@ -41,6 +41,12 @@ public enum StepKind {
     FALL,
     /** Along a channel (a termite tunnel, see {@link Channel}) into the channel of the next block, along its middle. */
     CRAWL_CHANNEL,
+    /** Along a tunnel dug by cubes ({@link Foothold#isWay}) into a block where it climbs or falls gently (level ones: {@link #CRAWL_CHANNEL}). */
+    CRAWL_SLOPE,
+    /** The same into a block where the tunnel is steep. */
+    CRAWL_STEEP,
+    /** The same into a block where it goes straight up or down. */
+    CRAWL_SHAFT,
     /**
      * Into a channel by its opening: from the floor in front of a hole in a block's side, the wall with the hole, the
      * floor over a hole or the ceiling under one.

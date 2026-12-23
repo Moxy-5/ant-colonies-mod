@@ -200,6 +200,7 @@ agrownwebsgallerystepdoesnotaskforfoodeverysecond 0.54
 agrownwebssecondlygallerystepistimed 0.10
 aguardingfathergoesforamonitornearhiseggs 0.00
 aguardingfatherlungesatatilapiaathiseggs 0.01
+ahalfdugblocksurvivessaveandload 0.00
 ahalffedcolonysscoutspassoverlonetermitesandtakearicherspotfurtherout 0.18
 ahangingcombhangsfromwoodandfallswithit 0.00
 aharebeingeatensurvivesasaveandends 0.22
@@ -390,12 +391,15 @@ animpalatrotsupanddownablockonitsrunningmoves 0.09
 animpalawalksupanddownablockonitsmoves 0.04
 aninsectbesideitspreydoesnotstopthecatch 0.61
 aninsecthitonawallfallsoffit 0.15
+aninsectinashaftisstillthereafterareload 0.02
+aninsectknockeddownashaftgetsupandwalkson 0.02
 aninsectknockedintoadipbesideitswayplansagainwhenitlands 0.27
 aninsectonapathblockwalksoffit 0.28
 aninsectoutinapondpaddlestothebankandwalkson 0.08
 aninsectparalysedonawallletsgoandfalls 0.33
 aninsectsavedwhileitclimbsawallholdsitafterthereload 0.15
 aninsectsavedwhileitclimbsawallholdsitafterthereloadasatermiteworker 0.27
+aninsectturnsbackwhereitstunnelisfilled 0.03
 aninsectwalkingonthesilkwakesthespiderbyday 1.09
 anoldcombbeatsatreeholebeatsalimb 0.00
 anolddeadhumpofnewlandgoesinquickly 0.08
@@ -524,6 +528,8 @@ asmackoutofagalloplandsonawalkingcow 0.29
 asmallcrocodilegiveswaytoalongershark 0.00
 asmallerrivaltrotsofffromtheherdram 0.00
 asmallherdisleftalone 0.01
+asmallinsectwalksthroughasmalltunnelandback 0.02
+asmallinsectwalksupaslopeandashaftandbackdown 0.02
 asmallpanis2deepwithitstrampledring 0.01
 asnailandatadpolegrazedyinghippograss 0.50
 asnailgetsbyarootsteponablock 0.33
@@ -590,6 +596,7 @@ atermitomycesgrowsopenswiltsandisgone 0.00
 atilapiahatchesasafryandtheworldsyoungareasbefore 0.00
 atilapiamotherwithnoroomkeepshereggsuntilthereis 0.00
 atilapianibblesonlytheouteredgeoflivinghippograss 0.65
+atinyinsectwalksthroughasmalltunneltoo 0.03
 atmiddaytheherddrinksatitspanandliesdownbyit 0.73
 atmiddaytheherdrestsintheshadeinturns 0.56
 atmiddaytheprideliesinarowandthecubsplay 1.30
@@ -620,6 +627,7 @@ atreesawnthroughoveritsfootfalls 0.06
 atumbleweedisopenedbrokenorburnt 0.14
 atumbleweedrollshopsastepandisheldbyrocksandtrunks 0.27
 avulturekeepsitscoathungerandflightoverasaveandload 0.00
+awalkergoesroundaholeinthefloorandinbyitwhenitmeansto 0.01
 awalkingandatrottingbuffalowheelontheirturnclips 0.53
 awalkingplayeriswarnedbluffedthenstruckforsteppingin 0.65
 awalkingplayeriswarnedthenchargedandasecondgetstheirownwarning 0.09
@@ -672,6 +680,7 @@ crocodilenestsitescomeevery250to350blocksofriver 0.67
 crocodilescourtnestandthemothercarriesheryoungtothewater 0.01
 crocodilesgrowthroughhatchlingandteenandoldonesloadgrown 0.00
 crocodilesspawnapartandbasktogether 0.22
+cubesgoandtheworldfollows 0.00
 deadantsnobodycancarryawaycrumbletodust 2.27
 deadmoundsofrealsavannahavelivingtermitesinreach 0.45
 deadwaterbugsinkstothebed 0.04
@@ -789,6 +798,7 @@ matabelemajorsbreakintoafeedinggalleryunderalog 0.10
 matabeleonawallneverstrikes 0.32
 matabelestingparalysesatermiteandasoldierbitesback 0.27
 matesgrazeapartandcroptallgrassshort 0.29
+measureahundredwalkers 0.05
 minorsbiteachickenthathuntstheforagerswhohurryhome 0.19
 minorsguardtheholesandlinetheforagerstrailthengoinlast 0.70
 misseddayscountbranchesoncenewlandtreesarekeptandmoundsstopafall 0.00

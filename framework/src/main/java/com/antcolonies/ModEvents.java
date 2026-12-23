@@ -93,6 +93,7 @@ public class ModEvents {
         com.antcolonies.speed.SpawnReach.clear();
         com.antcolonies.speed.SpawnWork.clear();
         com.antcolonies.speed.Outlines.clear();
+        com.antcolonies.cubes.GroundVersions.clear();
     }
 
     /** A player who leaves takes their labels with them. */
