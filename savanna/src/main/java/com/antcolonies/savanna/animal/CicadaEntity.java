@@ -729,14 +729,29 @@ public class CicadaEntity extends SmallCreature implements SingingInsect {
         }
     }
 
-    /** No bark under it and none to fly to: down to the ground. */
+    /** No bark under it and none to fly to: down to the ground, or to whatever is under it. */
     private void fallOff() {
         bark = null;
-        double y = HoverFlight.ground(level(), getX(), getZ(), getY());
-        setPos(getX(), Math.min(getY(), y), getZ());
+        setPos(getX(), restUnder(), getZ());
         entityData.set(DATA_SURFACE, HoneyBeeEntity.turnOf(HoneyBeeEntity.headAt(getYRot(), 0), UP));
         setDoing(CALM);
         next = tickCount + 200;
+    }
+
+    /**
+     * The top of the first thing under it that would hold it (a block, the water), or where it is when there is none. Looked
+     * for down from where it is, never from the sky: its tree's crown and limbs are over it.
+     */
+    private double restUnder() {
+        BlockPos.MutableBlockPos p = blockPosition().mutable();
+        for (; p.getY() >= level().getMinBuildHeight(); p.move(Direction.DOWN)) {
+            BlockState s = level().getBlockState(p);
+            double top = !s.getFluidState().isEmpty() ? 1.0 : s.getCollisionShape(level(), p).max(Direction.Axis.Y);   // (no shape: minus infinity)
+            if (top > 0.0 && p.getY() + top <= getY() + 1.0E-3) {
+                return p.getY() + top;
+            }
+        }
+        return getY();
     }
 
     /** Off the bark over its takeoff (from its clip's lift on), and onto it over its landing. */

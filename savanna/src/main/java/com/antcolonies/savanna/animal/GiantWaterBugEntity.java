@@ -1,6 +1,7 @@
 package com.antcolonies.savanna.animal;
 
 import com.antcolonies.animal.PlayersOwn;
+import com.antcolonies.colony.GroundTop;
 import com.antcolonies.colony.LandReady;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -51,7 +52,6 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -1851,7 +1851,8 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
 
     /**
      * The top block of the water in a column, when it is a water source (with no water over it; a plant over it or in it
-     * may be), or null: dry land, or water under something solid.
+     * may be), or null: dry land, or water under something solid. Water in a tree's shade counts: its leaves are looked
+     * through ({@link GroundTop}), a limb over the water is not.
      */
     @Nullable
     public static BlockPos topWater(LevelReader level, int x, int z) {
@@ -1859,7 +1860,7 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
         if (!LandReady.at(level, p)) {
             return null;
         }
-        int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
+        int top = GroundTop.y(level, x, z) - 1;
         for (int y = top; y >= top - 3; y--) {
             p.setY(y);
             FluidState f = level.getFluidState(p);

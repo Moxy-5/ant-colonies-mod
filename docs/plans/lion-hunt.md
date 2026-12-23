@@ -27,7 +27,7 @@ Herds are laid only with new land and never bred, so a hunting pride would empty
   `Carrying`), then her calf is born at her left side (`setUp(young)`, age 0, her herd, `Mother` saved).
 - **Size and health:** a calf is drawn small (the grown look until Neon's calf model) and its health is 60 times its
   size share (a newborn about 24, a teen about 42, a cow about 54), set when it grows (`grew()`).
-- **The calf** (`CalfGoal`, built): at its mother's left side at her pace (her herd's nearest cow if she is gone); lies,
+- **The calf** (`CalfGoal`, built): at its mother's side, whichever it is on, at her pace (her herd's nearest cow if she is gone); lies,
   rises and grazes with her; in danger to her far side. It never warns or fights; a hurt calf brings its mother's
   charge as well as the bull's. Grown, the herd's day takes it.
 - **Laid calves:** a herd of 4 or 5 gets one calf in two, beside its first cow.

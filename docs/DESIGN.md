@@ -472,7 +472,7 @@ Two animals play one clip pair on one stage from one synced clock (framework `Du
 ### The lions' hunt and buffalo calves (the user, 2026-11-25; built, lion step 2)
 Plan and every pick: `docs/plans/lion-hunt.md` (two critics before, four agents after). In short: buffalo cows with
 their herd's bull carry two days and give birth to one calf (while fewer than 7 buffalo are within 48 blocks); the calf
-keeps at its mother's left side, to her far side in danger, and grows in 6 days; a herd of 4 or 5 is laid with a calf one
+keeps at its mother's side (whichever it is on), to her far side in danger, and grows in 6 days; a herd of 4 or 5 is laid with a calf one
 time in two. A hungry pride (its leader 2 days since her last meal) tries twice a day, at dusk once all have drunk and at
 dawn from 5:30: its lionesses spread round the nearest herd within 96 of the den, stalk crouched, freeze while a grown
 buffalo near has its head up, leap from 2.5 blocks or rush when seen (a sprint of at most 6 s), grip and bite; a calf or

@@ -263,6 +263,31 @@ public class SingingInsectTests {
         });
     }
 
+    /** Its only tree's trunk gone from under it, with the crown and a limb still over it, it drops to the ground, never left in the air. */
+    @GameTest(template = "arena", timeoutTicks = 200, skyAccess = true)
+    public static void theCicadaFallsToTheGroundUnderACrown(GameTestHelper helper) {
+        TestClock.still(helper, 23);
+        ServerLevel level = helper.getLevel();
+        field(helper, 4, 4, 28, 28);
+        trunk(helper, 16, 16, false);
+        for (int x = 12; x <= 21; x++) {
+            for (int z = 12; z <= 21; z++) {
+                level.setBlock(helper.absolutePos(new BlockPos(x, FEET + TRUNK_TALL, z)), AcaciaBlocks.UMBRELLA_THORN.leaves().get().defaultBlockState(), 2);
+            }
+        }
+        level.setBlock(helper.absolutePos(new BlockPos(15, FEET + TRUNK_TALL - 1, 16)), Blocks.ACACIA_LOG.defaultBlockState(), 2);
+        level.setBlock(helper.absolutePos(new BlockPos(15, FEET + TRUNK_TALL - 1, 17)), Blocks.ACACIA_LOG.defaultBlockState(), 2);
+        CicadaEntity c = cicada(helper, 16, 16);
+        helper.runAfterDelay(10, () -> {
+            clings(helper, c);
+            for (BlockPos p : BlockPos.betweenClosed(helper.absolutePos(new BlockPos(16, FEET, 16)), helper.absolutePos(new BlockPos(17, FEET + TRUNK_TALL - 1, 17)))) {
+                level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+            }
+        });
+        helper.succeedWhen(() -> helper.assertTrue(helper.getTick() > 10 && c.isAlive() && c.barkForTests() == null
+                && Math.abs(rel(helper, c.position()).y - FEET) < 0.01, "it should lie on the ground: " + rel(helper, c.position()) + ", " + c.about()));
+    }
+
     // --- the field cricket ------------------------------------------------------------------------------------------------
 
     /** After dark a male calls from the edge of a plant and a female walks up to him; by day neither stirs from its plant, and he is silent. */
