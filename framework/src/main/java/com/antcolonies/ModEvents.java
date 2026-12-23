@@ -89,6 +89,7 @@ public class ModEvents {
         com.antcolonies.watch.Watch.clear();
         com.antcolonies.watch.Labels.clear();
         com.antcolonies.nav.Crowd.clear();
+        com.antcolonies.nav.TunnelCrowd.clear();
         com.antcolonies.fight.HeldCells.clear();
         com.antcolonies.speed.SpawnReach.clear();
         com.antcolonies.speed.SpawnWork.clear();
