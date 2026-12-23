@@ -424,8 +424,12 @@ public final class DriverHome {
         for (int j : openJobs(level)) {
             for (int half = 0; half < 2; half++) {
                 int h = half, job = j;
-                if (places.stream().anyMatch(p -> p.job == job && p.half == h) || soldier && (jobs.get(j).kind() == Kind.RAMP || soldiersDigging(level) > 0)
-                        || strike(level, ant, j, half, -1) == null) {
+                if (places.stream().anyMatch(p -> p.job == job && p.half == h) || soldier && (jobs.get(j).kind() == Kind.RAMP || soldiersDigging(level) > 0)) {
+                    continue;
+                }
+                DriverFace.Strike first = strike(level, ant, j, half, -1);
+                Pile over = first == null ? null : inTheWay(level, j, first);
+                if (first == null || over != null && over.carrier != null) {
                     continue;
                 }
                 Pile pile = pileAt(j, half);
@@ -479,10 +483,10 @@ public final class DriverHome {
     }
 
     /** From the wall to her middle while she digs ({@code clips.md}, section 3), for an ant of her length. */
-    static double reach(DriverAntEntity ant) {
+    static double reach(DriverAntEntity ant, boolean down) {
         double made = switch (ant.build()) {
-            case SMALL -> 0.047;
-            case MEDIUM -> 0.080;
+            case SMALL -> down ? 0.042 : 0.047;
+            case MEDIUM -> down ? 0.070 : 0.080;
             case SOLDIER -> 0.174;
         };
         return made * (ant.getLengthMm() > 0 ? ant.getLengthMm() / ant.build().commonest : 1.0);
@@ -491,7 +495,7 @@ public final class DriverHome {
     @Nullable
     DriverFace.Strike strike(ServerLevel level, DriverAntEntity ant, int job, int half, int side) {
         return DriverFace.next(block -> DriverSite.isSoil(level.getBlockState(block)) ? CutSoils.remaining(level, block) : CubeMask.EMPTY,
-                plan, jobs.get(job), half, cubesAStrike(ant.build()) * pace, reach(ant), side);
+                plan, jobs.get(job), half, cubesAStrike(ant.build()) * pace, reach(ant, false), reach(ant, true), side);
     }
 
     /** The cubes break: they leave the wall and lie on her pile as crumbs. How many went. */
@@ -540,7 +544,7 @@ public final class DriverHome {
 
     /** The pile that belongs to a digger's place, behind her. It moves on with the wall; a big one lies where it lies until it is carried off. */
     private Pile pileBehind(ServerLevel level, Place place, DriverFace.Strike strike) {
-        Vec3 behind = strike.stand().subtract(Vec3.directionFromRotation(0, strike.yaw()).scale(BEHIND));
+        Vec3 behind = DriverFace.pile(plan, strike.stand(), strike.yaw(), DriverFace.behind(strike));
         Pile pile = pileAt(place.job, place.half);
         if (pile != null && pile.cubes >= LOAD && pile.at.distanceTo(behind) > 0.6) {
             pile.half |= Pile.LEFT_BEHIND;
@@ -625,6 +629,19 @@ public final class DriverHome {
             best.carrierUntil = now + KEPT;
         }
         return best;
+    }
+
+    /** The soil from the wall that lies where she would dig down now: it has to go first. Null if none does. */
+    @Nullable
+    Pile inTheWay(ServerLevel level, int job, DriverFace.Strike strike) {
+        if (strike.down()) {
+            for (Pile pile : piles) {
+                if (pile.job == job && pile.cubes > 0 && pile.restUntil <= level.getGameTime() && DriverFace.covers(pile.at, strike)) {
+                    return pile;
+                }
+            }
+        }
+        return null;
     }
 
     /** The digger clears the pile in her way herself. */

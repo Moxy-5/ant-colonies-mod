@@ -129,6 +129,13 @@ public record DriverPlan(BlockPos ground, Direction front, long seed, boolean le
         return point(leftFirst ? 0.3 : -0.3, 0, 0);
     }
 
+    /** Whether an ant whose middle is here stands in the queen as she lies in her place. */
+    public boolean inQueen(Vec3 at) {
+        Vec3 here = local(at);
+        double along = leftFirst ? here.x - 0.3 : -here.x - 0.3;
+        return Math.abs(here.y) < 0.5 && Math.abs(here.z) < 0.2 && along > -0.85 && along < 0.75;
+    }
+
     public float queenYaw() {
         return (leftFirst ? right() : right().getOpposite()).toYRot();
     }

@@ -126,7 +126,7 @@ public final class DriverHaulGoal extends Goal {
                 home.carriesNoMore(ant);
             }
         }
-        if (now == Do.PACK || now == Do.DROP || now == Do.DUCK) {
+        if (ant.hurtTime == 0 && (now == Do.PACK || now == Do.DROP || now == Do.DUCK)) { // (hurt: she flinches now)
             ant.stopActing();
         }
         pile = null;
@@ -179,9 +179,10 @@ public final class DriverHaulGoal extends Goal {
                 }
             }
             case STEP -> {
-                yaw = DriverFace.facing(home.job(pile.job)).toYRot();
                 double from = FROM_PILE * (ant.build() == DriverAntEntity.Build.SMALL ? 0.6 : ant.build() == DriverAntEntity.Build.SOLDIER ? 1.5 : 1.0);
-                stand = pile.at.subtract(Vec3.directionFromRotation(0, yaw).scale(from));
+                DriverFace.Loading loading = DriverFace.loading(home.plan(), pile.at, pile.half, DriverFace.facing(home.job(pile.job)).toYRot(), from);
+                stand = loading.stand();
+                yaw = loading.yaw();
                 if (pile.cubes <= 0) {
                     over = true;
                 } else if (DriverStep.walk(ant, stand, yaw, STEP, false)) {

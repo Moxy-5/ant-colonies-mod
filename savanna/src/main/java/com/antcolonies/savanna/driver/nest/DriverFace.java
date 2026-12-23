@@ -81,10 +81,11 @@ final class DriverFace {
      * @param half  0: the left one as she faces it, 1: the right one
      * @param many  how many cubes she loosens
      * @param reach from the wall to her middle while she strikes
+     * @param reachDown the same from the cubes in the ground before her
      * @param last  the side she struck last (0, 1), -1: none yet
      */
     @Nullable
-    static Strike next(ToLongFunction<BlockPos> left, DriverPlan plan, DriverPlan.Job job, int half, int many, double reach, int last) {
+    static Strike next(ToLongFunction<BlockPos> left, DriverPlan plan, DriverPlan.Job job, int half, int many, double reach, double reachDown, int last) {
         List<Cube> wall = new ArrayList<>(), floor = new ArrayList<>();
         int floorY = floorY(plan, job);
         for (int i = 0; i < job.parts().size(); i++) {
@@ -100,7 +101,7 @@ final class DriverFace {
         if (!floor.isEmpty()) {
             int far = floor.stream().mapToInt(Cube::depth).max().orElse(3);
             floor.removeIf(c -> c.depth() != far);
-            return strike(plan, job, floor, half, many, reach, last, far, true);
+            return strike(plan, job, floor, half, many, reachDown, last, far, true);
         }
         return null;
     }
@@ -128,6 +129,40 @@ final class DriverFace {
         List<DriverPlan.Part> parts = new ArrayList<>();
         cubes.forEach((block, bits) -> parts.add(new DriverPlan.Part(block, bits)));
         return new Strike(List.copyOf(parts), stand(plan, job, half, many < 4 ? side : -1, front, reach), hit, facing(job).toYRot(), front, side, down);
+    }
+
+    /** How far behind her the soil goes. Digging down she backs away a cube at a time: it goes behind the last place she will stand at. */
+    static double behind(Strike strike) {
+        return DriverHome.BEHIND + (strike.down() ? Math.max(0, strike.front() - 1) / 4.0 : 0.0);
+    }
+
+    /** Whether loose soil at {@code pile} lies where she stands for this strike, or before her there. */
+    static boolean covers(Vec3 pile, Strike strike) {
+        Vec3 ahead = Vec3.directionFromRotation(0, strike.yaw()), d = pile.subtract(strike.stand());
+        return d.x * ahead.x + d.z * ahead.z > -0.2 && Math.abs(d.x * ahead.z - d.z * ahead.x) < 0.3;
+    }
+
+    /** Where the pile of one who digs here lies: behind her, but never on the queen. */
+    static Vec3 pile(DriverPlan plan, Vec3 stand, float yaw, double back) {
+        Vec3 ahead = Vec3.directionFromRotation(0, yaw), at = stand.subtract(ahead.scale(back));
+        for (int i = 0; i < 12 && plan.inQueen(at); i++) {
+            at = at.add(ahead.scale(0.02));
+        }
+        return at;
+    }
+
+    /** Where one stands who loads from a pile, and how she faces. */
+    record Loading(Vec3 stand, float yaw) {
+    }
+
+    /** She loads from behind it, facing the wall; from its outer side if she would stand in the queen there. */
+    static Loading loading(DriverPlan plan, Vec3 pile, int half, float yaw, double from) {
+        Vec3 behind = pile.subtract(Vec3.directionFromRotation(0, yaw).scale(from));
+        if (!plan.inQueen(behind)) {
+            return new Loading(behind, yaw);
+        }
+        float across = net.minecraft.util.Mth.wrapDegrees(yaw + ((half & 1) == 0 ? 90.0F : -90.0F));
+        return new Loading(pile.subtract(Vec3.directionFromRotation(0, across).scale(from)), across);
     }
 
     /** Where she stands: {@code side} -1 for the middle of her half. */

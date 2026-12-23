@@ -110,7 +110,9 @@ public final class DriverNestCommands {
     @Nullable
     private static DriverHome nearest(CommandSourceStack source) {
         BlockPos at = BlockPos.containing(source.getPosition());
-        Colony colony = ColonyManager.get(source.getLevel()).findNearest(at, REACH, SavannaSpecies.DORYLUS);
+        Colony colony = ColonyManager.get(source.getLevel()).getColonies().stream() // (one without a queen too)
+                .filter(one -> one.getSpecies().equals(SavannaSpecies.DORYLUS) && one.getCenter().closerThan(at, REACH))
+                .min(java.util.Comparator.comparingDouble(one -> one.getCenter().distSqr(at))).orElse(null);
         DriverHome home = colony == null ? null : DriverHome.of(colony).orElse(null), empty = EMPTY.get(source.getLevel());
         home = home != null && home.plan() == null ? null : home;
         if (empty != null && empty.plan() != null && empty.plan().ground().closerThan(at, REACH)

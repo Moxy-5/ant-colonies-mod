@@ -95,7 +95,7 @@ public final class DriverDigGoal extends Goal {
             home.leave(place);
         }
         ant.getNavigator().stop();
-        if (now == Do.STRIKE || now == Do.ASIDE) {
+        if (ant.hurtTime == 0 && (now == Do.STRIKE || now == Do.ASIDE)) { // (hurt: she flinches now)
             ant.stopActing();
         }
         home = null;
@@ -220,6 +220,15 @@ public final class DriverDigGoal extends Goal {
         DriverFace.Strike was = strike;
         strike = home.strike(level, ant, place.job, place.half, place.side);
         if (strike == null) {
+            go(Do.OUT);
+            return;
+        }
+        DriverHome.Pile over = home.inTheWay(level, place.job, strike);
+        if (over != null) {                         // what fell from the wall lies where she would dig down: it goes first
+            if (over.carrier == null && !ant.hasFullMandibles()) {
+                home.takePileOf(level, ant, over);
+            }
+            strike = null;
             go(Do.OUT);
             return;
         }
