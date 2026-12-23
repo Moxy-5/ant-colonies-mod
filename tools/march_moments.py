@@ -86,14 +86,17 @@ def data(name):
                 if len(l) <= i:
                     l.append([0] * 6)
     # The film goes in a straight line from one picture's angles to the next: 179 and then -179 would be a whole turn in between.
-    # Three angles have a second way to say the same turn, too: whichever is nearer to the picture before.
+    # Three angles have a second way to say the same turn, too: whichever is nearer to the picture before. They are counted from how the bone stands in
+    # the model, so a bone that stands askew there (the rhinoceros beetle's legs) needs that angle in the second way.
+    askew = {a.label: {b['name']: (b.get('rotation') or (0, 0, 0))[1] for b in getattr(a, 'bones', [])} for a in actors}
     near = lambda a, v: v + 360 * round((a - v) / 360)  # noqa: E731
-    for o in out.values():
+    for label, o in out.items():
         for p, q in zip(o['at'], o['at'][1:]):
             q[3] = round(near(p[3], q[3]), 2)
-        for l in o['bones'].values():
+        for b, l in o['bones'].items():
+            y = askew[label].get(b, 0)
             for p, q in zip(l, l[1:]):
-                ways = [[near(a, v) for a, v in zip(p, w)] for w in (q[:3], (q[0] + 180, 180 - q[1], q[2] + 180))]
+                ways = [[near(a, v) for a, v in zip(p, w)] for w in (q[:3], (q[0] + 180, 180 - 2 * y - q[1], q[2] + 180))]
                 q[:3] = [round(v, 2) for v in min(ways, key=lambda w: sum(abs(a - v) for a, v in zip(p, w)) + (.01 if w is ways[1] else 0))]
     for o in out.values():
         o['bones'] = {b: l for b, l in o['bones'].items() if any(any(v) for v in l)}
