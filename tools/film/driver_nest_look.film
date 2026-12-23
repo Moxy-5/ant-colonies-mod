@@ -1,0 +1,83 @@
+# The driver ants' nest to look at (docs/plans/driver-ants-game/nest-plan.md, section 12): 150 ants in the bank with the glass before it,
+# by day, at dusk while they set out (11200) and in the dark (13000).
+#   tools/film.sh once driver_nest_look     pictures in run-film/screenshots/driver_nest_look/, then: python tools/driver_nest_film.py
+# Film it in a launch of its own: the bank is bigger than the ground a new scene cleans.
+#
+# Where things are (from DriverShow and DriverPlan): "show" stands the glass's foot 6 blocks before whoever gives the command, and he gives it at
+# 0 -60 6 looking north. So the glass is at 0 -60 0 and looks south, the room behind it x -2 to 2, z -3 to 0, y -60 to -58, the curtain and the
+# queen at 0 -60 -1.5, the ground over it at y -56.
+# GUESS: the two holes' mouths, about -7 -56 -3 (left) and 6 -56 -3 (right). A slope is 3 to 7 blocks long as the bank lets it, so if a hole is not
+# in the picture move the four "hole" cameras along x ("/antcolonies driver digging" and the plan's mouth say where it is).
+cmd time set 6000
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd kill @e[type=!player]
+seed 7
+view 8
+lens 70
+camera 0 -60 7 180 2
+wait 200
+cmd execute positioned 0 -60 6 rotated 180 0 run antcolonies driver show 150 7
+wait 200
+
+# by day
+shot day_1_player
+camera 0 -60.35 1.6 180 0
+wait 20
+shot day_2_window
+camera 0 -60.3 -0.2 180 45
+wait 20
+shot day_3_queen
+camera -8.5 -56.2 0 218.7 24
+wait 20
+shot day_4_hole_left
+camera 8.5 -56.2 0 141.3 24
+wait 20
+shot day_5_hole_right
+
+# dusk: they set out from 11000 on; the way out of the room takes them a while
+cmd time set 11200
+camera -8.5 -56.2 0 218.7 24
+wait 500
+shot dusk_4_hole_left
+camera 8.5 -56.2 0 141.3 24
+wait 20
+shot dusk_5_hole_right
+camera 0 -60 7 180 2
+wait 20
+shot dusk_1_player
+camera 0 -60.35 1.6 180 0
+wait 20
+shot dusk_2_window
+camera 0 -60.3 -0.2 180 45
+wait 20
+shot dusk_3_queen
+
+# a short moving part at the glass: five seconds
+camera 0 -60.35 1.6 180 0
+wait 20
+cmd tick freeze
+wait 5
+burst dusk_moving 100 1
+cmd tick unfreeze
+
+# dark
+cmd time set 13000
+camera 0 -60 7 180 2
+wait 200
+shot night_1_player
+camera 0 -60.35 1.6 180 0
+wait 20
+shot night_2_window
+camera 0 -60.3 -0.2 180 45
+wait 20
+shot night_3_queen
+camera -8.5 -56.2 0 218.7 24
+wait 20
+shot night_4_hole_left
+camera 8.5 -56.2 0 141.3 24
+wait 20
+shot night_5_hole_right
+cmd antcolonies driver look
+wait 5
+quit

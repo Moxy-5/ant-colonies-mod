@@ -1,0 +1,80 @@
+# The driver ants arrive (docs/plans/driver-ants-game/nest-plan.md, section 12): a queen and her twenty come to a tree, dig, and she lies down in
+# her place. The digging is hurried after the first two minutes.
+#   tools/film.sh once driver_nest_arrival     pictures in run-film/screenshots/driver_nest_arrival/, then: python tools/driver_nest_film.py
+#
+# The film world has only 3 blocks of soil, so a bank 6 high is laid first, its open ground at y -54, with an oak in the middle (its trunk at 2000 -54 0).
+# GUESS: the side the nest looks to is thrown by the level's dice, so the queen comes from any side, 6 blocks off: the cameras follow her by name.
+# GUESS: 40 times "hurry" finish the start (each finishes the pieces open just then, one or two).
+cmd time set 6000
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd kill @e[type=!player]
+view 8
+lens 60
+camera 2000 -45 14 180 30
+wait 200
+cmd fill 1980 -60 -20 2020 -56 20 minecraft:dirt
+cmd fill 1980 -55 -20 2020 -55 20 minecraft:grass_block
+wait 20
+seed 7
+cmd place feature minecraft:oak 2000 -54 0
+wait 40
+cmd execute positioned 2000 -54 4 run antcolonies driver colony
+wait 5
+cmd data merge entity @e[type=antcolonies:driver_ant_queen,limit=1] {CustomName:'"film-queen"'}
+wait 5
+
+# the whole place, and close by the queen, every three seconds
+camera 2009 -52 9 135 22
+wait 10
+shot arrive_wide_0
+aim film-queen
+cam near 1.6 1.1 1.6
+repeat 5
+wait 60
+shot arrive_{i}
+end
+
+# a short moving part beside her: five seconds
+cmd tick freeze
+wait 5
+burst arrive_moving 100 1
+cmd tick unfreeze
+cam off
+aim off
+
+# they dig: from the same place, every ten seconds for two minutes
+camera 2009 -52 9 135 22
+repeat 12
+wait 200
+shot dig_{i}
+end
+cmd tick freeze
+wait 5
+burst dig_moving 100 1
+cmd tick unfreeze
+
+# the rest hurried
+repeat 40
+cmd execute positioned 2000 -54 0 run antcolonies driver hurry
+wait 20
+end
+shot hurried
+wait 600
+shot walking_in_1
+wait 1200
+
+# she lies in her place: from inside the room, a little over her (night_vision: there is no window here)
+cmd effect give @s minecraft:night_vision infinite 0 true
+lens 80
+aim film-queen
+cam a 0.9 0.8 0.9
+cam b -0.9 0.8 -0.9
+wait 10
+shot home
+cam off
+aim off
+cmd antcolonies driver look
+cmd antcolonies driver digging
+wait 5
+quit
