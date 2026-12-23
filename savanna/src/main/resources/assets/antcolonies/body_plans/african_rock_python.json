@@ -585,23 +585,23 @@
    ]
   },
   "python_eat_hare": {
-   "about": "The Lookout (tools/python_hare_duet.py): a hare hears something far off and hops up on a log to look out for it; the log is the python. Its head comes round behind the hare; nose to nose; the hare leaps straight up, the strike goes under it and lays the neck in a loop, and the hare comes down into the loop. Held, taken head first, lifted, swallowed.",
+   "about": "The Freeze (tools/python_hare_duet.py): a hare feeds just off a python's snout; each time its head is down the snake's neck draws back; one ear turns and the hare freezes, and so does the snake. One more bite: the strike takes it by the nape, drags it back and lays the coil round it in one movement. Held till it is still, then swallowed head first on the ground.",
    "partner": "scrub_hare",
    "clip_a": "hunt_python_hare",
    "clip_b": "caught_python_hare",
    "size_a": 1.0,
    "size_b": 1.0,
-   "arena_radius": 72.0,
+   "arena_radius": 84.0,
    "ground": "bodies",
    "water_ok": false,
    "entry_clip_a": "idle",
    "entry_clip_b": "idle",
    "exit_clip_a": "idle",
    "consume_b": true,
-   "consume_t": 11.56,
+   "consume_t": 13.55,
    "engulf_window": [
-    8.9,
-    11.6
+    6.1,
+    13.6
    ],
    "engulf_bones": [
     "head",
@@ -618,62 +618,62 @@
    "soft_bones": [],
    "beats": [
     {
-     "t": 0.55,
-     "name": "far_sound",
+     "t": 0.3,
+     "name": "hare_hops_in",
      "kind": "event"
     },
     {
-     "t": 1.62,
-     "name": "hop_on",
+     "t": 4.05,
+     "name": "ear_turns",
      "kind": "event"
     },
     {
-     "t": 4.0,
-     "name": "log_breathes",
+     "t": 4.2,
+     "name": "freeze",
      "kind": "event"
     },
     {
-     "t": 5.0,
-     "name": "nose_to_nose",
-     "kind": "event"
-    },
-    {
-     "t": 5.8,
-     "name": "leap",
-     "kind": "event"
-    },
-    {
-     "t": 5.85,
+     "t": 6.06,
      "name": "strike",
      "kind": "event"
     },
     {
-     "t": 6.42,
-     "name": "loop_shuts",
+     "t": 6.16,
+     "name": "bite",
      "kind": "event"
     },
     {
-     "t": 7.86,
+     "t": 6.7,
+     "name": "coil_shuts",
+     "kind": "event"
+    },
+    {
+     "t": 7.12,
+     "name": "squeeze",
+     "kind": "event"
+    },
+    {
+     "t": 7.62,
+     "name": "squeeze",
+     "kind": "event"
+    },
+    {
+     "t": 8.86,
      "name": "hare_limp",
      "kind": "event"
     },
     {
-     "t": 9.02,
-     "name": "mouth_takes",
+     "t": 9.7,
+     "name": "lets_go",
      "kind": "event"
     },
     {
-     "t": 10.55,
-     "name": "catch",
+     "t": 10.86,
+     "name": "swallow_start",
      "kind": "event"
     },
     {
-     "t": 10.9,
-     "name": "gulp",
-     "kind": "event"
-    },
-    {
-     "t": 11.56,
+     "t": 13.55,
      "name": "swallow_complete",
      "kind": "event"
     }
