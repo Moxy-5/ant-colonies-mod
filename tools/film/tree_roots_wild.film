@@ -1,0 +1,68 @@
+# Rooted soil under a wild tree in new land, cut open beside its trunk (docs/plans/tree-roots.md). In a normal world:
+#   ./gradlew runFilm -PfilmScene=tree_roots_wild -PfilmLand=20261223
+cmd time set 6000
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd gamerule doTileDrops false
+view 10
+lens 60
+camera -1910 78 -2130 180 25
+wait 500
+shot whole
+cmd fill -1925 60 -2161 -1895 75 -2131 minecraft:diamond_block replace antcolonies:rooted_red_earth
+wait 5
+cmd fill -1925 60 -2161 -1895 75 -2131 antcolonies:rooted_red_earth replace minecraft:diamond_block
+cmd fill -1925 60 -2161 -1895 75 -2131 minecraft:diamond_block replace antcolonies:savanna_rooted_dirt
+wait 5
+cmd fill -1925 60 -2161 -1895 75 -2131 antcolonies:savanna_rooted_dirt replace minecraft:diamond_block
+cmd fill -1920 60 -2144 -1900 72 -2130 minecraft:air
+wait 40
+camera -1910 69 -2137 180 5
+wait 7
+shot cut
+camera -1909.5 66.0 -2142 180 -4
+lens 65
+wait 7
+cmd setblock -1910 67 -2143 minecraft:light[level=15]
+cmd setblock -1908 68 -2142 minecraft:light[level=15]
+cmd tick freeze
+burst d_00 6 1
+dig -1910 68 -2145
+burst d_01 4 1
+dig -1910 67 -2145
+burst d_02 4 1
+dig -1909 68 -2145
+burst d_03 4 1
+dig -1909 67 -2145
+burst d_04 4 1
+dig -1911 68 -2145
+burst d_05 4 1
+dig -1911 67 -2145
+burst d_06 4 1
+dig -1910 68 -2146
+burst d_07 4 1
+dig -1910 67 -2146
+burst d_08 4 1
+dig -1909 68 -2146
+burst d_09 4 1
+dig -1909 67 -2146
+burst d_10 4 1
+dig -1911 68 -2146
+burst d_11 4 1
+dig -1911 67 -2146
+burst d_12 4 1
+dig -1910 68 -2147
+burst d_13 4 1
+dig -1910 67 -2147
+burst d_14 4 1
+dig -1909 68 -2147
+burst d_15 4 1
+dig -1909 67 -2147
+burst d_16 4 1
+dig -1911 68 -2147
+burst d_17 4 1
+dig -1911 67 -2147
+burst d_18 4 1
+burst sway 40 1
+cmd tick unfreeze
+quit

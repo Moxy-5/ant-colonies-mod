@@ -120,11 +120,22 @@ public final class CurtainRenderer {
         return false;
     }
 
+    /** Whether a curtain whose room begins there was drawn this frame: then its roots were too. */
+    static boolean isDrawnAt(Vec3 room) {
+        for (CurtainView view : VIEWS.values()) {
+            if (view.drawn && view.curtain.position().distanceToSqr(room) < 0.25) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     @EventBusSubscriber(modid = SavannaMod.MODID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
     static final class Setup {
         @SubscribeEvent
         public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
             event.registerEntityRenderer(SavannaEntities.LIVING_CURTAIN.get(), NoopRenderer::new);
+            event.registerBlockEntityRenderer(com.antcolonies.savanna.registry.SavannaBlockEntities.TREE_ROOTS.get(), context -> new TreeRootsRenderer());
             LivingCurtain.clientJoined = c -> VIEWS.put(c, new CurtainView(c));
             LivingCurtain.clientLeft = VIEWS::remove;
         }

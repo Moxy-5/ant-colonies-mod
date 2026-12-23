@@ -145,6 +145,7 @@ final class DriverSoil {
 
     /** The soil as it lies on the heap: turf is turned earth there, and what cannot be laid in cubes is dirt. */
     static BlockState loose(@Nullable BlockState soil) {
+        soil = soil == null ? null : com.antcolonies.savanna.registry.RootBlocks.plain(soil); // (the roots stay behind)
         if (soil == null || soil.is(Blocks.GRASS_BLOCK) || soil.is(GroundBlocks.STRAW_TURF.get()) || soil.is(GroundBlocks.STEPPE_TURF.get()) || !CutSoils.mayCut(soil)) {
             return Blocks.DIRT.defaultBlockState();
         }

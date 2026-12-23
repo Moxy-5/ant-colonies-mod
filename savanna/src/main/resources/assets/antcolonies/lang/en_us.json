@@ -602,5 +602,8 @@
   "block.antcolonies.cave_seep_curtain": "Travertine Seep Curtain",
   "block.antcolonies.seep_cress": "Rimstone Seep-Cress",
   "subtitles.antcolonies.kopje_gong": "Rock gong rings",
-  "subtitles.antcolonies.falls": "Waterfall roars"
+  "subtitles.antcolonies.falls": "Waterfall roars",
+  "block.antcolonies.savanna_rooted_dirt": "Savanna Rooted Dirt",
+  "block.antcolonies.rooted_red_earth": "Rooted Red Earth",
+  "block.antcolonies.tree_roots": "Thin Tree Roots"
 }

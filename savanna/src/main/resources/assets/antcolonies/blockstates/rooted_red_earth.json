@@ -1,0 +1,294 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "antcolonies:block/rooted_red_earth"
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth",
+        "y": 270
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth",
+        "x": 90
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth",
+        "x": 90,
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth",
+        "x": 90,
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth",
+        "x": 90,
+        "y": 270
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth",
+        "x": 180
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth",
+        "x": 180,
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth",
+        "x": 180,
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth",
+        "x": 180,
+        "y": 270
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth",
+        "x": 270
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth",
+        "x": 270,
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth",
+        "x": 270,
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth",
+        "x": 270,
+        "y": 270
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth_2"
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth_2",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth_2",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth_2",
+        "y": 270
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth_2",
+        "x": 90
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth_2",
+        "x": 90,
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth_2",
+        "x": 90,
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth_2",
+        "x": 90,
+        "y": 270
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth_2",
+        "x": 180
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth_2",
+        "x": 180,
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth_2",
+        "x": 180,
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth_2",
+        "x": 180,
+        "y": 270
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth_2",
+        "x": 270
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth_2",
+        "x": 270,
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth_2",
+        "x": 270,
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth_2",
+        "x": 270,
+        "y": 270
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth_3"
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth_3",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth_3",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth_3",
+        "y": 270
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth_3",
+        "x": 90
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth_3",
+        "x": 90,
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth_3",
+        "x": 90,
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth_3",
+        "x": 90,
+        "y": 270
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth_3",
+        "x": 180
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth_3",
+        "x": 180,
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth_3",
+        "x": 180,
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth_3",
+        "x": 180,
+        "y": 270
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth_3",
+        "x": 270
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth_3",
+        "x": 270,
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth_3",
+        "x": 270,
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth_3",
+        "x": 270,
+        "y": 270
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth_4"
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth_4",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth_4",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth_4",
+        "y": 270
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth_4",
+        "x": 90
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth_4",
+        "x": 90,
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth_4",
+        "x": 90,
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth_4",
+        "x": 90,
+        "y": 270
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth_4",
+        "x": 180
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth_4",
+        "x": 180,
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth_4",
+        "x": 180,
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth_4",
+        "x": 180,
+        "y": 270
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth_4",
+        "x": 270
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth_4",
+        "x": 270,
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth_4",
+        "x": 270,
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/rooted_red_earth_4",
+        "x": 270,
+        "y": 270
+      }
+    ]
+  }
+}

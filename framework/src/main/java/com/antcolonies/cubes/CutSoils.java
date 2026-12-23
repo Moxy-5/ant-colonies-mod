@@ -157,6 +157,9 @@ public final class CutSoils {
             }
         }
         GroundVersions.mark(level, pos);
+        if (CubeMask.isEmpty(cubes) && soil.getBlock() instanceof DugAway told) {
+            told.dugAway(level, pos);
+        }
         return true;
     }
 

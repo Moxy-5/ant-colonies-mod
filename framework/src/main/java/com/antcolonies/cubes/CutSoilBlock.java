@@ -220,6 +220,17 @@ public final class CutSoilBlock extends Block implements EntityBlock {
         return soil(level, pos).getMapColor(level, pos);
     }
 
+    /** The rest of it taken by a player: its soil hears of it as of the last cube. */
+    @Override
+    public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player, boolean willHarvest, net.minecraft.world.level.material.FluidState fluid) {
+        BlockState soil = soil(level, pos);
+        boolean gone = super.onDestroyedByPlayer(state, level, pos, player, willHarvest, fluid);
+        if (gone && level instanceof net.minecraft.server.level.ServerLevel server && soil.getBlock() instanceof DugAway told) {
+            told.dugAway(server, pos);
+        }
+        return gone;
+    }
+
     /** The dust and sound of a player breaking it: its soil's. */
     @Override
     protected void spawnDestroyParticles(Level level, Player player, BlockPos pos, BlockState state) {

@@ -19,7 +19,10 @@ import com.antcolonies.cubes.CubeDig;
 import com.antcolonies.cubes.CubeMask;
 import com.antcolonies.cubes.CutSoils;
 import com.antcolonies.savanna.colony.SavannaParts;
+import com.antcolonies.savanna.SavannaSpecies;
+import com.antcolonies.savanna.block.TreeRootsBlock;
 import com.antcolonies.savanna.registry.CurtainBlocks;
+import com.antcolonies.savanna.registry.RootBlocks;
 import com.antcolonies.savanna.driver.nest.DriverPlan.Job;
 import com.antcolonies.savanna.driver.nest.DriverPlan.Kind;
 import com.antcolonies.savanna.driver.nest.DriverPlan.Part;
@@ -172,8 +175,53 @@ public final class DriverHome {
         this.heap = DriverHeap.round(level, plan);
         this.states = new State[jobs.size()];
         lookedAt = Long.MIN_VALUE;
+        for (int x = -1; x <= 0; x++) {
+            // (the tree's roots go through here for sure: the curtain will hang on them)
+            BlockState there = level.getBlockState(plan.cell(x, DriverPlan.UPPER, 0)), full = RootBlocks.rooted(there);
+            if (DriverSite.isSoil(there)) {
+                level.setBlock(plan.cell(x, DriverPlan.UPPER, 0), full != null ? full : RootBlocks.ROOTED_DIRT.get().defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+            }
+        }
         look(level);
         changed(level);
+    }
+
+    // ---------------------------------------------------------------- the tree's roots in the room ({@link TreeRootsBlock})
+
+    /**
+     * Which roots hang in this cell now that its soil is gone: in a nest's room the curtain's own, along the middle under the
+     * roof, and no others (null); anywhere else the {@code loose} ones.
+     */
+    @Nullable
+    public static BlockState rootsAt(ServerLevel level, BlockPos pos, BlockState loose) {
+        for (Colony colony : com.antcolonies.colony.ColonyManager.get(level).getColonies()) {
+            DriverPlan plan = colony.getSpecies().equals(SavannaSpecies.DORYLUS) ? of(colony).map(DriverHome::plan).orElse(null) : null;
+            if (plan == null) {
+                continue;
+            }
+            int[] at = plan.local(pos);
+            if (at[1] < DriverPlan.FLOOR || at[1] > DriverPlan.UPPER || plan.columnStage(at[0], at[2]) < 0) {
+                continue;
+            }
+            return at[1] != DriverPlan.UPPER || at[2] != 0 || at[0] < -1 || at[0] > 0 ? null
+                    : loose.setValue(TreeRootsBlock.WHERE, at[0] < 0 ? TreeRootsBlock.Where.LEFT : TreeRootsBlock.Where.RIGHT).setValue(TreeRootsBlock.FRONT, plan.front());
+        }
+        return loose;
+    }
+
+    /** The outer cells keep some soil under the roof: once they are dug their roots are shown with those beside them. */
+    private void widenRoots(ServerLevel level) {
+        for (int i = 0; i < jobs.size(); i++) {
+            int[] at = plan.local(jobs.get(i).parts().get(0).block());
+            if (jobs.get(i).kind() != Kind.ROOM || states[i] != State.DONE || at[2] != 0 || at[0] != DriverPlan.X0 && at[0] != DriverPlan.X1) {
+                continue;
+            }
+            BlockPos beside = plan.cell(at[0] < 0 ? -1 : 0, DriverPlan.UPPER, 0);
+            BlockState roots = level.getBlockState(beside);
+            if (roots.is(RootBlocks.TREE_ROOTS.get()) && roots.getValue(TreeRootsBlock.WHERE) != TreeRootsBlock.Where.LOOSE && !roots.getValue(TreeRootsBlock.WHERE).wide) {
+                level.setBlock(beside, roots.setValue(TreeRootsBlock.WHERE, at[0] < 0 ? TreeRootsBlock.Where.LEFT_WIDE : TreeRootsBlock.Where.RIGHT_WIDE), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+            }
+        }
     }
 
     /** Cuts everything up to the stage for so many ants, and lays the soil on the heap. */
@@ -260,6 +308,7 @@ public final class DriverHome {
             }
         }
         look(level);
+        widenRoots(level);
         for (Pile pile : piles) {
             show(level, pile);
         }
@@ -318,7 +367,7 @@ public final class DriverHome {
                 Job job = jobs.get(i);
                 if (states[i] == State.DONE && job.kind() != Kind.BITES) {
                     for (Part part : job.parts()) {
-                        if (Nest.isDugOut(level, part.block())) {
+                        if (Nest.isDugOut(level, part.block()) || level.getBlockState(part.block()).is(RootBlocks.TREE_ROOTS.get())) {
                             open.add(part.block());
                         }
                     }

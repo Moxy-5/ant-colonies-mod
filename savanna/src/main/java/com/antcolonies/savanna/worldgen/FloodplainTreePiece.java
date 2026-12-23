@@ -221,6 +221,7 @@ public class FloodplainTreePiece extends StructurePiece {
                 piece.setLook(look);
             }
         }
+        com.antcolonies.savanna.tree.RootedGround.under(level, shape.blocks(), foot, box, Block.UPDATE_CLIENTS);
         // the fruit this tree's crop has already dropped, now its blocks are down (each fruit block in this chunk's columns)
         for (var e : shape.blocks().long2ObjectEntrySet()) {
             long k = e.getLongKey();

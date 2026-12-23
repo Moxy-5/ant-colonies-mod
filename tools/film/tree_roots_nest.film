@@ -1,0 +1,65 @@
+# The tree's roots in the driver ants' room, coming out one after the other as they dig, till the curtain hangs on them (docs/plans/tree-roots.md).
+# Pictures: run-film/screenshots/tree_roots_nest/
+cmd gamerule doDaylightCycle false
+cmd weather clear
+cmd time set noon
+view 6
+lens 70
+camera 0.5 -60 7 180 0
+wait 20
+cmd execute positioned 0 -60 6 rotated 180 0 run antcolonies driver show 0 5
+wait 200
+camera 0 -61.0 1.6 180 -8
+lens 60
+wait 10
+cmd tick freeze
+burst dug_01 6 1
+cmd antcolonies driver hurry
+burst dug_02 7 1
+cmd antcolonies driver hurry
+burst dug_03 7 1
+cmd antcolonies driver hurry
+burst dug_04 7 1
+cmd antcolonies driver hurry
+burst dug_05 7 1
+cmd antcolonies driver hurry
+burst dug_06 7 1
+cmd antcolonies driver hurry
+burst dug_07 7 1
+cmd antcolonies driver hurry
+burst dug_08 7 1
+cmd antcolonies driver hurry
+burst dug_09 7 1
+cmd antcolonies driver hurry
+burst dug_10 7 1
+cmd antcolonies driver hurry
+burst dug_11 7 1
+cmd antcolonies driver hurry
+burst dug_12 7 1
+cmd antcolonies driver hurry
+burst dug_13 7 1
+cmd antcolonies driver hurry
+burst dug_14 7 1
+cmd antcolonies driver hurry
+burst dug_15 7 1
+cmd antcolonies driver hurry
+burst dug_16 7 1
+cmd antcolonies driver hurry
+burst dug_17 7 1
+cmd tick unfreeze
+wait 600
+cmd tick freeze
+burst empty 40 1
+cmd tick unfreeze
+cmd antcolonies driver add 60
+wait 900
+cmd tick freeze
+burst hung 40 1
+cmd tick unfreeze
+cmd execute positioned 0 -60 6 rotated 180 0 run antcolonies driver show 105 5
+wait 200
+cmd tick freeze
+burst great 40 1
+cmd tick unfreeze
+cmd antcolonies driver look
+quit

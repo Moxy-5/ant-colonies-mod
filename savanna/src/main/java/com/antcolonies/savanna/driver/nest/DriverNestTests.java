@@ -103,6 +103,12 @@ public class DriverNestTests {
         Colony colony = arrive(helper, 21L, 20);
         untilHome(helper, colony, c -> {
             nothingLost(helper, c);
+            // (the tree's roots came out as the soil went: the curtain will hang on them)
+            int roots = 0;
+            for (int x = -1; x <= 0; x++) {
+                roots += helper.getLevel().getBlockState(home(c).plan().cell(x, DriverPlan.UPPER, 0)).is(com.antcolonies.savanna.registry.RootBlocks.TREE_ROOTS.get()) ? 1 : 0;
+            }
+            helper.assertTrue(roots > 0, "no roots hang in the room");
             end(helper, c);
         });
     }

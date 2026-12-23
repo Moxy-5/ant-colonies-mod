@@ -1,0 +1,99 @@
+# The soil full of roots under a tree of ours, and what digging it leaves (docs/plans/tree-roots.md): a bank with a grown umbrella
+# thorn on it, cut open beside the trunk, then a cellar dug into it block by block; last the soil over the roots is taken away.
+# Pictures: run-film/screenshots/tree_roots_hand/
+cmd gamerule doDaylightCycle false
+cmd gamerule doTileDrops false
+cmd weather clear
+cmd time set noon
+view 8
+lens 70
+cmd fill -9 -60 -9 9 -57 9 minecraft:dirt
+cmd fill -9 -56 -9 9 -54 9 antcolonies:red_earth
+cmd fill -9 -53 -9 9 -53 9 minecraft:grass_block
+camera 0.5 -54.5 9.5 180 5
+wait 20
+cmd execute positioned 0 -52 0 run antcolonies trees acacia umbrella A grown 3
+wait 60
+cmd fill -9 -60 2 9 -53 9 minecraft:air
+wait 20
+camera 9 -50 15 150 12
+wait 7
+shot whole
+camera 0.5 -57.4 8.0 180 0
+wait 7
+shot cut
+cmd tick freeze
+cmd setblock 0 -56 3 minecraft:light[level=15]
+cmd setblock 2 -55 4 minecraft:light[level=15]
+cmd setblock -1 -55 4 minecraft:light[level=15]
+camera 0.5 -57.0 4.6 180 0
+lens 65
+wait 7
+burst d_00 10 1
+dig 0 -55 1
+burst d_01 5 1
+dig 0 -56 1
+burst d_02 5 1
+dig 1 -55 1
+burst d_03 5 1
+dig 1 -56 1
+burst d_04 5 1
+dig -1 -55 1
+burst d_05 5 1
+dig -1 -56 1
+burst d_06 5 1
+dig 0 -55 0
+burst d_07 5 1
+dig 0 -56 0
+burst d_08 5 1
+dig 1 -55 0
+burst d_09 5 1
+dig 1 -56 0
+burst d_10 5 1
+dig -1 -55 0
+burst d_11 5 1
+dig -1 -56 0
+burst d_12 5 1
+dig 0 -55 -1
+burst d_13 5 1
+dig 0 -56 -1
+burst d_14 5 1
+dig 1 -55 -1
+burst d_15 5 1
+dig 1 -56 -1
+burst d_16 5 1
+dig -1 -55 -1
+burst d_17 5 1
+dig -1 -56 -1
+burst d_18 5 1
+dig 0 -55 -2
+burst d_19 5 1
+dig 0 -56 -2
+burst d_20 5 1
+dig 1 -55 -2
+burst d_21 5 1
+dig 1 -56 -2
+burst d_22 5 1
+dig -1 -55 -2
+burst d_23 5 1
+dig -1 -56 -2
+burst d_24 5 1
+cmd setblock 0 -56 0 minecraft:light[level=15]
+cmd setblock 0 -56 -2 minecraft:light[level=14]
+camera 0.5 -57.0 2.6 180 -8
+wait 7
+burst sway 60 1
+camera 0.0 -56.9 0.9 140 -20
+lens 45
+wait 7
+burst near 40 1
+camera 0.5 -57.0 4.6 180 0
+lens 65
+wait 7
+burst h_0 10 1
+dig 0 -54 1
+burst h_1 12 1
+dig 1 -54 1
+burst h_2 20 1
+cmd tick unfreeze
+quit

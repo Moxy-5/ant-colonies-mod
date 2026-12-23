@@ -92,7 +92,7 @@ public class PulpHeapBlock extends Block implements EatenInStages {
         }
         // The last of it has sunk in: the soil it fed grows green.
         BlockPos below = pos.below();
-        BlockState soil = level.getBlockState(below);
+        BlockState soil = com.antcolonies.savanna.registry.RootBlocks.plain(level.getBlockState(below)); // (roots or none)
         boolean fed = soil.is(Blocks.DIRT) || soil.is(Blocks.COARSE_DIRT) || Turf.is(soil);
         if (fed && !Turf.is(soil)) {
             level.setBlock(below, Turf.of(level, below), Block.UPDATE_ALL);

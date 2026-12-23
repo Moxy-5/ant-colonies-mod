@@ -711,6 +711,7 @@ drygrassdriesoutandtermitesonlyeatitdry 0.00
 drygrasseatenbyaholeleavesbaregroundandgrowsback 0.43
 drywallowsitescomeabout150blocksapartonopensavanna 0.11
 dugearthsettlesbackintotheground 0.00
+dugsoilleavesrootsthathang 0.03
 dustdevilsriseontheopenpanatmidday 0.05
 dustliesbehindtherockswhicheverchunkisfirst 0.01
 eachscoutkeepsitsownwayanditsreachgrowsonlyaftertripsitreallysearchedthenshrinkstoitsfind 0.05
@@ -729,6 +730,7 @@ everysteppehasitsoneriver 0.16
 everysteppehasitswaysin 0.43
 everytermitestungintheopeniscarriedhomeandnobodyfightspastthespot 0.09
 everyyoungoutofitsburrowfitssomepython 0.00
+fallenfloodplaintreeslieonsteppedground 0.00
 fawnskeeptotheirmothersintheircoats 0.57
 femaledipshertailintothewatertolay 0.24
 figblocksplacejoinandhang 0.00
@@ -864,6 +866,7 @@ onetoonearalivinghiveisleftanemptycomb 0.00
 onetoonearalivinghiveistakenaway 0.00
 onlandatnightthewaterbugfliestowaterhitinflightitdropsandplaysdead 0.09
 onlandthewaterbugplaysdeadthenbitesanearplayerandcrawlsoff 0.11
+onlyourtreesroottheirsoil 0.01
 orphanshideandsleepintheirburrow 0.33
 ottersamongpostsplaytheoldwaynoduet 0.11
 ottersspawninthewaterbybanksbythemselves 0.00

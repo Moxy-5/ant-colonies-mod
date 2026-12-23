@@ -333,7 +333,7 @@ public final class DryGround {
     }
 
     /** A number from 0 to under 1, the same for the same seed, place and salt. */
-    static double hash(long seed, int x, int z, int salt) {
+    public static double hash(long seed, int x, int z, int salt) {
         long h = seed ^ x * 0x9E3779B97F4A7C15L ^ z * 0xC2B2AE3D27D4EB4FL ^ salt * 0x165667B19E3779F9L;
         h ^= h >>> 33;
         h *= 0xFF51AFD7ED558CCDL;

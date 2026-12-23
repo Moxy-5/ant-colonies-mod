@@ -43,6 +43,11 @@ public final class SavannaBlockEntities {
                     AcaciaBlocks.UMBRELLA_THORN.trunk().get(), AcaciaBlocks.CAMEL_THORN.trunk().get(),
                     AcaciaBlocks.UMBRELLA_THORN.deadTrunk().get(), AcaciaBlocks.CAMEL_THORN.deadTrunk().get()).build(null));
 
+    /** The thin roots hanging where rooted soil was dug ({@code block/TreeRootsBlock}): only to be drawn swaying. */
+    @SuppressWarnings("DataFlowIssue")
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.antcolonies.savanna.block.TreeRootsBlockEntity>> TREE_ROOTS = BLOCK_ENTITIES.register("tree_roots",
+            () -> BlockEntityType.Builder.of(com.antcolonies.savanna.block.TreeRootsBlockEntity::new, RootBlocks.TREE_ROOTS.get()).build(null));
+
     private SavannaBlockEntities() {
     }
 }

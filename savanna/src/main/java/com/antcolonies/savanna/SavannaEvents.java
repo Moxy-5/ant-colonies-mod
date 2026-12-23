@@ -468,6 +468,9 @@ public class SavannaEvents {
             event.accept(SavannaItems.OCHRE_EARTH);
             event.accept(SavannaItems.STONY_EARTH);
             event.accept(SavannaItems.RED_EARTH);
+            event.accept(SavannaItems.ROOTED_RED_EARTH);
+            event.accept(SavannaItems.SAVANNA_ROOTED_DIRT);
+            event.accept(SavannaItems.TREE_ROOTS);
             event.accept(SavannaItems.RED_EARTH_PEBBLE);
             event.accept(SavannaItems.RED_DUST_EARTH);
             event.accept(SavannaItems.RED_DUST_TRACKS);

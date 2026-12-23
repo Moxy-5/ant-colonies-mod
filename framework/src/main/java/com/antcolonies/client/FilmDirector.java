@@ -81,6 +81,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * ant worker_ant walk             clear the floor, then one insect at the middle playing that clip, facing west
  * views walk 10 1.1               side (a burst of 10 frames), front, above and 3/4 shots of it, 1.1 blocks away
  *                                 (side and front level and from further off, like the lab's drawings)
+ * dig 3 -60 2                     the player breaks that block
  * walker worker_ant 0.5 -60 0.5 -90   (an optional sixth word adds saved data, e.g. BodyLength:15f)
  *                                 clear the floor, then one insect that walks where it is sent (its goals taken
  *                                 away), standing at x y z facing that way; the game is left frozen
@@ -529,6 +530,7 @@ public final class FilmDirector {
         switch (w[0]) {
             case "cmd" -> send(mc, step.substring(3).trim());
             case "wait" -> waitTicks = Integer.parseInt(w[1]);
+            case "dig" -> dig(mc, new BlockPos(Integer.parseInt(w[1]), Integer.parseInt(w[2]), Integer.parseInt(w[3])));
             case "camera" -> {
                 send(mc, String.format("tp @s %s %s %s %s %s", w[1], w[2], w[3], w[4], w[5]));
                 waitTicks = 3;
@@ -892,6 +894,17 @@ public final class FilmDirector {
     }
 
     /** Runs this on the game's own (server) side, for the walker there: its mind and legs live on that side. */
+    /** The player breaks that block, as with a shovel (the camera itself is a spectator and may not). */
+    private static void dig(Minecraft mc, BlockPos at) {
+        FilmStep.serve(mc, () -> {
+            var level = mc.getSingleplayerServer().overworld();
+            var player = level.players().get(0);
+            var state = level.getBlockState(at);
+            level.levelEvent(null, net.minecraft.world.level.block.LevelEvent.PARTICLES_DESTROY_BLOCK, at, net.minecraft.world.level.block.Block.getId(state));
+            state.onDestroyedByPlayer(level, at, player, false, level.getFluidState(at));
+        });
+    }
+
     private static void onWalker(Minecraft mc, java.util.function.Consumer<Mob> action) {
         MinecraftServer server = mc.getSingleplayerServer();
         if (server == null) {

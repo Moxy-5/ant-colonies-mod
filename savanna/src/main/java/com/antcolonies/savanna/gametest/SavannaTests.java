@@ -42,7 +42,7 @@ public final class SavannaTests {
         TestFilter.addGroup("river", "riverlife", "shark", "waterbug", "riverplants");
         TestFilter.addGroup("bees", "hives", "honeybees", "hivedefence", "harvest", "swarms", "wildhives");
         TestFilter.addGroup("plants", "trees", "flowers");
-        TestFilter.addGroup("trees", "treelife", "acacia", "treeholes", "shepherd", "steppetrees", "rivertrees", "mopane");
+        TestFilter.addGroup("trees", "treeroots", "treelife", "acacia", "treeholes", "shepherd", "steppetrees", "rivertrees", "mopane");
         TestFilter.addGroup("flowers", "raisin", "lilies", "woodland", "thorns", "finds", "steppeflora", "riverplants");
         TestFilter.addGroup("world", "lands", "worldgen", "landedge", "landsaving", "cutsoil", "speed", "highland", "ground", "mud");
         TestFilter.addGroup("ground", "dryground", "kopje", "wind", "air");
@@ -154,6 +154,7 @@ public final class SavannaTests {
         // --- world: new land, the ground and its weather ---
         TestFilter.addCategory("lands", LandSharesTests.class);         // which animal lives in which land
         TestFilter.addCategory("worldgen", SavannaWorldTests.class, SavannaLoadingTests.class);
+        TestFilter.addCategory("treeroots", TreeRootsTests.class);      // the soil full of roots under our trees, and what digging it leaves
         TestFilter.addCategory("cutsoil", CutSoilTests.class);          // soil dug away cube by cube
         TestFilter.addCategory("landsaving", LandSavingTests.class);    // a chunk written to the world's files
         TestFilter.addCategory("landedge", LandEdgeTests.class);        // Minecraft's blocks beside land still being made

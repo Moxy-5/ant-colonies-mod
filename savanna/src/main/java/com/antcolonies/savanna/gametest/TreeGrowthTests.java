@@ -676,7 +676,7 @@ public class TreeGrowthTests {
         Forest.Tree t = forest.add(new Forest.Tree("umbrella_thorn_v2", foot, seedFor(1.0, base, 3, false), 1.0, TreeStage.LIVING, -1, base));
         forest.update(level, t, base);
         helper.assertTrue(t.placedAge == 1.0 && t.living(), "the grown tree was not placed");
-        helper.assertTrue(level.getBlockState(foot).is(below) && level.getBlockState(foot.above(rise)).is(TreeBlocks.TREE_WOOD),
+        helper.assertTrue(com.antcolonies.savanna.registry.RootBlocks.plain(level.getBlockState(foot)).is(below) && level.getBlockState(foot.above(rise)).is(TreeBlocks.TREE_WOOD),
                 "the scene: its foot is not in the ground (" + column(level, foot) + ")");
         for (int d = 1; d <= 3; d++) {
             forest.update(level, t, base + d);

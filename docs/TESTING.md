@@ -20,7 +20,7 @@ category that covers it**: a new animal runs its own category and nothing else.
 | `river` | river life | `riverlife` (the older river animals' one class), `shark`, `waterbug`, `riverplants`; inside `riverlife`, one animal at a time: `otter`, `hippo`, `crocodile`, `monitor`, `crab` (and snail), `fish` (and algae) |
 | `bees` | the honey bees | `hives`, `honeybees`, `hivedefence`, `harvest`, `swarms`, `wildhives` |
 | `plants` | every plant | `trees`, `flowers` |
-| `trees` | the trees | `treelife` (blocks, growth, fall), `acacia`, `treeholes`, `shepherd`, `steppetrees`, `rivertrees`, `mopane` |
+| `trees` | the trees | `treeroots` (the rooted soil under them and what digging it leaves), `treelife` (blocks, growth, fall), `acacia`, `treeholes`, `shepherd`, `steppetrees`, `rivertrees`, `mopane` |
 | `flowers` | bushes, flowers, small plants | `raisin`, `lilies`, `woodland`, `thorns`, `finds`, `steppeflora`, `riverplants` |
 | `world` | new land, the ground, its weather | `lands` (which animal lives in which land), `worldgen`, `landedge` (vaults and trial spawners beside unmade land), `landsaving` (a chunk as it is written to disk), `cutsoil` (soil dug away cube by cube), `speed` (the shortcuts in Minecraft's own work give its very answers), `highland`, `ground`, `mud` |
 | `ground` | the drylands' ground | `dryground`, `kopje`, `wind` (tumbleweeds, dust devils), `air` |

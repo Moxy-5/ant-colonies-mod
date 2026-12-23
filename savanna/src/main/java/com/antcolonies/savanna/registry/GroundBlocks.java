@@ -179,6 +179,7 @@ public final class GroundBlocks {
         SoilRamps.signUp(ALKALI_PAN_CLAY.get(), ALKALI_PAN_CLAY_RAMP);
         SoilRamps.signUp(ALKALI_PAN_TRACKS_HOOF.get(), ALKALI_PAN_CLAY_RAMP);
         SoilRamps.signUp(ALKALI_PAN_TRACKS_PAW.get(), ALKALI_PAN_CLAY_RAMP);
+        RootBlocks.signUpRamps();
     }
 
     /** Loads the class, so the blocks above are signed up with the rest. */
