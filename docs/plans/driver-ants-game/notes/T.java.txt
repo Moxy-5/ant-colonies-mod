@@ -1,0 +1,18 @@
+import com.antcolonies.cubes.*; import net.minecraft.core.Direction; import java.util.*;
+public class T { static Map<String,Long> air=new HashMap<>();
+ static CubeGround g=(x,y,z)->~air.getOrDefault(x+","+y+","+z,0L);
+ static void lay(CubeShape s,int x,int y,int z){for(int i=0;i<s.blocks();i++)air.merge((x+s.dx(i))+","+(y+s.dy(i))+","+(z+s.dz(i)),s.cubes(i),(a,b)->a|b);}
+ // pieces by unit window steps, by window steps incl diagonal, by cubes
+ static int comps(long a,int mode){ List<int[]> p=new ArrayList<>(); int n=mode==0?4:3;
+  for(int y=0;y<n;y++)for(int z=0;z<n;z++)for(int x=0;x<n;x++){long b=mode==0?CubeMask.box(x,y,z,x+1,y+1,z+1):CubeMask.box(x,y,z,x+2,y+2,z+2); if((a&b)==b)p.add(new int[]{x,y,z});}
+  int c=0; boolean[] s=new boolean[p.size()]; for(int i=0;i<s.length;i++)if(!s[i]){c++;Deque<Integer>q=new ArrayDeque<>();q.add(i);s[i]=true;while(!q.isEmpty()){int[] u=p.get(q.poll());for(int j=0;j<s.length;j++)if(!s[j]){int[] v=p.get(j);int dx=Math.abs(u[0]-v[0]),dy=Math.abs(u[1]-v[1]),dz=Math.abs(u[2]-v[2]);boolean near=mode==2?Math.max(dx,Math.max(dy,dz))==1&&dx+dy+dz<=2:dx+dy+dz==1;if(near){s[j]=true;q.add(j);}}}} return c;}
+ static void show(String name,int x0,int y0,int x1,int y1){ // section x-y at z=0
+  System.out.println("== "+name); int[] w={3,1,0}; for(var e:new TreeMap<>(air).entrySet())System.out.printf("  block %s: cubes %d  pieces by cubes %d, 8px windows unit steps %d, with diagonals %d%n",e.getKey(),CubeMask.count(e.getValue()),comps(e.getValue(),0),comps(e.getValue(),1),comps(e.getValue(),2));
+  Opening a=CubeRules.openings(g,x0,y0,0,Direction.EAST).get(0),b=CubeRules.openings(g,x1,y1,0,Direction.EAST).get(0);
+  for(double[] d:new double[][]{{3.7,3.8},{3.7,5},{5,3.8},{5,5},{7,7}})System.out.printf("  body %.1f x %.1f joined %s%n",d[0],d[1],CubeRules.joined(g,a,b,d[0],d[1])); air.clear();}
+ public static void main(String[] q){ Direction E=Direction.EAST;
+  for(int f=0;f<4;f++){ lay(CubeShape.straight(E,f),-1,0,0); lay(CubeShape.slope(E,f,2),0,0,0); int fy=(f+4)/4,ff=(f+4)%4; lay(CubeShape.straight(E,ff),2,fy,0); lay(CubeShape.straight(E,ff),3,fy,0); show("gentle from floor "+f,-1,0,2,fy);}
+  for(int f=0;f<4;f++){ lay(CubeShape.straight(E,f),-1,0,0); lay(CubeShape.steepSlope(E,f,2),0,0,0); lay(CubeShape.straight(E,f),2,2,0); lay(CubeShape.straight(E,f),3,2,0); show("steep from floor "+f,-1,0,2,2);}
+  for(int f=0;f<4;f++){lay(CubeShape.straight(E,f),-1,0,0); lay(CubeShape.shaft(Direction.WEST,E,f,2),0,0,0); lay(CubeShape.straight(E,f),1,2,0); lay(CubeShape.straight(E,f),2,2,0); show("shaft floor "+f,-1,0,1,2);}
+  long t=System.nanoTime(); int n=0; for(int i=0;i<2_000_000;i++){n+=CubeRules.hole((x,y,z)->0x0123456789ABCDEFL*(x+7),i&7,0,0,E);} System.out.println("hole ns "+(System.nanoTime()-t)/2e6+" "+(n==0));
+ }}
