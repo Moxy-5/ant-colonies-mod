@@ -46,6 +46,7 @@ class act:
             f = importlib.import_module(m).MOVES.get(shot)
             if f:
                 self.parts.append(f(self.boss))
+                self.boss.room = getattr(self.parts[-1], 'room', None)
 
     def pose_at(self, t):
         out = {}

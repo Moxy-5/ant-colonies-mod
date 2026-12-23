@@ -3,12 +3,13 @@
     python tools/fight_tarantula.py list
     python tools/fight_tarantula.py film [OUT.mp4] [shot,shot | all] [width] [fps]        1280 wide and 60 a second when not told; a quick draft: film x.mp4 all 640 20
     python tools/fight_tarantula.py stills OUT.jpg [shot,shot | all] [n] [width]          n pictures of every shot on one sheet (3 of 640)
-    python tools/fight_tarantula.py at OUT.jpg SHOT second [second ...]                   these moments (seconds since the shot began), 960 wide each
+    python tools/fight_tarantula.py at OUT.jpg SHOT second [second ...] [w=960]           these moments (seconds since the shot began)
     python tools/fight_tarantula.py near OUT.jpg SHOT second X,Y,Z X,Y,Z [fov]            another camera on that moment: from, to (world blocks); several moments: 1.2,1.3,1.4
     python tools/fight_tarantula.py check [shot,shot | all]                               bodies in each other, feet that slide, who is under the ground
 
 The land and the player: fight_tarantula_site.js. The kit: march_moments/_tarantula.py. The shots, the cameras and the light: march_moments/_tarantula_shots.py.
 At most two browsers at a time: the computer is shared."""
+import contextlib
 import importlib
 import io
 import json
@@ -96,6 +97,32 @@ def bake(job):
     return out, len(tracks)
 
 
+@contextlib.contextmanager
+def turn():
+    """Waits for one of the BROWSERS places: never more browsers than that at a time, whoever films."""
+    import msvcrt
+    files = [open(Path(tempfile.gettempdir()) / f'fight_tarantula_browser_{i}.lock', 'a+') for i in range(BROWSERS)]
+    mine = None
+    while mine is None:
+        for f in files:
+            try:
+                f.seek(0)
+                msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+                mine = f
+                break
+            except OSError:
+                pass
+        else:
+            time.sleep(.3)
+    try:
+        yield
+    finally:
+        mine.seek(0)
+        msvcrt.locking(mine.fileno(), msvcrt.LK_UNLCK, 1)
+        for f in files:
+            f.close()
+
+
 def stage(size, ss, data):
     from moving_house_stage_test import Stage
     s = Stage(size, ss, more=['fight_tarantula_site.js'], kinds=())
@@ -108,7 +135,7 @@ def draw(job):
     """One baked shot: to pictures (out None: their bytes) or into a little film."""
     data, size, ss, fps, out, n = job
     t0 = time.time()
-    with stage(size, ss, data) as s:
+    with turn(), stage(size, ss, data) as s:
         s.eval('FIGHT.open()')
         if out is None:
             return [s.jpeg(f'FIGHT.frame({i})') for i in range(n)]
@@ -188,7 +215,8 @@ if __name__ == '__main__':
         n = int(a[3]) if len(a) > 3 else 3
         sheet(pictures([(s['name'], [s['seconds'] * (i + .5) / n for i in range(n)], None) for s in shots(names(a[2]) if len(a) > 2 else None)], int(a[4]) if len(a) > 4 else 640), a[1], n if n < 5 else 4)
     elif a and a[0] == 'at':
-        sheet(pictures([(a[2], [float(v) for v in a[3:]], None)]), a[1])
+        w = next((int(v[2:]) for v in a if v.startswith('w=')), 960)
+        sheet(pictures([(a[2], [float(v) for v in a[3:] if '=' not in v], None)], w), a[1])
     elif a and a[0] == 'near':
         cam = {'from': [float(v) for v in a[4].split(',')], 'to': [float(v) for v in a[5].split(',')], 'fov': float(a[6]) if len(a) > 6 else 30}
         sheet(pictures([(a[2], [float(v) for v in a[3].split(',')], cam)]), a[1])

@@ -18,6 +18,7 @@ EVERYTHING HERE IS IN WORLD BLOCKS: x to the right, y up, z towards the usual ca
 """
 import base64
 import bisect
+import copy
 import functools
 import io
 import json
@@ -38,6 +39,41 @@ LEGS = ('l1', 'l2', 'l3', 'l4', 'r1', 'r2', 'r3', 'r4')
 PARTS = ('femur', 'tibia', 'tarsus')
 LONG = {'small': .130, 'medium': .207, 'soldier': .379}
 da.SIZE['king_baboon_spider'] = S
+
+
+# --- the same sums as in driver_ants and model_parts, written out: a hundred ants a picture need them quick -------------
+def _mul(a, b):
+    (a0, a1, a2), (a3, a4, a5), (a6, a7, a8) = a
+    (b0, b1, b2), (b3, b4, b5), (b6, b7, b8) = b
+    return [[a0 * b0 + a1 * b3 + a2 * b6, a0 * b1 + a1 * b4 + a2 * b7, a0 * b2 + a1 * b5 + a2 * b8],
+            [a3 * b0 + a4 * b3 + a5 * b6, a3 * b1 + a4 * b4 + a5 * b7, a3 * b2 + a4 * b5 + a5 * b8],
+            [a6 * b0 + a7 * b3 + a8 * b6, a6 * b1 + a7 * b4 + a8 * b7, a6 * b2 + a7 * b5 + a8 * b8]]
+
+
+def _app(a, v):
+    x, y, z = v
+    return [r[0] * x + r[1] * y + r[2] * z for r in a]
+
+
+def _rot(r):
+    a, b, g = -math.radians(r[0]), math.radians(r[1]), -math.radians(r[2])
+    ca, sa, cb, sb, cg, sg = math.cos(a), math.sin(a), math.cos(b), math.sin(b), math.cos(g), math.sin(g)
+    return [[cb * cg, sa * sb * cg - ca * sg, ca * sb * cg + sa * sg], [cb * sg, sa * sb * sg + ca * cg, ca * sb * sg - sa * cg], [-sb, sa * cb, ca * cb]]
+
+
+def _vlen(v):
+    x, y, z = v
+    return math.sqrt(x * x + y * y + z * z)
+
+
+def _munit(v):
+    x, y, z = v
+    n = math.sqrt(x * x + y * y + z * z)
+    return [x / n, y / n, z / n]
+
+
+SLOW = da.mul, da.app, da.rot, da.mk.vlen, da.mk.unit
+da.mul, da.app, da.rot, da.mk.vlen, da.mk.unit = _mul, _app, _rot, _vlen, _munit
 
 
 # --- sums --------------------------------------------------------------------------------------------------------------
@@ -430,7 +466,14 @@ class Bug(da.Ant):
     'broken' (the old soldier: a rust-red head, half a jaw and half a feeler gone on her left)."""
     bright, broken = 1.0, None
 
+    MADE = {}
+
     def __init__(self, kind, label, size=1.0):
+        special = label.split('.')[-1]
+        first = self.MADE.get((kind, size, special if special in ('young', 'broken') else ''))
+        if first:                                   # (the model is read from its file once; everybody else is the same body with another name)
+            self.__dict__.update(copy.copy(first.__dict__), label=label, at=(0.0, 0.0), yaw=0.0, lift=0.0, hidden=set())
+            return
         super().__init__(kind, label=label, size=da.SIZE[kind] * size)
         self.kind, self.u = kind, da.SIZE[kind] * size / PB          # blocks a unit of her own
         self.long = LONG[kind] * size
@@ -442,6 +485,7 @@ class Bug(da.Ant):
         da.SIZE[self.name] = da.SIZE[kind]
         self.home = {k: (self.tip[k][0], -self.tip[k][2]) for k in da.LEGS}          # (left, forward) of each foot, her own units
         self.sole = self.tip['l1'][1]
+        self.MADE[kind, size, special if special in ('young', 'broken') else ''] = self
 
     def spot(self, leg, pos, fwd, up=(0, 1, 0), wide=1.0):
         """Where this foot stands when she stands there (world)."""
