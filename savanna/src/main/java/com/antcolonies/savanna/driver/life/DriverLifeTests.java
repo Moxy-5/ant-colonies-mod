@@ -30,7 +30,7 @@ public class DriverLifeTests {
                 helper.setBlock(x, 0, z, Blocks.DIRT);
             }
         }
-        DriverPlan plan = new DriverPlan(helper.absolutePos(new BlockPos(8, 1, 8)), Direction.NORTH, 11L, true, 4, 4);
+        DriverPlan plan = new DriverPlan(helper.absolutePos(new BlockPos(8, 1, 8)), Direction.NORTH, 11L, true, 4, 4, helper.absolutePos(new BlockPos(8, 1, 7)));
         Colony colony = DriverColonies.make(helper.getLevel(), Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(8, 1, 4))), plan, 20, false);
         helper.assertTrue(colony != null, "no colony");
         DriverFood.of(colony).orElseThrow().add(5);

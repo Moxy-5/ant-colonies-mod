@@ -15,7 +15,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public class DriverNestTests {
     @GameTest(template = "arena", timeoutTicks = 100)
     public static void aDriverAntNestPlanSurvivesASave(GameTestHelper helper) {
-        DriverPlan plan = new DriverPlan(new BlockPos(5, 60, -3), Direction.WEST, -7L, true, 3, 6);
+        DriverPlan plan = new DriverPlan(new BlockPos(5, 60, -3), Direction.WEST, -7L, true, 3, 6, new BlockPos(4, 60, -3));
         helper.assertTrue(plan.equals(DriverPlan.load(plan.save()).orElse(null)), "it came back as " + DriverPlan.load(plan.save()));
         helper.succeed();
     }

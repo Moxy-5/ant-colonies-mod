@@ -98,6 +98,6 @@ public final class DriverHome {
 
     /** Tests: something in every number that is saved. */
     public void fillForTests(ServerLevel level) {
-        plan = new DriverPlan(new BlockPos(5, 60, 3), net.minecraft.core.Direction.EAST, 7L, true, 4, 5);
+        plan = new DriverPlan(new BlockPos(5, 60, 3), net.minecraft.core.Direction.EAST, 7L, true, 4, 5, new BlockPos(6, 60, 3));
     }
 }

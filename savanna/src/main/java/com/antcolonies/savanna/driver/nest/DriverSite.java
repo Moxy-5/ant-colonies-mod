@@ -15,6 +15,6 @@ public final class DriverSite {
     }
 
     public static Found near(ServerLevel level, BlockPos feet, long seed) {
-        return new Found(new DriverPlan(feet.immutable(), Direction.NORTH, seed, (seed & 1) == 0, 4, 4), "here");
+        return new Found(new DriverPlan(feet, Direction.NORTH, seed, (seed & 1) == 0, 4, 4, feet.north()), "here");
     }
 }
