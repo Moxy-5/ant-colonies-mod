@@ -71,6 +71,7 @@ def show(size, ss=2):
 
 def sheet(out, ts, size=(640, 360), cols=4, keys=None):
     with show(size) as s:
+        s.b.sock.settimeout(300)
         ims = []
         for t in ts:
             im = s.pictures('drop', {'t': t, 'n': ANTS}, [cam(t, keys)])[0].resize(size, Image.LANCZOS)

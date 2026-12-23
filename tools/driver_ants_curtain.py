@@ -1264,7 +1264,7 @@ def fallen(slots, seed=7):
 
 COUNTS = (100, 250, 500, 1000, 1500, 2000)
 CLIMBERS = {100: 3, 175: 5, 250: 7, 375: 9, 500: 12, 625: 14, 750: 16, 875: 18, 1000: 20, 1250: 24, 1500: 28, 1750: 31, 2000: 34}      # so many climb about, from so many ants on
-MOTION = {'breathe': {'seconds': 6.0, 'out': .075}, 'sway': {'seconds': [11.0, 7.3], 'far': [.055, .034]}, 'stands': [.25, .55],
+MOTION = {'breathe': {'seconds': 6.0, 'out': .075}, 'sway': {'seconds': [11.0, 7.3], 'far': [.055, .034]}, 'stands': [.25, 1.15],
           'shiver': {'speed': .9, 'seconds': .9, 'reach': 2.6, 'far': .006, 'turn': .11, 'hertz': 11.0, 'slow': 3.4, 'up': .035, 'in_': .07,
                      'stare': {'reach': 1.5, 'after': .2, 'in': .42, 'seconds': 2.8, 'out': .9}}}
 

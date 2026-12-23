@@ -440,4 +440,5 @@ function check(n){const S=sim(n),{rec,N,frames,A}=S.a,out={n:N,stay:A.filter(a=>
  const B=S.b.A.filter(a=>a.path);out.up={start:Math.min(...B.map(a=>a.path.T[0])),lastStart:Math.max(...B.map(a=>a.path.T[0])),lastAt:Math.max(...B.map(a=>a.at)),len:B.reduce((s,a)=>s+a.path.L,0)/B.length,bad:B.reduce((s,a)=>s+a.path.bad,0)/B.length};
  let turn=0;for(const a of B)for(let i=1;i<a.path.Q.length;i++){const d=2*Math.acos(Math.min(1,Math.abs(a.path.Q[i].dot(a.path.Q[i-1]))))*57.3;if(d>45)turn++;}out.up.sharp=turn;return out;}
 return {draw,check,air,her,sim,CUT,BACK,BREAK,HOLE,mouth};};
-let DROP=
+let DROP=null;                                          // (made when it is first asked for: the other acts pay nothing)
+ACTS.drop=a=>{DROP=DROP||makeDrop();DROP.draw(a);};

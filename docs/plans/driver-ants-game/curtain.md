@@ -73,7 +73,7 @@ The ants keep the colours the user chose. Four things together make the mass rea
 
 ## How it moves
 
-All of it hangs from the roof, so everything is 0 there and grows with `h`, the distance below the roof. **And it is 0 again for whoever stands on the queen or on the floor**: sway, breath, lean and drawing-in are times `k*k*(3-2k)`, `k = (y - stands[0]) / (stands[1] - stands[0])`, kept within 0 and 1. The exact lines are in `tools/driver_ants_curtain_acts.js` (`freeAt`, `carried`, `lean`, `shiver`, `pulled`).
+All of it hangs from the roof, so everything is 0 there and grows with `h`, the distance below the roof. **And it is 0 again for whoever stands on the queen or on the floor**: sway, breath, lean and drawing-in are times `k*k*(3-2k)`, `k = (y - stands[0]) / (stands[1] - stands[0])`, kept within 0 and 1. The passage has to be long (0.25 to 1.15): with a short one the sway pulls the thin chains apart just above the floor. The exact lines are in `tools/driver_ants_curtain_acts.js` (`freeAt`, `carried`, `lean`, `shiver`, `pulled`).
 
 | | Why | What |
 |---|---|---|
