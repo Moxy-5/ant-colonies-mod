@@ -36,8 +36,8 @@ public final class LegStance {
     private static final double FIGHT_TICKS = 40.0;
     /** A foot this long at one place under the body belongs to one that stands still; a little step of its own takes this long. */
     private static final double STILL_TICKS = 10.0;
-    /** The ground carries a foot back under a walking body: more than this between two pictures, a share of the width. */
-    private static final double STILL = 0.002;
+    /** The ground carries a foot back under a walking body: more than this a tick, a share of the width. */
+    private static final double STILL = 0.006;
     private static final double STEP_TICKS = 4.0;
     private static final double STEP_HEIGHT = 0.06;
     /** A foot takes a step of its own only when its stance is this far off. */
@@ -72,6 +72,7 @@ public final class LegStance {
     private final Foot[] feet = new Foot[6];
     private double last = Double.NaN;
     private double fightUntil = Double.NEGATIVE_INFINITY;
+    private boolean seenOut;
 
     public LegStance() {
         for (int i = 0; i < 6; i++) {
@@ -120,6 +121,15 @@ public final class LegStance {
     }
 
     /**
+     * One frame in which nothing is near and every leg stands as the clip has it (instead of {@link #frame}): when a wall
+     * comes, its feet are known to stand wide, and step in one after another.
+     */
+    void allOut(double now) {
+        last = now;
+        seenOut = true;
+    }
+
+    /**
      * One frame.
      *
      * @param now the time (ticks and the part of one)
@@ -133,6 +143,8 @@ public final class LegStance {
     public void frame(double now, double width, double stride, boolean fighting, int lost, double[] ends, double[] rest, Room room) {
         double passed = now - last;
         boolean anew = !(passed >= 0.0 && passed <= FORGET);
+        boolean wasOut = seenOut && !anew;
+        seenOut = false;
         last = now;
         if (anew) {
             fightUntil = Double.NEGATIVE_INFINITY;
@@ -155,7 +167,7 @@ public final class LegStance {
             if (LostLegs.isGone(lost, i)) {
                 continue;
             }
-            if (anew) {
+            if (anew || wasOut) {
                 foot.step = USUAL_STEP * width;
                 foot.landX = rest[i * 3];
                 foot.landZ = rest[i * 3 + 2] - foot.step / 2.0;
@@ -163,7 +175,7 @@ public final class LegStance {
                 foot.liftZ = z;
                 foot.stillSince = now - STILL_TICKS;
                 foot.stepping = Double.NaN;
-                foot.to = out ? 1.0 : known(room.stance(i, z), 1.0);
+                foot.to = out || wasOut ? 1.0 : known(room.stance(i, z), 1.0);
                 foot.from = foot.to;
                 foot.stance = foot.to;
             } else if (out) {
@@ -175,10 +187,10 @@ public final class LegStance {
                 foot.liftX = x;
                 foot.liftZ = z;
             } else if (down) {
-                onTheGround(foot, i, now, x, z, width, room, oneSteps);
+                onTheGround(foot, i, now, passed, x, z, width, stride, room, oneSteps);
                 oneSteps |= !Double.isNaN(foot.stepping);
             } else {
-                inTheAir(foot, i, x, z, width, stride, room);
+                inTheAir(foot, i, x, z, rest[i * 3], rest[i * 3 + 2], width, stride, room);
             }
             foot.down = down;
             foot.x = x;
@@ -186,14 +198,15 @@ public final class LegStance {
         }
     }
 
-    private static void onTheGround(Foot foot, int leg, double now, double x, double z, double width, Room room, boolean oneSteps) {
+    private static void onTheGround(Foot foot, int leg, double now, double passed, double x, double z, double width,
+            double stride, Room room, boolean oneSteps) {
         // (at few pictures a second a whole swing can fall between two of them: the foot is suddenly far ahead)
         boolean swungUnseen = foot.down && foot.z - z > 0.2 * width;
         if (!foot.down || swungUnseen) {
             if (swungUnseen) {
                 foot.to = known(room.stance(leg, z), foot.stance);
                 foot.stance = foot.to;
-            } else if (Math.hypot(x - foot.liftX, z - foot.liftZ) > 0.5 * foot.step) {
+            } else if (!Double.isNaN(stride) || Math.hypot(x - foot.liftX, z - foot.liftZ) > 0.5 * foot.step) {
                 foot.stance = foot.to;                      // the last bit of its swing, between two pictures
             }
             foot.from = foot.stance;
@@ -203,7 +216,7 @@ public final class LegStance {
             foot.stepping = Double.NaN;
             return;
         }
-        if (Math.hypot(x - foot.x, z - foot.z) > STILL * width) {
+        if (Math.hypot(x - foot.x, z - foot.z) > STILL * passed * width) {
             foot.stillSince = now;
         }
         if (!Double.isNaN(foot.stepping)) {
@@ -225,11 +238,17 @@ public final class LegStance {
         }
     }
 
-    private static void inTheAir(Foot foot, int leg, double x, double z, double width, double stride, Room room) {
+    private static void inTheAir(Foot foot, int leg, double x, double z, double restX, double restZ, double width, double stride, Room room) {
         if (foot.down) {
-            // Just lifted: it will land where it landed the last time.
+            // Just lifted: it will land where it landed the last time. (But if the ground carried it less than a step of this
+            // walk since, it was not set down in this walk: then half a step before its place at rest.)
             foot.liftX = foot.x;
             foot.liftZ = foot.z;
+            double carried = (1.0 - IN_THE_AIR) * stride;
+            if (Math.hypot(foot.x - foot.landX, foot.z - foot.landZ) < 0.6 * carried) {
+                foot.landX = restX;
+                foot.landZ = restZ - carried / 2.0;
+            }
             foot.step = Math.max(LEAST_STEP * width, Math.hypot(foot.x - foot.landX, foot.z - foot.landZ));
             foot.from = foot.stance;
             foot.stepping = Double.NaN;

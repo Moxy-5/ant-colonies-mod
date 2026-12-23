@@ -32,7 +32,8 @@ import software.bernie.geckolib.constant.dataticket.DataTicket;
  * <li>the leg bent so that its foot comes there ({@link LegBend#bend}).
  * </ol>
  * Which model does it, and how far in, is in its body plan ({@link BodyPlans.LegsIn}): a new model needs that line and six
- * legs of three bones by their role names, nothing else. Never for the far look, one that is carried, stung or dead.
+ * legs of three bones by their role names, nothing else. Never for the far look; one that is carried, stung or dead lets its
+ * legs out.
  */
 public final class LegsIn {
     /** No farther from the camera than this (blocks): beyond it a drawn-in leg is a pixel or two. */
@@ -43,6 +44,10 @@ public final class LegsIn {
     private static final double LENGTH = 1.2;
     /** Standing still it looks at the blocks again this often (ticks). */
     private static final int LOOK_AGAIN = 10;
+    /** A drawn-in middle foot passes close by its own hip: lifted as high as in the open, its knee would tip over the back. */
+    private static final double MIDDLE_LOWER = 0.5;
+    /** A foot drawn in this much stands as far forward or back, and steps as low, as it ever does. */
+    private static final double DEEP = 0.45;
     private static final DataTicket<Mine> MINE = new DataTicket<>("antcolonies_legs_in", Mine.class);
 
     /** What is kept for one insect between frames. */
@@ -110,7 +115,7 @@ public final class LegsIn {
 
     /** One frame of one insect, after the clips and the rest of the live layer. */
     void apply(AbstractAntEntity insect, AnimatableManager<?> manager, @Nullable BodyPlans.Plan plan, float partialTick) {
-        if (insect.isFarLook() || insect.getVehicle() != null || insect.isParalysed() || insect.isDeadOrDying()) {
+        if (insect.isFarLook()) {
             return;
         }
         Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
@@ -118,24 +123,29 @@ public final class LegsIn {
             return;
         }
         Mine mine = manager.getData(MINE);
+        boolean limp = insect.getVehicle() != null || insect.isParalysed() || insect.isDeadOrDying();
+        if (limp && (mine == null || mine.out)) {
+            return;
+        }
         if (mine == null) {
             mine = new Mine();
             manager.setData(MINE, mine);
         }
         double size = insect.getDrawScale();
-        if (looksAgain(insect, mine)) {
+        double now = insect.tickCount + partialTick;
+        if (!limp && looksAgain(insect, mine)) {
             mine.from = insect.blockPosition();
             place(placed, insect, plan, mine.from, 1.0F);
             mine.room.gather(insect.level(), insect, mine.from, placed, EYE * width / 16.0, LENGTH * width / 16.0,
                     LegStance.reach(width * size, rule) / 16.0 / size);
         }
         if (mine.out && mine.room.isEmpty()) {
+            mine.stance.allOut(now);
             return;
         }
         place(placed, insect, plan, mine.from, partialTick);
-        boolean fighting = insect.isStriking() || insect.isClampingOn() || insect.clampedLegLiving() >= 0;
-        mine.out = frame(mine.stance, mine.room, placed, size, insect.tickCount + partialTick, strideOf(manager, mine), fighting,
-                insect.lostLegs());
+        boolean wide = limp || insect.isStriking() || insect.isClampingOn() || insect.clampedLegLiving() >= 0;
+        mine.out = frame(mine.stance, mine.room, placed, size, now, strideOf(manager, mine), wide, insect.lostLegs());
     }
 
     /**
@@ -143,9 +153,10 @@ public final class LegsIn {
      *
      * @param placed from the model's frame to the world
      * @param size how big it is drawn (1: a model pixel is a pixel of a block)
+     * @param wide whether its legs are to go out at once (a fight)
      * @return whether every leg stands as the clip has it
      */
-    public boolean frame(LegStance stance, SideRoom room, Matrix4f placed, double size, double now, double stride, boolean fighting, int lost) {
+    public boolean frame(LegStance stance, SideRoom room, Matrix4f placed, double size, double now, double stride, boolean wide, int lost) {
         chain(body, bodyFrame);
         for (int i = 0; i < 6; i++) {
             if (!LostLegs.isGone(lost, i)) {
@@ -155,7 +166,7 @@ public final class LegsIn {
         }
         double drawnWidth = width * size;
         double reach = LegStance.reach(drawnWidth, rule) / 16.0;
-        stance.frame(now, width, stride, fighting, lost, ends, rest, (leg, back) -> {
+        stance.frame(now, width, stride, wide, lost, ends, rest, (leg, back) -> {
             // (where the body's line runs into the wall round a bend, the room nearer its middle)
             for (double nearer = 1.0; nearer >= 0.0; nearer -= 0.5) {
                 if (room.look(placed, EYE * width / 16.0, back * nearer / 16.0, reach)) {
@@ -185,8 +196,10 @@ public final class LegsIn {
                 back = true;
             }
             // Drawn in, the front feet stand a little farther forward and the hind feet farther back.
-            double spread = (i / 2 - 1) * rule.spread() / size * Math.min(1.0, (1.0 - s) / 0.45);
-            place.set((float) (x + x * (s - 1.0) * kept), (float) (y + hop * width * kept), (float) (z + spread * kept)).div(16.0F);
+            double deep = Math.min(1.0, (1.0 - s) / DEEP);
+            double spread = (i / 2 - 1) * rule.spread() / size * deep;
+            double lower = i / 2 == 1 ? MIDDLE_LOWER * deep * Math.max(0.0, y) : 0.0;
+            place.set((float) (x + x * (s - 1.0) * kept), (float) (y + (hop * width - lower) * kept), (float) (z + spread * kept)).div(16.0F);
             legs[i].bend(bodyBack, place);
         }
         return out;

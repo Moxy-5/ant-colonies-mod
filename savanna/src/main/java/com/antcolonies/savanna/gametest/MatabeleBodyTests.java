@@ -98,7 +98,7 @@ public class MatabeleBodyTests {
      * The passage of {@code /antcolonies legsin} (docs/plans/half-tunnels.md, piece 1): the bodies of a 15 mm Matabele and
      * the biggest really go through a passage 8 pixels wide and 8 tall, there and back, past each other, touching nothing.
      */
-    @GameTest(template = "arena", timeoutTicks = 1200)
+    @GameTest(template = "arena", timeoutTicks = 2400)
     public static void bigMatabeleWalkAPassageEightPixelsWide(GameTestHelper helper) {
         BlockPos middle = helper.absolutePos(new BlockPos(MIDDLE, SURFACE, MIDDLE));
         List<MatabeleEntity> ants = NarrowPassage.build(helper.getLevel(), middle, Direction.SOUTH);
@@ -119,7 +119,9 @@ public class MatabeleBodyTests {
                 "the passage is not 8 pixels wide to the legs: " + room.left * 16.0 + " and " + room.right * 16.0);
         AABB inside = new AABB(middle).inflate(0.5, 0.0, 0.0);
         int[] ticksInside = new int[2];
+        int[] together = new int[1];
         helper.onEachTick(() -> {
+            together[0] += inside.contains(ants.get(0).position()) && inside.contains(ants.get(1).position()) ? 1 : 0;
             for (int i = 0; i < 2; i++) {
                 MatabeleEntity ant = ants.get(i);
                 if (inside.contains(ant.position())) {
@@ -134,6 +136,9 @@ public class MatabeleBodyTests {
                 helper.assertTrue(NarrowPassage.turnsOf(ants.get(i)) >= 3 && ticksInside[i] > 20, "ant " + i + " has not walked through and back: "
                         + NarrowPassage.turnsOf(ants.get(i)) + " turns, " + ticksInside[i] + " ticks inside, at " + ants.get(i).position().subtract(net.minecraft.world.phys.Vec3.atBottomCenterOf(middle)));
             }
+            helper.assertTrue(together[0] > 0, "the two were never in the passage together");
+            com.antcolonies.ColonyFrameworkMod.LOGGER.info("[legs-in] three times through in {} ticks, {} ticks inside, {} together",
+                    helper.getTick(), ticksInside[0], together[0]);
             ants.forEach(net.minecraft.world.entity.Entity::discard);
         });
     }

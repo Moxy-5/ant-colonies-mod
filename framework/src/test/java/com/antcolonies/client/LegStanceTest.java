@@ -87,6 +87,56 @@ class LegStanceTest {
     }
 
     @Test
+    void aWallPutBesideOneThatStoodInTheOpenMakesNoFootSlide() {
+        LegStance stance = new LegStance();
+        double[] rest = rest();
+        for (double t = 0; t < 100; t += 0.3) {
+            stance.allOut(t);                                 // nothing near: this is all the game calls
+        }
+        double[] before = {1, 1, 1, 1, 1, 1};
+        for (double t = 100; t < 160; t += 0.3) {
+            stance.frame(t, WIDTH, Double.NaN, false, 0, rest, rest, (leg, back) -> 0.5);
+            for (int leg = 0; leg < 6; leg++) {
+                assertTrue(stance.stance(leg) == before[leg] || stance.hop(leg) > 0 || Math.abs(stance.stance(leg) - before[leg]) < 0.02,
+                        "leg " + leg + " slid from " + before[leg] + " to " + stance.stance(leg));
+                before[leg] = stance.stance(leg);
+            }
+        }
+        for (int leg = 0; leg < 6; leg++) {
+            assertEquals(0.5, stance.stance(leg), 0.0);
+        }
+    }
+
+    @Test
+    void theFirstStepAfterCleaningAFeelerLandsWithTheStanceOfItsPlace() {
+        double stride = 12;
+        double carried = 0.55 * stride;                       // on the ground
+        for (double edge = 10.1; edge < 26; edge += 0.25) {
+            LegStance stance = new LegStance();
+            double[] rest = rest();
+            double[] ends = rest();
+            double[] gone = {0};
+            double mouth = edge;
+            LegStance.Room look = (leg, back) -> gone[0] - back > mouth ? 0.5 : 1.0;
+            double t = 0;
+            stance.frame(t, WIDTH, Double.NaN, false, 0, ends, rest, look);
+            ends[1] = 9;                                      // at its feeler, and down again where it was
+            stance.frame(t += 0.3, WIDTH, Double.NaN, false, 0, ends, rest, look);
+            ends[1] = 0;
+            stance.frame(t += 0.3, WIDTH, Double.NaN, false, 0, ends, rest, look);
+            for (int i = 1; i <= 100; i++) {                  // half a time on the ground, then one swing forward
+                double part = i / 100.0 * (0.275 + 0.45);
+                gone[0] = part * stride;
+                double swung = Math.max(0, (part - 0.275) / 0.45);
+                ends[2] = swung == 0 ? -10 + gone[0] : -10 + carried / 2 - carried * swung;
+                ends[1] = 1.4 * Math.sin(Math.PI * swung);
+                stance.frame(t += 0.1, WIDTH, stride, false, 0, ends, rest, look);
+            }
+            assertEquals(look.stance(0, ends[2]), stance.stance(0), 1.0E-3, "a passage that begins at " + edge);
+        }
+    }
+
+    @Test
     void theLegsGoOutForAFightAndStayOutAWhile() {
         LegStance stance = new LegStance();
         double[] rest = rest();

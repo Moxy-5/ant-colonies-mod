@@ -22,6 +22,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
 /**
@@ -37,10 +38,15 @@ public final class NarrowPassage {
     /** The blocks of the passage, and of the floor at each end of it. */
     private static final int LONG = 3;
     private static final int END = 2;
-    /** How far to her side of the passage's middle line each ant keeps (blocks): so that two can pass. */
-    private static final double LANE = 1.9 / 16.0;
-    /** How fast they are led (the move control's speed: about a third of a usual walk, to have time to look). */
-    private static final double PACE = 0.35;
+    /** Each ant keeps to her own side of the passage, so that two can pass: her body this far from the wall (blocks). */
+    private static final double CLEAR = 0.03;
+    /**
+     * She follows the lines between the points of her way, aiming this far ahead of her along the line (blocks), so she is
+     * well on it before the passage begins. (Sent to a point itself, she circled it: a step is as long as it is near.)
+     */
+    private static final double AHEAD = 0.25;
+    /** How fast they are led (the move control's speed: about 8 pixels a second, slow enough to look at the legs). */
+    private static final double PACE = 0.5;
 
     /** Where a led ant goes: the points of its way, from the first to the last and back again. */
     private static final class Way {
@@ -54,6 +60,8 @@ public final class NarrowPassage {
         }
     }
 
+    /** On each led ant: nobody leads one from a saved world, so it is not let back in. */
+    private static final String TAG = "antcolonies_legsin";
     private static final Map<MatabeleEntity, Way> LED = new WeakHashMap<>();
 
     private NarrowPassage() {
@@ -114,18 +122,19 @@ public final class NarrowPassage {
     }
 
     private static MatabeleEntity lead(ServerLevel level, Vec3 heart, Direction along, Direction away, float mm, int side) {
-        double mouth = LONG / 2.0 + 0.3;
+        MatabeleEntity ant = SavannaEntities.MATABELE_MAJOR.get().create(level);
+        ant.setLengthMm(mm);
+        double mouth = LONG / 2.0 + 0.7;
         double end = LONG / 2.0 + END - 0.5;
-        Vec3 lane = heart.relative(away, LANE * side);
+        Vec3 lane = heart.relative(away, (0.25 - ant.getBbWidth() / 2.0 - CLEAR) * side);
         // Out on the floor each turns round well to her own side, so they do not meet there.
         Vec3 wide = heart.relative(away, 0.25 + 0.6 * side);
         Way way = new Way(List.of(wide.relative(along, -end * side), lane.relative(along, -mouth * side), lane.relative(along, mouth * side),
                 wide.relative(along, end * side)));
-        MatabeleEntity ant = SavannaEntities.MATABELE_MAJOR.get().create(level);
-        ant.setLengthMm(mm);
         ant.keepOutOfColonies();
         ant.forgetGoalsForFilm();
         ant.setPersistenceRequired();
+        ant.addTag(TAG);
         Vec3 start = way.points.get(0);
         ant.moveTo(start.x, start.y, start.z, (side > 0 ? along : along.getOpposite()).toYRot(), 0.0F);
         level.addFreshEntity(ant);
@@ -140,25 +149,34 @@ public final class NarrowPassage {
     }
 
     @SubscribeEvent
+    public static void onJoin(EntityJoinLevelEvent event) {
+        if (event.loadedFromDisk() && event.getEntity().getTags().contains(TAG)) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
     public static void onTick(EntityTickEvent.Pre event) {
-        if (LED.isEmpty() || !(event.getEntity() instanceof MatabeleEntity ant) || ant.level().isClientSide) {
+        if (!(event.getEntity() instanceof MatabeleEntity ant) || ant.level().isClientSide || LED.isEmpty()) {
             return;
         }
         Way way = LED.get(ant);
         if (way == null || !ant.isAlive()) {
             return;
         }
-        Vec3 to = way.points.get(way.next);
-        double dx = to.x - ant.getX();
-        double dz = to.z - ant.getZ();
-        if (dx * dx + dz * dz < 0.05 * 0.05) {
+        Vec3 from = way.points.get(way.next - way.step);
+        Vec3 line = way.points.get(way.next).subtract(from);
+        Vec3 along = line.normalize();
+        double gone = (ant.getX() - from.x) * along.x + (ant.getZ() - from.z) * along.z;
+        if (gone > line.length() - 0.05) {
             if (way.next + way.step < 0 || way.next + way.step >= way.points.size()) {
                 way.step = -way.step;
                 way.turns++;
             }
             way.next += way.step;
-            to = way.points.get(way.next);
+            return;
         }
+        Vec3 to = from.add(along.scale(gone + AHEAD));
         ant.getMoveControl().setWantedPosition(to.x, ant.getY(), to.z, PACE);
     }
 }

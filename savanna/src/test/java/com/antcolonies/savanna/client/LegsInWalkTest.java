@@ -169,6 +169,13 @@ class LegsInWalkTest {
             return placed.transformPosition(p).mul(16.0F);
         }
 
+        /** Her knee in the world (pixels). */
+        Vector3f knee(String leg) {
+            GeoBone shin = bones.get("leg_" + leg + "_lower");
+            Vector3f p = new Vector3f(shin.getPivotX(), shin.getPivotY(), shin.getPivotZ()).div(16.0F);
+            return placed.transformPosition(BoneFrames.chain(shin, false).transformPosition(p)).mul(16.0F);
+        }
+
         /** Every corner of a bone's boxes in the model's frame. */
         List<Vector3f> corners(GeoBone bone, boolean rest) {
             Matrix4f frame = BoneFrames.chain(bone, rest);
@@ -227,24 +234,49 @@ class LegsInWalkTest {
         room.add(-1.0, 0.5, -OUT / 16.0, 1.0, 1.0, -IN / 16.0); // the roof
     }
 
-    private record Walked(double slide, double inWall, double widestInside, double stanceInside, double widestOutside, double[] opened) {
+    private record Walked(double slide, double inWall, double widestInside, double stanceInside, double widestOutside, double[] opened, double knee, double setInWall) {
     }
 
     /** She walks through the passage; what matters is measured on every picture. */
     private static Walked walk(Ant ant, String clip, double pace, double fps, double aside, String save) throws Exception {
+        return walk(ant, clip, pace, fps, aside, save, 0.0);
+    }
+
+    /** The same, from a stand at {@code start}, where she had just lifted every foot and put it down again. */
+    private static Walked walk(Ant ant, String clip, double pace, double fps, double aside, String save, double start) throws Exception {
         double stride = ant.stride(clip);
         passage(ant.room, HALF);
+        if (start > 0.0) {
+            ant.place(start, aside);
+            for (int i = 0; i < 3; i++) {
+                ant.pose("walk", 0.0);
+                for (GeoBone bone : ant.bones.values()) {
+                    var r = bone.getInitialSnapshot();
+                    bone.updateRotation(r.getRotX(), r.getRotY(), r.getRotZ());
+                    bone.updatePosition(0.0F, 0.0F, 0.0F);
+                }
+                if (i == 1) {
+                    GeoBone body = ant.bones.get("leg_l1").getParent();
+                    body.updatePosition(0.0F, 6.0F, 0.0F);
+                }
+                ant.legs.frame(ant.stance, ant.room, ant.placed, ant.size, -1.0 + i * 0.3, Double.NaN, false, 0);
+            }
+        }
+        double knee = 99.0;
+        double setInWall = -99.0;
+        // (from a stand the clip's first picture puts the feet elsewhere at once: a foot counts from its first step on)
+        java.util.Set<String> stepped = new java.util.HashSet<>(start > 0.0 ? List.of() : List.of(LEGS));
         Map<String, Vector3f> set = new HashMap<>();
         double slide = 0.0;
-        double inWall = 0.0;
+        double inWall = -99.0;
         double widestInside = 0.0;
         double widestOutside = 0.0;
         double stanceInside = 0.0;
         double[] opened = {Double.NaN, Double.NaN, Double.NaN};
         JsonArray frames = new JsonArray();
-        for (int i = 0; i / fps * pace < OUT + 24.0; i++) {
-            double gone = i / fps * pace;
-            ant.pose(clip, gone / ant.size / stride);
+        for (int i = 0; start + i / fps * pace < OUT + 24.0; i++) {
+            double gone = start + i / fps * pace;
+            ant.pose(clip, (gone - start) / ant.size / stride);
             ant.place(gone, aside);
             Map<String, Boolean> down = new HashMap<>();
             for (String leg : LEGS) {
@@ -262,17 +294,24 @@ class LegsInWalkTest {
                     }
                 } else {
                     set.remove(LEGS[l]);
+                    stepped.add(LEGS[l]);
                 }
-                if (-end.z > IN && -end.z < OUT) {
+                if (stepped.contains(LEGS[l]) && -end.z > IN && -end.z < OUT) {
                     inWall = Math.max(inWall, Math.abs(end.x) - HALF);
+                    if (down.get(LEGS[l])) {
+                        setInWall = Math.max(setInWall, Math.abs(end.x) - HALF);
+                    }
                 }
                 if (gone > (IN + OUT) / 2.0 && Double.isNaN(opened[l / 2]) && ant.stance.stance(l) > 0.99) {
                     opened[l / 2] = gone - OUT;
                 }
             }
-            double[] b = ant.bounds();
+            double[] b = start > 0.0 ? new double[3] : ant.bounds();     // (slow, and the same as from the open)
             if (gone > IN + 14.0 && gone < OUT - 14.0) {
                 widestInside = Math.max(widestInside, b[1] - b[0]);
+                for (String leg : LEGS) {
+                    knee = Math.min(knee, (leg.startsWith("l") ? -1.0 : 1.0) * (ant.knee(leg).x - aside));
+                }
                 stanceInside = Math.max(stanceInside, ant.stance.stance(2));
             } else if (gone < IN - 14.0) {
                 widestOutside = Math.max(widestOutside, b[1] - b[0]);
@@ -296,9 +335,9 @@ class LegsInWalkTest {
             file.add("frames", frames);
             Files.writeString(dir.resolve(save + ".json"), file.toString());
         }
-        Walked w = new Walked(slide, inWall, widestInside, stanceInside, widestOutside, opened);
-        System.out.printf("LEGS-IN %s x%.2f %s %.0f px/s %.0f fps: slide %.3f, in the wall %.3f, wide inside %.2f (stance %.3f), outside %.2f, opened after the edge at %.1f %.1f %.1f%n",
-                clip, ant.size / USUAL, save, pace, fps, slide, inWall, widestInside, stanceInside, widestOutside, opened[0], opened[1], opened[2]);
+        Walked w = new Walked(slide, inWall, widestInside, stanceInside, widestOutside, opened, knee, setInWall);
+        System.out.printf("LEGS-IN %s x%.2f %s %.0f px/s %.0f fps: slide %.3f, in the wall %.3f, wide inside %.2f (stance %.3f), outside %.2f, opened after the edge at %.1f %.1f %.1f, knee from the middle %.2f, set down in the wall %.3f%n",
+                clip, ant.size / USUAL, save, pace, fps, slide, inWall, widestInside, stanceInside, widestOutside, opened[0], opened[1], opened[2], knee, setInWall);
         return w;
     }
 
@@ -344,10 +383,47 @@ class LegsInWalkTest {
                 assertTrue(w.slide < 0.1, who + ": a foot on the ground slides " + w.slide);
                 assertTrue(w.inWall <= 0.0, who + ": a foot in the wall " + w.inWall);
                 assertEquals(one[1], w.stanceInside, 0.005, who);
+                assertTrue(w.knee > 0.5, who + ": a knee tips over her back, " + w.knee);
                 assertTrue(w.widestInside < 4.0, who + ": " + w.widestInside + " wide, two cannot pass");
                 // (at 20 pictures a second two pairs may fall on the same picture)
                 assertTrue(w.opened[0] < w.opened[2] && (w == few || w.opened[0] < w.opened[1] && w.opened[1] < w.opened[2]), who + ": not pair by pair");
             }
+        }
+    }
+
+    @Test
+    void besideOneWallOnlyTheLegsOnThatSideComeIn() throws Exception {
+        for (int side : new int[] {-1, 1}) {
+            Ant ant = new Ant("matabele_major", USUAL);
+            double wall = 2.1;
+            ant.room.add(side > 0 ? wall / 16.0 : -1.0, 0.0, -1.0, side > 0 ? 1.0 : -wall / 16.0, 1.0, 1.0);
+            ant.pose("walk", 0.0);
+            ant.place(0.0, 0.0);
+            ant.legs.frame(ant.stance, ant.room, ant.placed, ant.size, 0.0, Double.NaN, false, 0);
+            for (int l = 0; l < 6; l++) {
+                boolean near = LEGS[l].startsWith("r") == side > 0;
+                assertTrue(near ? ant.stance.stance(l) < 0.7 : ant.stance.stance(l) == 1.0, LEGS[l] + " " + ant.stance.stance(l));
+                assertTrue(ant.end(LEGS[l]).x * side < wall, LEGS[l] + " in the wall");
+            }
+        }
+    }
+
+    /**
+     * In her lane of the passage, and from a stand at any place before it: no foot is set down in the wall. (One that swings
+     * round the corner on its way in may brush it.)
+     */
+    @Test
+    void sheKeepsHerFeetOutOfTheWallAsideAndFromAStand() throws Exception {
+        for (String clip : List.of("walk_slow", "walk", "walk_fast")) {
+            double worst = -99.0;
+            double brushed = -99.0;
+            for (double start = IN - 12.0; start < IN; start += 1.0) {
+                Walked w = walk(new Ant("matabele_major", USUAL), clip, 16.0, 60.0, 1.9, null, start);
+                worst = Math.max(worst, w.setInWall);
+                brushed = Math.max(brushed, w.inWall);
+            }
+            assertTrue(worst < 0.05, clip + ": a foot set down in the wall " + worst);
+            assertTrue(brushed < 0.6, clip + ": a foot swung through the wall " + brushed);
         }
     }
 }
