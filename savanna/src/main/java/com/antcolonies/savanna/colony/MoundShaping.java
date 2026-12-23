@@ -142,7 +142,8 @@ public class MoundShaping {
             if (toward != null && !open.contains(toward) && MoundReach.isHollowInside(level, mound.colony(), from)) {
                 open.add(toward); // carved from the nest (or the shaft): it opens toward where the termite came from
             }
-            done = level.setBlockAndUpdate(pos, SavannaBlocks.TERMITE_TUNNEL.get().stateFor(level, pos, age, open));
+            done = com.antcolonies.savanna.sandbox.TermiteSandboxSession.press(level, mound.colony(), pos,
+                    SavannaBlocks.TERMITE_TUNNEL.get().stateFor(level, pos, age, open));
         } else if (job == MoundGrowth.Job.RESHAPE) {
             // A piece is filled up where it stands. Insects in it must not be buried: a player or an animal there stops
             // it (try again later); termites crawling up its channel keep a channel (it becomes a tunnel block instead
@@ -153,13 +154,13 @@ public class MoundShaping {
             }
             BlockState filled;
             if (mound.getParts(level).get(pos) == MoundPlan.Part.TUNNEL || !inCell.isEmpty() && plan != null
-                    && Mound.blockFor(plan, pos.subtract(center)).getBlock() instanceof TermiteMoundBlock) {
+                    && mound.blockForStage(plan, pos.subtract(center)).getBlock() instanceof TermiteMoundBlock) {
                 // A piece (the bottom of a spire that moves up) becomes a tunnel block where it stands, joined to the channels round it.
                 filled = SavannaBlocks.TERMITE_TUNNEL.get().stateFor(level, pos, age, doorsOf(level, pos));
             } else {
-                filled = Block.updateFromNeighbourShapes(Mound.blockFor(plan, pos.subtract(center)).setValue(MoundSoil.AGE, age), level, pos);
+                filled = Block.updateFromNeighbourShapes(mound.blockForStage(plan, pos.subtract(center)).setValue(MoundSoil.AGE, age), level, pos);
             }
-            done = level.setBlockAndUpdate(pos, filled);
+            done = com.antcolonies.savanna.sandbox.TermiteSandboxSession.press(level, mound.colony(), pos, filled);
             if (done) {
                 double top = pos.getY() + filled.getCollisionShape(level, pos).max(Direction.Axis.Y);
                 for (LivingEntity ant : inCell) {

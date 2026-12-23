@@ -1,5 +1,7 @@
 package com.antcolonies.savanna.entity;
 
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.nbt.CompoundTag;
 
 /**
@@ -20,6 +22,18 @@ public final class ScoutMemory {
     private int reach;
     /** Trips in a row it searched and came home empty. */
     private int emptyTrips;
+    private static final int HISTORY = 3;
+    private final List<Double> emptyWays = new ArrayList<>(HISTORY);
+
+    public void searchedEmpty(double bearing) {
+        if (emptyWays.size() == HISTORY) emptyWays.removeFirst();
+        emptyWays.add(wrap(bearing));
+        emptyTrips++;
+    }
+
+    public List<Double> emptyWays() {
+        return List.copyOf(emptyWays);
+    }
 
     public boolean hasHeading() {
         return !Double.isNaN(heading);
@@ -48,6 +62,7 @@ public final class ScoutMemory {
 
     public void setEmptyTrips(int emptyTrips) {
         this.emptyTrips = emptyTrips;
+        if (emptyTrips == 0) emptyWays.clear();
     }
 
     /** An angle brought into 0 to a full turn. */
@@ -67,6 +82,7 @@ public final class ScoutMemory {
         }
         mine.putInt("reach", reach);
         mine.putInt("emptyTrips", emptyTrips);
+        for (int i = 0; i < emptyWays.size(); i++) mine.putDouble("miss" + i, emptyWays.get(i));
         tag.put(TAG, mine);
     }
 
@@ -78,5 +94,10 @@ public final class ScoutMemory {
         heading = mine.contains("heading") ? wrap(mine.getDouble("heading")) : Double.NaN;
         reach = mine.getInt("reach");
         emptyTrips = mine.getInt("emptyTrips");
+        emptyWays.clear();
+        for (int i = 0; i < Math.min(HISTORY, emptyTrips) && mine.contains("miss" + i); i++) {
+            double bearing = mine.getDouble("miss" + i);
+            if (Double.isFinite(bearing)) emptyWays.add(wrap(bearing));
+        }
     }
 }

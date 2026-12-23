@@ -494,7 +494,7 @@ public class Scouts {
      * least {@code searched_share} of its trip time searching: the raid rework's search range bug, in its new form: a
      * scout that only set out, or was called home early by the hours, the rain or no way on, learns nothing). Then it
      * goes a bit farther next time (its reach grows {@code range_step}, up to {@code most_range}) and its direction
-     * drifts a little; its reach already the most, its direction swings instead. True if it counted.
+     * drifts once, then avoids the last three unsuccessful bearings. True if it counted.
      */
     public boolean cameHomeEmpty(ServerLevel level, MatabeleEntity ant, Trip trip, int searchTicks, String why) {
         SavannaNumbers.ScoutNumbers numbers = raids.numbers();
@@ -512,27 +512,38 @@ public class Scouts {
         ScoutMemoryView memory = new ScoutMemoryView(ant, numbers, startReach(numbers));
         int from = memory.reach();
         double fromHeading = ant.scoutMemory().hasHeading() ? ant.scoutMemory().heading() : trip.heading();
-        ant.scoutMemory().setEmptyTrips(ant.scoutMemory().emptyTrips() + 1);
-        String change;
-        if (from < numbers.mostRange()) {
-            int to = Math.min(numbers.mostRange(), from + Math.max(1, numbers.rangeStep()));
-            ant.scoutMemory().setReach(to);
-            ant.scoutMemory().setHeading(fromHeading + colony.random().nextGaussian() * Math.toRadians(search.drift()));
-            change = "its reach grows from " + from + " to " + to + " blocks and its way drifts from the " + compass(fromHeading)
-                    + " to the " + compass(ant.scoutMemory().heading()) + " (" + Math.round(Math.toDegrees(fromHeading)) + " to "
-                    + Math.round(Math.toDegrees(ant.scoutMemory().heading())) + " degrees)";
-        } else {
-            ant.scoutMemory().setReach(from);
-            ant.scoutMemory().setHeading(fromHeading + colony.random().nextGaussian() * Math.toRadians(search.swing()));
-            change = "its reach is already the most, " + from + " blocks, so its way swings from the " + compass(fromHeading) + " to the "
-                    + compass(ant.scoutMemory().heading()) + " (" + Math.round(Math.toDegrees(fromHeading)) + " to "
-                    + Math.round(Math.toDegrees(ant.scoutMemory().heading())) + " degrees)";
-        }
+        var scout = ant.scoutMemory();
+        scout.searchedEmpty(trip.heading());
+        int to = Math.min(numbers.mostRange(), from + Math.max(1, numbers.rangeStep()));
+        scout.setReach(to);
+        boolean explore = scout.emptyTrips() >= 2;
+        double spread = from < numbers.mostRange() ? search.drift() : search.swing();
+        double proposed = fromHeading + colony.random().nextGaussian() * Math.toRadians(spread);
+        scout.setHeading(explore ? freshBearing(proposed, scout.emptyWays()) : proposed);
+        String change = "reach " + from + " to " + to + " blocks, "
+                + (explore ? "avoiding recent empty directions" : "retrying nearby")
+                + " (" + Math.round(Math.toDegrees(fromHeading)) + " to "
+                + Math.round(Math.toDegrees(scout.heading())) + " degrees)";
         headings.put(ant.getUUID(), ant.scoutMemory().heading());
         reaches.put(ant.getUUID(), ant.scoutMemory().reach(startReach(numbers)));
         say(level, name + " searched " + searchTicks / 20 + " s and found nothing worth a raid (" + why + ", "
                 + ant.scoutMemory().emptyTrips() + " empty trip(s) in a row): " + change);
         return true;
+    }
+
+    /** Sample the compass once per completed miss. Only the scout's own experience influences this choice. */
+    private static double freshBearing(double proposed, List<Double> misses) {
+        double best = proposed;
+        double widest = -1;
+        for (int i = 0; i < 24; i++) {
+            double candidate = proposed + i * Math.PI / 12;
+            double gap = gapTo(candidate, misses);
+            if (gap > widest) {
+                widest = gap;
+                best = candidate;
+            }
+        }
+        return best;
     }
 
     /**

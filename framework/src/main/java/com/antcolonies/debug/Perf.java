@@ -48,6 +48,16 @@ public final class Perf {
     private static long worstServerNanos;
     private static long insectTicks;
     private static long searches;
+    private static long priorSearches, priorFailures;
+
+    /** Cumulative so isolated tests can subtract snapshots across report windows. */
+    public static long searchesForTests() {
+        return priorSearches + searches;
+    }
+
+    public static long failuresForTests() {
+        return priorFailures + failedSearches;
+    }
     private static long failedSearches;
     private static long expansions;
     private static long longestSearchNanos;
@@ -209,6 +219,8 @@ public final class Perf {
         serverNanos = 0;
         worstServerNanos = 0;
         insectTicks = 0;
+        priorSearches += searches;
+        priorFailures += failedSearches;
         searches = 0;
         failedSearches = 0;
         expansions = 0;

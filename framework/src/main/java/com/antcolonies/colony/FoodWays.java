@@ -184,6 +184,60 @@ public class FoodWays {
         return crumblingRunways.stream().map(List::copyOf).toList();
     }
 
+    /**
+     * Register a physically prepared runway when constructing a disposable observation plot. The real
+     * hole, plant and clearance checks still select feeding and repair; this grants no food or activity.
+     */
+    public void prepareObservationRunway(Level level, Runway runway) {
+        var cells = List.copyOf(runway.cells());
+        if (colony.foodMap().surveyRadius() == 0 || cells.isEmpty() || cells.size() > 32
+                || !cells.getFirst().equals(runway.hole().above()) || cells.getLast().distManhattan(runway.food()) != 1
+                || !colony.foragingHoles().isHole(level, runway.hole()) || runwayAt(runway.hole()) != null
+                || !LandReady.at(level, runway.food())) {
+            throw new IllegalArgumentException("Not a prepared trial runway.");
+        }
+        var seen = new HashSet<BlockPos>();
+        BlockPos previous = runway.hole();
+        for (BlockPos cell : cells) {
+            if (cell.distManhattan(previous) != 1 || !seen.add(cell) || !LandReady.at(level, cell)
+                    || !Nest.isDugOut(level, cell) || runwayOf(cell) != null) {
+                throw new IllegalArgumentException("Prepared runway has an obstructed or invalid cell.");
+            }
+            previous = cell;
+        }
+        addRunway(new Runway(runway.hole().immutable(), runway.food().immutable(), cells.stream().map(BlockPos::immutable).toList()));
+    }
+
+    /**
+     * Scoutable covered stands in a separately opted-in observation plot. Reuse real registered
+     * feeding ways only. A blocked tunnel, closed mouth, exhausted crop or torn cover supplies no stand.
+     */
+    public List<BlockPos> trialCoveredScoutCells(Level level) {
+        if (runways.isEmpty() || !colony.questions().ask(level, ColonyQuestions.TRIAL_COVERED_SURVEY, null)) return List.of();
+        int radius = colony.foodMap().surveyRadius();
+        var center = colony.getCenter();
+        List<BlockPos> cells = new ArrayList<>();
+        var tunnels = colony.foragingHoles().tunnels(level);
+        for (Runway runway : runways) {
+            if (!inSurveySquare(center, radius, runway.food()) || !ForagingHoles.isOpen(level, runway.hole()) || colony.isHoleKeptShut(level, runway.hole())
+                    || !LandReady.at(level, runway.food()) || !colony.food().isFoodPlant(level.getBlockState(runway.food()))
+                    || colony.keepsOff(level, runway.food()) || colony.isAlarmed(level, runway.food())
+                    || tunnels.stream().noneMatch(t -> t.hole().equals(runway.hole()) && ForagingHoles.isDug(level, t))
+                    || !isRunwayClosed(level, runway)) continue;
+            for (BlockPos at : runway.cells()) {
+                if (!at.equals(runway.hole().above()) && inSurveySquare(center, radius, at) && Nest.isDugOut(level, at)
+                        && level.getBlockState(at.below()).isFaceSturdy(level, at.below(), Direction.UP)
+                        && colony.foodMap().mayScout(at) && colony.mayForageAt(level, at) && !colony.isAlarmed(level, at))
+                    cells.add(at);
+            }
+        }
+        return List.copyOf(cells);
+    }
+
+    private static boolean inSurveySquare(BlockPos center, int radius, BlockPos at) {
+        return radius > 0 && Math.abs(at.getX() - center.getX()) <= radius && Math.abs(at.getZ() - center.getZ()) <= radius;
+    }
+
     /** Tests only: a runway of mud sheeting as if the colony had planned it (its cells must be laid out by the test). */
     public void addRunwayForTests(Runway runway) {
         addRunway(runway);

@@ -157,6 +157,7 @@ public class SavannaClientEvents {
                 context, new InsectModel<TermiteWorkerEntity>(
                         ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "termite_worker")))
                 .withScale(TermiteQueenModel.RENDER_SCALE));
+        event.registerEntityRenderer(SavannaEntities.TERMITE_ALATE.get(), TermiteAlateRenderer::new);
         event.registerEntityRenderer(SavannaEntities.TERMITE_NYMPH.get(), context -> new TermiteNymphRenderer(context,
                 SpeciesBodies.of(SavannaSpecies.MACROTERMES).youngLook()));
         // Soldiers (tools/termite_models.py): each its own file (idle, the walks and turns, head_bang, bite). The major's

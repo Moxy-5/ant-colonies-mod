@@ -114,6 +114,12 @@ public final class ColonyQuestions {
      */
     public static final Kind<AbstractAntEntity> KEEP_FROM_DEFENCE = Kind.of("keep_from_defence");
 
+    /** A part is tracking this exact body and must not have it anonymously folded or advanced while absent. */
+    public static final Kind<UUID> MEMBER_KEPT_REAL = Kind.of("member_kept_real");
+
+    /** Whether this disposable trial may survey its own known geometry, not pre-confirmed food, under covered runways. */
+    public static final Kind<Void> TRIAL_COVERED_SURVEY = Kind.of("trial_covered_survey");
+
     // --- answering and asking ------------------------------------------------------------------------------------------
 
     private record Signed(int place, String who, Answerer<?> answerer) {

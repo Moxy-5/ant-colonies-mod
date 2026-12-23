@@ -123,6 +123,10 @@ public class NestLedger {
         budget = PER_SECOND;
         turnover = 0; // (the blocks are looked at again from now: the cancelled pairs never reach them)
         boolean changed = applyBodies(level, eyes);
+        if ((store != 0 || nurseFood != 0 || ripened != 0 || aged != 0) && colony.nest().phase6HasStrandedComb(level)) {
+            // The ledger has no bed addresses. Neither discard a pending amount nor pay it using a sealed chamber.
+            return changed;
+        }
         // Fungus comb, in the order it happened: layers put on top (fresh), then ripened and gone old, and only then the
         // old layers eaten or crumbled taken off the bottom (most of them went old while away: see docs/BUGS.md 26).
         changed |= addToStore(level, eyes);

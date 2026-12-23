@@ -3,8 +3,10 @@ package com.antcolonies.savanna.colony;
 import com.antcolonies.colony.AwayReport;
 import com.antcolonies.colony.Colony;
 import com.antcolonies.colony.NestLife;
+import com.antcolonies.colony.NurseFood;
 import com.antcolonies.colony.QueenCare;
 import com.antcolonies.savanna.SavannaMod;
+import com.antcolonies.savanna.SavannaSpecies;
 import com.antcolonies.savanna.entity.TermiteKingEntity;
 
 import net.minecraft.nbt.CompoundTag;
@@ -23,9 +25,46 @@ public class KingCare {
     private long lastFed = Colony.NOT_SET;
     /** He starved while the colony was away (he dies when his land loads again, see {@link #starves}). Saved. */
     private boolean starvedAway;
+    // Only the completed transitions survive reload. Contact timing is observational.
+    private boolean gathered;
+    private boolean nurseTookOver;
+    private java.util.UUID carryingKing;
+    private long lastInspection = Colony.NOT_SET;
+
+    public long lastInspection() {
+        return lastInspection;
+    }
+
+    public void inspect(long now) {
+        lastInspection = now;
+    }
+
+    public boolean gathered() {
+        return gathered;
+    }
+
+    public boolean nurseTookOver() {
+        return nurseTookOver;
+    }
+
+    public void pickedUp(java.util.UUID king) {
+        gathered = true;
+        carryingKing = king;
+    }
+
+    public void putDown() {
+        carryingKing = null;
+    }
+
+    public void handOff() {
+        nurseTookOver = true;
+    }
 
     KingCare(Colony colony) {
         this.colony = colony;
+        if (colony.version() == SavannaParts.TERMITE_TRIAL && SavannaSpecies.MACROTERMES.equals(colony.getSpecies())) {
+            colony.hooks().plug(Colony.JOB_PREFERENCES, 10, "king_care", new FoundingJobs(colony));
+        }
     }
 
     /** Whether the colony has a king who is alive as far as the brain knows. */
@@ -82,19 +121,37 @@ public class KingCare {
             return false;
         }
         fed(level);
+        var care = NurseFood.care(colony);
+        if (care != null) care.served(level, NurseFood.Recipient.KING, null, false, true, 1, 0);
         colony.away().note(level, AwayReport.What.KING_FED, 1);
         return true;
     }
 
     /** Once a second while the colony is away: his clock runs on; true if he starved just now. */
     boolean liveAway(ServerLevel level) {
+        if (!colony.lineageClockValid(level.getGameTime())) return false;
+        // Royals stay real when the workers fold. Settle a held egg exactly once.
+        if (carryingKing != null) {
+            if (colony.brood().holdsEgg(carryingKing)) colony.brood().foldCarriedEgg(carryingKing);
+            carryingKing = null;
+        }
         if (!isAlive() || !hungerRunsOut(level)) {
             return false;
         }
         starvedAway = true;
+        colony.royalLineage().ifPresent(pair -> colony.confirmRoyalLoss(
+                level, com.antcolonies.colony.RoyalLineage.Role.KING, pair.king(), pair.generation()));
         colony.away().noteKingStarved();
         SavannaMod.LOGGER.info("[away] colony {}: the king starved while the colony was away", colony.getId());
         return true;
+    }
+
+    void tickSuccession(ServerLevel level) {
+        Phase8Trial.tickSuccession(level, colony, false);
+    }
+
+    void tickSuccessionAway(ServerLevel level) {
+        Phase8Trial.tickSuccession(level, colony, true);
     }
 
     /** His clock stands still (starts over) while he cannot get hungry: see {@link QueenCare#royalsGetHungry}. */
@@ -111,11 +168,17 @@ public class KingCare {
     }
 
     void save(CompoundTag tag) {
+        if (gathered) tag.putBoolean("kingGatheredEgg", true);
+        if (nurseTookOver) tag.putBoolean("foundingNurse", true);
+        if (carryingKing != null) tag.putUUID("kingWithEgg", carryingKing);
         tag.putLong("kingLastFed", lastFed);
         tag.putBoolean("kingStarvedAway", starvedAway);
     }
 
     void load(CompoundTag tag) {
+        gathered = tag.getBoolean("kingGatheredEgg");
+        nurseTookOver = tag.getBoolean("foundingNurse");
+        carryingKing = tag.hasUUID("kingWithEgg") ? tag.getUUID("kingWithEgg") : null;
         lastFed = tag.contains("kingLastFed") ? tag.getLong("kingLastFed") : Colony.NOT_SET;
         starvedAway = tag.getBoolean("kingStarvedAway");
     }

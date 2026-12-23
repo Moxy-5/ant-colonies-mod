@@ -39,6 +39,8 @@ public class SavannaItems {
 
     public static final DeferredItem<BlockItem> TERMITE_MOUTH = ITEMS.registerSimpleBlockItem(SavannaBlocks.TERMITE_MOUTH);
 
+    public static final DeferredItem<BlockItem> TERMITE_COMPACT_MOUTH = ITEMS.registerSimpleBlockItem(SavannaBlocks.TERMITE_COMPACT_MOUTH);
+
     public static final DeferredItem<BlockItem> TERMITE_RAMP = ITEMS.registerSimpleBlockItem(SavannaBlocks.TERMITE_RAMP);
 
     public static final DeferredItem<BlockItem> TERMITE_TUNNEL = ITEMS.registerSimpleBlockItem(SavannaBlocks.TERMITE_TUNNEL);

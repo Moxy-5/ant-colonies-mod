@@ -36,6 +36,18 @@ public record SpeciesBodies(Supplier<EntityType<AntLarvaEntity>> young, Supplier
         float drawSize) {
     private static final Map<ResourceLocation, SpeciesBodies> BY_SPECIES = new LinkedHashMap<>();
 
+    // Only species opting into clustered brood supply a shell length in world blocks.
+    private static final Map<ResourceLocation, Float> EGG_LENGTHS = new LinkedHashMap<>();
+
+    public static synchronized void registerEggLength(ResourceLocation species, float length) {
+        if (!(length > 0 && length < 1)) throw new IllegalArgumentException("Invalid egg length");
+        EGG_LENGTHS.put(species, length);
+    }
+
+    public static float eggLength(ResourceLocation species) {
+        return EGG_LENGTHS.getOrDefault(species, 0F);
+    }
+
     /** A species whose every caste has one body, its young and dead drawn at the usual size. */
     public SpeciesBodies(Supplier<EntityType<AntLarvaEntity>> young, Supplier<EntityType<AntCorpseEntity>> corpse,
             Map<String, Supplier<? extends EntityType<? extends AbstractAntEntity>>> castes, ResourceLocation youngLook,

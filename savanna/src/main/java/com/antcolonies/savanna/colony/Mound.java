@@ -4,6 +4,8 @@ import com.antcolonies.colony.LandReady;
 import com.antcolonies.colony.Claims;
 import com.antcolonies.colony.Colony;
 import com.antcolonies.colony.NestWalls;
+import com.antcolonies.nav.Foothold;
+import com.antcolonies.nav.Route;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -29,12 +31,16 @@ import com.antcolonies.savanna.entity.TermiteWorkerEntity;
 import com.antcolonies.registry.ModTags;
 import com.antcolonies.savanna.species.SavannaNumbers.MoundNumbers;
 import com.antcolonies.savanna.registry.SavannaBlocks;
+import com.antcolonies.savanna.sandbox.Phase8Masonry;
+import com.antcolonies.savanna.sandbox.TermiteSandboxSession;
 
 import com.antcolonies.savanna.species.SavannaNumbers;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -107,12 +113,45 @@ public class Mound {
     private final Map<BlockPos, Long> unreachable = new HashMap<>();
     /** Tunnel blocks a builder holds a window open in, until the game time given ({@link #plugStrayWindows}; not saved). */
     private final Map<BlockPos, Long> windowsHeld = new HashMap<>();
+    /** A Cathedral channel has room for one holder while a temporary work opening is in use. */
+    private final Map<BlockPos, WindowClaim> trialWindows = new HashMap<>();
+    private record WindowClaim(UUID owner, Direction side, long until, @Nullable BlockState reservedFace) {}
     /** How often (ticks) the mound looks for windows nobody works through. */
     private static final int WINDOW_LOOK_TICKS = 100;
     /** Termites on their way to dig soil (not saved). */
     private final Claims<UUID> soilClaims = new Claims<>();
-    /** How many pellets have been taken from each block being dug (not saved: a half-dug block gives a few too many after a reload). */
+    private static final String TRIAL_MOUND_PREFIX = "phase6Mound";
+    private static final String TRIAL_MOUND_SEED = TRIAL_MOUND_PREFIX + "Seed";
+    private static final String TRIAL_MOUND_VARIANT = TRIAL_MOUND_PREFIX + "Cathedral";
+    private static final String TRIAL_MOUND_DIGS = TRIAL_MOUND_PREFIX + "PartialDigs";
+    private static final Set<String> TRIAL_MOUND_KEYS = Set.of(TRIAL_MOUND_SEED, TRIAL_MOUND_VARIANT,
+            TRIAL_MOUND_DIGS, Phase8Masonry.KEY, Phase8Masonry.SURFACE);
+    /** How many pellets are already owned by workers from each not-yet-completed dig. */
     private final Map<BlockPos, Integer> pelletsTaken = new HashMap<>();
+    private static final int TRIAL_TRACKED_DIGS = 64;
+    /** The marked scene's immutable identity; used to discard any cached answer from before enrollment. */
+    @Nullable
+    private Long trialPlanSeed;
+    private boolean trialPlanCathedral;
+    private static final boolean TRIAL_TRACE = Boolean.getBoolean("antcolonies.phase6.trace");
+    @Nullable
+    private java.util.function.Consumer<Phase6Press> trialPressObserver;
+
+    @Nullable
+    private Phase6Press lastPhase6Press;
+
+    public record Phase6Press(long tick, UUID worker, BlockPos from, BlockPos at, BlockState before, BlockState after) {}
+
+    /** Read-only transient observation; the saved world/ledger, not this, is the authority. */
+    @Nullable
+    public Phase6Press lastPhase6Press() {
+        return lastPhase6Press;
+    }
+
+    /** Test-only observation of actual successful commits; no job or state is created. */
+    public void observePhase6PressForTests(java.util.function.Consumer<Phase6Press> observer) {
+        trialPressObserver = observer;
+    }
 
     record Claim(BlockPos spot, long until) {
     }
@@ -164,9 +203,9 @@ public class Mound {
         }
         int h = getStage(level);
         // (never waits for a plan, R5-1: a mound whose soil counts are not known yet shows "?" until they are)
-        String walls = wallsKnown(numbers(), waits(level)) ? String.valueOf(wallsAt[Math.max(1, Math.min(h, numbers().maxHeight()))]) : "?";
+        String walls = wallsKnown(numbers(), waits(level)) ? String.valueOf(wallsAt[Math.max(1, Math.min(h, maxHeight(numbers())))]) : "?";
         return String.format(" | mound stage %d (earned %d) of %d, %d/%s blocks finished, earned %.1f blocks", h, getEarnedStage(level),
-                numbers().maxHeight(), countFinished(level), walls, getAllowance(level));
+                maxHeight(numbers()), countFinished(level), walls, getAllowance(level));
     }
 
     Colony colony() {
@@ -201,8 +240,40 @@ public class Mound {
         return numbers() != null && !colony.isFounding();
     }
 
+    public boolean phase6Cathedral() {
+        return colony.nest().phase6Cathedral();
+    }
+
+    private int maxHeight(MoundNumbers numbers) {
+        return MoundPlan.maxHeight(numbers, phase6Cathedral());
+    }
+
+    private void syncTrialGeometry() {
+        if (!colony.nest().phase6Active()) {
+            return;
+        }
+        long seed = colony.nest().phase6Seed();
+        boolean cathedral = phase6Cathedral();
+        if (trialPlanSeed != null && trialPlanSeed == seed && trialPlanCathedral == cathedral) {
+            return;
+        }
+        trialPlanSeed = seed;
+        trialPlanCathedral = cathedral;
+        shapesFor = null;
+        held = null;
+        cachedStage = 0;
+        cachedShape = null;
+        cachedParts = Map.of();
+        spotsTick = Long.MIN_VALUE;
+        savedWalls = new int[0];
+        reachAt = new int[0];
+    }
+
     /** What makes this colony's mound look a little different from every other one (fixed per colony). */
     private long seed() {
+        if (colony.nest().phase6Active()) {
+            return colony.nest().phase6Seed();
+        }
         return seedForTests != null ? seedForTests : colony.getId().getMostSignificantBits() ^ colony.getId().getLeastSignificantBits();
     }
 
@@ -223,20 +294,21 @@ public class Mound {
      * ticking never waits: tick spikes, 2026-11-10).
      */
     private boolean wallsKnown(MoundNumbers numbers, boolean wait) {
+        syncTrialGeometry();
         if (numbers.equals(shapesFor)) {
             return true;
         }
-        int[] walls = MoundPlan.wallsIfKnown(numbers, seed());
-        if (walls == null && savedWalls.length == numbers.maxHeight() + 1) {
+        int[] walls = MoundPlan.wallsIfKnown(numbers, seed(), phase6Cathedral());
+        if (walls == null && savedWalls.length == maxHeight(numbers) + 1) {
             walls = savedWalls;
         }
         if (walls == null) {
             if (!wait) {
-                MoundPlan.grownSoon(numbers, seed());
+                MoundPlan.grownSoon(numbers, seed(), phase6Cathedral());
                 return false;
             }
-            MoundPlan.growth(numbers, seed());
-            walls = MoundPlan.wallsIfKnown(numbers, seed());
+            MoundPlan.growth(numbers, seed(), phase6Cathedral());
+            walls = MoundPlan.wallsIfKnown(numbers, seed(), phase6Cathedral());
         }
         shapesFor = numbers;
         wallsAt = walls;
@@ -256,14 +328,14 @@ public class Mound {
             return 0;
         }
         int h = getStage(level);
-        int[] known = MoundPlan.reachIfKnown(numbers, seed());
+        int[] known = MoundPlan.reachIfKnown(numbers, seed(), phase6Cathedral());
         if (known != null) {
             reachAt = known;
-        } else if (reachAt.length != numbers.maxHeight() + 1) {
-            MoundPlan.grownSoon(numbers, seed());
+        } else if (reachAt.length != maxHeight(numbers) + 1) {
+            MoundPlan.grownSoon(numbers, seed(), phase6Cathedral());
             return (int) Math.ceil(com.antcolonies.savanna.worldgen.MoundPlaces.footReach(h));
         }
-        return reachAt[Math.max(1, Math.min(h, numbers.maxHeight()))];
+        return reachAt[Math.max(1, Math.min(h, maxHeight(numbers)))];
     }
 
     /** The game test server waits for a mound's shape: its ticks outrun the second of growing (docs/BUGS.md 73). */
@@ -283,7 +355,7 @@ public class Mound {
             return 0;
         }
         wallsKnown(numbers, true);
-        return wallsAt[Math.max(1, Math.min(h, numbers.maxHeight()))];
+        return wallsAt[Math.max(1, Math.min(h, maxHeight(numbers)))];
     }
 
     /**
@@ -292,7 +364,7 @@ public class Mound {
      * asks, right after {@link #getParts} had the plan).
      */
     private List<MoundPlan.Shape> stages(MoundNumbers numbers) {
-        return held != null ? held : MoundPlan.growth(numbers, seed());
+        return held != null ? held : MoundPlan.growth(numbers, seed(), phase6Cathedral());
     }
 
     private MoundPlan.Shape stage(int h, MoundNumbers numbers) {
@@ -306,11 +378,12 @@ public class Mound {
      * there before anything needs it); farther off it lets go, and only the soil counts stay.
      */
     void keepShapes(net.minecraft.server.level.ServerLevel level) {
+        syncTrialGeometry();
         MoundNumbers numbers = numbers();
         if (numbers == null || !com.antcolonies.colony.Watchers.near(level, center, SHAPES_NEAR)) {
             held = null;
         } else if (held == null) {
-            held = MoundPlan.growthSoon(numbers, seed());
+            held = MoundPlan.growthSoon(numbers, seed(), phase6Cathedral());
         }
         if (held != null) {
             drying.tick(level, getParts(level)); // (its soil dries by the time it was left alone, before the player is there)
@@ -341,7 +414,7 @@ public class Mound {
         }
         int workers = colony.getCount(TermiteWorkerEntity.CASTE);
         double perTick = (numbers.blocksPerDay() + numbers.blocksPerDayPerWorker() * workers) / 24000.0;
-        double most = wallsKnown(numbers, waits(level)) ? wallsAt[numbers.maxHeight()] : Double.MAX_VALUE; // (capped once known)
+        double most = wallsKnown(numbers, waits(level)) ? wallsAt[maxHeight(numbers)] : Double.MAX_VALUE; // (capped once known)
         allowance = Math.min(most, allowance + Math.max(0, now - updatedAt) * perTick);
         updatedAt = now;
         return allowance;
@@ -358,7 +431,7 @@ public class Mound {
         }
         double earned = getAllowance(level);
         int h = 1;
-        while (h < numbers.maxHeight() && wallsAt[h + 1] <= earned) {
+        while (h < maxHeight(numbers) && wallsAt[h + 1] <= earned) {
             h++;
         }
         return h;
@@ -401,7 +474,8 @@ public class Mound {
             return;
         }
         stageCheckedAt = now;
-        if (workStage < earned && stageKnown(level) && (now - lastProgress >= STALL_TICKS || isStageDone(level))) {
+        if (workStage < earned && stageKnown(level)
+                && ((!phase6Cathedral() && now - lastProgress >= STALL_TICKS) || isStageDone(level))) {
             workStage++;
             lastProgress = now;
         }
@@ -449,7 +523,8 @@ public class Mound {
      */
     boolean nextStage(Level level, boolean stalled) {
         int stage = getStage(level);
-        if (stage >= getEarnedStage(level) || !stageKnown(level) || !stalled && !isStageDone(level)) {
+        if (stage >= getEarnedStage(level) || !stageKnown(level)
+                || (!stalled || phase6Cathedral()) && !isStageDone(level)) {
             return false;
         }
         workStage = stage + 1;
@@ -522,7 +597,7 @@ public class Mound {
         }
         int h = getStage(level);
         if (h != cachedStage) {
-            List<MoundPlan.Shape> stages = held != null ? held : wait ? MoundPlan.growth(numbers, seed()) : MoundPlan.growthSoon(numbers, seed());
+            List<MoundPlan.Shape> stages = held != null ? held : wait ? MoundPlan.growth(numbers, seed(), phase6Cathedral()) : MoundPlan.growthSoon(numbers, seed(), phase6Cathedral());
             if (stages == null) {
                 return cachedParts; // (on its way)
             }
@@ -544,13 +619,14 @@ public class Mound {
      * {@link #crumbleLeftovers}).
      */
     public void tick(Level level) {
+        syncTrialGeometry();
         MoundNumbers numbers = numbers();
         if (numbers == null) {
             return;
         }
         if (held == null) {
             // (the colony is here, its insects real: it holds its plan)
-            held = waits(level) ? MoundPlan.growth(numbers, seed()) : MoundPlan.growthSoon(numbers, seed());
+            held = waits(level) ? MoundPlan.growth(numbers, seed(), phase6Cathedral()) : MoundPlan.growthSoon(numbers, seed(), phase6Cathedral());
             if (held == null) {
                 return;
             }
@@ -624,7 +700,7 @@ public class Mound {
                     && state.getValue(TermiteRampBlock.FACING) == cachedShape.facing().get(offset);
             case SPIRE -> state.getBlock() instanceof TermiteSpireBlock && cachedShape != null
                     && state.getValue(TermiteSpireBlock.THICKNESS).equals(cachedShape.thickness().get(offset));
-            case MOUTH -> state.getBlock() instanceof TermiteMouthBlock;
+            case MOUTH -> phase6Cathedral() ? state.is(SavannaBlocks.TERMITE_COMPACT_MOUTH.get()) : state.getBlock() instanceof TermiteMouthBlock;
             default -> true;
         };
     }
@@ -819,6 +895,9 @@ public class Mound {
         }
         if (best != null) {
             buildClaims.put(ant.getUUID(), new Claim(best, now + CLAIM_TICKS));
+            if (TRIAL_TRACE) {
+                tracePhase6(level, ant.getUUID(), "claim", best, "");
+            }
         }
         return best;
     }
@@ -830,6 +909,20 @@ public class Mound {
             }
         }
         return false;
+    }
+
+    public boolean hasBuildClaim(Level level, UUID worker, BlockPos spot) {
+        Claim claim = buildClaims.get(worker);
+        return claim != null && claim.until > level.getGameTime() && claim.spot.equals(spot);
+    }
+
+    /** Back away with the pellet. Do not plan through the disputed spot or the temporary window. */
+    @Nullable
+    public Route phase6Withdraw(Level level, AbstractAntEntity ant, Foothold at, BlockPos spot, @Nullable Direction side) {
+        if (!phase6Cathedral() || !ant.isAlive() || !colony.getId().equals(ant.getColonyId())
+                || !at.isChannel() || !phase6SafeWork(level, ant, at.cell())) return null;
+        var close = side == null ? null : new MoundSafePassage.Window(at.cell(), side);
+        return MoundSafePassage.home(level, colony, ant, at, spot, close, false);
     }
 
     public void releaseBuildSpot(UUID ant) {
@@ -844,6 +937,71 @@ public class Mound {
     /** A builder bit a window open in this tunnel block and works through it, for at most this long. */
     public void windowHeld(Level level, BlockPos tunnel, int ticks) {
         windowsHeld.put(tunnel.immutable(), level.getGameTime() + ticks);
+    }
+
+    /** Acquire a Cathedral aperture without overwriting another builder's active channel claim. */
+    public boolean phase6OpenWindow(Level level, AbstractAntEntity ant, BlockPos tunnel, Direction side, int duration) {
+        if (!phase6Cathedral() || !ant.isAlive() || !colony.getId().equals(ant.getColonyId())
+                || !LandReady.round(level, tunnel, 1) || !phase6SafeWork(level, ant, tunnel.relative(side))
+                || !(level.getBlockState(tunnel).getBlock() instanceof TermiteTunnelBlock)) return false;
+        long now = level.getGameTime();
+        WindowClaim old = trialWindows.get(tunnel);
+        if (old != null && old.until > now && (!old.owner.equals(ant.getUUID()) || old.side != side)) return false;
+        BlockState reservedFace = null;
+        Claim claim = buildClaims.get(ant.getUUID());
+        BlockPos outside = tunnel.relative(side);
+        // A ramp is placed in one press. Advertising a way out during the wind-up
+        // invites commuters into the cell the builder needs to keep clear.
+        if (claim != null && claim.until > now && claim.spot.equals(outside)
+                && getParts(level).get(outside) == MoundPlan.Part.RAMP && level.isEmptyBlock(outside)
+                && !level.getBlockState(tunnel).getValue(TermiteTunnelBlock.OPEN.get(side))
+                && TermiteSandboxSession.ownsWorkWall(level, colony, tunnel)) {
+            reservedFace = level.getBlockState(outside);
+        } else if (!TermiteTunnelBlock.setWindow(level, tunnel, side, true)) {
+            // The first pellet physically plugs the window. Reserve the same short reach for the next
+            // press, but do not make a navigable aperture across the solid face while the worker waits.
+            if (claim == null || claim.until <= now || !claim.spot.equals(tunnel.relative(side))
+                    || !TermiteSandboxSession.ownsWorkFace(level, colony, tunnel, side)) return false;
+            reservedFace = level.getBlockState(claim.spot);
+        }
+        trialWindows.put(tunnel.immutable(), new WindowClaim(ant.getUUID(), side, now + duration, reservedFace));
+        return true;
+    }
+
+    /** On retreat/interruption, release only one's own opening. If unsafe it remains for a later safe check. */
+    public void phase6ReleaseWindow(Level level, AbstractAntEntity ant, BlockPos tunnel, Direction side) {
+        WindowClaim old = trialWindows.get(tunnel);
+        if (old == null || !old.owner.equals(ant.getUUID()) || old.side != side) return;
+        trialWindows.remove(tunnel);
+        if (old.reservedFace == null || LandReady.at(level, tunnel) && TermiteSandboxSession.ownsWorkWall(level, colony, tunnel))
+            closeTrialWindow(level, tunnel, side);
+    }
+
+    /** A dead builder's claim does not reserve a layer/window until its timeout. */
+    public void phase6BuilderDeparted(Level level, AbstractAntEntity ant) {
+        if (!phase6Cathedral()) return;
+        releaseBuildSpot(ant.getUUID());
+        shaping.releaseShapeJob(ant.getUUID());
+        for (var entry : List.copyOf(trialWindows.entrySet())) {
+            if (entry.getValue().owner.equals(ant.getUUID())) phase6ReleaseWindow(level, ant, entry.getKey(), entry.getValue().side);
+        }
+    }
+
+    private boolean closeTrialWindow(Level level, BlockPos tunnel, Direction side) {
+        BlockPos beside = tunnel.relative(side);
+        if (!LandReady.round(level, tunnel, 2) || !(level.getBlockState(tunnel).getBlock() instanceof TermiteTunnelBlock)
+                || !level.getBlockState(tunnel).getValue(TermiteTunnelBlock.OPEN.get(side))
+                || getParts(level).get(beside) == MoundPlan.Part.OPEN || colony.nest().isInside(level, beside)
+                || !MoundSafePassage.canClose(level, colony, new MoundSafePassage.Window(tunnel, side), null, null))
+            return false;
+        if (ownedWorkSlit(level, tunnel, side))
+            return level.setBlockAndUpdate(tunnel, level.getBlockState(tunnel).setValue(TermiteTunnelBlock.OPEN.get(side), false));
+        return TermiteTunnelBlock.setWindow(level, tunnel, side, false);
+    }
+
+    private boolean ownedWorkSlit(Level level, BlockPos tunnel, Direction side) {
+        return side != Direction.DOWN && level.getBlockState(tunnel.relative(side)).is(SavannaBlocks.TERMITE_MOUND.get())
+                && TermiteSandboxSession.ownsWorkWall(level, colony, tunnel);
     }
 
     /** The builder plugged its window again. */
@@ -863,9 +1021,11 @@ public class Mound {
             return; // (the tick comes once a second: one look in every WINDOW_LOOK_TICKS)
         }
         windowsHeld.values().removeIf(until -> until <= now);
+        trialWindows.values().removeIf(claim -> claim.until <= now);
         for (Map.Entry<BlockPos, MoundPlan.Part> entry : parts.entrySet()) {
             BlockPos pos = entry.getKey();
-            if (entry.getValue() != MoundPlan.Part.TUNNEL || windowsHeld.containsKey(pos) || !LandReady.round(level, pos, 1)) {
+            if (entry.getValue() != MoundPlan.Part.TUNNEL || windowsHeld.containsKey(pos)
+                    || trialWindows.containsKey(pos) || !LandReady.round(level, pos, 1)) {
                 continue;
             }
             BlockState state = level.getBlockState(pos);
@@ -875,9 +1035,19 @@ public class Mound {
             for (Direction side : Direction.values()) {
                 BlockPos beside = pos.relative(side);
                 if (state.getValue(TermiteTunnelBlock.OPEN.get(side)) && parts.get(beside) != MoundPlan.Part.OPEN
-                        && level.getBlockState(beside).getCollisionShape(level, beside).isEmpty() && !colony.nest().isInside(level, beside)) {
-                    TermiteTunnelBlock.setWindow(level, pos, side, false);
-                    state = level.getBlockState(pos);
+                        && (level.getBlockState(beside).getCollisionShape(level, beside).isEmpty()
+                                || phase6Cathedral() && ownedWorkSlit(level, pos, side)) && !colony.nest().isInside(level, beside)) {
+                    if (phase6Cathedral()) {
+                        closeTrialWindow(level, pos, side);
+                    } else {
+                        TermiteTunnelBlock.setWindow(level, pos, side, false);
+                    }
+                    // Neighbor callbacks can replace the entire tunnel or reserve it again.
+                    // Only continue scanning the same wall with the expected side closed.
+                    var after = level.getBlockState(pos);
+                    if ((after != state && after != state.setValue(TermiteTunnelBlock.OPEN.get(side), false))
+                            || trialWindows.containsKey(pos) || windowsHeld.containsKey(pos)) break;
+                    state = after;
                 }
             }
         }
@@ -897,7 +1067,103 @@ public class Mound {
      * built for a while (see {@link #FALLBACK_AFTER_TICKS}).
      */
     public boolean mayUseFallbacks(Level level) {
-        return lastProgress != Colony.NOT_SET && level.getGameTime() - lastProgress >= FALLBACK_AFTER_TICKS;
+        return !phase6Cathedral() && lastProgress != Colony.NOT_SET && level.getGameTime() - lastProgress >= FALLBACK_AFTER_TICKS;
+    }
+
+    /** Trial commit: one live claim, one pellet, and an inside return route with the altered cell blocked. */
+    @Nullable
+    public Route phase6Press(Level level, AbstractAntEntity ant, BlockPos spot,
+            @Nullable BlockPos tunnel, @Nullable Direction side) {
+        return checkedPress(level, ant, spot, tunnel, side, null);
+    }
+
+    @Nullable
+    private Route checkedPress(Level level, AbstractAntEntity ant, BlockPos spot, @Nullable BlockPos tunnel,
+            @Nullable Direction side, @Nullable WindowClaim opened) {
+        Claim claim = buildClaims.get(ant.getUUID());
+        Foothold at = ant.getNavigator().getFoothold();
+        if (!phase6Cathedral() || !ant.isAlive() || !colony.getId().equals(ant.getColonyId()) || ant.getCarriedBlock() == null
+                || claim == null || claim.until <= level.getGameTime() || !spot.equals(claim.spot)
+                || at == null || !LandReady.round(level, spot, 1) || !LandReady.round(level, at.cell(), 1)
+                || !MoundReach.canBuildFrom(level, colony, at, spot, mayOpenWindows(level))
+                || !phase6SafeWork(level, ant, spot)
+                || !level.getEntitiesOfClass(LivingEntity.class, new AABB(spot), LivingEntity::isAlive).isEmpty()) {
+            return null;
+        }
+        MoundSafePassage.Window closing = null;
+        if (tunnel != null && side != null) {
+            WindowClaim window = trialWindows.get(tunnel);
+            if (window == null || window.until <= level.getGameTime() || !window.owner.equals(ant.getUUID())
+                    || window.side != side || !tunnel.equals(at.cell()) || MoundReach.windowFor(level, colony, at, spot) != side
+                    || !(level.getBlockState(tunnel).getBlock() instanceof TermiteTunnelBlock)
+                    || opened != null && opened != window) return null;
+            closing = new MoundSafePassage.Window(tunnel, side);
+            if (window.reservedFace != null) {
+                if (!(level instanceof net.minecraft.server.level.ServerLevel server) || server.getEntity(ant.getUUID()) != ant
+                        || !(ant instanceof TermiteWorkerEntity) || !spot.equals(tunnel.relative(side))
+                        || level.getBlockState(spot) != window.reservedFace
+                        || !(window.reservedFace.isAir()
+                                ? getParts(level).get(spot) == MoundPlan.Part.RAMP
+                                        && TermiteSandboxSession.ownsWorkWall(level, colony, tunnel)
+                                : TermiteSandboxSession.ownsWorkFace(level, colony, tunnel, side))) return null;
+                if (opened == null) {
+                    if (!MoundSafePassage.canClose(level, colony, closing, spot, ant)
+                            || MoundSafePassage.home(level, colony, ant, at, spot, closing, false) == null) return null;
+                    // Bite through the claimed tunnel face only during contact. Recheck the actual aperture,
+                    // worker, receipts, support and retreat after synchronous neighbor callbacks.
+                    var wall = level.getBlockState(tunnel);
+                    var slit = wall.setValue(TermiteTunnelBlock.OPEN.get(side), true);
+                    if (wall == slit) return null;
+                    try {
+                        if (!level.setBlockAndUpdate(tunnel, slit)) return null;
+                        return checkedPress(level, ant, spot, tunnel, side, window);
+                    } finally {
+                        // A normal layer plugs itself through its neighbor update. If a callback interrupted
+                        // the press, restore only this exact owned wall; defer to safe cleanup if occupied.
+                        if (LandReady.round(level, tunnel, 2) && level.getBlockState(tunnel) == slit
+                                && TermiteSandboxSession.ownsWorkWall(level, colony, tunnel)
+                                && MoundSafePassage.canClose(level, colony, closing, spot, ant))
+                            level.setBlockAndUpdate(tunnel, wall);
+                    }
+                }
+            }
+            if (!level.getBlockState(tunnel).getValue(TermiteTunnelBlock.OPEN.get(side))
+                    || !MoundSafePassage.canClose(level, colony, closing, spot, ant)) return null;
+        } else if (at.isChannel() && level.getBlockState(at.cell()).getBlock() instanceof TermiteTunnelBlock) {
+            return null; // a tunnel press without its own actually open work aperture is never allowed
+        }
+        // A previous answer cannot justify a press once the site/footing has changed.
+        spotsTick = Long.MIN_VALUE;
+        if (!isPieceJob(level, spot) && (!level.getFluidState(spot).isEmpty() || !TermiteMoundBlock.canStartAt(level, spot))) return null;
+        if (!isBuildSpot(level, spot)) return null;
+        Route home = MoundSafePassage.home(level, colony, ant, at, spot, closing, false);
+        if (home == null) return null;
+        BlockState old = level.getBlockState(spot);
+        if (!addLayer(level, spot)) return null;
+        ant.setCarriedBlock(null);
+        BlockState built = level.getBlockState(spot);
+        lastPhase6Press = new Phase6Press(level.getGameTime(), ant.getUUID(), at.cell().immutable(), spot.immutable(), old, built);
+        if (TRIAL_TRACE) {
+            tracePhase6(level, ant.getUUID(), "press", spot, "from=" + at.cell().toShortString()
+                    + " returnSteps=" + home.size() + " old=" + old + " new=" + built);
+        }
+        if (trialPressObserver != null) trialPressObserver.accept(lastPhase6Press);
+        return home;
+    }
+
+    boolean phase6SafeWork(Level level, AbstractAntEntity ant, BlockPos target) {
+        var raid = colony.part(SavannaParts.RAID_DEFENCE).orElse(null);
+        return !ant.badlyWounded() && !colony.danger().isDangerous(level, target)
+                && !colony.danger().isDangerous(level, ant.blockPosition())
+                && (raid == null || raid.retreatFor(ant.getUUID()) == null);
+    }
+
+    /** A diagnostic, not a historical ledger; off unless explicitly requested. */
+    public void tracePhase6(Level level, UUID ant, String kind, BlockPos cell, String detail) {
+        if (TRIAL_TRACE && phase6Cathedral()) {
+            com.antcolonies.savanna.SavannaMod.LOGGER.info("[p6-build] t={} colony={} worker={} {} cell={} {}",
+                    level.getGameTime(), colony.getId(), ant, kind, cell.toShortString(), detail);
+        }
     }
 
     /**
@@ -914,15 +1180,15 @@ public class Mound {
                 return false;
             }
         }
+        BlockState expected;
         if (isPieceJob(level, spot)) {
             // A piece: the plan's ramp, spire piece or mouth, fresh (it dries with age like the rest).
-            BlockState piece = blockFor(cachedShape, spot.subtract(center)).setValue(MoundSoil.AGE, 0);
-            if (!level.setBlockAndUpdate(spot, Block.updateFromNeighbourShapes(piece, level, spot))) {
-                return false;
-            }
-        } else if (!SavannaBlocks.TERMITE_MOUND.get().addLayer(level, spot)) {
-            return false;
+            BlockState piece = blockForStage(cachedShape, spot.subtract(center)).setValue(MoundSoil.AGE, 0);
+            expected = Block.updateFromNeighbourShapes(piece, level, spot);
+        } else {
+            expected = SavannaBlocks.TERMITE_MOUND.get().nextLayer(level, spot);
         }
+        if (expected == null || !TermiteSandboxSession.press(level, colony, spot, expected)) return false;
         progressed(level);
         spotsTick = Long.MIN_VALUE;
         BlockState now = level.getBlockState(spot);
@@ -1033,20 +1299,39 @@ public class Mound {
         if (!counted && !wantsSoil(level)) {
             return false;
         }
-        if (pelletsTaken.size() > 64) {
-            pelletsTaken.clear(); // only blocks being dug right now matter
+        if (phase6Cathedral()) {
+            // Never clear known live ownership just because another source starts. Abandoned entries
+            // are conservative until a real block-completion event; the cap avoids unbounded saves.
+            if (pelletsTaken.size() >= TRIAL_TRACKED_DIGS && !pelletsTaken.containsKey(dug)) {
+                return false;
+            }
+        } else if (pelletsTaken.size() > 64) {
+            pelletsTaken.clear(); // legacy behavior
         }
         int taken = pelletsTaken.getOrDefault(dug, 0);
         if (taken >= TermiteMoundBlock.FINISHED) {
             return false;
         }
         pelletsTaken.put(dug.immutable(), taken + 1);
+        if (phase6Cathedral() && level instanceof net.minecraft.server.level.ServerLevel server) {
+            com.antcolonies.colony.ColonyManager.get(server).markChanged();
+            if (TRIAL_TRACE) {
+                tracePhase6(level, ant, "pickup", dug, "sourcePellet=" + (taken + 1));
+            }
+        }
         return true;
+    }
+
+    /** The real diggers already own part of this source. Away work must leave it for a real completion. */
+    boolean hasPhase6PartialDig(BlockPos target) {
+        return phase6Cathedral() && pelletsTaken.containsKey(target);
     }
 
     /** The block is dug out: forget how many pellets it gave. */
     public void blockDug(Level level, BlockPos dug) {
-        pelletsTaken.remove(dug);
+        if (pelletsTaken.remove(dug) != null && phase6Cathedral() && level instanceof net.minecraft.server.level.ServerLevel server) {
+            com.antcolonies.colony.ColonyManager.get(server).markChanged();
+        }
         if (getParts(level).containsKey(dug)) {
             progressed(level);
         }
@@ -1078,7 +1363,7 @@ public class Mound {
         // Clear what is left of an earlier mound outside the new shape.
         int reach = MoundPlan.REACH + 1;
         for (BlockPos pos : BlockPos.betweenClosed(center.offset(-reach, -MAX_FOOTING, -reach),
-                center.offset(reach, numbers.maxHeight() + 8, reach))) {
+                center.offset(reach, maxHeight(numbers) + 8, reach))) {
             if (!parts.containsKey(pos) && isMoundBlock(level.getBlockState(pos)) && !isFooting(parts, pos)) {
                 level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
             }
@@ -1092,7 +1377,7 @@ public class Mound {
                 continue;
             }
             BlockPos offset = pos.subtract(center);
-            level.setBlock(pos, blockFor(shape, offset), 2);
+            level.setBlock(pos, blockForStage(shape, offset), 2);
             if (entry.getValue() == MoundPlan.Part.MOUTH) {
                 mouths.add(pos);
             }
@@ -1135,12 +1420,21 @@ public class Mound {
      * the entrance.) A mouth is put slim and a tunnel closed; the blocks beside them set them right once they are there.
      */
     public static BlockState blockFor(MoundPlan.Shape shape, BlockPos offset) {
+        return blockFor(shape, offset, false);
+    }
+
+    public BlockState blockForStage(MoundPlan.Shape shape, BlockPos offset) {
+        return blockFor(shape, offset, phase6Cathedral());
+    }
+
+    public static BlockState blockFor(MoundPlan.Shape shape, BlockPos offset, boolean cathedral) {
         int age = shape.age().getOrDefault(offset, 0);
         return switch (shape.parts().get(offset)) {
             case WALL -> soil(age);
             case TUNNEL -> SavannaBlocks.TERMITE_TUNNEL.get().defaultBlockState().setValue(MoundSoil.AGE, age);
             case OPEN -> Blocks.AIR.defaultBlockState();
-            case MOUTH -> SavannaBlocks.TERMITE_MOUTH.get().defaultBlockState().setValue(MoundSoil.AGE, age);
+            case MOUTH -> (cathedral ? SavannaBlocks.TERMITE_COMPACT_MOUTH.get() : SavannaBlocks.TERMITE_MOUTH.get())
+                    .defaultBlockState().setValue(MoundSoil.AGE, age);
             case SPIRE -> SavannaBlocks.TERMITE_SPIRE.get().defaultBlockState().setValue(MoundSoil.AGE, age)
                     .setValue(TermiteSpireBlock.THICKNESS, shape.thickness().get(offset));
             case RAMP -> SavannaBlocks.TERMITE_RAMP.get().defaultBlockState().setValue(MoundSoil.AGE, age)
@@ -1163,7 +1457,26 @@ public class Mound {
         drying.last = level.getGameTime() - 7;
     }
 
+    private final Phase8Masonry masonry = new Phase8Masonry();
+    public Phase8Masonry masonry() { return masonry; }
+
     void save(CompoundTag tag) {
+        syncTrialGeometry();
+        masonry.save(tag);
+        if (trialPlanSeed != null) {
+            tag.putLong(TRIAL_MOUND_SEED, trialPlanSeed);
+            tag.putBoolean(TRIAL_MOUND_VARIANT, trialPlanCathedral);
+        }
+        if (phase6Cathedral() && !pelletsTaken.isEmpty()) {
+            ListTag digs = new ListTag();
+            pelletsTaken.forEach((pos, count) -> {
+                CompoundTag entry = new CompoundTag();
+                entry.putLong("pos", pos.asLong());
+                entry.putInt("count", count);
+                digs.add(entry);
+            });
+            tag.put(TRIAL_MOUND_DIGS, digs);
+        }
         tag.putDouble("moundAllowance", allowance);
         tag.putLong("moundUpdated", updatedAt);
         tag.putInt("moundWorkStage", workStage);
@@ -1180,7 +1493,48 @@ public class Mound {
         }
     }
 
+    /** Validate before restoring work, cache hints, or partially owned soil from a marked scene. */
+    private void readTrialMound(CompoundTag tag) {
+        boolean active = colony.nest().phase6Active();
+        for (String key : tag.getAllKeys()) {
+            if (key.startsWith(TRIAL_MOUND_PREFIX) && (!active || !TRIAL_MOUND_KEYS.contains(key))) {
+                throw new IllegalArgumentException("Phase 6 mound state without a compatible nest: " + key);
+            }
+        }
+        if (!active) {
+            return; // a true legacy save has no Phase 6 companions
+        }
+        if (!tag.contains(TRIAL_MOUND_SEED, Tag.TAG_LONG) || tag.getLong(TRIAL_MOUND_SEED) != colony.nest().phase6Seed()
+                || !tag.contains(TRIAL_MOUND_VARIANT, Tag.TAG_BYTE)
+                || tag.getByte(TRIAL_MOUND_VARIANT) != (phase6Cathedral() ? 1 : 0)) {
+            throw new IllegalArgumentException("Phase 6 mound identity does not match its nest");
+        }
+        if (!tag.contains(TRIAL_MOUND_DIGS)) {
+            return;
+        }
+        if (!phase6Cathedral() || !(tag.get(TRIAL_MOUND_DIGS) instanceof ListTag digs)
+                || digs.size() > TRIAL_TRACKED_DIGS || !digs.isEmpty() && digs.getElementType() != Tag.TAG_COMPOUND) {
+            throw new IllegalArgumentException("Invalid Phase 6 mound dig ledger");
+        }
+        for (int i = 0; i < digs.size(); i++) {
+            CompoundTag entry = digs.getCompound(i);
+            int count = entry.getInt("count");
+            if (!entry.getAllKeys().equals(Set.of("pos", "count"))
+                    || !entry.contains("pos", Tag.TAG_LONG) || !entry.contains("count", Tag.TAG_INT)
+                    || count < 1 || count > TermiteMoundBlock.FINISHED
+                    || pelletsTaken.putIfAbsent(BlockPos.of(entry.getLong("pos")), count) != null) {
+                throw new IllegalArgumentException("Invalid Phase 6 mound dig entry");
+            }
+        }
+    }
+
     void load(CompoundTag tag) {
+        readTrialMound(tag);
+        if ((tag.contains(Phase8Masonry.KEY) || tag.contains(Phase8Masonry.SURFACE))
+                && (!phase6Cathedral() || !tag.contains(com.antcolonies.colony.RoyalLineage.KEY, Tag.TAG_COMPOUND)
+                || tag.getCompound(com.antcolonies.colony.RoyalLineage.KEY).contains("birth") || colony.getId().version() != 8
+                || !masonry.read(tag, center))) throw new IllegalArgumentException("Invalid Phase 8 construction ledger");
+        syncTrialGeometry();
         allowance = tag.getDouble("moundAllowance");
         updatedAt = tag.contains("moundUpdated") ? tag.getLong("moundUpdated") : Colony.NOT_SET;
         workStage = tag.getInt("moundWorkStage"); // 0 in an old save: climbs up from the first stage

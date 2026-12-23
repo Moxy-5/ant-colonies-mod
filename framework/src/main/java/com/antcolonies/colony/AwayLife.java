@@ -21,10 +21,16 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.util.TriState;
+import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
 
 /**
  * The brain, part 2, step 2a: the colony goes away and comes back. The user's decision (2026-10-14): colonies live while
@@ -52,7 +58,14 @@ import net.minecraft.world.phys.Vec3;
  *
  * <p>Species-neutral: any insect with a colony and a nest caste, and every egg and larva (or nymph).
  */
+@EventBusSubscriber(modid = ColonyFrameworkMod.MODID)
 public class AwayLife {
+    private static final String PHASE6_PELLET_OWNER = "antcoloniesPhase6PelletOwner";
+    /** A species can reconcile a saved walk on the original body after the grace period. */
+    public interface Returning {
+        void resumeReturn(ServerLevel level, Colony colony, long elapsed);
+    }
+
     /**
      * How long (ticks) the nest's middle or an insect must have been frozen before it counts as away (a minute; my pick).
      * Public: a species' group job out in the field (a raid column) gives a member out of sight the same grace.
@@ -107,9 +120,9 @@ public class AwayLife {
         ADULT, EGG, LARVA
     }
 
-    /** What a frozen worker held in its mandibles (a soil pellet is just lost, as when it dies). */
+    /** What a frozen worker held in its mandibles; only Cathedral preserves a soil carrier's body while away. */
     enum Load {
-        NONE, SEED, RICH_SEED, NURSE_FOOD, RICH_NURSE_FOOD, EGG, BODY
+        NONE, SEED, RICH_SEED, NURSE_FOOD, RICH_NURSE_FOOD, EGG, BODY, BUILD_PELLET
     }
 
     /**
@@ -119,26 +132,26 @@ public class AwayLife {
      * it grows into. All as when it was frozen.
      */
     record Frozen(Kind kind, String caste, long grownUpAt, Load load, long left, int fed, @Nullable String growsInto,
-            long frozenAt, boolean folded, long lastMeal, String speciesLoad, int speciesCount, int lostLegs, long lostLegAt) {
+            long frozenAt, boolean folded, long lastMeal, String speciesLoad, int speciesCount, int lostLegs, long lostLegAt, @Nullable Brood.Commitment commitment) {
         Frozen(Kind kind, String caste, long grownUpAt, Load load, long left, int fed, @Nullable String growsInto,
-                long frozenAt, boolean folded, long lastMeal, String speciesLoad, int speciesCount) {
-            this(kind, caste, grownUpAt, load, left, fed, growsInto, frozenAt, folded, lastMeal, speciesLoad, speciesCount, 0, Long.MIN_VALUE);
+                long frozenAt, boolean folded, long lastMeal, String speciesLoad, int speciesCount, Brood.Commitment commitment) {
+            this(kind, caste, grownUpAt, load, left, fed, growsInto, frozenAt, folded, lastMeal, speciesLoad, speciesCount, 0, Long.MIN_VALUE, commitment);
         }
 
         Frozen fold() {
             return new Frozen(kind, caste, grownUpAt, load, left, fed, growsInto, frozenAt, true, lastMeal, speciesLoad, speciesCount,
-                    lostLegs, lostLegAt);
+                    lostLegs, lostLegAt, commitment);
         }
 
         /** An adult as it is now, with what it holds. */
-        static Frozen adult(AbstractAntEntity mob, long grownUpAt, long now) {
+        static Frozen adult(AbstractAntEntity mob, long grownUpAt, long now, boolean preserveBuilding) {
             mob.eatUpItsMeal(); // (review R6-21: a meal in its jaws is eaten, never counted in as food it carries)
-            Load load = loadOf(mob);
+            Load load = preserveBuilding && mob.isCarrying() ? Load.BUILD_PELLET : loadOf(mob);
             CarriedLoad held = mob.getLoad();
             boolean species = load == Load.NONE && !held.isEmpty() && held.kind().folds();
-            return new Frozen(Kind.ADULT, mob.nestCaste(), grownUpAt, load, 0, 0, null, now, false, mob.getLastMeal(),
+            return new Frozen(Kind.ADULT, Population.groupOf(mob), grownUpAt, load, 0, 0, null, now, false, mob.getLastMeal(),
                     species ? held.kind().name().toString() : "", species ? Math.max(1, held.item().getCount()) : 0,
-                    mob.lostLegs(), mob.lostLegAt());
+                    mob.lostLegs(), mob.lostLegAt(), null);
         }
     }
 
@@ -273,7 +286,7 @@ public class AwayLife {
             return;
         }
         Frozen was = frozen.get(entity.getUUID());
-        if (was != null && was.folded()) {
+        if (was != null && (was.folded() || futureLineageFrozen(was, level.getGameTime()))) {
             // Folded into the numbers already: its body was loaded again in land where nothing ticks and is leaving
             // once more. It stays the one number it is (review R1-43: a new record here was folded in a second time).
             return;
@@ -285,6 +298,34 @@ public class AwayLife {
         }
     }
 
+    private static boolean futureLineageFrozen(Frozen record, long now) {
+        return LineageBrood.isProtected(record.commitment()) && record.frozenAt() > now;
+    }
+
+    private long lineageAgeLimit() {
+        return Math.max(colony.profile().brood().larvaStarveTicks(), Brood.HARDEN_TICKS + 20L);
+    }
+
+    /** Phase 8 considers a frozen, still-physical owner unknown, not eligible or dead. */
+    public java.util.List<Brood.Commitment> unfoldedLineageYoung() {
+        return frozen.values().stream().filter(row -> !row.folded() && LineageBrood.isProtected(row.commitment()))
+                .map(Frozen::commitment).toList();
+    }
+
+    /** A still-physical saved body counts as unresolved until its authoritative fold or return. */
+    boolean hasUnfoldedYoungMember(UUID member) {
+        return frozen.values().stream().anyMatch(row -> unsettledYoung(row) && row.commitment() != null
+                && row.commitment().id().equals(member));
+    }
+
+    boolean hasUnfoldedYoung() {
+        return frozen.values().stream().anyMatch(AwayLife::unsettledYoung);
+    }
+
+    private static boolean unsettledYoung(Frozen row) {
+        return !row.folded() && (row.kind() == Kind.EGG || row.kind() == Kind.LARVA);
+    }
+
     /** What this insect, egg or larva is now, to be written down; null if it is none the colony folds in. */
     @Nullable
     private Frozen frozenOf(ServerLevel level, Entity entity) {
@@ -293,13 +334,19 @@ public class AwayLife {
         // (A paralysed insect is never folded in: it lies where it was stung and dies there in time, M8 step 2b.)
         if (entity instanceof AbstractAntEntity mob && mob.nestCaste() != null && mob.isAlive() && !mob.staysABody()) { // (review R3-38)
             long grownUpAt = mob.getGrownUpAt() == AbstractAntEntity.AGE_NOT_SET ? now : mob.getGrownUpAt();
-            what = Frozen.adult(mob, grownUpAt, now);
+            what = Frozen.adult(mob, grownUpAt, now, colony.nest().phase6Cathedral());
         } else if (entity instanceof AntEggEntity egg && egg.isAlive()) {
+            // A rejected commitment must not migrate from a body into this colony's authoritative save.
+            if (egg.inertLineage() || !egg.lineageClockCompatible(level, colony)
+                    || !colony.brood().allowsEggCommitment(egg.commitment())) return null;
             long left = egg.getHatchAt() < 0 ? -1 : Math.max(0, egg.getHatchAt() - now);
-            what = new Frozen(Kind.EGG, "", 0, Load.NONE, left, 0, null, now, false, Colony.NOT_SET, "", 0);
+            what = new Frozen(Kind.EGG, "", 0, Load.NONE, left, 0, null, now, false, Colony.NOT_SET, "", 0, egg.commitment());
         } else if (entity instanceof AntLarvaEntity larva && larva.isAlive()) {
+            if (larva.inertLineage() || !larva.lineageClockCompatible(level)
+                    || !colony.brood().allowsTrialCommitment(larva.commitment(), larva.getGrowsInto(colony))) return null;
             long hungry = larva.getLastFed() == Colony.NOT_SET ? 0 : Math.max(0, now - larva.getLastFed());
-            what = new Frozen(Kind.LARVA, "", 0, Load.NONE, hungry, larva.getFed(), larva.getGrowsInto(colony), now, false, Colony.NOT_SET, "", 0);
+            if (LineageBrood.isProtected(larva.commitment())) hungry = Math.min(hungry, lineageAgeLimit());
+            what = new Frozen(Kind.LARVA, "", 0, Load.NONE, hungry, larva.getFed(), larva.getGrowsInto(colony), now, false, Colony.NOT_SET, "", 0, larva.commitment());
         }
         return what;
     }
@@ -325,8 +372,10 @@ public class AwayLife {
         int folded = 0;
         List<net.minecraft.world.phys.Vec3> eyes = colony.population().seersAnywhere(level);
         for (Entity entity : members) {
+            Frozen stored = frozen.get(entity.getUUID());
+            if (stored != null && futureLineageFrozen(stored, now)) continue;
             Frozen what = frozenOf(level, entity);
-            if (what == null) {
+            if (what == null || pending(level, entity.getUUID(), what)) {
                 continue;
             }
             if (!Population.outOfSight(level, entity.getEyePosition(), eyes)) {
@@ -354,11 +403,68 @@ public class AwayLife {
      * folded into the numbers at once with what it carries, as if it had walked home.
      */
     public void foldInNow(ServerLevel level, AbstractAntEntity mob) {
+        if (colony.food().processor() != null && mob.isCarryingSeed()) {
+            // The direct forced-fold API bypasses pendingReturn. The body is leaving, so it
+            // cannot commit this trial fragment at a bed. Keep one loose item if land is ready.
+            var raw = colony.food().forDrop(mob.getCarriedSeed());
+            if (!LandReady.at(level, mob.blockPosition()) || !level.addFreshEntity(
+                    new net.minecraft.world.entity.item.ItemEntity(level, mob.getX(), mob.getY(), mob.getZ(), raw))) {
+                ColonyFrameworkMod.LOGGER.info("[away] trial colony {} lost an unsettled fragment on forced fold",
+                        colony.getId());
+            }
+            mob.setCarriedSeed(net.minecraft.world.item.ItemStack.EMPTY);
+            colony.foodMap().lostFinder(mob.getUUID());
+            colony.food().releaseStorePlace(mob.getUUID());
+        }
+        releasePhase6Pellet(level, colony, mob, "forced-fold");
         long now = level.getGameTime();
         long grownUpAt = mob.getGrownUpAt() == AbstractAntEntity.AGE_NOT_SET ? now : mob.getGrownUpAt();
-        foldIn(level, mob.getUUID(), Frozen.adult(mob, grownUpAt, now));
+        foldIn(level, mob.getUUID(), Frozen.adult(mob, grownUpAt, now, colony.nest().phase6Cathedral()));
         if (!mob.isRemoved()) {
             mob.discard(); // a number now: its body never stays behind (review R1-45, a scout's stand-in left standing)
+        }
+    }
+
+    /**
+     * A Cathedral worker leaving its load never mints numeric stock or commits a layer remotely.
+     * Clear before adding an item: repeating the interruption cannot drop the pellet twice.
+     */
+    public static void releasePhase6Pellet(ServerLevel level, Colony colony, AbstractAntEntity worker, String reason) {
+        if (!colony.nest().phase6Cathedral() || worker.getCarriedBlock() == null) return;
+        var pellet = new net.minecraft.world.item.ItemStack(worker.getCarriedBlock().getBlock());
+        worker.setCarriedBlock(null);
+        boolean dropped = false;
+        if (!pellet.isEmpty() && LandReady.at(level, worker.blockPosition())) {
+            var item = new ItemEntity(level, worker.getX(), worker.getY(), worker.getZ(), pellet);
+            markPhase6Pellet(item, colony.getId());
+            item.setDefaultPickUpDelay();
+            dropped = level.addFreshEntity(item);
+        }
+        ColonyFrameworkMod.LOGGER.info("[p6-build] t={} colony={} worker={} {} pellet {}",
+                level.getGameTime(), colony.getId(), worker.getUUID(), reason, dropped ? "dropped once" : "lost");
+    }
+
+    /** Stamp a freshly created loose pellet before joining the world. The stack always stays plain. */
+    public static void markPhase6Pellet(ItemEntity item, UUID colony) {
+        item.getPersistentData().putUUID(PHASE6_PELLET_OWNER, colony);
+        // Vanilla merges only ItemEntities with the same target. Partition ownership without
+        // changing stack components or allowing unrelated dirt into a scene's cleanup group.
+        item.setTarget(colony);
+    }
+
+    /** Only actual loose scene material is tagged; an acquired and re-dropped stack is unrelated. */
+    @Nullable
+    public static UUID phase6PelletOwner(ItemEntity item) {
+        return item.getPersistentData().hasUUID(PHASE6_PELLET_OWNER)
+                ? item.getPersistentData().getUUID(PHASE6_PELLET_OWNER) : null;
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void allowPhase6PelletPickup(ItemEntityPickupEvent.Pre event) {
+        ItemEntity item = event.getItemEntity();
+        // Ignore the merge-only target after the normal pickup delay, without overriding another mod's decision.
+        if (!item.hasPickUpDelay() && event.canPickup() == TriState.DEFAULT && phase6PelletOwner(item) != null) {
+            event.setCanPickup(TriState.TRUE);
         }
     }
 
@@ -369,7 +475,7 @@ public class AwayLife {
      */
     public boolean foldInStray(ServerLevel level, AbstractAntEntity mob) {
         Frozen what = frozenOf(level, mob);
-        if (what == null) {
+        if (what == null || pending(level, mob.getUUID(), what)) {
             return false;
         }
         Frozen was = frozen.remove(mob.getUUID());
@@ -379,6 +485,14 @@ public class AwayLife {
         mob.discard();
         ColonyManager.get(level).markChanged();
         return true;
+    }
+
+    // Keep trial journeys on the original body, including its on-disk chunk copy.
+    // Folding would publish the find and settle the cargo without a return.
+    private boolean pending(ServerLevel level, UUID id, Frozen what) {
+        return what.kind() == Kind.ADULT && (colony.questions().ask(level, ColonyQuestions.MEMBER_KEPT_REAL, id)
+                || colony.nest().phase6Cathedral() && what.load() == Load.BUILD_PELLET
+                || colony.foodMap().pendingReturn(id, what.load() == Load.SEED || what.load() == Load.RICH_SEED));
     }
 
     private static Load loadOf(AbstractAntEntity mob) {
@@ -423,10 +537,16 @@ public class AwayLife {
             }
             ColonyManager.get(level).markChanged();
         }
+        if (colony.version() == 1 && LandReady.at(level, colony.getCenter())) {
+            for (ColonyHooks.HiddenAway travel : colony.hooks().all(ColonyHooks.HIDDEN_AWAY)) {
+                travel.checkInterruptions(level);
+            }
+        }
         if (isAway(level)) {
             boolean changed = false;
             for (Map.Entry<UUID, Frozen> entry : frozen.entrySet()) {
-                if (!entry.getValue().folded()) {
+                if (!entry.getValue().folded() && !futureLineageFrozen(entry.getValue(), now)
+                        && !pending(level, entry.getKey(), entry.getValue())) {
                     foldIn(level, entry.getKey(), entry.getValue());
                     entry.setValue(entry.getValue().fold());
                     changed = true;
@@ -470,7 +590,7 @@ public class AwayLife {
                         }
                         colony.ledger().addNurseFood(1);
                     }
-                    case EGG -> colony.brood().addInside(Brood.Young.egg(-1));
+                    case EGG -> colony.brood().foldCarriedEgg(id);
                     case BODY -> colony.ledger().addBodies(1);
                     case NONE -> {
                         if (!what.speciesLoad().isEmpty()) {
@@ -482,11 +602,21 @@ public class AwayLife {
                     }
                 }
             }
-            case EGG -> colony.brood().addInside(Brood.Young.egg(what.left() < 0 ? -1 : Math.max(1, what.left() - frozenFor)));
+            case EGG -> colony.brood().addInside(Brood.Young.egg(what.left() < 0 ? -1 : Math.max(1, what.left() - frozenFor)).withCommitment(what.commitment()));
             case LARVA -> {
-                boolean full = what.fed() >= colony.brood().mealFor(what.growsInto());
-                long hungry = full || !colony.isHungerOn() ? what.left() : what.left() + frozenFor;
-                colony.brood().addInside(Brood.Young.larva(what.fed(), hungry, what.growsInto()));
+                boolean full = what.fed() >= colony.brood().mealFor(what.growsInto(), what.commitment());
+                boolean hardening = full && (Brood.trialSoldier(what.commitment()) || LineageBrood.isReproductive(what.commitment()));
+                long hungry = what.left();
+                if (hardening || (!full && colony.isHungerOn())) {
+                    if (LineageBrood.isProtected(what.commitment())) {
+                        long limit = lineageAgeLimit();
+                        long lapse = Math.min(frozenFor, limit);
+                        hungry = hungry >= limit - lapse ? limit : hungry + lapse;
+                    } else {
+                        hungry += frozenFor;
+                    }
+                }
+                colony.brood().addInside(Brood.Young.larva(what.fed(), hungry, what.growsInto()).withCommitment(what.commitment()));
             }
         }
     }
@@ -527,7 +657,8 @@ public class AwayLife {
         for (Map.Entry<UUID, Frozen> entry : frozen.entrySet()) {
             Frozen what = entry.getValue();
             Entity body = level.getEntity(entry.getKey()); // (one that ticks unfreezes itself, cameBack)
-            if (!what.folded() && now - what.frozenAt() >= grace()
+            if (!what.folded() && !futureLineageFrozen(what, now) && !pending(level, entry.getKey(), what)
+                    && now - what.frozenAt() >= grace()
                     && (body == null || !level.isPositionEntityTicking(body.blockPosition()))) {
                 foldIn(level, entry.getKey(), what);
                 entry.setValue(what.fold());
@@ -543,13 +674,23 @@ public class AwayLife {
         if (frozen.isEmpty()) {
             return false;
         }
-        Frozen what = frozen.remove(entity.getUUID());
+        Frozen what = frozen.get(entity.getUUID());
         if (what == null) {
             return false;
         }
+        if (futureLineageFrozen(what, level.getGameTime())) return true; // stop the caller's tick; leave both records alone
+        frozen.remove(entity.getUUID());
         ColonyManager.get(level).markChanged();
         if (!what.folded()) {
-            if (level.getGameTime() - what.frozenAt() < grace()) {
+            long elapsed = level.getGameTime() - what.frozenAt();
+            if (pending(level, entity.getUUID(), what)) {
+                if (what.load() != Load.BUILD_PELLET && elapsed > grace() && entity instanceof Returning worker
+                        && !colony.questions().ask(level, ColonyQuestions.MEMBER_KEPT_REAL, entity.getUUID())) {
+                    worker.resumeReturn(level, colony, elapsed - grace());
+                }
+                return false;
+            }
+            if (elapsed < grace()) {
                 return false; // only out of range for a moment: it carries on where it was
             }
             foldIn(level, entity.getUUID(), what); // left at the edge of the loaded land: it has walked home
@@ -713,7 +854,26 @@ public class AwayLife {
         graceForTests = ticks;
     }
 
-    /** Tests only: whether this insect is written down as frozen, and whether it has been folded in. */
+    /** Before folding, a frozen young still owns its nursery place and any soldier allocation.
+     * A non-null caste selects just larvae committed to that rank. Folded records are tombstones. */
+    public int waitingYoung(@Nullable String caste) {
+        int count = 0;
+        for (var one : frozen.values()) {
+            if (!one.folded() && one.kind() != Kind.ADULT && (caste == null || caste.equals(one.growsInto()))) count++;
+        }
+        return count;
+    }
+
+    /** A worker waiting for its chunk to return is still alive, not yet one of the inside groups. */
+    public boolean waitingWorker(boolean second) {
+        for (var one : frozen.values()) {
+            if (!one.folded() && one.kind() == Kind.ADULT && Caste.WORKER.equals(Population.casteOf(one.caste()))
+                    && second == !Caste.WORKER.equals(one.caste())) return true;
+        }
+        return false;
+    }
+
+    /** Whether this insect is written down as frozen, and whether it has been folded in. */
     public boolean isFrozen(UUID id) {
         return frozen.containsKey(id);
     }
@@ -749,6 +909,7 @@ public class AwayLife {
             entry.putString("load", what.load().name());
             entry.putLong("left", what.left());
             entry.putInt("fed", what.fed());
+            Brood.Commitment.save(entry, what.commitment());
             if (what.growsInto() != null) {
                 entry.putString("rank", Brood.savedAs(colony, what.growsInto()));
             }
@@ -769,6 +930,19 @@ public class AwayLife {
         tag.put("away", away);
     }
 
+    void validateLoadedTrialCommitments(CompoundTag colonyTag, long now) {
+        var rows = colonyTag.getCompound("away").getList("frozen", Tag.TAG_COMPOUND);
+        for (int i = 0; i < rows.size(); ++i) {
+            var row = rows.getCompound(i);
+            colony.brood().validateLoadedTrialCommitment(row, Kind.LARVA.name().equals(row.getString("kind")));
+            if (LineageBrood.isProtectedSaveName(row.getString("workerPath"))
+                    && (!row.contains("frozenAt", Tag.TAG_LONG) || row.getLong("frozenAt") < 0
+                        || row.getLong("frozenAt") == Long.MAX_VALUE || row.getLong("frozenAt") > now)) {
+                throw new IllegalArgumentException("Invalid protected brood freeze clock");
+            }
+        }
+    }
+
     void load(CompoundTag tag) {
         frozen.clear();
         if (!tag.contains("away")) {
@@ -779,6 +953,17 @@ public class AwayLife {
         lastAwayFor = away.getLong("lastAwayFor");
         report.load(away);
         ListTag list = away.getList("frozen", Tag.TAG_COMPOUND);
+        if (tag.contains(RoyalLineage.KEY)) {
+            // Keyed by the physical body UUID, not the brood commitment. A legitimate folded-to-inside
+            // alias uses two different stores, not two frozen entries with the same physical key.
+            var bodies = new java.util.HashSet<UUID>();
+            for (int i = 0; i < list.size(); i++) {
+                var row = list.getCompound(i);
+                if (!row.hasUUID("id") || !bodies.add(row.getUUID("id"))) {
+                    throw new IllegalArgumentException("Duplicate or malformed Phase 8 frozen body identity");
+                }
+            }
+        }
         for (int i = 0; i < list.size(); i++) {
             CompoundTag entry = list.getCompound(i);
             String growsInto = entry.contains("rank") ? Brood.fromSaved(colony, entry.getString("rank")) : null;
@@ -787,7 +972,8 @@ public class AwayLife {
                     growsInto, entry.getLong("frozenAt"), entry.getBoolean("folded"),
                     entry.contains("lastMeal") ? entry.getLong("lastMeal") : Colony.NOT_SET,
                     entry.getString("speciesLoad"), entry.getInt("speciesCount"), entry.getByte("lostLegs") & 0x3F,
-                    entry.contains("lostLegAt") ? entry.getLong("lostLegAt") : Long.MIN_VALUE));
+                    entry.contains("lostLegAt") ? entry.getLong("lostLegAt") : Long.MIN_VALUE,
+                    colony.version() == 0 ? null : Brood.Commitment.load(entry)));
         }
     }
 }

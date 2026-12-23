@@ -27,6 +27,23 @@ public class ColonyManager extends SavedData {
     private static final String DATA_NAME = "antcolonies_colonies";
 
     private final Map<UUID, Colony> colonies = new LinkedHashMap<>();
+
+    // Derived from immutable daughter anchors, including preserved unread outer records. A negative
+    // capability only: a conflicting earlier parent cannot recycle a founder. Never authorizes deletion,
+    // care or publication. No chunk reads, no scan at tick time, and no new independently saved history.
+    private record Founder(UUID natal, UUID member) {}
+    private final java.util.Set<Founder> publishedFounders = new java.util.HashSet<>();
+
+    private void rememberBirth(@Nullable RoyalLineage.BirthOrigin birth) {
+        if (birth == null) return;
+        publishedFounders.add(new Founder(birth.queenNatal(), birth.queenMember()));
+        publishedFounders.add(new Founder(birth.kingNatal(), birth.kingMember()));
+    }
+
+    public boolean recordsFounder(UUID natal, UUID member) {
+        return !publishedFounders.isEmpty() && publishedFounders.contains(new Founder(natal, member));
+    }
+
     /**
      * Saved colonies that could not be read when the world was opened (its species' mod gone, a word in its record this
      * version does not know), kept as they were and written back untouched, so nothing is lost and one bad record
@@ -40,9 +57,69 @@ public class ColonyManager extends SavedData {
      */
     private final java.util.Set<UUID> endedAway = new java.util.HashSet<>();
 
+    // Keep invalid entries in their original positions; only independently valid, non-conflicting IDs act.
+    private @Nullable Tag originalEndings, extraEndings;
+    private final java.util.Set<UUID> loadedEndings = new java.util.HashSet<>();
+
+    /** Only a negative capability. Even a future manager row with no loaded body reserves its known center. */
+    public boolean unreadCenterWithin(net.minecraft.world.phys.AABB bounds) {
+        return unread.stream().anyMatch(tag -> tag.contains("center", Tag.TAG_LONG)
+                && bounds.contains(BlockPos.of(tag.getLong("center")).getCenter()));
+    }
+
+    /** Parent records can veto inferred retirement but cannot confer authority. Daughters have a separate
+     * exact birth-anchor test, including for a malformed or foreign natal family. */
+    public boolean hasParentRecord(UUID id) {
+        var active = colonies.get(id);
+        if (active != null) return active.royalLineage().map(r -> r.birth() == null).orElse(false);
+        return unread.stream().anyMatch(t -> t.hasUUID("id") && id.equals(t.getUUID("id"))
+                && !t.getCompound(RoyalLineage.KEY).contains("birth"));
+    }
+
     public static ColonyManager get(ServerLevel level) {
         return level.getDataStorage().computeIfAbsent(
-                new SavedData.Factory<>(ColonyManager::new, ColonyManager::load, null), DATA_NAME);
+                new SavedData.Factory<>(ColonyManager::new, (tag, registries) ->
+                        ColonyManager.load(tag, registries, level.getGameTime()), null), DATA_NAME);
+    }
+
+    /** Create an isolated data object; no world registry, feeding, counts or colony tick can see it. */
+    public @Nullable Colony stageSealedDaughter(ResourceLocation species, UUID id, UUID queen, BlockPos center, int version) {
+        if (colonies.containsKey(id) || inactiveVersion(id) || endedAway(id)) return null;
+        return Colony.newTrial(id, species, queen, center, version);
+    }
+
+    /** C1 has registered both inert founder bodies; C4's saved positive seal must still witness this birth. */
+    public boolean publishSealedDaughter(ServerLevel level, Colony staged) {
+        UUID id = staged.getId();
+        var pair = staged.royalLineage().orElse(null);
+        if (pair == null || pair.birth() == null || !level.getServer().isSameThread()
+                || !staged.lineageClockValid(level.getGameTime()) || !staged.lineageBirthAllowed(level)
+                || pair.birth().boundAt() != level.getGameTime() || colonies.containsKey(id)
+                || inactiveVersion(id) || endedAway(id) || !level.isPositionEntityTicking(staged.getCenter())
+                || !stagedRoyalExists(level, staged, pair.queen(), RoyalLineage.Role.QUEEN)
+                || !stagedRoyalExists(level, staged, pair.king(), RoyalLineage.Role.KING)) return false;
+        colonies.put(id, staged);
+        rememberBirth(pair.birth());
+        setDirty();
+        return true;
+    }
+
+    private static boolean stagedRoyalExists(ServerLevel level, Colony colony, UUID id, RoyalLineage.Role role) {
+        return level.getEntity(id) instanceof com.antcolonies.entity.AbstractAntEntity body
+                && body.isAlive() && colony.getId().equals(body.getColonyId())
+                && level.isPositionEntityTicking(body.blockPosition())
+                && body instanceof RoyalLineage.Body stamped && stamped.servesRoyalHousehold(colony, role);
+    }
+
+    /** Explicitly opt in to a registered version at creation. Never replace an existing or unread colony. */
+    public Colony createTrial(ResourceLocation species, UUID colonyId, UUID queenId, BlockPos center, int version) {
+        if (colonies.containsKey(colonyId) || inactiveVersion(colonyId) || endedAway(colonyId)) {
+            throw new IllegalArgumentException("Colony id already in use: " + colonyId);
+        }
+        Colony colony = Colony.newTrial(colonyId, species, queenId, center, version);
+        colonies.put(colonyId, colony);
+        setDirty();
+        return colony;
     }
 
     public Colony createColony(ResourceLocation species, UUID queenId, BlockPos center) {
@@ -64,8 +141,8 @@ public class ColonyManager extends SavedData {
     public static void queenDied(ServerLevel level, UUID colonyId) {
         ColonyManager manager = get(level);
         Colony colony = manager.getColony(colonyId);
-        if (colony == null) {
-            return;
+        if (colony == null || colony.royalLineage().isPresent()) {
+            return; // the unkeyed legacy hook cannot report a Phase 8 death
         }
         if (colony.queenDied(level)) {
             manager.markChanged();
@@ -92,6 +169,7 @@ public class ColonyManager extends SavedData {
     /** The once-a-second tick of the colonies whose turn it is this tick of the second ({@link #tickSlot}). */
     public void tickColonies(ServerLevel level, int slot) {
         for (Colony colony : java.util.List.copyOf(colonies.values())) {
+            if (!colony.lineageBirthAllowed(level)) continue;
             if (tickSlot(colony) != slot) {
                 catchUpSlice(level, colony); // (the building owed from while away, a little every other tick)
                 continue;
@@ -117,7 +195,7 @@ public class ColonyManager extends SavedData {
                 }
                 continue;
             }
-            if (!colony.isQueenless() && colony.getQueen(level) == null) {
+            if (colony.royalLineage().isEmpty() && !colony.isQueenless() && colony.getQueen(level) == null) {
                 com.antcolonies.debug.Perf.colony("near, queen not loaded", System.nanoTime() - started);
                 if (colony.queenLost(level)) {
                     com.antcolonies.ColonyFrameworkMod.LOGGER.info("[colony] colony {} at {}: its queen is nowhere in loaded land for {} ticks, she counts as dead",
@@ -164,6 +242,7 @@ public class ColonyManager extends SavedData {
      * dead nest behind), then it is removed. Its nest stays in the ground.
      */
     public void colonyEnded(ServerLevel level, Colony colony) {
+        if (colony.royalLineage().isPresent()) endedAway.add(colony.getId()); // a late stamped body cannot refound
         colony.news().tell(level, ColonyNews.COLONY_ENDED, new ColonyNews.ColonyEnded(colony.getId(), colony.getCenter()));
         removeColony(colony.getId());
     }
@@ -204,6 +283,7 @@ public class ColonyManager extends SavedData {
      */
     public void replaceForTests(Colony copy) {
         colonies.put(copy.getId(), copy);
+        copy.royalLineage().ifPresent(pair -> rememberBirth(pair.birth()));
         setDirty();
     }
 
@@ -246,8 +326,33 @@ public class ColonyManager extends SavedData {
         setDirty();
     }
 
+    /** Unknown locations cannot safely be excluded from a destructive rebuild. */
+    public boolean unreadIn(net.minecraft.world.phys.AABB bounds) {
+        for (var tag : unread) {
+            if (!tag.contains("center", Tag.TAG_LONG)
+                    || bounds.contains(net.minecraft.core.BlockPos.of(tag.getLong("center")).getCenter())) return true;
+        }
+        return false;
+    }
+
     public Collection<Colony> getColonies() {
         return Collections.unmodifiableCollection(colonies.values());
+    }
+
+    private static boolean endList(@Nullable Tag value) {
+        return value instanceof ListTag list && (list.isEmpty() || list.getElementType() == Tag.TAG_INT_ARRAY);
+    }
+
+    /** The secondary storage can itself be malformed. Preserve it as opaque data on the first new
+     * death, never interpret its payload as authority, and only append to our exact typed envelope. */
+    private static boolean archivedEndings(@Nullable Tag value) {
+        return value instanceof CompoundTag c && c.getAllKeys().equals(java.util.Set.of("version", "opaque", "ids"))
+                && c.contains("version", Tag.TAG_INT) && c.getInt("version") == 1 && endList(c.get("ids"));
+    }
+
+    private static ListTag endRows(@Nullable Tag value, boolean extra) {
+        if (extra && archivedEndings(value)) return ((CompoundTag) value).getList("ids", Tag.TAG_INT_ARRAY);
+        return endList(value) ? (ListTag) value : new ListTag();
     }
 
     @Override
@@ -260,21 +365,68 @@ public class ColonyManager extends SavedData {
             list.add(kept.copy());
         }
         tag.put("colonies", list);
-        ListTag ended = new ListTag();
+        boolean unsupported = originalEndings != null && !endList(originalEndings);
+        Tag stored = unsupported ? extraEndings : originalEndings;
+        ListTag previous = endRows(stored, unsupported);
+        ListTag ended = previous.copy();
         for (UUID id : endedAway) {
-            ended.add(net.minecraft.nbt.NbtUtils.createUUID(id));
+            if (!loadedEndings.contains(id)) ended.add(net.minecraft.nbt.NbtUtils.createUUID(id));
         }
-        tag.put("endedAway", ended);
+        if (unsupported) {
+            tag.put("endedAway", originalEndings.copy());
+            if (ended.size() == previous.size()) {
+                if (stored != null) tag.put("endedAwayAdditional", stored.copy());
+            } else if (stored == null || endList(stored)) {
+                tag.put("endedAwayAdditional", ended);
+            } else {
+                CompoundTag archive = new CompoundTag();
+                archive.putInt("version", 1);
+                archive.put("opaque", archivedEndings(stored) ? ((CompoundTag) stored).get("opaque").copy() : stored.copy());
+                archive.put("ids", ended);
+                tag.put("endedAwayAdditional", archive);
+            }
+        } else {
+            tag.put("endedAway", ended);
+            if (extraEndings != null) tag.put("endedAwayAdditional", extraEndings.copy());
+        }
         return tag;
     }
 
-    private static ColonyManager load(CompoundTag tag, HolderLookup.Provider registries) {
+    private static ColonyManager load(CompoundTag tag, HolderLookup.Provider registries, long now) {
         ColonyManager manager = new ColonyManager();
         ListTag list = tag.getList("colonies", Tag.TAG_COMPOUND);
+        // Reserve a claimed ID before constructing anything. Preserve every duplicate in file order.
+        var occurrences = new java.util.HashMap<UUID, Integer>();
         for (int i = 0; i < list.size(); i++) {
             CompoundTag saved = list.getCompound(i);
+            if (!saved.hasUUID("id")) continue;
+            UUID id = saved.getUUID("id");
+            occurrences.merge(id, 1, Integer::sum);
+            if (saved.contains(RoyalLineage.KEY, Tag.TAG_COMPOUND) && saved.contains("center", Tag.TAG_LONG)) {
+                manager.rememberBirth(RoyalLineage.archivedBirth(saved.get(RoyalLineage.KEY), id, saved.getLong("center")));
+            }
+        }
+        manager.originalEndings = tag.get("endedAway") == null ? null : tag.get("endedAway").copy();
+        manager.extraEndings = tag.get("endedAwayAdditional") == null ? null : tag.get("endedAwayAdditional").copy();
+        for (String key : java.util.List.of("endedAway", "endedAwayAdditional")) {
+            for (Tag row : endRows(tag.get(key), key.equals("endedAwayAdditional"))) {
+                if (!(row instanceof net.minecraft.nbt.IntArrayTag uuid) || uuid.size() != 4) continue;
+                UUID id = net.minecraft.nbt.NbtUtils.loadUUID(uuid);
+                manager.loadedEndings.add(id);
+                if (!occurrences.containsKey(id)) manager.endedAway.add(id);
+            }
+        }
+        for (int i = 0; i < list.size(); i++) {
+            CompoundTag saved = list.getCompound(i);
+            if (saved.hasUUID("id")) {
+                UUID id = saved.getUUID("id");
+                if (manager.loadedEndings.contains(id) || occurrences.getOrDefault(id, 0) > 1) {
+                    manager.unread.add(saved.copy());
+                    continue;
+                }
+            }
             try {
-                Colony colony = Colony.load(saved);
+                Colony colony = Colony.load(saved, now);
                 manager.colonies.put(colony.getId(), colony);
             } catch (RuntimeException e) {
                 manager.unread.add(saved.copy());
@@ -282,15 +434,76 @@ public class ColonyManager extends SavedData {
                         saved.getString("species"), saved.hasUUID("id") ? saved.getUUID("id") : "?", e);
             }
         }
-        for (Tag t : tag.getList("endedAway", Tag.TAG_INT_ARRAY)) {
-            manager.endedAway.add(net.minecraft.nbt.NbtUtils.loadUUID(t));
-        }
         return manager;
     }
 
     /** Tests only: a colony list read from a save, as when the world is opened. */
     public static ColonyManager loadForTests(CompoundTag tag) {
-        return load(tag, null);
+        return loadForTests(tag, Long.MAX_VALUE);
+    }
+
+    public static ColonyManager loadForTests(CompoundTag tag, long now) {
+        return load(tag, null, now);
+    }
+
+    /** Exact immutable daughter identity for retaining a body, never for giving it a live colony. */
+    public @Nullable RoyalLineage.BirthOrigin knownDaughterBirth(UUID id, ResourceLocation species, int version) {
+        Colony current = colonies.get(id);
+        if (current != null) return current.getSpecies().equals(species) && current.version() == version
+                ? current.royalLineage().map(RoyalLineage::birth).orElse(null) : null;
+        RoyalLineage.BirthOrigin result = null;
+        for (CompoundTag raw : unread) {
+            if (!raw.hasUUID("id") || !id.equals(raw.getUUID("id"))) continue;
+            if (!raw.getString("species").equals(species.toString()) || !raw.contains(Colony.VERSION_KEY, Tag.TAG_INT)
+                    || raw.getInt(Colony.VERSION_KEY) != version || !raw.contains("center", Tag.TAG_LONG)) return null;
+            var exact = RoyalLineage.archivedBirth(raw.get(RoyalLineage.KEY), id, raw.getLong("center"));
+            if (exact == null || result != null && !result.equals(exact)) return null;
+            result = exact;
+        }
+        return result;
+    }
+
+    /** A valid preserved birth reserves its physical site, but cannot activate or issue new bodies. */
+    public boolean hasUnreadDaughterAt(ResourceLocation species, int version, BlockPos site, @Nullable UUID except) {
+        long pos = site.asLong();
+        for (CompoundTag raw : unread) {
+            if (!raw.hasUUID("id") || !raw.contains("center", Tag.TAG_LONG) || raw.getLong("center") != pos
+                    || !raw.getString("species").equals(species.toString())
+                    || !raw.contains(Colony.VERSION_KEY, Tag.TAG_INT) || raw.getInt(Colony.VERSION_KEY) != version) continue;
+            var id = raw.getUUID("id");
+            if (!id.equals(except) && RoyalLineage.archivedBirth(raw.get(RoyalLineage.KEY), id, pos) != null) return true;
+        }
+        return false;
+    }
+
+    /** A queen must not found a replacement for a colony whose version we cannot run. */
+    public boolean inactiveVersion(UUID id) {
+        if (id == null || unread.isEmpty() || colonies.containsKey(id)) {
+            return false;
+        }
+        for (CompoundTag tag : unread) {
+            if (tag.hasUUID("id") && id.equals(tag.getUUID("id"))
+                    && (loadedEndings.contains(id) || tag.contains(Colony.VERSION_KEY) || Nest.hasPhase6Record(tag) || Colony.hasPhase6MoundState(tag)
+                    || tag.contains(Colony.PHASE7_DEFENSE_KEY) || claimsLineageIdentity(tag))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean claimsLineageIdentity(CompoundTag tag) {
+        return Colony.hasRoyalLineageState(tag)
+                || hasProtectedLineageBrood(tag.getList("youngInside", Tag.TAG_COMPOUND))
+                || hasProtectedLineageBrood(tag.getList("carriedEggs", Tag.TAG_COMPOUND))
+                || hasProtectedLineageBrood(tag.getCompound("away").getList("frozen", Tag.TAG_COMPOUND));
+    }
+
+    /** A protected trial name in an actual brood store still reserves the unread colony's identity. */
+    private static boolean hasProtectedLineageBrood(ListTag rows) {
+        for (int i = 0; i < rows.size(); i++) {
+            if (LineageBrood.isProtectedSaveName(rows.getCompound(i).getString("workerPath"))) return true;
+        }
+        return false;
     }
 
     /** How many saved colonies could not be read and are kept as they were. */

@@ -320,6 +320,10 @@ public final class AwayKit {
      * pace (the report says so), and the queen lays her batch; back home they are in their chamber, the grass is gone.
      */
     public static void foundsWhileAway(GameTestHelper helper, Founders founders) {
+        foundsWhileAway(helper, founders, colony -> {});
+    }
+
+    public static void foundsWhileAway(GameTestHelper helper, Founders founders, Consumer<Colony> onReturn) {
         ServerLevel level = helper.getLevel();
         level.getServer().tickRateManager().setTickRate(2000.0F);
         TestScenes.deepGround(helper);
@@ -485,6 +489,7 @@ public final class AwayKit {
                     helper.assertTrue(!level.getEntitiesOfClass(founders.partner(), queen.getBoundingBox().inflate(2.0),
                             king -> king.isAlive() && colony.getId().equals(king.getColonyId())).isEmpty(), "the king should be with the queen");
                 }
+                onReturn.accept(colony);
                 helper.succeed();
             }
             helper.assertTrue(helper.getTick() - at[1] < 15000, "back: " + real + " real workers, entrance open " + colony.nest().isEntranceOpen(level)

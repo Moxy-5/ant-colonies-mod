@@ -34,17 +34,26 @@ final class MoundAwayBuilding implements ColonyHooks.AwayBuilder {
         this.colony = mound.colony();
     }
 
+    @Override
+    public boolean readyToDig(ServerLevel level, BuildLife build, BlockPos target) {
+        // The same source must finish through its physical digger. Do not let the counted
+        // nest excavator clear BLOCK_DUG and erase ownership without crediting the remainder.
+        return !mound.hasPhase6PartialDig(target);
+    }
+
     /** A dug block gives the soil for a mound block (as {@code Mound.takePellet}), once the mound is being built. */
     @Override
     public void dug(ServerLevel level, BuildLife build, BlockPos target, int bites) {
-        if (mound.isActive() && !colony.isFounding()) {
+        if (mound.isActive() && !colony.isFounding() && !mound.phase6Cathedral()) {
             build.addSoil(TermiteMoundBlock.FINISHED);
         }
     }
 
     @Override
     public boolean after(ServerLevel level, BuildLife build) {
-        return mound.isActive() && buildMound(level, build);
+        // Until the trial's real/away interruption comparison reconciles both owners, do not
+        // synthesize a press or reuse a partially dug block as a fresh batch of five away pellets.
+        return mound.isActive() && !mound.phase6Cathedral() && buildMound(level, build);
     }
 
     /**
@@ -132,7 +141,7 @@ final class MoundAwayBuilding implements ColonyHooks.AwayBuilder {
                 if (!takeSoil(level, build, 1)) {
                     return Outcome.NO_SOIL;
                 }
-                BlockState piece = Mound.blockFor(mound.shape(), pos.subtract(colony.getCenter()));
+                BlockState piece = mound.blockForStage(mound.shape(), pos.subtract(colony.getCenter()));
                 piece = piece.setValue(MoundSoil.AGE, Math.max(1, piece.getValue(MoundSoil.AGE)));
                 level.setBlock(pos, Block.updateFromNeighbourShapes(piece, level, pos), 3);
                 build.spend(BuildLife.trip(hub, pos));

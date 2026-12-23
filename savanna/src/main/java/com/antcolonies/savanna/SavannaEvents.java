@@ -42,6 +42,7 @@ public class SavannaEvents {
 
     @SubscribeEvent
     public static void onAttributes(EntityAttributeCreationEvent event) {
+        event.put(SavannaEntities.TERMITE_ALATE.get(), com.antcolonies.savanna.entity.TermiteAlateEntity.createAttributes().build());
         event.put(SavannaEntities.TERMITE_KING.get(), TermiteKingEntity.createAttributes().build());
         event.put(SavannaEntities.TERMITE_QUEEN.get(), TermiteQueenEntity.createAttributes().build());
         event.put(SavannaEntities.TERMITE_WORKER.get(), TermiteWorkerEntity.createAttributes().build());

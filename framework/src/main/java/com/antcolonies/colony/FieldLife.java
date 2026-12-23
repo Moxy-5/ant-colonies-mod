@@ -115,8 +115,10 @@ public class FieldLife {
         }
         awayNow = away;
         boolean changed = showCuts(level);
-        changed |= forageUnseenTime(level);
-        changed |= forage(level);
+        if (!colony.food().needsPhysicalFirstLayer(level)) {
+            changed |= forageUnseenTime(level);
+            changed |= forage(level);
+        }
         if (changed) {
             ColonyManager.get(level).markChanged();
         }
@@ -481,6 +483,11 @@ public class FieldLife {
 
     private boolean forageWith(ServerLevel level, int foragers) {
         out = 0;
+        var experiment = colony.food().processor();
+        if (experiment != null) {
+            // No anonymous harvest or cut by a minor. An unseen worker cannot verify a processing handoff.
+            foragers = experiment.processing() ? 0 : Math.min(foragers, colony.population().secondWorkersInside());
+        }
         ColonyHooks.Underground web0 = colony.underground();
         if (foragers <= 0 || known.isEmpty() && !(awayNow && web0 != null)) { // (away with nothing remembered: by the land, below)
             progress.clear();
@@ -539,7 +546,7 @@ public class FieldLife {
             }
         }
         forgetUsedUp(level, usedUp);
-        if (awayNow && web != null && outside && placedNow == 0 && free > 0) { // (a species with galleries: the termites)
+        if (experiment == null && awayNow && web != null && outside && placedNow == 0 && free > 0) { // (a species with galleries: the termites)
             forageByTheLand(level, free);
         }
         return changedNow;

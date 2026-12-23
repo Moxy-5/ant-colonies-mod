@@ -2,6 +2,8 @@ package com.antcolonies.savanna.colony;
 
 import com.antcolonies.colony.LandReady;
 import com.antcolonies.colony.Caste;
+import com.antcolonies.colony.Brood;
+import com.antcolonies.savanna.entity.TermiteWorkerEntity;
 import com.antcolonies.colony.Colony;
 import com.antcolonies.colony.ColonyHooks;
 import com.antcolonies.colony.ForagingHoles;
@@ -108,8 +110,104 @@ public class Soldiers {
         if (numbers == null) {
             return 0;
         }
+        if (Phase7Trial.active(colony) || level instanceof ServerLevel server && FoodCycle.flightGuards(server, colony)) {
+            var target = Phase7SoldierDemand.targets(colony.getCount(Caste.WORKER));
+            return rank == Rank.MINOR ? target.minor() : target.major();
+        }
+        if (FoodCycle.active(colony)) {
+            // The earlier first-soldier experiment only replaces one minor. No new major allocation.
+            return rank == Rank.MINOR && level instanceof ServerLevel server
+                    && FoodCycle.gardenCanSupportRecruitment(colony, server) && bothForms(server) ? 1 : 0;
+        }
         int workers = colony.getCount(Caste.WORKER);
         return rank == Rank.MINOR ? numbers.wantedMinors(workers) : numbers.wantedMajors(workers);
+    }
+
+    /** Read-only Phase 7 demand and body sample; no allocation, post registration, or body spawn. */
+    @Nullable
+    public Phase7SoldierDemand phase7Demand(ServerLevel level) {
+        return Phase7Trial.active(colony) ? samplePhase7Demand(level, true) : null;
+    }
+
+    private Phase7SoldierDemand samplePhase7Demand(ServerLevel level, boolean includeBodies) {
+        int committedMinor = 0;
+        int committedMajor = 0;
+        // A frozen live representation is a tombstone/waiting copy, not another commitment.
+        for (AntLarvaEntity larva : colony.brood().getLarvae(level)) {
+            if (colony.away().isFrozen(larva.getUUID())) continue;
+            String caste = larva.getGrowsInto(colony);
+            if (Rank.MINOR.caste().equals(caste)) committedMinor++;
+            if (Rank.MAJOR.caste().equals(caste)) committedMajor++;
+        }
+        // Carried brood are eggs whose role hasn't been allocated. Folded records already moved into "inside".
+        committedMinor += colony.brood().insideGrowingInto(Rank.MINOR.caste()) + colony.away().waitingYoung(Rank.MINOR.caste());
+        committedMajor += colony.brood().insideGrowingInto(Rank.MAJOR.caste()) + colony.away().waitingYoung(Rank.MAJOR.caste());
+        boolean foodCycle = FoodCycle.active(colony);
+        return Phase7SoldierDemand.evaluate(colony.getCount(Caste.WORKER),
+                new Phase7SoldierDemand.Ranks(count(Rank.MINOR), count(Rank.MAJOR)),
+                new Phase7SoldierDemand.Ranks(committedMinor, committedMajor),
+                bothForms(level), foodCycle && FoodCycle.hasAcceptedHarvestBroodMeal(colony),
+                foodCycle ? colony.nurseFood().counted(level) : 0,
+                includeBodies ? phase7Bodies(level) : Phase7SoldierDemand.BodyUsage.NOT_SAMPLED);
+    }
+
+    private Phase7SoldierDemand.BodyUsage phase7Bodies(ServerLevel level) {
+        int workers = 0;
+        int minor = 0;
+        int major = 0;
+        for (var mob : colony.population().realMembers(level)) {
+            if (Caste.WORKER.equals(mob.nestCaste())) workers++;
+            if (Rank.MINOR.caste().equals(mob.nestCaste())) minor++;
+            if (Rank.MAJOR.caste().equals(mob.nestCaste())) major++;
+        }
+        int travellingWorkers = 0;
+        int travellingMinor = 0;
+        int travellingMajor = 0;
+        for (var away : colony.hooks().all(ColonyHooks.HIDDEN_AWAY)) {
+            travellingWorkers += away.travelling(Caste.WORKER);
+            travellingMinor += away.travelling(Rank.MINOR.caste());
+            travellingMajor += away.travelling(Rank.MAJOR.caste());
+        }
+        return new Phase7SoldierDemand.BodyUsage(workers, new Phase7SoldierDemand.Ranks(minor, major),
+                travellingWorkers, new Phase7SoldierDemand.Ranks(travellingMinor, travellingMajor));
+    }
+
+    Colony colony() { return colony; }
+
+    boolean firstSoldierTrial() {
+        return FoodCycle.active(colony);
+    }
+
+    boolean strictTrialBodyCap() {
+        return Phase7Trial.active(colony) || FoodCycle.hasGuardPath(colony);
+    }
+
+    Brood.WorkerPath trialSoldierPath(String caste) {
+        return (Phase7Trial.active(colony) || FoodCycle.hasGuardPath(colony)) && Rank.MAJOR.caste().equals(caste)
+                ? Brood.WorkerPath.FEMALE_MAJOR_SOLDIER : Brood.WorkerPath.FEMALE_MINOR_SOLDIER;
+    }
+
+    /** Set sex at laying, not by arrival order. Repeat F M F M F; no mutable extra clock. */
+    @Nullable
+    Brood.WorkerPath streamEggPath(int ordinal) {
+        if (!FoodCycle.active(colony)) return null;
+        int slot = Math.floorMod(ordinal - 1, 5);
+        return slot == 1 || slot == 3 ? Brood.WorkerPath.MALE_SECOND : Brood.WorkerPath.FEMALE_OPEN;
+    }
+
+    private boolean bothForms(ServerLevel level) {
+        var pop = colony.population();
+        boolean major = pop.secondWorkersInside() > 0 || colony.away().waitingWorker(true);
+        boolean minor = pop.inside(Caste.WORKER) > pop.secondWorkersInside() || colony.away().waitingWorker(false);
+        if (major && minor) return true;
+        var area = colony.nestArea().minmax(new AABB(colony.getCenter()).inflate(colony.foragingRadius() + 16, 16, colony.foragingRadius() + 16));
+        for (var worker : level.getEntitiesOfClass(TermiteWorkerEntity.class, area, w -> w.isAlive()
+                && colony.getId().equals(w.getColonyId()) && !colony.away().isFrozen(w.getUUID()))) {
+            if (worker.secondWorkerForm()) major = true;
+            else minor = true;
+            if (major && minor) return true;
+        }
+        return false;
     }
 
     /** The nymphs that are growing into soldiers of this kind (the real ones and the numbers). */
@@ -120,7 +218,8 @@ public class Soldiers {
                 count++;
             }
         }
-        return count + colony.brood().insideGrowingInto(rank.caste());
+        return count + colony.brood().insideGrowingInto(rank.caste())
+                + (FoodCycle.active(colony) ? colony.away().waitingYoung(rank.caste()) : 0);
     }
 
     /**
@@ -129,6 +228,15 @@ public class Soldiers {
      */
     @Nullable
     public Rank rankForNewNymph(Level level) {
+        if (Phase7Trial.active(colony) || FoodCycle.hasGuardPath(colony)) {
+            if (!(level instanceof ServerLevel server)
+                    || !Phase7Trial.active(colony) && !FoodCycle.flightGuards(server, colony)) return null;
+            // One allocation decision per female hatch. No body accounting, capacity conversion,
+            // or reservation besides the resulting commitment. The next sibling observes it.
+            var eligible = samplePhase7Demand(server, false).eligible();
+            if (eligible.minor() > 0) return Rank.MINOR;
+            return eligible.major() > 0 ? Rank.MAJOR : null;
+        }
         for (Rank rank : Rank.values()) {
             if (count(rank) + nymphsToBe(level, rank) < wanted(level, rank)) {
                 return rank;
@@ -155,6 +263,7 @@ public class Soldiers {
         if (numbers == null) {
             return "";
         }
+        if (FoodCycle.active(colony)) return ""; // never skip the trial's nursery via a population command
         StringBuilder soldiers = new StringBuilder();
         for (Rank rank : Rank.values()) {
             int want = rank == Rank.MINOR ? numbers.wantedMinors(workers) : numbers.wantedMajors(workers);

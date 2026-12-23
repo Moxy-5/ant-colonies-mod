@@ -1,6 +1,7 @@
 package com.antcolonies.savanna.client;
 
 import com.antcolonies.savanna.SavannaMod;
+import com.antcolonies.savanna.colony.LarvalStage;
 import com.antcolonies.entity.AntLarvaEntity;
 import com.antcolonies.savanna.entity.TermiteSoldierEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -66,6 +67,18 @@ public class TermiteNymphRenderer extends EntityRenderer<AntLarvaEntity> {
                 .texOffs(0, 0).addBox(-1.15F, 0.45F, -4.3F, 2.3F, 1.7F, 2.1F)
                 .texOffs(0, 24).addBox(0.2F, 0.75F, -5.4F, 0.35F, 0.3F, 1.1F)
                 .texOffs(0, 24).addBox(-0.55F, 0.8F, -5.4F, 0.35F, 0.3F, 1.1F), PartPose.ZERO);
+        root.addOrReplaceChild("wing_pads", CubeListBuilder.create()
+                .texOffs(0, 16).addBox(-1.28F, 1.62F, -1.64F, .64F, .22F, 2.18F)
+                .texOffs(0, 16).addBox(.64F, 1.62F, -1.64F, .64F, .22F, 2.18F), PartPose.ZERO);
+        root.addOrReplaceChild("folded_wings", CubeListBuilder.create()
+                .texOffs(0, 16).addBox(-1.34F, 1.75F, -1.62F, 1.21F, .18F, 7.0F)
+                .texOffs(0, 16).addBox(.13F, 1.8F, -1.62F, 1.21F, .18F, 7.0F), PartPose.ZERO);
+        root.addOrReplaceChild("flight_wing_left", CubeListBuilder.create()
+                .texOffs(0, 16).addBox(0.0F, -.10F, -.4F, 5.6F, .19F, 1.8F)
+                .texOffs(0, 16).addBox(.12F, -.09F, 1.25F, 4.65F, .16F, 1.25F), PartPose.offset(.55F, 1.73F, -1.46F));
+        root.addOrReplaceChild("flight_wing_right", CubeListBuilder.create()
+                .texOffs(0, 16).addBox(-5.6F, -.10F, -.4F, 5.6F, .19F, 1.8F)
+                .texOffs(0, 16).addBox(-4.77F, -.09F, 1.25F, 4.65F, .16F, 1.25F), PartPose.offset(-.55F, 1.73F, -1.46F));
         return LayerDefinition.create(mesh, 32, 32);
     }
 
@@ -75,13 +88,29 @@ public class TermiteNymphRenderer extends EntityRenderer<AntLarvaEntity> {
         pose.mulPose(Axis.YP.rotationDegrees(180.0F - nymph.getYRot()));
         float grown = (float) Math.min(nymph.getFed(), nymph.getMeal()) / nymph.getMeal();
         TermiteSoldierEntity.Rank rank = TermiteSoldierEntity.Rank.byId(nymph.getGrowsIntoNumber()); // (the soldiers' caste numbers, 1 and 2)
-        float size = (0.55F + (rank == TermiteSoldierEntity.Rank.MAJOR ? 0.6F : 0.35F) * grown)
-                * com.antcolonies.savanna.registry.SavannaEntities.TERMITE_SIZE; // real sizes, 2026-11-05
+        int stage = LarvalStage.of(nymph);
+        float body = switch (stage) {
+            case 1 -> 0.50F;
+            case 2 -> 0.74F;
+            case 3 -> 1.00F;
+            case 4, 5 -> 1.06F;
+            case LarvalStage.MAJOR_SOFT_PRECURSOR -> 1.15F;
+            case LarvalStage.MAJOR_PRESOLDIER, LarvalStage.MAJOR_HARDENING -> 1.24F;
+            default -> 0.55F + (rank == TermiteSoldierEntity.Rank.MAJOR ? 0.6F : 0.35F) * grown;
+        };
+        float size = body * com.antcolonies.savanna.registry.SavannaEntities.TERMITE_SIZE;
         pose.scale(size, size, size);
         VertexConsumer consumer = buffers.getBuffer(RenderType.entityCutoutNoCull(texture));
         model.getChild("nymph").render(pose, consumer, light, OverlayTexture.NO_OVERLAY);
-        if (rank != null && grown >= 0.5F) {
-            model.getChild("soldier_head").render(pose, consumer, light, OverlayTexture.NO_OVERLAY);
+        if (nymph.reproductiveWingPads()) {
+            model.getChild("wing_pads").render(pose, consumer, light, OverlayTexture.NO_OVERLAY, 0xffcfbb8f);
+        }
+        boolean presoldier = stage == 4 || stage == LarvalStage.MAJOR_PRESOLDIER;
+        boolean hardening = stage == 5 || stage == LarvalStage.MAJOR_HARDENING;
+        if (rank != null && (presoldier || hardening || stage == 0 && grown >= 0.5F)) {
+            // The major's soft precursor is worker-like. Jaws show only at the presoldier molt.
+            model.getChild("soldier_head").render(pose, consumer, light, OverlayTexture.NO_OVERLAY,
+                    hardening ? 0xffbb8559 : 0xffffffff);
         }
         pose.popPose();
         super.render(nymph, yaw, partialTick, pose, buffers, light);

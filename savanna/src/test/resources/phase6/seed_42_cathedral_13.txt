@@ -1,0 +1,230 @@
+0 0 0 OPEN 0
+0 1 0 OPEN 0
+0 2 0 OPEN 0
+0 3 0 OPEN 0
+0 4 0 OPEN 0
+0 5 0 OPEN 0
+0 6 0 OPEN 0
+0 9 0 SPIRE 1 0
+0 10 0 SPIRE 1 1
+0 11 0 SPIRE 1 2
+0 12 0 MOUTH 1
+2 5 1 SPIRE 3 0
+2 6 1 SPIRE 2 1
+2 7 1 MOUTH 2
+-2 4 1 SPIRE 3 0
+-2 5 1 SPIRE 3 1
+-2 6 1 SPIRE 2 2
+-2 7 1 SPIRE 2 4
+-1 6 -2 SPIRE 1 0
+-1 7 -2 SPIRE 1 1
+-1 8 -2 MOUTH 1
+2 3 -2 SPIRE 3 0
+2 4 -2 SPIRE 2 1
+2 5 -2 SPIRE 2 2
+2 6 -2 SPIRE 2 4
+0 2 3 SPIRE 3 0
+0 3 3 SPIRE 3 1
+0 4 3 SPIRE 2 4
+-1 0 0 TUNNEL 3
+1 2 1 TUNNEL 3
+2 4 2 WALL 2
+-2 0 0 TUNNEL 3
+1 0 0 TUNNEL 3
+2 0 -4 TUNNEL 3
+2 2 1 TUNNEL 3
+-3 0 0 WALL 3
+2 0 0 TUNNEL 3
+0 0 -4 TUNNEL 3
+3 0 0 WALL 3
+-1 0 -4 TUNNEL 3
+0 0 4 TUNNEL 3
+-1 2 -3 WALL 3
+0 4 -2 WALL 3
+1 6 -1 WALL 2
+-1 4 -2 TUNNEL 2
+0 6 -1 TUNNEL 1
+-1 6 -1 WALL 1
+-2 3 1 TUNNEL 3
+-2 1 0 TUNNEL 3
+-1 3 1 TUNNEL 2
+-1 1 0 TUNNEL 3
+0 3 1 WALL 3
+1 3 1 TUNNEL 3
+1 1 0 TUNNEL 3
+2 3 1 TUNNEL 3
+2 1 -3 TUNNEL 2
+2 1 0 TUNNEL 3
+1 1 -3 WALL 3
+0 1 -3 WALL 3
+-1 1 -3 WALL 3
+0 3 -2 WALL 3
+1 5 -1 WALL 2
+-1 3 -2 TUNNEL 2
+0 5 -1 TUNNEL 2
+-1 5 -1 WALL 1
+-2 2 0 WALL 3
+-1 4 1 WALL 2
+-1 2 0 WALL 3
+0 4 1 WALL 3
+1 4 1 WALL 3
+3 0 -3 TUNNEL 3
+1 2 0 WALL 3
+2 4 1 TUNNEL 3
+-3 0 3 TUNNEL 3
+2 0 -3 TUNNEL 3
+2 2 0 WALL 2
+1 0 -3 TUNNEL 3
+-2 0 3 WALL 3
+2 2 -2 TUNNEL 3
+-1 0 3 WALL 3
+0 0 -3 TUNNEL 3
+1 2 -2 TUNNEL 3
+-1 0 -3 WALL 3
+0 0 3 TUNNEL 3
+0 2 -2 TUNNEL 3
+1 4 -1 WALL 3
+-2 0 -3 WALL 3
+1 0 3 TUNNEL 3
+-1 2 -2 TUNNEL 3
+0 4 -1 TUNNEL 2
+-3 0 -3 TUNNEL 3
+2 0 3 TUNNEL 3
+-2 2 -2 WALL 3
+-1 4 -1 WALL 2
+-2 4 -1 WALL 2
+-1 5 1 WALL 2
+-1 3 0 TUNNEL 3
+0 5 1 WALL 2
+1 5 1 WALL 3
+1 3 0 WALL 3
+2 3 0 WALL 2
+2 1 -2 TUNNEL 3
+1 1 -2 TUNNEL 3
+0 1 -2 TUNNEL 3
+0 1 3 TUNNEL 3
+1 3 -1 WALL 3
+-1 1 -2 TUNNEL 3
+0 3 -1 WALL 2
+-2 1 -2 TUNNEL 3
+-1 3 -1 WALL 2
+-2 3 -1 WALL 3
+-1 6 1 WALL 2
+-1 4 0 TUNNEL 2
+0 6 1 WALL 2
+1 6 1 WALL 2
+1 4 0 TUNNEL 3
+3 0 -2 TUNNEL 3
+-3 0 2 TUNNEL 3
+2 0 -2 TUNNEL 3
+-2 0 2 TUNNEL 3
+1 0 -2 TUNNEL 3
+-1 0 2 TUNNEL 3
+0 0 -2 TUNNEL 3
+1 2 -1 WALL 3
+-1 0 -2 TUNNEL 3
+0 0 2 TUNNEL 3
+0 2 -1 WALL 3
+-2 0 -2 TUNNEL 3
+1 0 2 TUNNEL 2
+-1 2 -1 WALL 2
+-3 0 -2 TUNNEL 3
+2 0 2 TUNNEL 3
+-2 2 -1 TUNNEL 3
+3 0 2 TUNNEL 3
+-1 5 0 TUNNEL 2
+1 5 0 WALL 3
+-2 1 2 TUNNEL 3
+2 1 -1 TUNNEL 3
+-1 1 2 TUNNEL 3
+1 1 -1 WALL 3
+0 1 -1 TUNNEL 3
+0 1 2 TUNNEL 3
+-1 1 -1 TUNNEL 3
+1 1 2 WALL 2
+-2 1 -1 TUNNEL 3
+2 1 2 WALL 3
+3 1 2 WALL 3
+-1 5 -3 WALL 2
+-1 6 0 TUNNEL 2
+1 6 0 WALL 2
+3 0 -1 TUNNEL 3
+-3 0 1 WALL 3
+2 0 -1 TUNNEL 3
+-2 2 2 WALL 3
+-2 0 1 TUNNEL 2
+1 0 -1 TUNNEL 3
+-1 0 1 WALL 3
+0 0 -1 TUNNEL 3
+-1 0 -1 TUNNEL 3
+0 0 1 TUNNEL 3
+-2 0 -1 WALL 3
+1 0 1 WALL 3
+2 2 2 WALL 3
+-3 0 -1 WALL 3
+2 0 1 TUNNEL 3
+0 0 -5 WALL 3
+3 0 1 TUNNEL 3
+4 0 1 WALL 3
+-1 4 -3 WALL 2
+0 8 -1 WALL 1
+-1 7 0 TUNNEL 2
+0 7 0 TUNNEL 2
+-2 3 2 WALL 3
+-2 1 1 TUNNEL 2
+-1 1 1 WALL 3
+0 1 1 TUNNEL 3
+1 1 1 TUNNEL 3
+2 3 2 TUNNEL 2
+2 1 1 WALL 3
+-1 3 -3 WALL 2
+-1 5 -2 TUNNEL 2
+0 7 -1 TUNNEL 1
+0 8 0 TUNNEL 1
+-3 2 1 WALL 3
+-2 2 1 TUNNEL 3
+-1 2 1 WALL 3
+0 2 1 WALL 3
+-1 1 -4 RAMP 3 south straight
+0 1 -4 RAMP 3 south straight
+2 1 -4 RAMP 3 south straight
+-3 1 -3 RAMP 1 east straight
+-2 1 -3 RAMP 3 east straight
+3 1 -3 RAMP 1 west straight
+-3 1 -2 RAMP 2 east straight
+3 1 -2 RAMP 3 west straight
+-3 1 -1 RAMP 3 east straight
+3 1 -1 RAMP 3 west straight
+-3 1 0 RAMP 3 east straight
+3 1 0 RAMP 3 west straight
+-3 1 1 RAMP 3 east straight
+3 1 1 RAMP 3 west straight
+-3 1 2 RAMP 3 east straight
+-3 1 3 RAMP 3 east outer_left
+-2 1 3 RAMP 3 north straight
+-1 1 3 RAMP 3 east inner_left
+1 1 3 RAMP 3 west inner_right
+2 1 3 RAMP 3 north straight
+0 1 4 RAMP 2 north straight
+0 2 -3 RAMP 3 west inner_left
+1 2 -3 RAMP 3 south straight
+2 2 -3 RAMP 3 south straight
+2 2 -1 WALL 3
+-1 2 2 RAMP 3 west inner_right
+0 2 2 RAMP 3 north straight
+1 2 2 RAMP 3 east inner_left
+3 2 2 RAMP 3 west straight
+-2 3 -2 RAMP 3 east straight
+1 3 -2 RAMP 3 west straight
+-2 3 0 WALL 3
+-3 3 1 RAMP 3 east straight
+2 4 0 RAMP 2 west straight
+0 5 -2 RAMP 2 west straight
+-2 5 -1 RAMP 2 east straight
+-1 7 -1 RAMP 1 east straight
+1 7 -1 RAMP 2 west straight
+1 7 0 RAMP 2 west straight
+-1 7 1 RAMP 1 north straight
+0 7 1 RAMP 2 north straight
+1 7 1 RAMP 2 west outer_right
+-1 8 0 RAMP 2 east straight

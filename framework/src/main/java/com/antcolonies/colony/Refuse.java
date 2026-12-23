@@ -48,6 +48,7 @@ public class Refuse {
     public AntCorpseEntity spawnCorpse(Level level, double x, double y, double z) {
         AntCorpseEntity corpse = new AntCorpseEntity(com.antcolonies.species.SpeciesBodies.of(colony.getSpecies()).corpse().get(), level);
         corpse.setColonyId(id);
+        LineageIssue.mark(colony, corpse);
         corpse.moveTo(x, y, z, colony.random().nextFloat() * 360.0F, 0.0F);
         level.addFreshEntity(corpse);
         return corpse;

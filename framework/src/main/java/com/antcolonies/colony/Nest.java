@@ -1,5 +1,6 @@
 package com.antcolonies.colony;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -11,6 +12,7 @@ import org.jetbrains.annotations.Nullable;
 
 import com.antcolonies.ColonyFrameworkMod;
 import com.antcolonies.block.FacedWall;
+import com.antcolonies.block.GardenBed;
 import com.antcolonies.block.SeedPileBlock;
 import com.antcolonies.block.SoilRampBlock;
 import com.antcolonies.block.SoilRamps;
@@ -22,6 +24,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
@@ -37,10 +40,32 @@ public class Nest {
      */
     public static final int MIN_SHAFT_DEPTH = 2;
 
+    /** Nested Phase 6 record; deliberately absent in every existing layout. */
+    public static final String PHASE6_KEY = "nestPhase6";
+
     private final Colony colony;
     private final BlockPos center;
+    @Nullable
+    private Phase6NestTrial phase6;
+    @Nullable
+    private NestLayout phase6PlannedLayout;
+    @Nullable
+    private Phase6NestLinks.Plan phase6Plan;
+    private Phase6Routes phase6Routes = Phase6Routes.EMPTY;
+    private long phase6RoutesTick = Long.MIN_VALUE;
 
-    /** Bite progress per block (0..1). Not saved: a half-dug block just restarts after a reload. */
+    private record Phase6Routes(Set<BlockPos> openLinks, Set<BlockPos> protectedCells, Map<BlockPos, BlockPos> towardShaft,
+            Set<BlockPos> bypass) {
+        private static final Phase6Routes EMPTY = new Phase6Routes(Set.of(), Set.of(), Map.of(), Set.of());
+
+        Set<BlockPos> reached() {
+            return towardShaft.keySet();
+        }
+    }
+
+    private static final String PHASE6_DIG_KEY = "nestPhase6Dig";
+    private static final int PHASE6_MAX_PARTIAL_DIGS = 128;
+    /** Bite progress for each active source. Legacy nests still restart a half-dug block on reload. */
     private final Map<BlockPos, Float> digProgress = new HashMap<>();
 
     /** Where the rooms go (see {@link #getLayout}); null until worked out. */
@@ -95,7 +120,53 @@ public class Nest {
         this.foodWays = new FoodWays(colony, () -> {
             allForagingTunnelsStale = true;
             insideTick = Long.MIN_VALUE;
+            if (phase6Cathedral()) {
+                nestCellsTick = Long.MIN_VALUE;
+                phase6RoutesTick = Long.MIN_VALUE;
+            }
         });
+    }
+
+    /** Both explicitly created Phase 6 comparison scenes are marked; all existing nests are unmarked. */
+    public boolean phase6Active() {
+        return phase6 != null;
+    }
+
+    /** Only the Cathedral side of the comparison uses the trial geometry and mechanics. */
+    public boolean phase6Cathedral() {
+        return phase6 != null && phase6.cathedral();
+    }
+
+    /** The explicit comparison seed; meaningful only while {@link #phase6Active()}. */
+    public long phase6Seed() {
+        return phase6 == null ? 0L : phase6.seed();
+    }
+
+    /** Called by the sandbox only, when creating a fresh comparison colony, before placing trial construction. */
+    public void configurePhase6Trial(boolean cathedral, long seed) {
+        if (!Phase6NestTrial.supports(colony.getSpecies().toString(), colony.version())) {
+            throw new IllegalStateException("Phase 6 requires a versioned Macrotermes trial colony");
+        }
+        if (phase6 != null) {
+            throw new IllegalStateException("The Phase 6 layout cannot be changed after creation");
+        }
+        phase6 = new Phase6NestTrial(cathedral, seed);
+        waysChanged();
+    }
+
+    /** Presence, even if unrecognized, is important when freezing or protecting a saved colony. */
+    public static boolean hasPhase6Record(CompoundTag colonyTag) {
+        return colonyTag.contains(PHASE6_KEY) || colonyTag.contains(PHASE6_DIG_KEY);
+    }
+
+    /** Read only the identity/format; the enclosing colony loader validates the supported colony version as well. */
+    public static boolean canReadPhase6(CompoundTag colonyTag) {
+        if (!hasPhase6Record(colonyTag)) {
+            return true;
+        }
+        Phase6NestTrial trial = Phase6NestTrial.read(colonyTag);
+        return trial != null && (!colonyTag.contains(PHASE6_DIG_KEY)
+                || trial.cathedral() && readPhase6Dig(colonyTag) != null);
     }
 
     /**
@@ -106,6 +177,7 @@ public class Nest {
         allForagingTunnelsStale = true;
         insideTick = Long.MIN_VALUE;
         nestCellsTick = Long.MIN_VALUE;
+        phase6RoutesTick = Long.MIN_VALUE;
     }
 
     /** {@link #nestCells}' answer for the game tick {@link #nestCellsTick} (review R1-21: it was built anew on every call). */
@@ -328,8 +400,290 @@ public class Nest {
                 return next;
             }
         }
+        // The optional side links get real builders only: away work cannot advance them or mint their soil.
+        if (live && phase6Cathedral() && digger != null) {
+            next = nextPhase6Link(level, layout, gardens);
+            if (next != null) {
+                return next;
+            }
+        }
         ColonyHooks.Structure structure = live ? colony.hooks().first(ColonyHooks.STRUCTURE) : null;
         return structure == null ? null : structure.digTarget(level, digger);
+    }
+
+    @Nullable
+    private Phase6NestLinks.Plan phase6Plan(Level level) {
+        if (!phase6Cathedral() || site != null) {
+            return null;
+        }
+        NestLayout current = getLayout(level);
+        if (current != phase6PlannedLayout) {
+            phase6Plan = current == null ? null : Phase6NestLinks.Plan.of(center.below(current.shaftDepth()), current);
+            phase6PlannedLayout = current;
+            phase6RoutesTick = Long.MIN_VALUE;
+        }
+        return phase6Plan;
+    }
+
+    /** The floor study compares actual safe cells, never uncarved planned corridors. Read-only, trial-side only. */
+    public Set<BlockPos> phase6ReachableFloor(Level level) {
+        return phase6Routes(level).reached();
+    }
+
+    /** Floor connected to the shaft without any royal chamber cell. */
+    public Set<BlockPos> phase6ReturnBypass(Level level) {
+        return phase6Routes(level).bypass();
+    }
+
+    /** Positions belonging to beds even if a door closes. Never use this as a routing result. */
+    public List<BlockPos> phase6StructuralGardenCells(Level level) {
+        Phase6NestLinks.Plan plan = phase6Plan(level);
+        return plan != null ? plan.gardenCells() : getGardens(level).stream().flatMap(room -> room.room().stream()).toList();
+    }
+
+    /** A ledger with no bed address cannot reconcile around isolated or unreadable physical stock. */
+    public boolean phase6HasStrandedComb(Level level) {
+        if (!phase6Cathedral()) return false;
+        Set<BlockPos> reached = phase6ReachableFloor(level);
+        for (BlockPos bed : phase6StructuralGardenCells(level)) {
+            if (!LandReady.at(level, bed) || !reached.contains(bed) && GardenBed.isBed(level.getBlockState(bed))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Candidate corner beds, not actual storage capacity; keep the two near corners of G1 for brood. */
+    public Set<BlockPos> phase6PreferredBeds(Level level) {
+        if (!phase6Cathedral()) {
+            return Set.of();
+        }
+        var bypass = phase6ReturnBypass(level);
+        var gardens = getGardens(level);
+        if (bypass.isEmpty() || gardens.isEmpty()) {
+            return Set.of();
+        }
+        Set<BlockPos> beds = new HashSet<>();
+        Direction forward = phase6PlannedLayout.direction();
+        for (int i = 0; i < gardens.size(); i++) {
+            BlockPos middle = gardens.get(i).center();
+            for (int back : new int[] {-1, 1}) {
+                if (i == 0 && back == -1) continue;
+                for (int side : new int[] {-1, 1}) {
+                    BlockPos bed = middle.relative(forward, back).relative(forward.getClockWise(), side);
+                    if (bypass.contains(bed)) beds.add(bed);
+                }
+            }
+        }
+        return beds;
+    }
+
+    /** Never send a preferred returning load into the queen's room, nor any load into an unsafe new passage. */
+    public Set<BlockPos> phase6RouteExclusions(Level level, boolean avoidRoyal) {
+        Phase6NestLinks.Plan plan = phase6Plan(level);
+        if (plan == null) return Set.of();
+        Set<BlockPos> skip = new HashSet<>(plan.additions());
+        skip.removeAll(phase6Routes(level).openLinks());
+        if (avoidRoyal) skip.addAll(phase6PlannedLayout.of(NestPlan.Kind.QUEEN).room());
+        return skip;
+    }
+
+    /** The two five-cell approaches in planned orientation, then the corresponding G1 cross-doors, for observation. */
+    public List<BlockPos> phase6LinkCells(Level level, int side) {
+        Phase6NestLinks.Plan plan = phase6Plan(level);
+        if (plan == null || (side != -1 && side != 1)) {
+            return List.of();
+        }
+        List<BlockPos> cells = new ArrayList<>(side < 0 ? plan.west() : plan.east());
+        cells.add(side < 0 ? plan.westCross() : plan.eastCross());
+        return List.copyOf(cells);
+    }
+
+    private Phase6Routes phase6Routes(Level level) {
+        Phase6NestLinks.Plan plan = phase6Plan(level);
+        if (plan == null) {
+            return Phase6Routes.EMPTY;
+        }
+        // At most one bounded refresh per tick for external changes (including door/roof edits and chunk loads).
+        // Our own excavation/repairs and the sandbox can also invalidate in the same tick through waysChanged().
+        long now = level.getGameTime();
+        if (phase6RoutesTick != now) {
+            Set<BlockPos> protectedCells = new HashSet<>(foodWays.galleryCells());
+            for (NestPlan.ForagingTunnel tunnel : getForagingTunnels(level)) {
+                protectedCells.addAll(tunnel.tunnel());
+                protectedCells.add(tunnel.hole());
+            }
+            for (NestPlan.Chamber room : phase6PlannedLayout.sideRooms()) {
+                protectedCells.addAll(room.cells());
+            }
+            Map<BlockPos, BlockPos> towardShaft = Map.of();
+            Set<BlockPos> bypass = Set.of();
+            Set<BlockPos> openLinks = new HashSet<>();
+            for (BlockPos cell : plan.additions()) {
+                if (phase6LinkTerrain(level, plan, protectedCells, cell) && phase6WalkableFloor(level, cell)) {
+                    openLinks.add(cell);
+                }
+            }
+            if (isShaftOpen(level, phase6PlannedLayout)) {
+                BlockPos bottom = center.below(phase6PlannedLayout.shaftDepth());
+                Set<BlockPos> walkable = new HashSet<>(openLinks);
+                for (BlockPos cell : plan.floor()) {
+                    // Here native workers can cling to the shaft wall above a soil quarry.
+                    if (cell.equals(bottom) ? phase6ShaftAnchor(level, cell) : phase6WalkableFloor(level, cell)) {
+                        walkable.add(cell);
+                    }
+                }
+                towardShaft = Phase6NestLinks.connections(walkable, bottom);
+                if (!openLinks.isEmpty()) {
+                    walkable.removeAll(phase6PlannedLayout.of(NestPlan.Kind.QUEEN).room());
+                    bypass = Phase6NestLinks.connections(walkable, bottom).keySet();
+                }
+            }
+            phase6Routes = new Phase6Routes(Set.copyOf(openLinks), Set.copyOf(protectedCells), towardShaft, bypass);
+            phase6RoutesTick = now;
+        }
+        return phase6Routes;
+    }
+
+    private static boolean phase6FullFace(Level level, BlockPos cell, Direction side) {
+        return LandReady.at(level, cell) && Block.isFaceFull(level.getBlockState(cell).getCollisionShape(level, cell), side);
+    }
+
+    private static boolean phase6ShaftAnchor(Level level, BlockPos cell) {
+        if (!isWayOpen(level, cell)) return false;
+        if (phase6FullFace(level, cell.below(), Direction.UP)) return true;
+        for (Direction direction : Direction.Plane.HORIZONTAL) {
+            if (phase6FullFace(level, cell.relative(direction), direction.getOpposite())) return true;
+        }
+        return false;
+    }
+
+    private static boolean phase6WalkableFloor(Level level, BlockPos cell) {
+        if (!LandReady.at(level, cell)
+                || !phase6FullFace(level, cell.below(), Direction.UP) || !phase6FullFace(level, cell.above(), Direction.DOWN)) {
+            return false;
+        }
+        BlockState state = level.getBlockState(cell);
+        if (!state.getFluidState().isEmpty()) {
+            return false;
+        }
+        var shape = state.getCollisionShape(level, cell);
+        // A full roof still leaves half a block over the tallest allowed comb. Thin wall plates do not qualify.
+        return shape.isEmpty() || state.getBlock() instanceof SeedPileBlock && shape.max(Direction.Axis.Y) <= 0.5;
+    }
+
+    private static boolean phase6LinkTerrain(Level level, Phase6NestLinks.Plan plan, Set<BlockPos> protectedCells,
+            BlockPos cell) {
+        if (!LandReady.at(level, cell) || protectedCells.contains(cell) || protectedCells.contains(cell.above())
+                || !phase6FullFace(level, cell.below(), Direction.UP) || !phase6FullFace(level, cell.above(), Direction.DOWN)
+                || !isSoil(level.getBlockState(cell.above())) || touchesFluid(level, cell)) {
+            return false;
+        }
+        // Never open into a cave, existing gallery, or unintended pocket. Solid neighbours may later be safely dug.
+        for (Direction direction : Direction.Plane.HORIZONTAL) {
+            BlockPos next = cell.relative(direction);
+            if (!LandReady.at(level, next) || protectedCells.contains(next)
+                    || !plan.floor().contains(next) && !plan.additions().contains(next) && !phase6FullFace(level, next, direction.getOpposite())) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Used by the real bite goal to distinguish an experimental job from a native gallery in the same shallow layer. */
+    public boolean isPhase6LinkTarget(Level level, BlockPos target) {
+        Phase6NestLinks.Plan plan = phase6Plan(level);
+        return plan != null && plan.additions().contains(target) && !phase6Routes(level).protectedCells().contains(target);
+    }
+
+    /** Real bite checks this again at its actual face; a stale target alone never permits it to alter a block. */
+    public boolean phase6CanBiteLink(Level level, BlockPos target, BlockPos face) {
+        if (!isPhase6LinkTarget(level, target)) {
+            return false;
+        }
+        Phase6NestLinks.Plan plan = phase6Plan;
+        Phase6Routes routes = phase6Routes(level);
+        return Phase6NestLinks.safeToExcavate(target, face, pos -> LandReady.at(level, pos),
+                pos -> isSoil(level.getBlockState(pos)) && !level.getBlockState(pos).hasBlockEntity()
+                        && level.getFluidState(pos).isEmpty() && phase6LinkTerrain(level, plan, routes.protectedCells(), pos),
+                pos -> isSoil(level.getBlockState(pos)), routes.protectedCells()::contains,
+                pos -> routes.reached().contains(pos) && isDugOut(level, pos));
+    }
+
+    /** Check the actual cached retreat route again before changing progress or taking a pellet. */
+    public boolean phase6CanCommitLinkBite(Level level, BlockPos target, BlockPos face) {
+        return phase6CanBiteLink(level, target, face) && phase6RouteStillClear(level, face);
+    }
+
+    /** Live verification for a chosen physical bite/bed, even if the gate changed inside this tick. */
+    public boolean phase6RouteStillClear(Level level, BlockPos at) {
+        Phase6Routes routes = phase6Routes(level);
+        if (!routes.reached().contains(at)) return false;
+        if (!isShaftOpen(level, phase6PlannedLayout)) {
+            waysChanged();
+            return false;
+        }
+        BlockPos cell = at;
+        for (int remaining = routes.towardShaft().size(); remaining > 0; remaining--) {
+            BlockPos prev = routes.towardShaft().get(cell);
+            if (cell.equals(prev) && phase6ShaftAnchor(level, cell)) {
+                return true;
+            }
+            if (prev == null || !phase6WalkableFloor(level, cell)
+                    || routes.openLinks().contains(cell) && !phase6LinkTerrain(level, phase6Plan, routes.protectedCells(), cell)) {
+                break;
+            }
+            cell = prev;
+        }
+        // An external edit may have happened after this tick's snapshot. Let the next attempt choose a real path.
+        waysChanged();
+        return false;
+    }
+
+    public List<BlockPos> phase6LinkStandSpots(Level level, BlockPos target) {
+        List<BlockPos> stands = new ArrayList<>(2);
+        for (Direction direction : Direction.Plane.HORIZONTAL) {
+            BlockPos spot = target.relative(direction);
+            if (phase6CanBiteLink(level, target, spot)) {
+                stands.add(spot);
+            }
+        }
+        return stands;
+    }
+
+    @Nullable
+    private BlockPos nextPhase6Link(Level level, NestLayout layout, List<NestPlan.Chamber> eligibleGardens) {
+        Phase6NestLinks.Plan plan = phase6Plan(level);
+        int workers = colony.getCount(Caste.WORKER);
+        if (plan == null || workers < 8 || eligibleGardens.size() < 3) {
+            return null;
+        }
+        Set<BlockPos> reached = phase6Routes(level).reached();
+        // At eight workers the side rooms can acquire approaches. Alternate deterministic priority by seed.
+        // Choosing the busier side from delivered loads is evaluated separately alongside route preferences.
+        for (int side : (phase6Seed() & 1L) == 0L ? new int[] {-1, 1} : new int[] {1, -1}) {
+            int room = side < 0 ? 1 : 2;
+            if (reached.containsAll(layout.gardens().get(room).room())) {
+                for (BlockPos cell : side < 0 ? plan.west() : plan.east()) {
+                    if (!phase6LinkStandSpots(level, cell).isEmpty()) {
+                        return cell;
+                    }
+                }
+            }
+        }
+        // Cross-doors open only when both chambers already have safe traversable floors.
+        boolean g1 = reached.containsAll(layout.gardens().getFirst().room());
+        if (g1 && workers >= 12 && eligibleGardens.size() >= 4
+                && reached.containsAll(layout.gardens().get(3).room())
+                && !phase6LinkStandSpots(level, plan.westCross()).isEmpty()) {
+            return plan.westCross();
+        }
+        if (g1 && workers >= 16 && eligibleGardens.size() >= 5
+                && reached.containsAll(layout.gardens().get(4).room())
+                && !phase6LinkStandSpots(level, plan.eastCross()).isEmpty()) {
+            return plan.eastCross();
+        }
+        return null;
     }
 
     /** The next block a nest of ready spaces digs (see {@link #settle}): a plant in the entrance, then each room's blocks in order. */
@@ -908,6 +1262,9 @@ public class Nest {
             cells.addAll(tunnel.tunnel());
         }
         cells.addAll(foodWays.galleryCells());
+        if (phase6Cathedral()) {
+            cells.addAll(phase6Routes(level).openLinks());
+        }
         return cells;
     }
 
@@ -1049,6 +1406,43 @@ public class Nest {
         return false;
     }
 
+    // The excavation plan includes uncut soil and even empty space under a cliff.
+    // Only a connected passage is a destination. Keep isInside unchanged for walls,
+    // construction, combat and ownership. Refresh lazily with the existing inside cache.
+    private Set<BlockPos> plannedQuarry = Set.of();
+    @Nullable private Set<BlockPos> connectedQuarry;
+
+    public boolean isHomeDestination(Level level, BlockPos cell) {
+        if (!isInside(level, cell)) return false;
+        if (colony.version() != 1 || cell.getY() >= center.getY() - shaftDepth(level)) return true;
+        if (connectedQuarry == null) {
+            var structure = colony.hooks().first(ColonyHooks.STRUCTURE);
+            plannedQuarry = structure == null ? Set.of() : new HashSet<>(structure.tunnels(level));
+            connectedQuarry = connectedQuarry(level, center.below(shaftDepth(level)));
+        }
+        return !plannedQuarry.contains(cell) || connectedQuarry.contains(cell);
+    }
+
+    private Set<BlockPos> connectedQuarry(Level level, BlockPos hub) {
+        if (plannedQuarry.isEmpty() || !phase6ShaftAnchor(level, hub)) return Set.of();
+        Set<BlockPos> reached = new HashSet<>();
+        var queue = new ArrayDeque<BlockPos>();
+        queue.add(hub);
+        while (!queue.isEmpty()) {
+            var from = queue.removeFirst();
+            for (var direction : Direction.values()) {
+                var next = from.relative(direction);
+                if (next.getY() >= hub.getY() || reached.contains(next) || !plannedQuarry.contains(next)) continue;
+                boolean shaft = next.getX() == hub.getX() && next.getZ() == hub.getZ();
+                if (shaft ? phase6ShaftAnchor(level, next) : phase6WalkableFloor(level, next)) {
+                    reached.add(next);
+                    queue.addLast(next);
+                }
+            }
+        }
+        return reached;
+    }
+
     public boolean isInside(Level level, BlockPos cell) {
         long now = level.getGameTime();
         if (now != insideTick) {
@@ -1092,6 +1486,7 @@ public class Nest {
             structureCells = fromStructure;
             inside = cells;
             insideChannels = channels;
+            connectedQuarry = null;
             insideTick = now;
         }
         if (inside.contains(cell)) {
@@ -1244,7 +1639,13 @@ public class Nest {
 
     /** Adds bite progress to a block and returns the new total. Several ants share it. */
     public float addDigProgress(BlockPos pos, float amount) {
-        return digProgress.merge(pos.immutable(), amount, Float::sum);
+        if (!phase6Cathedral()) {
+            return digProgress.merge(pos.immutable(), amount, Float::sum);
+        }
+        if (digProgress.size() >= PHASE6_MAX_PARTIAL_DIGS && !digProgress.containsKey(pos)) {
+            return 0.0F; // do not start unknown soil once checked ownership tracking is full
+        }
+        return digProgress.merge(pos.immutable(), Math.min(1.0F, amount), (a, b) -> Math.min(1.0F, a + b));
     }
 
     public void clearDigProgress(BlockPos pos) {
@@ -1276,6 +1677,19 @@ public class Nest {
     }
 
     void save(CompoundTag tag) {
+        if (phase6 != null) {
+            tag.put(PHASE6_KEY, phase6.save());
+        }
+        if (phase6Cathedral() && !digProgress.isEmpty()) {
+            ListTag digs = new ListTag();
+            digProgress.forEach((pos, progress) -> {
+                CompoundTag entry = new CompoundTag();
+                entry.putLong("at", pos.asLong());
+                entry.putFloat("progress", progress);
+                digs.add(entry);
+            });
+            tag.put(PHASE6_DIG_KEY, digs);
+        }
         tag.putInt("nestLevelsUnlocked", levelsUnlocked);
         foodWays.save(tag);
         if (fittedTunnels != null) {
@@ -1317,6 +1731,19 @@ public class Nest {
     }
 
     void load(CompoundTag tag) {
+        if (!canReadPhase6(tag)) {
+            // Do not run a future structure under the old rules. The manager keeps the complete unread colony.
+            throw new IllegalArgumentException("Unrecognized Phase 6 nest " + tag.get(PHASE6_KEY));
+        }
+        phase6 = Phase6NestTrial.read(tag);
+        digProgress.clear();
+        if (phase6Cathedral() && tag.contains(PHASE6_DIG_KEY)) {
+            digProgress.putAll(readPhase6Dig(tag));
+        }
+        phase6PlannedLayout = null;
+        phase6Plan = null;
+        phase6Routes = Phase6Routes.EMPTY;
+        waysChanged();
         // A nest saved before nest stages existed digs all its levels, as it did then.
         levelsUnlocked = tag.contains("nestLevelsUnlocked") ? tag.getInt("nestLevelsUnlocked") : Integer.MAX_VALUE;
         foodWays.load(tag);
@@ -1368,6 +1795,25 @@ public class Nest {
             NestPlan.RoomSizes sizes = NestPlan.RoomSizes.fromArray(tag.getIntArray("nestRoomSizes"));
             layout = new NestLayout.Planner(colony, center, sizes).rebuild(depth, direction, tag.getInt("nestLevels"), tag.getBoolean("nestFounding"));
         }
+    }
+
+    @Nullable
+    private static Map<BlockPos, Float> readPhase6Dig(CompoundTag tag) {
+        if (!(tag.get(PHASE6_DIG_KEY) instanceof ListTag digs) || digs.size() > PHASE6_MAX_PARTIAL_DIGS
+                || !digs.isEmpty() && digs.getElementType() != Tag.TAG_COMPOUND) {
+            return null;
+        }
+        Map<BlockPos, Float> progress = new HashMap<>();
+        for (Tag element : digs) {
+            CompoundTag entry = (CompoundTag) element;
+            float amount = entry.getFloat("progress");
+            if (entry.size() != 2 || !entry.contains("at", Tag.TAG_LONG) || !entry.contains("progress", Tag.TAG_FLOAT)
+                    || !Float.isFinite(amount) || amount <= 0.0F || amount > 1.0F
+                    || progress.putIfAbsent(BlockPos.of(entry.getLong("at")), amount) != null) {
+                return null;
+            }
+        }
+        return progress;
     }
 
     private static List<BlockPos> positions(long[] cells) {

@@ -30,6 +30,25 @@ import net.neoforged.neoforge.event.level.BlockEvent;
  */
 @EventBusSubscriber(modid = ColonyFrameworkMod.MODID)
 public class ModEvents {
+    /** Keep an unsupported saved colony dormant, including its loaded adults and brood. */
+    @SubscribeEvent
+    public static void beforeColonyMemberTick(net.neoforged.neoforge.event.tick.EntityTickEvent.Pre event) {
+        var entity = event.getEntity();
+        if (!(entity.level() instanceof ServerLevel level)) return;
+        java.util.UUID id = switch (entity) {
+            case com.antcolonies.entity.AbstractAntEntity adult -> adult.getColonyId();
+            case com.antcolonies.entity.AntEggEntity egg -> egg.getColonyId();
+            case com.antcolonies.entity.AntLarvaEntity larva -> larva.getColonyId();
+            default -> null;
+        };
+        if (id == null) return;
+        var manager = ColonyManager.get(level);
+        var colony = manager.getColony(id);
+        if (colony != null ? !colony.lineageBirthAllowed(level) : manager.inactiveVersion(id)) {
+            event.setCanceled(true);
+        }
+    }
+
     /**
      * One of a colony's insects goes out of range (its chunk stops being tracked, before Minecraft unloads it; one that
      * is killed or put away has a removal reason already): its colony writes down what it is (the brain, part 2, see
@@ -49,7 +68,7 @@ public class ModEvents {
                 : entity instanceof com.antcolonies.entity.AntEggEntity egg ? egg.getColonyId()
                 : entity instanceof com.antcolonies.entity.AntLarvaEntity larva ? larva.getColonyId() : null;
         Colony colony = colonyId == null ? null : ColonyManager.get(level).getColony(colonyId);
-        if (colony != null) {
+        if (colony != null && colony.lineageBirthAllowed(level)) {
             colony.away().freeze(level, entity);
         }
     }

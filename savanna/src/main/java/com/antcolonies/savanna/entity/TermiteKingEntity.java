@@ -1,11 +1,16 @@
 package com.antcolonies.savanna.entity;
 
+import java.util.UUID;
+
 import com.antcolonies.entity.AbstractAntEntity;
 import com.antcolonies.entity.FedByNurses;
 import com.antcolonies.colony.Colony;
 import com.antcolonies.colony.ColonyManager;
+import com.antcolonies.colony.RoyalLineage;
+import com.antcolonies.savanna.colony.Phase8Trial;
 import com.antcolonies.savanna.colony.SavannaParts;
 import com.antcolonies.savanna.colony.KingCare;
+import com.antcolonies.savanna.entity.goal.FoundingCareGoal;
 import com.antcolonies.entity.goal.GroomGoal;
 import com.antcolonies.entity.goal.AntWanderGoal;
 import com.antcolonies.entity.goal.DigGoal;
@@ -14,6 +19,8 @@ import com.antcolonies.entity.goal.SealEntranceGoal;
 import com.antcolonies.entity.goal.StayWithQueenGoal;
 import com.antcolonies.savanna.SavannaSpecies;
 
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
@@ -31,7 +38,7 @@ import net.minecraft.world.level.Level;
  * confirm); unfed he starves by the queen's rule. His hunger clock is kept by the brain ({@link KingCare}), so it runs on
  * while the colony is away.
  */
-public class TermiteKingEntity extends AbstractAntEntity implements FedByNurses {
+public class TermiteKingEntity extends AbstractAntEntity implements FedByNurses, RoyalLineage.Body {
     public static final String CASTE = "king";
     /** How close (in blocks) a queen without a king must be for him to join her. */
     private static final double JOIN_RADIUS = 32.0;
@@ -61,9 +68,10 @@ public class TermiteKingEntity extends AbstractAntEntity implements FedByNurses 
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(1, new SealEntranceGoal(this));
+        this.goalSelector.addGoal(1, new FoundingCareGoal(this));
         this.goalSelector.addGoal(2, new StayWithQueenGoal(this));
         // He digs with her while they found the colony, until their chamber is finished.
-        this.goalSelector.addGoal(3, new DigGoal(this, () -> QueenToRoomGoal.mayDig(this)));
+        this.goalSelector.addGoal(3, DigGoal.founder(this, () -> QueenToRoomGoal.mayDig(this)));
         this.goalSelector.addGoal(4, new GroomGoal(this)); // M8 3Q: cleaning his antennae at rest (termites rest standing: no naps)
         this.goalSelector.addGoal(5, new AntWanderGoal(this, 0.8, 300, 3, () -> QueenToRoomGoal.findFinishedRoom(this) == null));
         this.goalSelector.addGoal(6, new RandomLookAroundGoal(this));
@@ -79,7 +87,17 @@ public class TermiteKingEntity extends AbstractAntEntity implements FedByNurses 
 
     @org.jetbrains.annotations.Nullable
     private Colony colony() {
-        return getColonyId() == null || !(level() instanceof ServerLevel serverLevel) ? null : ColonyManager.get(serverLevel).getColony(getColonyId());
+        return getColony();
+    }
+
+    @Override
+    public boolean servesRoyalHousehold(Colony colony, RoyalLineage.Role role) {
+        return role == RoyalLineage.Role.KING && Phase8Trial.royalOwner(colony, this, role, lineageStamp) == colony;
+    }
+
+    @Override
+    public Colony getColony() {
+        return Phase8Trial.royalOwner(super.getColony(), this, RoyalLineage.Role.KING, lineageStamp);
     }
 
     /** Whether he wants a nodule: a day (the workers' meal interval) after the last, see {@link KingCare#wantsFood}. */
@@ -129,8 +147,36 @@ public class TermiteKingEntity extends AbstractAntEntity implements FedByNurses 
         }
     }
 
+    private @org.jetbrains.annotations.Nullable Tag lineageStamp;
+
+    /** An unpublished native daughter founder must not take the legacy auto-found or partner path. */
+    public void stageLineageBody(UUID daughter) {
+        if (getColonyId() != null || lineageStamp != null) throw new IllegalStateException("Royal body already owned");
+        setColonyId(daughter);
+        lineageStamp = Phase8Trial.royalBodyStamp(daughter, 1);
+    }
+
+    public boolean availableForPromotion() {
+        return !dead && isAlive() && getColonyId() == null && lineageStamp == null;
+    }
+
+    public void markLineageIncumbent(Colony colony) {
+        if (lineageStamp == null && colony.isCurrentRoyal(RoyalLineage.Role.KING, getUUID())) {
+            lineageStamp = Phase8Trial.royalBodyStamp(colony);
+        }
+    }
+
     @Override
     public void tick() {
+        if (level() instanceof ServerLevel server
+                && !Phase8Trial.beforeRoyalTick(server, this, RoyalLineage.Role.KING, lineageStamp,
+                        stamp -> lineageStamp = stamp)) return;
+        // After distant simulation the egg is in the nursery, even if his saved load flag predates it.
+        if (isCarryingEgg() && level() instanceof ServerLevel) {
+            Colony c = colony();
+            if (c != null && c.version() == SavannaParts.TERMITE_TRIAL && !c.brood().holdsEgg(getUUID()))
+                setCarryingEgg(false);
+        }
         super.tick();
         if (tickCount % 20 == 0 && level() instanceof ServerLevel serverLevel) {
             Colony colony = colony();
@@ -155,7 +201,8 @@ public class TermiteKingEntity extends AbstractAntEntity implements FedByNurses 
         double best = JOIN_RADIUS * JOIN_RADIUS;
         for (Colony candidate : manager.getColonies()) {
             double distance = candidate.getCenter().distSqr(blockPosition());
-            if (candidate.getSpecies().equals(SavannaSpecies.MACROTERMES) && candidate.getCount(CASTE) == 0 && distance <= best) {
+            if (!Phase8Trial.active(candidate) && candidate.getSpecies().equals(SavannaSpecies.MACROTERMES)
+                    && candidate.getCount(CASTE) == 0 && distance <= best) {
                 colony = candidate;
                 best = distance;
             }
@@ -170,22 +217,54 @@ public class TermiteKingEntity extends AbstractAntEntity implements FedByNurses 
 
     /** M8 step 1b: he is the king of a colony placed in new land (as when he joins a queen by himself). */
     public void becomeKingOf(ServerLevel level, Colony colony) {
+        if (!colony.isCurrentRoyal(RoyalLineage.Role.KING, getUUID())) return;
         setColonyId(colony.getId());
+        markLineageIncumbent(colony);
         colony.setCount(CASTE, 1);
         colony.part(SavannaParts.KING_CARE).ifPresent(care -> care.joined(level));
         ColonyManager.get(level).markChanged();
     }
 
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        if (lineageStamp != null) tag.put(Phase8Trial.ROYAL_BODY_KEY, lineageStamp.copy());
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        var held = tag.get(Phase8Trial.ROYAL_BODY_KEY);
+        lineageStamp = held == null ? null : held.copy();
+    }
+
     // The colony loses its king (the queen lives on).
     @Override
     public void die(DamageSource source) {
+        // NeoForge posts a cancellable event inside super.die. A lethal hit is not a loss.
+        var owner = getColony();
+        var prior = owner == null ? null : owner.royalLineage().orElse(null);
         super.die(source);
+        if (!dead || isAlive() || owner == null || getColony() != owner) return;
         if (getColonyId() != null && level() instanceof ServerLevel serverLevel) {
+            if (prior != null && (serverLevel.getEntity(getUUID()) != this
+                    || owner.royalLineage().orElseThrow().generation() != prior.generation())) return;
             ColonyManager manager = ColonyManager.get(serverLevel);
-            Colony colony = manager.getColony(getColonyId());
+            Colony colony = getColony();
             if (colony != null) {
-                colony.setCount(CASTE, colony.getCount(CASTE) - 1);
-                manager.markChanged();
+                if (colony.version() == SavannaParts.TERMITE_TRIAL && (isCarryingEgg() || prior != null && colony.brood().holdsEgg(getUUID()))) {
+                    if (isCarryingEgg() && colony.brood().holdsEgg(getUUID())) dropLoadOnDeath(serverLevel, colony);
+                    if (prior != null && (serverLevel.getEntity(getUUID()) != this || getColony() != owner)) return;
+                    if (prior != null && colony.brood().holdsEgg(getUUID())) colony.brood().foldCarriedEgg(getUUID());
+                    colony.part(SavannaParts.KING_CARE).ifPresent(KingCare::putDown);
+                }
+                var pair = colony.royalLineage().orElse(null);
+                if (pair != null) {
+                    colony.confirmRoyalLoss(serverLevel, RoyalLineage.Role.KING, getUUID(), pair.generation());
+                } else {
+                    colony.setCount(CASTE, colony.getCount(CASTE) - 1);
+                    manager.markChanged();
+                }
             }
         }
     }
@@ -196,9 +275,14 @@ public class TermiteKingEntity extends AbstractAntEntity implements FedByNurses 
         return CASTE;
     }
 
-    /** M8 step 3Q: its clip file has the cleaning clips (tools/groom_motion.py), not the digging and carrying ones. */
+    /** M8 step 3Q: its clip file has the cleaning clips (tools/groom_motion.py), and a separate founding dig, without worker carry. */
     @Override
     protected boolean hasGroomClips() {
+        return true;
+    }
+
+    @Override
+    protected boolean hasFounderDigClip() {
         return true;
     }
 }

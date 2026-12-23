@@ -58,7 +58,7 @@ public class Population {
     public static final double SIGHT = 64.0;
 
     private final Colony colony;
-    /** Caste -> (the minute they grew up -> how many). Saved. */
+    /** Population group -> (the minute they grew up -> how many). Saved. */
     private final Map<String, TreeMap<Long, Integer>> inside = new LinkedHashMap<>();
     /**
      * Review R3-38: the legs gone of the members inside that lost some, by caste (each its six bits and when the last
@@ -134,14 +134,53 @@ public class Population {
 
     // --- the numbers --------------------------------------------------------------------------------------------
 
+    // Stored adult forms share one worker headcount, crew target and role system.
+    private static final String SECOND = "worker/second";
+
+    public interface WorkerForms {
+        boolean secondWorkerForm();
+        void restoreWorkerForm(Colony colony, boolean second);
+    }
+
+    static String groupOf(AbstractAntEntity mob) {
+        return mob instanceof WorkerForms worker && worker.secondWorkerForm() ? SECOND : mob.nestCaste();
+    }
+
+    static String casteOf(String group) {
+        return SECOND.equals(group) ? Caste.WORKER : group;
+    }
+
+    public int secondWorkersInside() {
+        return groupSize(SECOND);
+    }
+
+    /** Explicit adult cohort for experiments. No implicit ratio or change to brood development. */
+    public void addSecondWorkers(long grownUpAt, int count) {
+        if (colony.version() != 1 || count <= 0) throw new IllegalArgumentException("Expected trial adults");
+        colony.setCount(Caste.WORKER, colony.getCount(Caste.WORKER) + count);
+        putInside(SECOND, grownUpAt, count);
+    }
+
+    private String pickGroup(String caste, boolean fitOnly) {
+        if (!Caste.WORKER.equals(caste) || !inside.containsKey(SECOND)) return caste;
+        int second = fitOnly ? fitGroup(SECOND) : groupSize(SECOND);
+        if (second == 0) return caste;
+        int first = fitOnly ? fitGroup(caste) : groupSize(caste);
+        return first == 0 || colony.random().nextInt(first + second) < second ? SECOND : caste;
+    }
+
     /** How many of this caste are in the nest as numbers. */
     public int inside(String caste) {
+        return groupSize(caste) + (Caste.WORKER.equals(caste) ? secondWorkersInside() : 0);
+    }
+
+    int groupSize(String caste) {
         TreeMap<Long, Integer> ages = inside.get(caste);
         return ages == null ? 0 : ages.values().stream().mapToInt(Integer::intValue).sum();
     }
 
-    /** The castes that have numbers in the nest (some may be 0). */
-    java.util.Set<String> castesInside() {
+    /** Storage groups with numbers in the nest (some may be empty). */
+    java.util.Set<String> groupsInside() {
         return inside.keySet();
     }
 
@@ -149,7 +188,7 @@ public class Population {
     public int insideTotal() {
         int total = 0;
         for (String caste : inside.keySet()) {
-            total += inside(caste);
+            total += groupSize(caste);
         }
         return total;
     }
@@ -173,6 +212,8 @@ public class Population {
         } else {
             ages.remove(minute);
         }
+        // Shrink injury records before a new worker can occupy a dead adult's place.
+        if (colony.version() == 1 && Caste.WORKER.equals(casteOf(caste))) trimLegs(caste);
     }
 
     /**
@@ -215,7 +256,7 @@ public class Population {
         if (hurt == null) {
             return;
         }
-        while (hurt.size() > Math.max(0, inside(caste))) {
+        while (hurt.size() > Math.max(0, groupSize(caste))) {
             hurt.remove(colony.random().nextInt(hurt.size()));
         }
         if (hurt.isEmpty()) {
@@ -236,7 +277,7 @@ public class Population {
             return null;
         }
         List<LegsGone> may = toFight ? hurt.stream().filter(legs -> !crippled(legs)).toList() : hurt;
-        int among = toFight ? inside(caste) - (hurt.size() - may.size()) : inside(caste);
+        int among = toFight ? groupSize(caste) - (hurt.size() - may.size()) : groupSize(caste);
         if (may.isEmpty() || among <= 0 || colony.random().nextInt(among) >= may.size()) {
             return null;
         }
@@ -257,13 +298,21 @@ public class Population {
      * taken from the numbers is never bigger.
      */
     public int fitInside(String caste) {
+        return fitGroup(caste) + (Caste.WORKER.equals(caste) ? fitGroup(SECOND) : 0);
+    }
+
+    private int fitGroup(String caste) {
         trimLegs(caste);
         List<LegsGone> hurt = legsInside.get(caste);
-        return inside(caste) - (hurt == null ? 0 : (int) hurt.stream().filter(Population::crippled).count());
+        return groupSize(caste) - (hurt == null ? 0 : (int) hurt.stream().filter(Population::crippled).count());
     }
 
     /** Tests (review R3-38): how many of this caste inside have legs gone. */
     public int withLegsGoneInside(String caste) {
+        return hurtGroup(caste) + (Caste.WORKER.equals(caste) ? hurtGroup(SECOND) : 0);
+    }
+
+    private int hurtGroup(String caste) {
         trimLegs(caste);
         List<LegsGone> hurt = legsInside.get(caste);
         return hurt == null ? 0 : hurt.size();
@@ -272,11 +321,16 @@ public class Population {
     /** How many of this caste's numbers are of each job by age (young, middle-aged, old), for the colony list. */
     int[] insideByAge(long now) {
         int[] ages = new int[ColonyRole.values().length];
-        TreeMap<Long, Integer> workers = inside.get(Caste.WORKER);
+        addAges(ages, now, Caste.WORKER);
+        addAges(ages, now, SECOND);
+        return ages;
+    }
+
+    private void addAges(int[] ages, long now, String group) {
+        TreeMap<Long, Integer> workers = inside.get(group);
         if (workers != null) {
             workers.forEach((minute, count) -> ages[colony.profile().worker().roleForAge(now - minute).ordinal()] += count);
         }
-        return ages;
     }
 
     // --- once a second ------------------------------------------------------------------------------------------
@@ -310,7 +364,12 @@ public class Population {
      * the refuse chamber if there is room (its nestmates carried it there); termites eat their dead in the garden.
      */
     void growOld(ServerLevel level) {
-        TreeMap<Long, Integer> workers = inside.get(Caste.WORKER);
+        growOld(level, Caste.WORKER);
+        if (inside.containsKey(SECOND)) growOld(level, SECOND);
+    }
+
+    private void growOld(ServerLevel level, String group) {
+        TreeMap<Long, Integer> workers = inside.get(group);
         long lifespan = colony.profile().worker().lifespanTicks();
         if (workers == null || lifespan <= 0) {
             return;
@@ -334,7 +393,7 @@ public class Population {
                 deaths = Math.min(count, deaths);
             }
             if (deaths > 0) {
-                takeInside(Caste.WORKER, entry.getKey(), deaths);
+                takeInside(group, entry.getKey(), deaths);
                 died += deaths;
             }
         }
@@ -368,10 +427,10 @@ public class Population {
         if (died == 0) {
             return;
         }
-        colony.setCount(caste, colony.getCount(caste) - died);
+        colony.setCount(casteOf(caste), colony.getCount(casteOf(caste)) - died);
         colony.away().note(level, AwayReport.What.STARVED, died);
         com.antcolonies.ColonyFrameworkMod.LOGGER.info("[meals] colony {}: {} {} numbers starved", colony.getId(), died, caste);
-        if (Caste.WORKER.equals(caste)) {
+        if (Caste.WORKER.equals(casteOf(caste))) {
             buried(level, died);
         }
     }
@@ -423,14 +482,17 @@ public class Population {
      * losses, and M8 step 3f's raids out of sight (raiders lost, and the prey colony's workers taken).
      */
     public int loseInside(ServerLevel level, String caste, int count, AwayReport.What why) {
-        TreeMap<Long, Integer> ages = inside.get(caste);
         int lost = 0;
-        while (lost < count && ages != null && !ages.isEmpty()) {
+        while (lost < count) {
+            String group = pickGroup(caste, false);
+            TreeMap<Long, Integer> ages = inside.get(group);
+            if (ages == null || ages.isEmpty()) break;
             int pick = colony.random().nextInt(Math.max(1, ages.values().stream().mapToInt(Integer::intValue).sum()));
             for (Map.Entry<Long, Integer> entry : ages.entrySet()) {
                 pick -= entry.getValue();
                 if (pick < 0) {
-                    takeInside(caste, entry.getKey(), 1);
+                    takeInside(group, entry.getKey(), 1);
+                    if (colony.version() == 1 && Caste.WORKER.equals(caste)) meals.trimTo(group, groupSize(group));
                     break;
                 }
             }
@@ -590,6 +652,15 @@ public class Population {
         lastWanted.putAll(wanted);
         lastReal.clear();
         byCaste.forEach((caste, mobs) -> lastReal.put(caste, mobs.size()));
+        // Soldier targets are visited before workers. A slot is available only after
+        // the previous body actually goes in. Hidden travellers still own their slots.
+        int free = Integer.MAX_VALUE;
+        if (colony.version() == 1) {
+            free = realCap() - real.size();
+            for (var away : colony.hooks().all(ColonyHooks.HIDDEN_AWAY)) {
+                for (String caste : wanted.keySet()) free -= away.travelling(caste);
+            }
+        }
         int swaps = swapsPerSecond();
         List<BlockPos> rooms = null;
         boolean changed = false;
@@ -602,14 +673,31 @@ public class Population {
                 have += away.travelling(caste);
             }
             int want = entry.getValue();
-            while (have < want && swaps > 0 && inside(caste) > 0) {
+            boolean balance = colony.version() == 1 && Caste.WORKER.equals(caste) && have < want
+                    && free > 0 && swaps > 0 && secondWorkersInside() > 0 && groupSize(caste) > 0;
+            boolean firstActive = false, secondActive = false;
+            if (balance) {
+                for (var mob : mobs) {
+                    if (SECOND.equals(groupOf(mob))) secondActive = true;
+                    else firstActive = true;
+                    if (firstActive && secondActive) break;
+                }
+            }
+            while (have < want && free > 0 && swaps > 0 && inside(caste) > 0) {
                 if (rooms == null) {
                     rooms = hiddenRoomCells(level, eyes);
                 }
-                if (rooms.isEmpty() || comeOut(level, caste, rooms.get(colony.random().nextInt(rooms.size()))) == null) {
-                    break;
-                }
+                if (rooms.isEmpty()) break;
+                var cell = rooms.get(colony.random().nextInt(rooms.size()));
+                // Fill a genuine vacancy from an absent form first. Once both are
+                // represented, resume the normal weighted draw, even in this batch.
+                String group = balance && firstActive != secondActive
+                        ? (firstActive ? SECOND : caste) : pickGroup(caste, false);
+                if (comeOut(level, group, cell, false) == null) break;
+                if (SECOND.equals(group)) secondActive = true;
+                else firstActive = true;
                 have++;
+                if (colony.version() == 1) free--;
                 swaps--;
                 changed = true;
             }
@@ -619,6 +707,7 @@ public class Population {
                         break;
                     }
                     goIn(level, mob);
+                    if (colony.version() == 1) free++;
                     have--;
                     swaps--;
                     changed = true;
@@ -641,7 +730,8 @@ public class Population {
         Map<AbstractAntEntity, Boolean> in = new HashMap<>();
         Map<AbstractAntEntity, Double> distance = new HashMap<>();
         for (AbstractAntEntity mob : mobs) {
-            if (!mob.mayGoIntoNest()) {
+            if (!mob.mayGoIntoNest() || colony.foodMap().pendingReturn(mob.getUUID(), false)
+                    || colony.questions().ask(level, ColonyQuestions.MEMBER_KEPT_REAL, mob.getUUID())) {
                 continue;
             }
             boolean insideNest = colony.nest().isInside(level, mob.blockPosition());
@@ -666,9 +756,10 @@ public class Population {
     /** A real mob goes into the numbers: it is gone from the world (no death, no body) and counted inside, at its age. */
     private void goIn(ServerLevel level, AbstractAntEntity mob) {
         long grownUpAt = mob.getGrownUpAt() == AbstractAntEntity.AGE_NOT_SET ? level.getGameTime() : mob.getGrownUpAt();
-        putInside(mob.nestCaste(), grownUpAt, 1);
-        meals.add(mob.nestCaste(), mob.getLastMeal(), level.getGameTime());
-        keepLegs(mob.nestCaste(), mob.lostLegs(), mob.lostLegAt()); // (review R3-38)
+        String group = groupOf(mob);
+        putInside(group, grownUpAt, 1);
+        meals.add(group, mob.getLastMeal(), level.getGameTime());
+        keepLegs(group, mob.lostLegs(), mob.lostLegAt()); // (review R3-38)
         colony.foodMap().wentHome(mob.getUUID());
         mob.discard();
     }
@@ -709,25 +800,22 @@ public class Population {
      */
     @Nullable
     public AbstractAntEntity comeOutAt(ServerLevel level, String caste, BlockPos cell, boolean toFight) {
+        if (colony.version() == 1 && isOn(level) && directedBodySlots(level) >= realCap()) return null;
         if (inside(caste) <= 0 || toFight && fitInside(caste) <= 0) {
             return null;
         }
-        AbstractAntEntity mob = comeOut(level, caste, cell, toFight);
+        AbstractAntEntity mob = comeOut(level, pickGroup(caste, toFight), cell, toFight);
         if (mob != null) {
             ColonyManager.get(level).markChanged();
         }
         return mob;
     }
 
-    /** One of this caste comes out of the numbers as a real mob in this cell. Null if it could not be made. */
+    /** Materialize one stored group member, keeping the shared caste for the entity type. */
     @Nullable
-    private AbstractAntEntity comeOut(ServerLevel level, String caste, BlockPos cell) {
-        return comeOut(level, caste, cell, false);
-    }
-
-    @Nullable
-    private AbstractAntEntity comeOut(ServerLevel level, String caste, BlockPos cell, boolean toFight) {
-        Long minute = pickAge(level, caste);
+    private AbstractAntEntity comeOut(ServerLevel level, String group, BlockPos cell, boolean toFight) {
+        String caste = casteOf(group);
+        Long minute = pickAge(level, group);
         EntityType<? extends AbstractAntEntity> type = typeFor(caste);
         if (minute == null || type == null) {
             return null;
@@ -742,15 +830,24 @@ public class Population {
         mob.moveTo(cell.getX() + 0.5, standY, cell.getZ() + 0.5, colony.random().nextFloat() * 360.0F, 0.0F);
         // Somewhere in the minute it grew up, so the ones of the same minute are not all exactly the same age.
         mob.comeOutOfNest(colony, minute + colony.random().nextInt((int) AGE_STEP));
-        if (meals.dietOf(caste) != null) {
-            mob.setLastMeal(Math.min(level.getGameTime(), meals.take(caste, colony.random(), level.getGameTime())));
+        if (colony.version() == 1 && mob instanceof WorkerForms worker) {
+            worker.restoreWorkerForm(colony, SECOND.equals(group));
         }
-        LegsGone legs = takeLegs(caste, toFight); // (review R3-38: the legs it lost stay lost)
+        if (meals.dietOf(group) != null) {
+            mob.setLastMeal(Math.min(level.getGameTime(), meals.take(group, colony.random(), level.getGameTime())));
+        }
+        LegsGone legs = takeLegs(group, toFight); // (review R3-38: the legs it lost stay lost)
         if (legs != null) {
             mob.comeOutWithLegsGone(legs.lost(), legs.at());
         }
-        takeInside(caste, minute, 1);
-        level.addFreshEntity(mob);
+        takeInside(group, minute, 1);
+        if (!level.addFreshEntity(mob)) {
+            // A cancelled entity join must leave the member in its original group.
+            putInside(group, minute, 1);
+            if (meals.dietOf(group) != null) meals.add(group, mob.getLastMeal(), level.getGameTime());
+            if (legs != null) keepLegs(group, legs.lost(), legs.at());
+            return null;
+        }
         return mob;
 
     }
@@ -765,7 +862,7 @@ public class Population {
         if (ages == null || ages.isEmpty()) {
             return null;
         }
-        long lifespan = Caste.WORKER.equals(caste) ? colony.profile().worker().lifespanTicks() : 0;
+        long lifespan = Caste.WORKER.equals(casteOf(caste)) ? colony.profile().worker().lifespanTicks() : 0;
         long now = level.getGameTime();
         Map<Long, Integer> from = ages;
         if (lifespan > 0) {
@@ -806,6 +903,39 @@ public class Population {
         }
         return lastReal.getOrDefault(caste, 0) >= lastWanted.getOrDefault(caste, Integer.MAX_VALUE)
                 && outOfSight(level, at, viewers(level, numbers().watchRadius() + (int) SIGHT));
+    }
+
+    enum MaturityPlace { BODY, NUMBERS, WAIT }
+
+    /**
+     * Opt-in hard cap at adulthood. Match the director's near-body area and hidden travellers. Do not
+     * run the director (which updates posts) here, or turn a visible mature juvenile into a disappearing
+     * number. It stays fed until a slot frees or maturity becomes out of sight.
+     */
+    MaturityPlace maturityPlace(ServerLevel level, String caste, Vec3 at, boolean strictTrialBodyCap) {
+        if (!strictTrialBodyCap) {
+            return hatchesIntoNumbers(level, caste, at) ? MaturityPlace.NUMBERS : MaturityPlace.BODY;
+        }
+        if (!isOn(level)) return MaturityPlace.BODY;
+        boolean full = directedBodySlots(level) >= realCap();
+        boolean rankReady = lastReal.getOrDefault(caste, 0) >= lastWanted.getOrDefault(caste, Integer.MAX_VALUE);
+        if ((full || rankReady) && outOfSight(level, at, viewers(level, numbers().watchRadius() + (int) SIGHT))) {
+            return MaturityPlace.NUMBERS;
+        }
+        return full ? MaturityPlace.WAIT : MaturityPlace.BODY;
+    }
+
+    private int directedBodySlots(ServerLevel level) {
+        int occupied = realMembers(level).size();
+        var hidden = colony.hooks().all(ColonyHooks.HIDDEN_AWAY);
+        if (hidden.isEmpty()) return occupied;
+        var castes = new java.util.HashSet<String>();
+        castes.add(Caste.WORKER);
+        for (var supporter : colony.hooks().all(ColonyHooks.CASTES)) castes.addAll(supporter.castes());
+        for (var travellers : hidden) {
+            for (String caste : castes) occupied += travellers.travelling(caste);
+        }
+        return occupied;
     }
 
     // --- the colony list ----------------------------------------------------------------------------------------
@@ -861,6 +991,7 @@ public class Population {
     public void setLastAteForTests(ServerLevel level, String caste, long time) {
         meals.keepUp(level, this); // (the meal list catches up with the numbers first)
         meals.setLastAteForTests(caste, time);
+        if (Caste.WORKER.equals(caste)) meals.setLastAteForTests(SECOND, time);
     }
 
     // --- saving -----------------------------------------------------------------------------------------------------

@@ -35,6 +35,306 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(SavannaMod.MODID)
 @PrefixGameTestTemplate(false)
 public class TermitePopulationTests {
+    @GameTest(template = "arena", timeoutTicks = 600, skyAccess = true)
+    public static void trialFormsAgeAwayAndLoseOneWorker(GameTestHelper h) {
+        var level = h.getLevel();
+        dugNest(h, original -> {
+            var tag = original.save();
+            tag.putInt(Colony.VERSION_KEY, SavannaParts.TERMITE_TRIAL);
+            var c = Colony.load(tag);
+            com.antcolonies.colony.ColonyManager.get(level).replaceForTests(c);
+            c.setHungerOn(false);
+            c.population().setOnForTests(false);
+            c.away().setOnForTests(true);
+            c.away().setGraceForTests(20L);
+            c.away().setAwayForTests(true);
+            h.runAfterDelay(80, () -> {
+                h.assertTrue(c.away().isAway(level), "not in away simulation");
+                var pop = c.population();
+                long young = level.getGameTime() - 2400;
+                long old = level.getGameTime() - Math.round(c.profile().worker().lifespanTicks() * 1.2);
+                pop.addNewMembers(Caste.WORKER, young, 3);
+                pop.addNewMembers(Caste.WORKER, old, 1);
+                pop.addSecondWorkers(young, 2);
+                pop.addSecondWorkers(old, 3);
+                h.assertTrue(pop.insideTotal() == 9 && c.getCount(Caste.WORKER) == 9, "double-counted adults");
+            });
+            h.runAfterDelay(180, () -> {
+                h.assertTrue(c.away().isAway(level), "returned early");
+                var pop = c.population();
+                h.assertTrue(pop.inside(Caste.WORKER) == 5 && pop.secondWorkersInside() == 2
+                        && c.getCount(Caste.WORKER) == 5, "age losses crossed forms");
+                int lost = pop.loseInside(level, Caste.WORKER, 1,
+                        com.antcolonies.colony.AwayReport.What.LOST_IN_DANGER);
+                var copy = Colony.load(c.save());
+                int majors = copy.population().secondWorkersInside();
+                h.assertTrue(lost == 1 && copy.getCount(Caste.WORKER) == 4 && copy.population().insideTotal() == 4
+                        && (majors == 1 || majors == 2), "lost worker counted twice");
+                SavannaMod.LOGGER.info("[phase3] away 9 -> 5 -> 4 minors={} majors={}", 4 - majors, majors);
+                h.succeed();
+            });
+        });
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 1400, skyAccess = true)
+    public static void trialFormsSwapRepeatedly(GameTestHelper h) {
+        var level = h.getLevel();
+        dugNest(h, original -> {
+            var tag = original.save();
+            tag.putInt(Colony.VERSION_KEY, SavannaParts.TERMITE_TRIAL);
+            var c = Colony.load(tag);
+            com.antcolonies.colony.ColonyManager.get(level).replaceForTests(c);
+            c.setHungerOn(false);
+            var pop = c.population();
+            pop.setOnForTests(true);
+            pop.setViewersForTests(List.of());
+            pop.setCrewForTests(5);
+            pop.addNewMembers(Caste.WORKER, -12000, 3);
+            pop.addSecondWorkers(-120000, 2);
+            for (int i = 1; i <= 6; i++) {
+                boolean outside = i % 2 == 1;
+                h.runAfterDelay(180 * i, () -> {
+                    var workers = real(h, c).stream().filter(TermiteWorkerEntity.class::isInstance)
+                            .map(TermiteWorkerEntity.class::cast).toList();
+                    int count = 0;
+                    for (var w : workers) {
+                        boolean major = w.workerForm() == TermiteWorkerEntity.Form.MAJOR;
+                        if (major) count++;
+                        h.assertTrue(Math.floorDiv(w.getGrownUpAt(), 1200) == (major ? -100 : -10), "age crossed forms");
+                    }
+                    h.assertTrue(workers.size() == (outside ? 5 : 0) && count + pop.secondWorkersInside() == 2
+                            && pop.insideTotal() + workers.size() == 5 && c.getCount(Caste.WORKER) == 5,
+                            "crew mismatch bodies=" + workers.size() + " majors=" + count + " inside=" + pop.insideTotal());
+                    pop.setCrewForTests(outside ? 0 : 5);
+                });
+            }
+            h.runAfterDelay(1081, h::succeed);
+        });
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 1200, skyAccess = true)
+    public static void trialFormsSingleMajorWaitsForSlot(GameTestHelper h) {
+        var level = h.getLevel();
+        dugNest(h, original -> {
+            var tag = original.save();
+            tag.putInt(Colony.VERSION_KEY, SavannaParts.TERMITE_TRIAL);
+            var c = Colony.load(tag);
+            com.antcolonies.colony.ColonyManager.get(level).replaceForTests(c);
+            c.setHungerOn(false);
+            var pop = c.population();
+            pop.setOnForTests(true);
+            pop.setViewersForTests(List.of());
+            pop.setCrewForTests(50);
+            pop.addNewMembers(Caste.WORKER, -12000, 50);
+            h.runAfterDelay(650, () -> {
+                h.assertTrue(pop.insideTotal() == 0 && real(h, c).size() == 50, "did not reach 50 workers");
+                pop.addSecondWorkers(-120000, 1);
+            });
+            h.runAfterDelay(760, () -> {
+                var workers = real(h, c);
+                h.assertTrue(pop.secondWorkersInside() == 1 && workers.size() == 50 && c.getCount(Caste.WORKER) == 51
+                        && workers.stream().noneMatch(w -> w instanceof TermiteWorkerEntity t && t.secondWorkerForm()),
+                        "invented a major or exceeded the cap");
+                workers.getFirst().kill();
+            });
+            h.runAfterDelay(860, () -> {
+                var workers = real(h, c);
+                var majors = workers.stream().filter(w -> w instanceof TermiteWorkerEntity t && t.secondWorkerForm()).toList();
+                h.assertTrue(majors.size() == 1 && workers.size() == 50 && c.getCount(Caste.WORKER) == 50
+                        && pop.insideTotal() == 0 && Math.floorDiv(majors.getFirst().getGrownUpAt(), 1200) == -100,
+                        "wrong worker after vacancy " + pop.describe(level));
+                h.succeed();
+            });
+        });
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 1300, skyAccess = true)
+    public static void trialFormsSpecialistMajorInReserve(GameTestHelper h) {
+        specialistInReserve(h, true);
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 1300, skyAccess = true)
+    public static void trialFormsSpecialistMinorInReserve(GameTestHelper h) {
+        specialistInReserve(h, false);
+    }
+
+    private static void specialistInReserve(GameTestHelper h, boolean rareMajor) {
+        var level = h.getLevel();
+        Runnable[] check = {() -> {}};
+        h.onEachTick(() -> check[0].run());
+        dugNest(h, original -> {
+            var tag = original.save();
+            tag.putInt(Colony.VERSION_KEY, SavannaParts.TERMITE_TRIAL);
+            var c = Colony.load(tag);
+            com.antcolonies.colony.ColonyManager.get(level).replaceForTests(c);
+            c.setHungerOn(false);
+            c.foodMap().enableInvestigationsForTests();
+            var pop = c.population();
+            pop.setOnForTests(true);
+            pop.setViewersForTests(List.of());
+            pop.setCrewForTests(50);
+            if (rareMajor) pop.addNewMembers(Caste.WORKER, -12000, 199);
+            else pop.addSecondWorkers(-12000, 199);
+            pop.addNewMembers(TermiteSoldierEntity.Rank.MINOR.caste(), -12000, 40);
+            pop.addNewMembers(TermiteSoldierEntity.Rank.MAJOR.caste(), -12000, 10);
+            long start = h.getTick();
+            check[0] = new Runnable() {
+                boolean added, vacancy;
+                long emerged = -1;
+
+                public void run() {
+                    long elapsed = h.getTick() - start;
+                    var bodies = real(h, c);
+                    int workers = 0, specialists = 0;
+                    TermiteWorkerEntity common = null;
+                    for (var body : bodies) {
+                        if (!(body instanceof TermiteWorkerEntity w)) continue;
+                        workers++;
+                        if (w.secondWorkerForm() == rareMajor) {
+                            specialists++;
+                            h.assertTrue(Math.floorDiv(w.getGrownUpAt(), 1200) == -100, "wrong specialist age");
+                        } else common = w;
+                    }
+                    int soldiers = bodies.size() - workers;
+                    int expected = 199 + (added ? 1 : 0) - (vacancy ? 1 : 0);
+                    int stored = rareMajor ? pop.secondWorkersInside() : pop.inside(Caste.WORKER) - pop.secondWorkersInside();
+                    h.assertTrue(bodies.size() <= 50 && c.getCount(Caste.WORKER) == expected
+                            && workers + pop.inside(Caste.WORKER) == expected && bodies.size() + pop.insideTotal() == expected + 50
+                            && specialists + stored == (added ? 1 : 0), "population drift " + pop.describe(level));
+                    if (elapsed < 650) return;
+                    if (!added) {
+                        h.assertTrue(bodies.size() == 50 && soldiers > 0 && common != null, "no mixed crew " + pop.describe(level));
+                        if (rareMajor) pop.addSecondWorkers(-120000, 1);
+                        else pop.addNewMembers(Caste.WORKER, -120000, 1);
+                        added = true;
+                        return;
+                    }
+                    if (!vacancy) {
+                        h.assertTrue(bodies.size() == 50 && specialists == 0, "specialist displaced a body");
+                        if (elapsed < 760) return;
+                        h.assertTrue(common != null && pop.inside(Caste.WORKER) > 100, "no competing workers");
+                        SavannaMod.LOGGER.info("[specialist] full rareMajor={} workers={} soldiers={} reserve={} specialists={}",
+                                rareMajor, workers, soldiers, pop.inside(Caste.WORKER), stored);
+                        common.kill();
+                        vacancy = true;
+                        return;
+                    }
+                    if (bodies.size() < 50) return;
+                    h.assertTrue(specialists == 1, "first vacancy missed specialist " + pop.describe(level));
+                    if (emerged < 0) emerged = elapsed;
+                    if (elapsed - emerged >= 100) {
+                        SavannaMod.LOGGER.info("[specialist] rareMajor={} emerged={} workers={} soldiers={} specialists={} reserve={}",
+                                rareMajor, emerged, workers, soldiers, specialists, pop.inside(Caste.WORKER));
+                        h.succeed();
+                    }
+                }
+            };
+        });
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 500, skyAccess = true)
+    public static void trialFormsStarvationStaysWithMajor(GameTestHelper h) {
+        var level = h.getLevel();
+        dugNest(h, original -> {
+            var tag = original.save();
+            tag.putInt(Colony.VERSION_KEY, SavannaParts.TERMITE_TRIAL);
+            tag.putBoolean("hadFood", true);
+            var c = Colony.load(tag);
+            com.antcolonies.colony.ColonyManager.get(level).replaceForTests(c);
+            c.setHungerOn(true);
+            var pop = c.population();
+            pop.setOnForTests(false);
+            long now = level.getGameTime();
+            pop.addSecondWorkers(now - 120000, 1);
+            var at = c.nest().getHomeChamber(level).room().getFirst();
+            var major = (TermiteWorkerEntity) pop.comeOutAt(level, Caste.WORKER, at);
+            h.assertTrue(major != null && major.secondWorkerForm() && c.workerFood().hungerRuns(), "no hungry major");
+            major.setLastMeal(now - c.profile().worker().starveAfterTicks() - 1200);
+            major.comeOutWithLegsGone(1, now - 4800);
+            c.away().foldInNow(level, major);
+            pop.addNewMembers(Caste.WORKER, now - 12000, 3);
+            h.runAfterDelay(100, () -> {
+                h.assertTrue(c.getCount(Caste.WORKER) == 3 && pop.insideTotal() == 3 && pop.secondWorkersInside() == 0,
+                        "starvation debited wrong form " + pop.describe(level));
+                pop.addSecondWorkers(now - 12000, 1);
+                h.assertTrue(pop.withLegsGoneInside(Caste.WORKER) == 0, "replacement inherited the dead worker's injury");
+                h.succeed();
+            });
+        });
+    }
+
+    /** Isolate the cost of restoring a batch from path search, entity loading and the live colony tick. */
+    @GameTest(template = "arena", timeoutTicks = 1000, skyAccess = true)
+    public static void stressTermiteReturnCost(GameTestHelper h) {
+        var level = h.getLevel();
+        TermiteScenes.colony(h, List.of(), original -> {
+            digNestAtOnce(level, original);
+            TestClock.still(h, 12.0);
+            var tag = original.save();
+            tag.putInt(Colony.VERSION_KEY, SavannaParts.TERMITE_TRIAL);
+            Colony trial = Colony.load(tag);
+            com.antcolonies.colony.ColonyManager.get(level).replaceForTests(trial);
+            trial.setHungerOn(false);
+            trial.population().setOnForTests(true);
+            trial.population().setViewersForTests(List.of(Vec3.atCenterOf(trial.getCenter().east(20).above(2))));
+            long now = level.getGameTime();
+            trial.population().addNewMembers(Caste.WORKER, now - 100000, 200);
+            trial.population().addNewMembers(TermiteSoldierEntity.Rank.MINOR.caste(), now, 40);
+            trial.population().addNewMembers(TermiteSoldierEntity.Rank.MAJOR.caste(), now, 10);
+        });
+        h.runAfterDelay(600, () -> {
+            Colony trial = TermiteMoundTests.colony(h);
+            var bodies = real(h, trial);
+            var workers = bodies.stream().filter(TermiteWorkerEntity.class::isInstance).toList();
+            int count = workers.size();
+            h.assertTrue(count >= 20 && bodies.size() <= trial.profile().colony().realCap()
+                    && count + trial.population().inside(Caste.WORKER) == 200, "invalid sample population");
+            h.assertTrue(trial.danger().isEmpty(), "expected a quiet colony");
+            // Make detached copies of the active workers. No second body enters the world.
+            BlockPos base = h.absolutePos(new BlockPos(MIDDLE + 11, SURFACE, MIDDLE + 7));
+            for (int x = 3; x <= 7; x++) for (int z = -2; z <= 2; z++)
+                for (int y = 0; y < 2; y++) level.setBlock(base.offset(-x, y, z), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+            var copies = new TermiteWorkerEntity[count];
+            var tags = new net.minecraft.nbt.CompoundTag[3][count];
+            for (int i = 0; i < count; i++) {
+                var worker = copies[i] = SavannaEntities.TERMITE_WORKER.get().create(level);
+                worker.load(workers.get(i).saveWithoutId(new net.minecraft.nbt.CompoundTag()));
+                worker.setCarriedSeed(new net.minecraft.world.item.ItemStack(com.antcolonies.savanna.registry.SavannaItems.FORAGE.get()));
+                for (int kind = 0; kind < 3; kind++) {
+                    BlockPos start = kind == 2 ? base : base.north(4);
+                    worker.moveTo(start.getX() + 0.5, start.getY(), start.getZ() + 0.5, 0, 0);
+                    worker.getNavigator().letGo();
+                    if (kind != 0) h.assertTrue(worker.getNavigator().moveTo(start.west(6).above(kind == 2 ? 2 : 0), 1),
+                            "no sample route");
+                    var saved = tags[kind][i] = worker.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+                    h.assertTrue(saved.contains("ReturnWalk") == (kind != 0)
+                            && saved.contains("ReturnFaces") == (kind == 2), "unexpected sample route " + kind);
+                }
+            }
+            int samples = 40;
+            long[][] times = new long[3][samples];
+            for (int round = 0; round < samples + 10; round++) {
+                for (int j = 0; j < 3; j++) {
+                    int kind = (j + round) % 3;
+                    for (int i = 0; i < count; i++) copies[i].load(tags[kind][i]);
+                    long start = System.nanoTime();
+                    for (var copy : copies) copy.resumeReturn(level, trial, 120);
+                    long nanos = System.nanoTime() - start;
+                    if (round >= 10) times[kind][round - 10] = nanos;
+                    BlockPos expected = kind == 2 ? base.west(6).above(2) : base.north(4).west(kind == 0 ? 0 : 6);
+                    for (var copy : copies) h.assertTrue(copy.isCarryingSeed() && copy.blockPosition().equals(expected),
+                            "invalid end of timed walk " + kind + " at " + copy.blockPosition());
+                }
+            }
+            for (int kind = 0; kind < 3; kind++) {
+                SavannaMod.LOGGER.info("[return-cost] active={} workers={} inside={} kind={} ns={}", bodies.size(), count,
+                        trial.population().inside(Caste.WORKER), List.of("none", "flat", "wall").get(kind),
+                        java.util.Arrays.toString(times[kind]));
+            }
+            h.succeed();
+        });
+    }
+
     /**
      * A big termite colony: 200 workers, minors and majors in the numbers, a player near. Real termites come out, never
      * more than the cap of 50, and no more soldiers than they have posts for (plus none outside by day); some of the real

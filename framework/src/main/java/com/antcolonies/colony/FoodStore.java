@@ -11,19 +11,22 @@ import java.util.UUID;
 import org.jetbrains.annotations.Nullable;
 
 import com.antcolonies.block.EatenInStages;
-import com.antcolonies.block.FoodCast;
 import com.antcolonies.block.FacedWall;
+import com.antcolonies.block.FoodCast;
 import com.antcolonies.block.SeedPileBlock;
+import com.antcolonies.entity.AbstractAntEntity;
 import com.antcolonies.registry.ModTags;
 import com.antcolonies.species.SpeciesProfile;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
@@ -54,10 +57,143 @@ public class FoodStore {
     private static final int RICH_HEIGHT = 24;
 
     private final Colony colony;
+
+    /** Opt-in counters for one isolated colony, independent of food eaten or garden ageing. */
+    public static final class ForageSample {
+        public int selections, failures, cuts, deposits, scoutMisses, scoutSkips;
+        public int arrivals, handoffs, processed;
+        @Nullable private Map<UUID, InTransit> tracing;
+        private record InTransit(ForageCut cut, UUID holder) {}
+        private final java.util.ArrayDeque<ForageReceipt> recent = new java.util.ArrayDeque<>();
+        public java.util.List<ForageReceipt> receipts() { return java.util.List.copyOf(recent); }
+        @Nullable private ForageReceipt witnessed;
+
+        /** The first verified receipt for a fragment cut after tracing started. */
+        public @Nullable ForageReceipt witnessed() { return witnessed; }
+    }
+
+    public record ForageCut(UUID fragment, UUID worker, long tick, BlockPos plant, BlockPos stand) {}
+    public record ForageReceipt(ForageCut cut, long tick, BlockPos bed, BlockPos stand, UUID receiver) {}
+
+    private static final int MAX_TRACED_CUTS = 16;
+    private static final String TRACE_FRAGMENT = "antcolonies:trace_fragment";
+
+    @Nullable
+    private ForageSample sample;
+
+    public ForageSample sampleForTests() {
+        return sample = new ForageSample();
+    }
+    /** Optional bounded provenance for one server-side fixture only, never enabled by normal gameplay. */
+    public ForageSample traceForageForTests() {
+        var traced = sampleForTests();
+        traced.tracing = new java.util.LinkedHashMap<>();
+        return traced;
+    }
+
+    /** Optional species processing experiment. Neither reaching a bed nor offering cargo changes food. */
+    public interface Processing {
+        boolean active();
+        boolean processing();
+        boolean processor(AbstractAntEntity worker, boolean youngOnly);
+        void layerChanged(BlockPos at, BlockState before, BlockState after, boolean cut);
+
+        // Opt-in species transaction for an actual first layer. Default paths keep all old food behavior.
+        default boolean needsPhysicalFirstLayer(ServerLevel level) { return false; }
+        default @Nullable ForagingSky privateForagingSky(ServerLevel level) { return null; }
+        default boolean witnessedFirstCut(ServerLevel level, BlockPos plant, AbstractAntEntity cutter, UUID fragment) { return false; }
+        default void transferFirstCut(ServerLevel level, UUID fragment, UUID from, UUID to) {}
+        default boolean positivelyInvalidFirstCut(ServerLevel level, @Nullable UUID fragment, AbstractAntEntity holder) { return false; }
+        default boolean consumedFirstCut(ServerLevel level, UUID fragment) { return false; }
+        default @Nullable FirstLayer beginFirstLayer(ServerLevel level, BlockPos bed, AbstractAntEntity packer,
+                                                     UUID fragment, long chewedFor) { return null; }
+    }
+
+    public record ForagingSky(long dayTime, boolean raining) {}
+
+    @FunctionalInterface
+    public interface FirstLayer {
+        boolean physicallyCreated(BlockState before, BlockState after);
+    }
+
+    @Nullable ForagingSky privateForagingSky(Level level) {
+        var hook = processor();
+        return hook != null && level instanceof ServerLevel server ? hook.privateForagingSky(server) : null;
+    }
+
+    public boolean needsPhysicalFirstLayer(Level level) {
+        var hook = processor();
+        return hook != null && level instanceof ServerLevel server && hook.needsPhysicalFirstLayer(server);
+    }
+
+    public static final ColonyHooks.Kind<Processing> PROCESSING = ColonyHooks.Kind.of("food_processing");
+
+    @Nullable
+    public Processing processor() {
+        if (colony.version() != 1) return null;
+        var hook = colony.hooks().first(PROCESSING);
+        return hook != null && hook.active() ? hook : null;
+    }
+
+    // A short-lived invitation, never an owner or a saved reservation. The load stays on its carrier.
+    public record Offer(UUID owner, BlockPos bed, long until) {}
+    @Nullable private Offer waiting;
+
+    public void offer(AbstractAntEntity carrier, BlockPos bed) {
+        long now = carrier.level().getGameTime();
+        if (waiting == null || waiting.until() < now || waiting.owner().equals(carrier.getUUID()))
+            waiting = new Offer(carrier.getUUID(), bed.immutable(), now + 10);
+    }
+
+    public void withdrawOffer(UUID owner) {
+        if (waiting != null && waiting.owner().equals(owner)) waiting = null;
+    }
+
+    @Nullable
+    public Offer waiting(ServerLevel level) {
+        if (waiting != null && waiting.until() < level.getGameTime()) waiting = null;
+        return waiting;
+    }
+
+    public void arrived() {
+        if (sample != null) sample.arrivals++;
+    }
+
+    /** Only two present workers at the same bed can trade a load. Recheck both on the level thread. */
+    public boolean receive(ServerLevel level, AbstractAntEntity processor, Offer offer) {
+        var live = waiting(level);
+        if (live == null || !live.owner().equals(offer.owner()) || !live.bed().equals(offer.bed())
+                || !(level.getEntity(offer.owner()) instanceof AbstractAntEntity carrier)
+                || !carrier.isAlive() || !carrier.isCarryingSeed() || processor.hasFullMandibles()
+                || !colony.getId().equals(carrier.getColonyId()) || !colony.getId().equals(processor.getColonyId())
+                || carrier.distanceToSqr(processor) > 1.5 * 1.5 || !processor.hasLineOfSight(carrier)) return false;
+        var load = carrier.getCarriedSeed();
+        carrier.setCarriedSeed(ItemStack.EMPTY);
+        processor.setCarriedSeed(load);
+        var phase = processor();
+        UUID firstCut = eligibleFirstFragment(load);
+        if (phase != null && firstCut != null) phase.transferFirstCut(level, firstCut, carrier.getUUID(), processor.getUUID());
+        releaseStorePlace(carrier.getUUID());
+        claimStorePlace(level, processor.getUUID());
+        waiting = null;
+        if (sample != null) {
+            sample.handoffs++;
+            if (sample.tracing != null) {
+                UUID fragment = traceFragment(load);
+                var trace = sample.tracing.get(fragment);
+                if (trace != null && trace.holder().equals(carrier.getUUID()))
+                    sample.tracing.put(fragment, new ForageSample.InTransit(trace.cut(), processor.getUUID()));
+            }
+        }
+        return true;
+    }
+
     private final BlockPos center;
 
     /** Plants that rest after a cut: position -> game time until which nobody cuts at them. Not saved. */
     private final Claims<BlockPos> busyGrass = new Claims<>();
+    @Nullable
+    private FailedApproaches failedApproaches;
     /** Ants on their way to a plant or cutting at it: ant -> the plant and the game time when the claim runs out. Not saved. */
     private final Map<UUID, PlantClaim> plantClaims = new HashMap<>();
     /** The food plants found at the last scan, and when the next scan is due. Not saved. */
@@ -156,6 +292,33 @@ public class FoodStore {
         return !growing.isEmpty() && (empty.isEmpty() || growFirst) ? growing : empty;
     }
 
+    /** Return choices for physical Phase 6 carriers. Ownership/counting uses structural cells separately. */
+    public List<BlockPos> phase6FoodTargets(Level level, boolean preferCorners, AbstractAntEntity carrier) {
+        Set<BlockPos> eligible = preferCorners ? colony.nest().phase6PreferredBeds(level) : colony.nest().phase6ReachableFloor(level);
+        Set<BlockPos> young = colony.brood().getBroodCells(level);
+        List<BlockPos> choices = new ArrayList<>();
+        SeedPileBlock pile = food().pileBlock();
+        for (BlockPos spot : colony.nest().phase6StructuralGardenCells(level)) {
+            if (eligible.contains(spot) && !young.contains(spot) && phase6CanReceive(level, spot, carrier, pile)) {
+                choices.add(spot);
+            }
+        }
+        return choices;
+    }
+
+    public boolean phase6CanReceive(Level level, BlockPos spot, AbstractAntEntity carrier) {
+        return colony.nest().phase6RouteStillClear(level, spot)
+                && phase6CanReceive(level, spot, carrier, food().pileBlock());
+    }
+
+    private static boolean phase6CanReceive(Level level, BlockPos spot, AbstractAntEntity carrier, SeedPileBlock pile) {
+        if (!LandReady.at(level, spot) || !holds(level, spot, pile)) return false;
+        BlockState state = level.getBlockState(spot);
+        return (state.isAir() || state.is(pile) && state.getValue(SeedPileBlock.LAYERS) < pile.maxLayers())
+                && level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, new AABB(spot),
+                        entity -> entity != carrier && entity.isAlive()).isEmpty();
+    }
+
     /** The food numbers of this colony's species: what it gathers and where it keeps it. */
     private SpeciesProfile.FoodNumbers food() {
         return colony.profile().food();
@@ -188,6 +351,7 @@ public class FoodStore {
     /** The ant put its seed down (or lost it): its place in the store is free again. */
     public void releaseStorePlace(UUID ant) {
         storeBound.remove(ant);
+        colony.foodMap().releaseCutter(ant);
     }
 
     /**
@@ -210,7 +374,11 @@ public class FoodStore {
         Set<BlockPos> young = colony.brood().getBroodCells(level);
         SeedPileBlock pile = food().pileBlock();
         int room = 0;
-        for (BlockPos pos : colony.nest().getFoodStoreCells(level)) {
+        var cells = colony.nest().phase6Cathedral() ? colony.nest().phase6StructuralGardenCells(level)
+                : colony.nest().getFoodStoreCells(level);
+        var reached = colony.nest().phase6Cathedral() ? colony.nest().phase6ReachableFloor(level) : null;
+        for (BlockPos pos : cells) {
+            if (reached != null && !reached.contains(pos)) continue;
             if (!LandReady.at(level, pos)) {
                 return -1;
             }
@@ -234,8 +402,8 @@ public class FoodStore {
      */
     @Nullable
     public ItemEntity findSeed(Level level, BlockPos near, Set<Integer> avoid) {
-        if (!(level instanceof ServerLevel serverLevel) || !wantsSeeds(serverLevel)) {
-            return null; // no food store yet (and the queen wants nothing), or it is full
+        if (!(level instanceof ServerLevel serverLevel) || needsPhysicalFirstLayer(serverLevel) || !wantsSeeds(serverLevel)) {
+            return null; // dormant first comb rejects loose pieces; otherwise requires store room
         }
         claimedSeeds.prune(level.getGameTime());
         int radius = colony.searchReach(); // (out to where a searcher may get: the trails' tips and its drift)
@@ -293,8 +461,13 @@ public class FoodStore {
             return null;
         }
         long now = level.getGameTime();
+        if (sample != null) sample.selections++;
         busyGrass.prune(now);
+        if (failedApproaches != null) failedApproaches.prune(now);
         plantClaims.values().removeIf(claim -> claim.until() <= now);
+        // Each outbound cutter needs a future garden layer. A cut transfers that demand to storeBound.
+        if (colony.foodMap().investigationsEnabled()
+                && plantClaims.size() + storeBound.size() >= roomInStore(level)) return null;
         // (Review R1-12, the cost of one ask with thousands of plants: the claims are counted once, not walked through
         // for every plant; the tests that read nothing from the world come first; the ways out are asked for only
         // when a plant has passed them all.)
@@ -316,12 +489,19 @@ public class FoodStore {
             }
             SpeciesProfile.PlantFood plant = LandReady.at(level, pos) ? food().plantFor(level.getBlockState(pos)) : null;
             // (a plant the numbers have used up out of sight still stands until it is out of every player's sight: skipped)
-            if (plant == null || plant.pieces() - getPiecesCut(pos) <= 0 || claimed.getOrDefault(pos, 0) >= Math.max(1, plant.foragers())
+            if (plant == null) continue;
+            int remaining = plant.pieces() - getPiecesCut(pos);
+            int places = Math.max(1, plant.foragers());
+            // All approaches to a trial patch share its remaining pieces.
+            if (colony.version() == 1) places = Math.min(places, remaining);
+            places = colony.foodMap().cutterPlaces(serverLevel, pos, ant, places);
+            if (remaining <= 0 || claimed.getOrDefault(pos, 0) >= places
                     || fromInside && !isFeedableFromInside(level, pos)
                     || (fromInside ? colony.keepsOff(level, pos) : !colony.mayForageAt(level, pos)) // (only where the patrollers came back from, never where the colony keeps away for danger)
                     || colony.isAlarmed(level, pos)) { // (nor into a trouble felt now, review R5-65: asked here, no longer through "keep off")
                 continue;
             }
+            if (failedApproaches != null && failedApproaches.blocked(level, pos, near, fromInside)) continue;
             if (tonight != null && colony.field().grazedFrom(pos, plant, tonight) == null && !isFeedableFromInside(level, pos)) {
                 continue; // no hole open near it tonight: it waits for a night its hole has its turn
             }
@@ -329,7 +509,7 @@ public class FoodStore {
                 exits = colony.foragingHoles().waysOut(level).stream().map(ForagingHoles.WayOut::mouth).toList();
             }
             double trip = tripLength(pos, exits.isEmpty() ? List.of(center) : exits);
-            double worth = worth(plant.pieces() - getPiecesCut(pos), trip, pos.distSqr(near));
+            double worth = worth(remaining, trip, pos.distSqr(near));
             if (worth > bestWorth) {
                 best = pos;
                 bestWorth = worth;
@@ -345,6 +525,35 @@ public class FoodStore {
      */
     public void noWayTo(Level level, BlockPos plant, int ticks) {
         busyGrass.put(plant.immutable(), level.getGameTime() + ticks);
+    }
+
+    /** Version 1 can limit a failure to a verified enclosure. Harvest rest stays global. */
+    public void noWayTo(Level level, BlockPos plant, BlockPos start, boolean fromInside, int ticks) {
+        if (sample != null) sample.failures++;
+        if (colony.version() != 1) {
+            noWayTo(level, plant, ticks);
+            return;
+        }
+        if (failedApproaches == null) failedApproaches = new FailedApproaches();
+        var source = LandReady.at(level, plant) ? food().plantFor(level.getBlockState(plant)) : null;
+        failedApproaches.remember(level, plant, start, fromInside, ticks, source != null && source.foragers() <= 1);
+    }
+
+    public void missedScout(Level level, BlockPos start, BlockPos destination) {
+        if (sample != null) sample.scoutMisses++;
+        if (colony.version() != 1) return;
+        if (failedApproaches == null) failedApproaches = new FailedApproaches();
+        failedApproaches.missedScout(level, start, destination);
+    }
+
+    public boolean blocksScout(Level level, BlockPos start, BlockPos destination) {
+        if (failedApproaches == null || !failedApproaches.blocksScout(level, start, destination)) return false;
+        if (sample != null) sample.scoutSkips++;
+        return true;
+    }
+
+    public int sharedFailuresForTests() {
+        return failedApproaches == null ? 0 : failedApproaches.fallbacks();
     }
 
     /**
@@ -620,6 +829,13 @@ public class FoodStore {
         colony.trails().visited(level, grass, ant);
     }
 
+    /** Read the current reservation without pruning, renewing or claiming a plant. */
+    @Nullable
+    public BlockPos claimedPlant(Level level, UUID worker) {
+        PlantClaim claim = plantClaims.get(worker);
+        return claim != null && claim.until() > level.getGameTime() ? claim.plant() : null;
+    }
+
     /** The ant gave up on its plant, or is done with it. */
     public void releaseGrass(UUID ant) {
         plantClaims.remove(ant);
@@ -630,7 +846,18 @@ public class FoodStore {
      * after the profile's pieces for that plant it is used up and breaks (without dropping anything).
      */
     public void clippedGrass(Level level, BlockPos grass, UUID ant) {
+        clippedGrass(level, grass, ant, null, null);
+    }
+
+    /** ClipGrassGoal reports the actual carried fragment, not a marked sample from setup. */
+    public void clippedGrass(ServerLevel level, BlockPos grass, AbstractAntEntity worker, ItemStack piece) {
+        clippedGrass(level, grass, worker.getUUID(), worker, piece);
+    }
+
+    private void clippedGrass(Level level, BlockPos grass, UUID ant, @Nullable AbstractAntEntity worker,
+            @Nullable ItemStack piece) {
         BlockPos pos = grass.immutable();
+        boolean claimedForCut = pos.equals(claimedPlant(level, ant));
         plantClaims.remove(ant);
         colony.trails().visited(level, pos, ant);
         BlockState before = level.getBlockState(pos);
@@ -638,7 +865,22 @@ public class FoodStore {
         if (plant != null && before.getBlock() instanceof EatenInStages eaten) {
             grassClips.putIfAbsent(pos, eaten.eatenAlready(before, plant.pieces())); // already gnawed by someone else
         }
+        if (sample != null) sample.cuts++;
         int clips = grassClips.merge(pos, 1, Integer::sum);
+        if (plant != null && clips <= plant.pieces() && worker != null && piece != null) {
+            witnessedCut(level, pos, worker, piece);
+            if (claimedForCut && level instanceof ServerLevel server && piece.is(food().pieceItem())
+                    && piece.getCount() == 1 && LandReady.at(level, pos)) {
+                var hook = processor();
+                if (hook != null && hook.needsPhysicalFirstLayer(server)) {
+                    UUID fragment = UUID.randomUUID();
+                    if (hook.witnessedFirstCut(server, pos, worker, fragment))
+                        CustomData.update(DataComponents.CUSTOM_DATA, piece, tag -> tag.putUUID(FIRST_FRAGMENT, fragment));
+                }
+            }
+        }
+        if (plant != null && clips < plant.pieces()) colony.foodMap().cutForInvestigation(pos, ant);
+        else colony.foodMap().endReport(pos);
         if (plant != null && clips < plant.pieces() && before.getBlock() instanceof EatenInStages eaten) {
             BlockState after = eaten.eatenTo(before, clips, plant.pieces());
             if (after != before) {
@@ -648,7 +890,7 @@ public class FoodStore {
         }
         if (plant == null || clips >= plant.pieces()) {
             grassClips.remove(pos);
-            busyGrass.remove(pos);
+            clearPlantWaits(pos);
             BlockState state = level.getBlockState(pos);
             if (plant != null) {
                 SoundType sound = state.getSoundType();
@@ -727,7 +969,7 @@ public class FoodStore {
         }
         if (cut >= plant.pieces()) {
             grassClips.remove(pos);
-            busyGrass.remove(pos);
+            clearPlantWaits(pos);
             eatAway(level, pos, state, eatenAt, false);
         } else if (cut > 0) {
             grassClips.put(pos, cut);
@@ -753,6 +995,7 @@ public class FoodStore {
         if (room >= 0) { // (else: keep what was seen last)
             seenRoom = room;
         }
+        if (needsPhysicalFirstLayer(level)) return; // a disputed player's or replayed first comb cannot start hunger/numeric credit
         int stored = storedLayers(level);
         if (stored >= 0) {
             food = Math.max(0, stored + colony.ledger().store());
@@ -766,7 +1009,8 @@ public class FoodStore {
      * counted at all (the shaft or the way in shut for now: the count stays as it was rather than read as nothing).
      */
     private int storedLayers(Level level) {
-        List<BlockPos> cells = colony.nest().getFoodStoreCells(level);
+        List<BlockPos> cells = colony.nest().phase6Cathedral() ? colony.nest().phase6StructuralGardenCells(level)
+                : colony.nest().getFoodStoreCells(level);
         if (cells.isEmpty()) {
             return -1;
         }
@@ -827,11 +1071,11 @@ public class FoodStore {
         int cut = grassClips.getOrDefault(pos, state.getBlock() instanceof EatenInStages eaten ? eaten.eatenAlready(state, plant.pieces()) : 0);
         int left = Math.max(0, plant.pieces() - cut);
         grassClips.remove(pos);
-        busyGrass.remove(pos);
+        clearPlantWaits(pos);
         level.destroyBlock(pos, false);
         plantEaten(level, pos, state, level.getGameTime());
         if (left > 0) {
-            ItemStack pieces = cutPiece();
+            ItemStack pieces = forDrop(cutPiece());
             pieces.setCount(left);
             BlockPos drop = dropSpotBeside(level, pos);
             ItemEntity item = new ItemEntity(level, drop.getX() + 0.5, drop.getY() + 0.1, drop.getZ() + 0.5, pieces);
@@ -906,6 +1150,16 @@ public class FoodStore {
         level.setBlock(top, colony.hooks().first(ColonyHooks.CRUST).withFace(above, net.minecraft.core.Direction.DOWN), 3);
     }
 
+    private void clearPlantWaits(BlockPos pos) {
+        busyGrass.remove(pos);
+        if (failedApproaches != null) failedApproaches.forget(pos);
+    }
+
+    /** Tests check that a failed clipping goal released its reservation before probing eligibility. */
+    public boolean hasGrassClaimForTests(UUID worker) {
+        return plantClaims.containsKey(worker);
+    }
+
     /** Forgets the cuts made at this plant: it is counted by how eaten it looks again. For tests. */
     public void forgetCutsForTests(BlockPos plant) {
         grassClips.remove(plant);
@@ -932,6 +1186,118 @@ public class FoodStore {
         return new ItemStack(food().pieceItem());
     }
 
+    private static final String CUT_OWNER = "antcolonies:cut_owner";
+    private static final String FIRST_FRAGMENT = "antcolonies:p8_first_fragment";
+    private static final String FIRST_WAS_LOOSE = "antcolonies:p8_first_was_loose";
+
+    private static @Nullable UUID firstFragment(ItemStack piece) {
+        var data = piece.get(DataComponents.CUSTOM_DATA);
+        if (data == null || !data.contains(FIRST_FRAGMENT)) return null;
+        var tag = data.copyTag();
+        return tag.hasUUID(FIRST_FRAGMENT) ? tag.getUUID(FIRST_FRAGMENT) : null;
+    }
+
+    private @Nullable UUID eligibleFirstFragment(ItemStack piece) {
+        var custom = piece.get(DataComponents.CUSTOM_DATA);
+        if (custom == null || !piece.is(food().pieceItem()) || piece.getCount() != 1) return null;
+        var tag = custom.copyTag();
+        return tag.hasUUID(CUT_OWNER) && colony.getId().equals(tag.getUUID(CUT_OWNER)) && !tag.contains(FIRST_WAS_LOOSE)
+                && tag.hasUUID(FIRST_FRAGMENT) ? tag.getUUID(FIRST_FRAGMENT) : null;
+    }
+
+    /** Loose, forged, or positively expired cargo cannot block the jaws of a dormant daughter indefinitely. */
+    public boolean rejectsHeldFirstPiece(ServerLevel level, AbstractAntEntity holder, ItemStack piece) {
+        var hook = processor();
+        if (hook == null || !hook.needsPhysicalFirstLayer(level)) return false;
+        return hook.positivelyInvalidFirstCut(level, eligibleFirstFragment(piece), holder);
+    }
+
+    /** A stale copy of the first paid piece is not credited or dropped for new pickup. */
+    public boolean spentFirstFragment(ServerLevel level, ItemStack piece) {
+        var hook = processor();
+        UUID id = firstFragment(piece);
+        return hook != null && id != null && hook.consumedFirstCut(level, id);
+    }
+
+    /** Only ClipGrassGoal marks a newly cut fragment. Loose material, fallback meals and corpses are not cuts. */
+    public ItemStack harvestedPiece() {
+        var piece = cutPiece();
+        if (processor() != null)
+            CustomData.update(DataComponents.CUSTOM_DATA, piece, tag -> tag.putUUID(CUT_OWNER, colony.getId()));
+        return piece;
+    }
+
+    /** Called only at the native clip goal's commit, after a place to store the piece is reserved. */
+    public ItemStack harvestedPiece(ServerLevel level, BlockPos plant) {
+        ItemStack piece = harvestedPiece();
+        if (sample == null || sample.tracing == null || !LandReady.at(level, plant)
+                || !isFoodPlant(level.getBlockState(plant))) return piece;
+        CustomData.update(DataComponents.CUSTOM_DATA, piece, data -> data.putUUID(TRACE_FRAGMENT, UUID.randomUUID()));
+        return piece;
+    }
+
+    private void witnessedCut(Level level, BlockPos plant, AbstractAntEntity worker, ItemStack piece) {
+        if (sample == null || sample.tracing == null) return;
+        UUID fragment = traceFragment(piece);
+        if (fragment == null) return;
+        var pending = sample.tracing;
+        if (pending.size() >= MAX_TRACED_CUTS) pending.remove(pending.keySet().iterator().next());
+        var cut = new ForageCut(fragment, worker.getUUID(), level.getGameTime(),
+                plant.immutable(), worker.blockPosition().immutable());
+        pending.put(fragment, new ForageSample.InTransit(cut, worker.getUUID()));
+    }
+
+    /** Called only by StoreFoodGoal after the physical bed accepted this still-held fragment. */
+    public void witnessedPhysicalDeposit(ServerLevel level, BlockPos bed, AbstractAntEntity worker, ItemStack piece) {
+        if (sample == null || sample.tracing == null || piece.getCount() != 1) return;
+        UUID fragment = traceFragment(piece);
+        if (fragment == null) return;
+        var trace = sample.tracing.get(fragment);
+        if (trace == null || !trace.holder().equals(worker.getUUID()) || level.getGameTime() < trace.cut().tick()
+                || !colony.nest().getGardenCells(level).contains(bed)) return;
+        sample.tracing.remove(fragment);
+        var receipt = new ForageReceipt(trace.cut(), level.getGameTime(), bed.immutable(),
+                worker.blockPosition().immutable(), worker.getUUID());
+        if (sample.witnessed == null) sample.witnessed = receipt;
+        if (sample.recent.size() >= MAX_TRACED_CUTS) sample.recent.removeFirst();
+        sample.recent.addLast(receipt);
+    }
+
+    private static @Nullable UUID traceFragment(ItemStack piece) {
+        var data = piece.get(DataComponents.CUSTOM_DATA);
+        if (data == null || !data.contains(TRACE_FRAGMENT)) return null;
+        var tag = data.copyTag();
+        return tag.hasUUID(TRACE_FRAGMENT) ? tag.getUUID(TRACE_FRAGMENT) : null;
+    }
+
+    // Stack data survives chunk saves and prevents merging with a player's identical unmarked item.
+    private static final String PLOT_OWNER = "antcolonies:plot_owner";
+
+    public ItemStack forDrop(ItemStack load) {
+        if (!load.is(food().pieceItem())) return load;
+        if (processor() != null || traceFragment(load) != null || firstFragment(load) != null) {
+            var loose = load.copy();
+            CustomData.update(DataComponents.CUSTOM_DATA, loose, tag -> {
+                tag.remove(CUT_OWNER);
+                tag.remove(TRACE_FRAGMENT); // a dropped item is not a matched cut→same carrier→garden observation
+                if (tag.hasUUID(FIRST_FRAGMENT)) tag.putBoolean(FIRST_WAS_LOOSE, true);
+            });
+            load = loose;
+        }
+        if (colony.foodMap().surveyRadius() == 0) return load;
+        var drop = load.copy();
+        CustomData.update(DataComponents.CUSTOM_DATA, drop, tag -> tag.putUUID(PLOT_OWNER, colony.getId()));
+        return drop;
+    }
+
+    @Nullable
+    public static UUID plotOwner(ItemStack stack) {
+        var data = stack.get(DataComponents.CUSTOM_DATA);
+        if (data == null) return null;
+        var tag = data.copyTag();
+        return tag.hasUUID(PLOT_OWNER) ? tag.getUUID(PLOT_OWNER) : null;
+    }
+
     /**
      * An ant puts its seed down at {@code spot} in the food store: the heap there grows by one layer (or a new heap
      * starts) and the colony counts one more food. False if that spot is full (the ant looks for another).
@@ -942,10 +1308,52 @@ public class FoodStore {
 
     /** As above; {@code rich}: the seed is a rich one (pumpkin), which the mill keeps for the queen's rich bread. */
     public boolean depositSeed(Level level, BlockPos spot, boolean rich) {
-        if (!addLayerAt(level, spot)) {
+        return deposit(level, spot, rich, false);
+    }
+
+    /** Receipt for one carried fragment. Direct depositSeed calls (including fresh bodies) remain unmarked. */
+    public boolean depositCarried(Level level, BlockPos spot, ItemStack load) {
+        return depositCarried(level, spot, load, null, 0);
+    }
+
+    /** The native goal keeps the real cargo until the supported physical write has succeeded. */
+    public boolean depositCarried(Level level, BlockPos spot, ItemStack load, @Nullable AbstractAntEntity packer, long chewedFor) {
+        Processing hook = processor();
+        if (hook == null) return depositSeed(level, spot, load.is(ModTags.RICH_SEEDS));
+        if (load.getCount() != 1 || (colony.nest().phase6Cathedral()
+                ? !colony.nest().phase6RouteStillClear(level, spot)
+                    || !colony.nest().phase6StructuralGardenCells(level).contains(spot)
+                : !colony.nest().getFoodStoreCells(level).contains(spot))) return false;
+        var data = load.get(DataComponents.CUSTOM_DATA);
+        var tag = data == null ? null : data.copyTag();
+        boolean cut = load.is(food().pieceItem()) && tag != null && tag.hasUUID(CUT_OWNER)
+                && colony.getId().equals(tag.getUUID(CUT_OWNER));
+        FirstLayer first = null;
+        if (level instanceof ServerLevel server) {
+            if (spentFirstFragment(server, load)) return false;
+            if (hook.needsPhysicalFirstLayer(server)) {
+                UUID fragment = eligibleFirstFragment(load);
+                if (fragment == null || packer == null || chewedFor < 20 || !cut || !packer.isCarryingSeed()
+                        || !ItemStack.isSameItemSameComponents(load, packer.getCarriedSeed())) return false;
+                first = hook.beginFirstLayer(server, spot, packer, fragment, chewedFor);
+                if (first == null) return false;
+            }
+        }
+        boolean accepted = deposit(level, spot, load.is(ModTags.RICH_SEEDS), cut, first);
+        if (accepted && hook.processing() && sample != null) sample.processed++;
+        return accepted;
+    }
+
+    private boolean deposit(Level level, BlockPos spot, boolean rich, boolean cut) {
+        return deposit(level, spot, rich, cut, null);
+    }
+
+    private boolean deposit(Level level, BlockPos spot, boolean rich, boolean cut, @Nullable FirstLayer first) {
+        if (!addLayerAt(level, spot, cut, first)) {
             return false;
         }
         countIn(rich);
+        if (sample != null) sample.deposits++;
         if (level instanceof net.minecraft.server.level.ServerLevel server) {
             food().pileBlock().laid(server, spot); // (fresh comb: a squelch and a few specks)
         }
@@ -961,6 +1369,8 @@ public class FoodStore {
         SeedPileBlock heap = (SeedPileBlock) state.getBlock();
         BlockState less = heap.oneLayerLess(state);
         level.setBlock(pile, less, 3);
+        var hook = processor();
+        if (hook != null) hook.layerChanged(pile, state, less, false);
         if (less.isAir() && heap.ages()) {
             if (level instanceof ServerLevel server) {
                 colony.news().tell(server, ColonyNews.HEAP_GONE, new ColonyNews.HeapGone(pile, heap.growthOn(state)));
@@ -974,6 +1384,11 @@ public class FoodStore {
      * in the cell is lifted onto the new layer, never left sunk in the heap (docs/BUGS.md 48).
      */
     boolean addLayerAt(Level level, BlockPos spot) {
+        return addLayerAt(level, spot, false, null);
+    }
+
+    private boolean addLayerAt(Level level, BlockPos spot, boolean cut, @Nullable FirstLayer first) {
+        if (first == null && needsPhysicalFirstLayer(level)) return false;
         BlockState state = level.getBlockState(spot);
         SeedPileBlock pile = food().pileBlock();
         if (colony.brood().getBroodCells(level).contains(spot)) {
@@ -983,7 +1398,13 @@ public class FoodStore {
             return false; // no floor that holds a heap (its floor dug away or never solid): a heap there falls apart at once (docs/BUGS.md 95)
         }
         if (state.isAir()) {
-            level.setBlock(spot, pile.newHeap(), 3);
+            // The first physical placement is the only opportunity to establish reset provenance.
+            // Growth on an existing bed must never adopt a replacement under the same position.
+            var structure = colony.getId().version() == 8 && colony.royalLineage().map(r -> r.birth() == null).orElse(false)
+                    ? colony.hooks().first(ColonyHooks.STRUCTURE) : null;
+            if (structure != null) {
+                if (!structure.placeGardenBed(level, spot, pile.newHeap())) return false;
+            } else level.setBlock(spot, pile.newHeap(), 3);
         } else if (state.is(pile) && state.getValue(SeedPileBlock.LAYERS) < pile.maxLayers()) {
             level.setBlock(spot, pile.oneLayerMore(state), 3); // (fungus comb: the new layer goes on top, fresh)
         } else {
@@ -992,6 +1413,13 @@ public class FoodStore {
         if (!level.getBlockState(spot).is(pile)) {
             return false; // the heap did not stay (a block update round it took it away): nothing was put down (docs/BUGS.md 95)
         }
+        if (first != null && !first.physicallyCreated(state, level.getBlockState(spot))) {
+            // Only the exact just-created fresh heap can be rolled back. Never touch a replacement or a prior heap.
+            if (state.isAir() && level.getBlockState(spot) == pile.newHeap()) level.setBlock(spot, state, 3);
+            return false;
+        }
+        var hook = processor();
+        if (hook != null) hook.layerChanged(spot, state, level.getBlockState(spot), cut);
         double top = spot.getY() + level.getBlockState(spot).getCollisionShape(level, spot).max(net.minecraft.core.Direction.Axis.Y);
         for (net.minecraft.world.entity.LivingEntity living : level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, new AABB(spot))) {
             if (living.getBoundingBox().minY < top) {
@@ -1110,6 +1538,7 @@ public class FoodStore {
      * stack if the heap is gone (or the comb has no old layer left).
      */
     public ItemStack eatSeedAt(Level level, BlockPos pile, UUID ant) {
+        if (processor() != null && colony.ledger().storeTakenOff() > 0) return ItemStack.EMPTY;
         BlockState state = level.getBlockState(pile);
         if (state.getBlock() instanceof SeedPileBlock heap && heap.ages() && !heap.hasLayerToTake(state)) {
             return ItemStack.EMPTY;

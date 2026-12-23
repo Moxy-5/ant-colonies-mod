@@ -62,6 +62,15 @@ public class TermiteAlarmTests {
      */
     @GameTest(template = "arena", timeoutTicks = 9000, skyAccess = true)
     public static void foragersHurryInThroughAYoungMoundsOpenShaftAtAFoe(GameTestHelper helper) {
+        openShaft(helper, false);
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 9000, skyAccess = true)
+    public static void trialCrowdAlarmAtOpenShaft(GameTestHelper helper) {
+        openShaft(helper, true);
+    }
+
+    private static void openShaft(GameTestHelper helper, boolean trial) {
         long[] stoodLong = {-1}; // (review R5-55) when the foe, still standing there, had stood as long as a seal stays shut
         ServerLevel level = helper.getLevel();
         level.getServer().tickRateManager().setTickRate(2000.0F);
@@ -69,8 +78,17 @@ public class TermiteAlarmTests {
         BlockPos[] bush = new BlockPos[1];
         com.antcolonies.savanna.entity.MatabeleEntity[] foe = new com.antcolonies.savanna.entity.MatabeleEntity[1];
         long[] at = {-1, -1, -1}; // the foe came, the fight was over (foe dead or the minors back in), everybody was in
-        TermiteScenes.colony(helper, TermiteScenes.spots(10, i -> new BlockPos(MIDDLE - 2 + i % 4, SURFACE, MIDDLE - 2 + i / 4)), colony -> {
-            helper.assertTrue(colony != null && !colony.isFounding(), "no termite colony with workers");
+        TermiteScenes.colony(helper, TermiteScenes.spots(10, i -> new BlockPos(MIDDLE - 2 + i % 4, SURFACE, MIDDLE - 2 + i / 4)), original -> {
+            helper.assertTrue(original != null && !original.isFounding(), "no termite colony with workers");
+            Colony colony;
+            if (trial) {
+                var tag = original.save();
+                tag.putInt(Colony.VERSION_KEY, SavannaParts.TERMITE_TRIAL);
+                colony = Colony.load(tag);
+                com.antcolonies.colony.ColonyManager.get(level).replaceForTests(colony);
+            } else {
+                colony = original;
+            }
             long old = level.getGameTime() - colony.profile().worker().builderUntilTicks() - 1000;
             List<TermiteWorkerEntity> workers = TestIsolation.insectsOf(helper, TermiteWorkerEntity.class);
             for (int i = 0; i < workers.size(); i++) {
@@ -91,6 +109,9 @@ public class TermiteAlarmTests {
             }
             level.setBlock(colony.nest().getEntrance(), Blocks.AIR.defaultBlockState(), 3);
             helper.assertTrue(!colony.nest().isEntranceCovered(level), "the mound's shaft is roofed over");
+            // This young nest only has its central shaft. Nightly gallery rotation
+            // can select a distant hole instead and prevent the encounter altogether.
+            com.antcolonies.savanna.colony.Galleries.of(colony).setSwitchForTests(false);
             bush[0] = colony.nest().getEntrance().offset(9, 0, 1); // (clear of the mound)
             level.setBlock(bush[0], Blocks.DEAD_BUSH.defaultBlockState(), 3);
             colony.foodMap().knowForTests(bush[0]);
@@ -129,6 +150,7 @@ public class TermiteAlarmTests {
                     && TestIsolation.insectsOf(helper, 8, TermiteWorkerEntity.class,
                             worker -> colony.getId().equals(worker.getColonyId()) && !colony.nest().isInside(level, worker.blockPosition())
                                     && colony.isAlarmed(level, worker.blockPosition())).isEmpty()) {
+                SavannaMod.LOGGER.info("[shaft] trial={} foe={} clear={} elapsed={}", trial, at[0], tick, tick - at[0]);
                 at[2] = tick; // every worker where the foe is felt is in (those searching farther off carry on: the alarm is local)
             }
             if (at[2] >= 0 && stoodLong[0] < 0) {

@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.colony;
 
+import com.antcolonies.colony.Brood;
 import com.antcolonies.colony.Colony;
 import com.antcolonies.colony.ColonyHooks;
 import com.antcolonies.colony.ColonyNews;
@@ -38,6 +39,7 @@ public final class SavannaParts {
                     DeadWorks.colonyEnded(level, galleries.colony, news.center()))
             .saves(Galleries::save, Galleries::load));
     public static final Type<KingCare> KING_CARE = listed("king_care", KingCare::new, part -> part
+            .ticks(25, KingCare::tickSuccession).ticksAway(25, KingCare::tickSuccessionAway)
             .plugs(ColonyHooks.CO_FOUNDERS, 10, king -> new ColonyHooks.CoFounders() { // he digs beside the queen and seals them in
                 @Override
                 public int count() {
@@ -85,6 +87,16 @@ public final class SavannaParts {
             .plugs(ColonyHooks.CRUST, 10, mound -> com.antcolonies.savanna.registry.SavannaBlocks.MUD_CRUST.get())
             .plugs(ColonyHooks.STRUCTURE, 10, mound -> new ColonyHooks.Structure() {
                 @Override
+                public boolean placeGardenBed(Level level, BlockPos bed, net.minecraft.world.level.block.state.BlockState heap) {
+                    return com.antcolonies.savanna.sandbox.TermiteSandboxSession.press(level, mound.colony(), bed, heap);
+                }
+
+                @Override
+                public boolean placeForagingPlug(Level level, BlockPos hole, net.minecraft.world.level.block.state.BlockState soil) {
+                    return com.antcolonies.savanna.sandbox.TermiteSandboxSession.press(level, mound.colony(), hole, soil);
+                }
+
+                @Override
                 public Map<BlockPos, MoundPlan.Part> parts(Level level) {
                     return mound.getParts(level);
                 }
@@ -106,7 +118,7 @@ public final class SavannaParts {
 
                 @Override
                 public List<BlockPos> tunnels(Level level) {
-                    return mound.getGalleries(level);
+                    return Phase8HomeRoute.structureTunnels(level, mound.colony(), mound.getGalleries(level));
                 }
 
                 @Override
@@ -128,6 +140,11 @@ public final class SavannaParts {
     public static final Type<HiddenTrips> HIDDEN_TRIPS = listed("hidden_trips", HiddenTrips::new, part -> part
             .plugs(ColonyHooks.HIDDEN_AWAY, 10, trips -> new ColonyHooks.HiddenAway() {
                 @Override
+                public void checkInterruptions(ServerLevel level) {
+                    trips.checkInterruptions(level);
+                }
+
+                @Override
                 public int travelling(String caste) {
                     return trips.travelling(caste);
                 }
@@ -147,6 +164,12 @@ public final class SavannaParts {
             .ticksAway(10, HiddenTrips::tickAway)
             .saves(HiddenTrips::save, HiddenTrips::load)
             .sample(HiddenTrips::fillForTests));
+    public static final Type<FoodCycle> FOOD_CYCLE = listed("food_cycle", FoodCycle::new,
+            part -> part.ticks(22, FoodCycle::tickDevelopment).ticksAway(22, FoodCycle::tickDevelopmentAway)
+                    .plugs(ColonyHooks.NURSE_CARE, 10, FoodCycle::nutrition)
+                    .answers(ColonyQuestions.TRIAL_COVERED_SURVEY, 10, (cycle, level, none) -> cycle.defenseSurvey())
+                    .saves(FoodCycle::save, FoodCycle::load));
+
     public static final Type<FungusGarden> FUNGUS_GARDEN = listed("fungus_garden", FungusGarden::new, part -> part
             .ticks(20, FungusGarden::grow)
             .hears(ColonyNews.HEAP_GONE, 10, (garden, level, news) -> garden.loseNodules(news.nodules())) // a comb eaten right down: its nodules go with it
@@ -156,6 +179,7 @@ public final class SavannaParts {
             .plugs(ColonyHooks.LOOK_ON_LEAVING, 10, garden -> garden::look) // the comb counted as the colony goes away far (BUGS 146)
             .answers(ColonyQuestions.NOTHING_TO_EAT_IN_STORE, 10, (garden, level, nothing) -> garden.oldKnown() <= 0) // no old layer as far as the brain knows
             .plugs(ColonyHooks.NURSE_FOOD, 10, garden -> garden) // fungus nodules
+            .plugs(com.antcolonies.colony.FoodStore.PROCESSING, 10, garden -> garden)
             .plugs(ColonyHooks.GARDEN, 10, garden -> new ColonyHooks.Garden() {
                 @Override
                 public List<BlockPos> beds(Level level) {
@@ -175,6 +199,35 @@ public final class SavannaParts {
             .notSaved("only the weather at the last look and the last flush, for the colony list"));
     public static final Type<Soldiers> SOLDIERS = listed("soldiers", Soldiers::new, part -> part
             .plugs(ColonyHooks.CASTES, 10, soldiers -> new ColonyHooks.Castes() {
+                @Override
+                public Brood.WorkerPath foundingWorker(Colony colony, int ordinal, boolean recovery) {
+                    if (colony.version() != TERMITE_TRIAL) return null;
+                    // One of each first. Choose the other male's slot once per colony, independent of losses.
+                    int otherMale = 3 + Math.floorMod(colony.getId().hashCode(), 3);
+                    return ordinal == 2 || (!recovery && ordinal == otherMale)
+                            ? Brood.WorkerPath.MALE_SECOND : Brood.WorkerPath.FEMALE_FIRST;
+                }
+
+                @Override
+                public boolean firstSoldierTrial() {
+                    return soldiers.firstSoldierTrial();
+                }
+
+                @Override
+                public Brood.WorkerPath streamEggPath(int ordinal) {
+                    return soldiers.streamEggPath(ordinal);
+                }
+
+                @Override
+                public Brood.WorkerPath trialSoldierPath(String caste) {
+                    return soldiers.trialSoldierPath(caste);
+                }
+
+                @Override
+                public boolean strictTrialBodyCap() {
+                    return soldiers.strictTrialBodyCap();
+                }
+
                 @Override
                 public List<String> castes() {
                     return List.of(com.antcolonies.savanna.entity.TermiteSoldierEntity.Rank.MINOR.caste(), com.antcolonies.savanna.entity.TermiteSoldierEntity.Rank.MAJOR.caste());
@@ -235,8 +288,17 @@ public final class SavannaParts {
                 }
 
                 @Override
+                public Brood.LineageCare lineageCare() {
+                    return FoodCycle.development(soldiers.colony());
+                }
+
+                @Override
                 public List<? extends net.minecraft.world.entity.Entity> fedByNurses(Level level) {
-                    return soldiers.getSoldiers(level); // fed head to head like the queen
+                    var defenders = soldiers.getSoldiers(level);
+                    if (!(level instanceof ServerLevel server) || !Phase8Trial.active(soldiers.colony())) return defenders;
+                    List<net.minecraft.world.entity.Entity> recipients = new java.util.ArrayList<>(defenders);
+                    recipients.addAll(Phase8Development.homeFeedingBodies(server, soldiers.colony()));
+                    return recipients;
                 }
 
                 @Override
@@ -259,7 +321,7 @@ public final class SavannaParts {
             // up": no termite there, the feeders not brought out. The foragers' pick asks "alarmed" itself.)
             .hears(ColonyNews.PLAYER_STAMPED, 10, (alarm, level, news) -> alarm.footsteps(level, news.player())) // something felt
             .hears(ColonyNews.BLOCK_BROKEN, 10, (alarm, level, news) -> alarm.blockBroken(level, news.where(), news.breaker())) // a breach
-            .notSaved("a trouble lasts a minute or two: after a load the colony is calm"));
+            .notSaved("transient except for branch signals stored with physical raid incidents"));
     /**
      * M8 step 2f: a raid breaking into a gallery: the soldiers near drum, the workers go deeper and pack the gallery shut
      * behind the soldiers, who are let back in at night ({@link RaidDefence}).
@@ -268,6 +330,7 @@ public final class SavannaParts {
             .ticks(65, RaidDefence::tick)
             .hears(ColonyNews.BROKEN_OPEN, 10, (defence, level, news) -> defence.brokenOpen(level, news.where(), news.by()))
             .plugs(ColonyHooks.LIST_BROOD, 25, defence -> defence::describe)
+            .answers(ColonyQuestions.MEMBER_KEPT_REAL, 10, (defence, level, id) -> defence.keepsPhysical(id, level.getGameTime()))
             .saves(RaidDefence::save, RaidDefence::load)
             .sample(RaidDefence::fillForTests));
     /**
@@ -326,8 +389,17 @@ public final class SavannaParts {
     private SavannaParts() {
     }
 
+    public static final int TERMITE_TRIAL = 1;
+
     /** Signs the parts above up in the parts registry (called once at start; the first use of the class does it). */
     public static void signUp() {
+        Colony.registerTrialVersion(com.antcolonies.savanna.SavannaSpecies.MACROTERMES, TERMITE_TRIAL);
+        Colony.registerRoyalLineageTrial(com.antcolonies.savanna.SavannaSpecies.MACROTERMES, FoodCycle::active);
+        Colony.registerRoyalParentWitness(com.antcolonies.savanna.SavannaSpecies.MACROTERMES,
+                (level, parent) -> parent.getId().version() != 8
+                        || com.antcolonies.savanna.sandbox.TermiteSandboxSession.get(level).matchesParent(level, parent));
+        Colony.registerRoyalBirthWitness(com.antcolonies.savanna.SavannaSpecies.MACROTERMES,
+                (level, birth) -> com.antcolonies.savanna.sandbox.TermiteSandboxSession.get(level).matchesBirthAnchor(level, birth));
     }
 
     private static <T> Type<T> listed(String name, Function<Colony, T> make, UnaryOperator<ColonyPart<T>> rows) {

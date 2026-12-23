@@ -63,8 +63,17 @@ public final class LoadLooks {
         });
         // An egg: the same grain the nursery shows, lying across the mandibles.
         signUp(FrameworkLoads.EGG, context -> {
-            ModelPart egg = context.bakeLayer(AntEggRenderer.LAYER);
+            ModelPart root = context.bakeLayer(AntEggRenderer.LAYER);
+            ModelPart egg = root.getChild("egg");
+            ModelPart shell = root.getChild("shell");
             return (pose, carrier, load, buffers, light, overlay) -> {
+                float length = com.antcolonies.species.SpeciesBodies.eggLength(carrier.species());
+                if (length > 0) {
+                    float scale = 2 * length / carrier.getDrawScale();
+                    pose.scale(scale, scale, scale);
+                    shell.render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(EGG_TEXTURE)), light, overlay);
+                    return;
+                }
                 // The egg model stands on its foot point and is 6 pixels tall: lay it along the ant and centre it.
                 pose.scale(EGG_SIZE, EGG_SIZE, EGG_SIZE);
                 pose.mulPose(Axis.XP.rotationDegrees(90.0F));

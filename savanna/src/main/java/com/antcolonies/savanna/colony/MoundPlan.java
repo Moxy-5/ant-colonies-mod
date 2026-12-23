@@ -66,6 +66,12 @@ public final class MoundPlan {
 
     /** How far out (blocks) the mound can reach from its middle. */
     static final int REACH = 13;
+    public static final int CATHEDRAL_MAX_HEIGHT = 13;
+
+    /** The separately opted-in trial uses thirteen stages; ordinary profiles keep their own cap. */
+    public static int maxHeight(MoundNumbers numbers, boolean cathedral) {
+        return cathedral ? CATHEDRAL_MAX_HEIGHT : numbers.maxHeight();
+    }
     /** A spire is solid soil where it is at least this wide (from its middle); above that its pieces narrow it to a point. */
     private static final double SOLID_RADIUS = 0.75;
     /** The most spire pieces on top of a spire (and on a spire with a mouth: base, thick, then the mouth). */
@@ -88,13 +94,22 @@ public final class MoundPlan {
      * tunnels (see {@link #growth}).
      */
     public static Shape stage(int h, MoundNumbers numbers, long seed) {
-        List<Shape> stages = growth(numbers, seed);
+        return stage(h, numbers, seed, false);
+    }
+
+    public static Shape stage(int h, MoundNumbers numbers, long seed, boolean cathedral) {
+        List<Shape> stages = growth(numbers, seed, cathedral);
         return stages.get(Math.max(1, Math.min(h, stages.size() - 1)));
     }
 
     /** The shape alone at stage {@code h}: no tunnels yet (they come from growing it, see {@link #growth}). */
     public static Shape shapeOf(int h, MoundNumbers numbers, long seed) {
-        return new Builder(h, numbers.maxHeight(), seed).build();
+        return shapeOf(h, numbers, seed, false);
+    }
+
+    public static Shape shapeOf(int h, MoundNumbers numbers, long seed, boolean cathedral) {
+        int stages = maxHeight(numbers, cathedral);
+        return new Builder(cathedral ? Math.clamp(h, 1, stages) : h, stages, seed, cathedral).build();
     }
 
     /**
@@ -103,17 +118,17 @@ public final class MoundPlan {
      * colonies round a player, each asking again whenever its mound moves on a stage.
      */
     private static final int KEPT = 24;
-    private static final Map<String, List<Shape>> GROWN = new LinkedHashMap<>(KEPT, 0.75F, true) {
+    private static final Map<PlanKey, List<Shape>> GROWN = new LinkedHashMap<>(KEPT, 0.75F, true) {
         @Override
-        protected boolean removeEldestEntry(Map.Entry<String, List<Shape>> eldest) {
+        protected boolean removeEldestEntry(Map.Entry<PlanKey, List<Shape>> eldest) {
             return size() > KEPT;
         }
     };
     /** Mounds being grown in the background ({@link #grownSoon}), by key. */
-    private static final Map<String, CompletableFuture<List<Shape>>> GROWING = new ConcurrentHashMap<>();
+    private static final Map<PlanKey, CompletableFuture<List<Shape>>> GROWING = new ConcurrentHashMap<>();
     /** The soil counts of every mound grown since the game started ({@link #wallsIfKnown}). */
-    private static final Map<String, int[]> WALLS = new ConcurrentHashMap<>();
-    private static final Map<String, int[]> FOOT_REACH = new ConcurrentHashMap<>();
+    private static final Map<PlanKey, int[]> WALLS = new ConcurrentHashMap<>();
+    private static final Map<PlanKey, int[]> FOOT_REACH = new ConcurrentHashMap<>();
     /** A quarter of the computer's threads, 1 to 4: a world loaded with many mound colonies round the player grows them side by side. */
     private static final ExecutorService GROWER = Executors.newFixedThreadPool(Math.max(1, Math.min(4, Runtime.getRuntime().availableProcessors() / 4)), run -> {
         Thread thread = new Thread(run, "termite-mound-grower");
@@ -122,8 +137,12 @@ public final class MoundPlan {
         return thread;
     });
 
-    private static String key(MoundNumbers numbers, long seed) {
-        return numbers.maxHeight() + "/" + seed;
+    // All four caches must agree, including the height-matched same-seed legacy/trial case.
+    private record PlanKey(int maxHeight, long seed, boolean cathedral) {
+    }
+
+    private static PlanKey key(MoundNumbers numbers, long seed, boolean cathedral) {
+        return new PlanKey(maxHeight(numbers, cathedral), seed, cathedral);
     }
 
     /**
@@ -131,7 +150,11 @@ public final class MoundPlan {
      * (index 0 is unused). Grown once with the termites' building rules ({@link MoundGrowth#grow}) and kept.
      */
     public static List<Shape> growth(MoundNumbers numbers, long seed) {
-        String key = key(numbers, seed);
+        return growth(numbers, seed, false);
+    }
+
+    public static List<Shape> growth(MoundNumbers numbers, long seed, boolean cathedral) {
+        PlanKey key = key(numbers, seed, cathedral);
         synchronized (GROWN) {
             List<Shape> stages = GROWN.get(key);
             if (stages != null) {
@@ -148,7 +171,7 @@ public final class MoundPlan {
                 return justGrown;
             }
         }
-        List<Shape> stages = grow(numbers, seed);
+        List<Shape> stages = grow(numbers, seed, cathedral);
         synchronized (GROWN) {
             GROWN.put(key, stages);
         }
@@ -156,8 +179,8 @@ public final class MoundPlan {
     }
 
     /** Grows the mound (about a second) and notes its soil counts ({@link #WALLS}). */
-    private static List<Shape> grow(MoundNumbers numbers, long seed) {
-        List<Shape> stages = MoundGrowth.grow(numbers.maxHeight(), h -> shapeOf(h, numbers, seed));
+    private static List<Shape> grow(MoundNumbers numbers, long seed, boolean cathedral) {
+        List<Shape> stages = MoundGrowth.grow(maxHeight(numbers, cathedral), h -> shapeOf(h, numbers, seed, cathedral));
         int[] walls = new int[stages.size()];
         for (int h = 1; h < stages.size(); h++) {
             walls[h] = walls(stages.get(h));
@@ -168,8 +191,9 @@ public final class MoundPlan {
                 reach[h] = Math.max(reach[h], (int) Math.ceil(Math.hypot(part.getX(), part.getZ())));
             }
         }
-        FOOT_REACH.put(key(numbers, seed), reach);
-        WALLS.put(key(numbers, seed), walls);
+        PlanKey key = key(numbers, seed, cathedral);
+        FOOT_REACH.put(key, reach);
+        WALLS.put(key, walls);
         return stages;
     }
 
@@ -181,13 +205,23 @@ public final class MoundPlan {
      */
     @org.jetbrains.annotations.Nullable
     public static int[] wallsIfKnown(MoundNumbers numbers, long seed) {
-        return WALLS.get(key(numbers, seed));
+        return wallsIfKnown(numbers, seed, false);
+    }
+
+    @org.jetbrains.annotations.Nullable
+    public static int[] wallsIfKnown(MoundNumbers numbers, long seed, boolean cathedral) {
+        return WALLS.get(key(numbers, seed, cathedral));
     }
 
     /** Like {@link #wallsIfKnown}: how far (blocks, flat) each stage's foot reaches from the mound's middle. */
     @org.jetbrains.annotations.Nullable
     public static int[] reachIfKnown(MoundNumbers numbers, long seed) {
-        return FOOT_REACH.get(key(numbers, seed));
+        return reachIfKnown(numbers, seed, false);
+    }
+
+    @org.jetbrains.annotations.Nullable
+    public static int[] reachIfKnown(MoundNumbers numbers, long seed, boolean cathedral) {
+        return FOOT_REACH.get(key(numbers, seed, cathedral));
     }
 
     /**
@@ -196,13 +230,18 @@ public final class MoundPlan {
      */
     @org.jetbrains.annotations.Nullable
     public static List<Shape> growthSoon(MoundNumbers numbers, long seed) {
+        return growthSoon(numbers, seed, false);
+    }
+
+    @org.jetbrains.annotations.Nullable
+    public static List<Shape> growthSoon(MoundNumbers numbers, long seed, boolean cathedral) {
         synchronized (GROWN) {
-            List<Shape> stages = GROWN.get(key(numbers, seed));
+            List<Shape> stages = GROWN.get(key(numbers, seed, cathedral));
             if (stages != null) {
                 return stages;
             }
         }
-        grownSoon(numbers, seed);
+        grownSoon(numbers, seed, cathedral);
         return null;
     }
 
@@ -211,13 +250,17 @@ public final class MoundPlan {
      * a colony of new land waits for it, so the game never stops for a second while it is grown).
      */
     public static boolean grownSoon(MoundNumbers numbers, long seed) {
-        String key = key(numbers, seed);
+        return grownSoon(numbers, seed, false);
+    }
+
+    public static boolean grownSoon(MoundNumbers numbers, long seed, boolean cathedral) {
+        PlanKey key = key(numbers, seed, cathedral);
         synchronized (GROWN) {
             if (GROWN.containsKey(key)) {
                 return true;
             }
         }
-        GROWING.computeIfAbsent(key, k -> CompletableFuture.supplyAsync(() -> grow(numbers, seed), GROWER)
+        GROWING.computeIfAbsent(key, k -> CompletableFuture.supplyAsync(() -> grow(numbers, seed, cathedral), GROWER)
                 .whenComplete((stages, failed) -> {
                     if (stages != null) {
                         synchronized (GROWN) {
@@ -231,8 +274,12 @@ public final class MoundPlan {
 
     /** Tests only: whether this mound's plan is grown and kept now; asks for nothing. */
     public static boolean isGrownForTests(MoundNumbers numbers, long seed) {
+        return isGrownForTests(numbers, seed, false);
+    }
+
+    public static boolean isGrownForTests(MoundNumbers numbers, long seed, boolean cathedral) {
         synchronized (GROWN) {
-            return GROWN.containsKey(key(numbers, seed));
+            return GROWN.containsKey(key(numbers, seed, cathedral));
         }
     }
 
@@ -314,6 +361,8 @@ public final class MoundPlan {
     private static final class Builder {
         private final double height;
         private final int top;
+        private final boolean cathedral;
+        private final int stage;
         private final Noise bumps;
         private final Noise streaks;
         private final Noise patches;
@@ -328,7 +377,9 @@ public final class MoundPlan {
         private final Map<BlockPos, Integer> thickness = new HashMap<>();
         private final Map<BlockPos, Direction> facing = new HashMap<>();
 
-        Builder(int h, int stages, long seed) {
+        Builder(int h, int stages, long seed, boolean cathedral) {
+            this.cathedral = cathedral;
+            this.stage = h;
             double g = Math.max(1.0 / stages, Math.min(1.0, (double) h / stages));
             double sg = Math.sqrt(g);
             Random random = new Random(mix(seed));
@@ -348,11 +399,11 @@ public final class MoundPlan {
             patches = new Noise(random.nextLong());
 
             height = 4 + (stages - 4) * g;
-            top = stages + 4;
+            top = cathedral ? stages : stages + 4;
             // A young mound's spire is small: a short stub on a low dome, catching up by about half-grown.
             double mainHeight = height * Math.min(1.0, 0.15 + g * 1.9);
-            spires.add(new Spire(0, 0, mainHeight, 3.6 * sg + 0.6, Math.cos(mainLean), Math.sin(mainLean), 0.04,
-                    g > 0.3 ? 0.8 : 1.4, true, 7, 0));
+            spires.add(new Spire(0, 0, mainHeight, cathedral ? 2.15 * sg + 0.5 : 3.6 * sg + 0.6,
+                    Math.cos(mainLean), Math.sin(mainLean), 0.04, g > 0.3 ? (cathedral ? 1.05 : 0.8) : 1.4, true, 7, 0));
             for (int i = 0; i < SIDE_SPIRES.length; i++) {
                 double[] s = SIDE_SPIRES[i];
                 double angle = s[0] + turn;
@@ -361,18 +412,19 @@ public final class MoundPlan {
                     continue;
                 }
                 double grow = Math.min(1.0, (g - s[4]) / 0.25 + 0.35);
-                double d = s[1] * sg;
+                double d = s[1] * sg * (cathedral ? 0.74 : 1);
                 double lean = angle + sideRandom[i][0];
-                spires.add(new Spire(Math.cos(angle) * d, Math.sin(angle) * d, height * share * grow, s[3] * sg * (0.6 + 0.4 * grow),
+                spires.add(new Spire(Math.cos(angle) * d, Math.sin(angle) * d, height * share * grow * (cathedral ? 0.9 : 1),
+                        s[3] * sg * (0.6 + 0.4 * grow) * (cathedral ? 0.78 : 1),
                         Math.cos(lean), Math.sin(lean), 0.05, 0.85, share > MOUTH_SHARE, 5, sideRandom[i][1]));
             }
-            domeRadius = 6.8 * sg + 0.8;
-            domeHeight = 5.5 * sg + 1.0;
+            domeRadius = cathedral ? 4.1 * sg + 0.6 : 6.8 * sg + 0.8;
+            domeHeight = (cathedral ? 3.2 : 5.5) * sg + 1.0;
             int count = g > 0.5 ? MOST_BUTTRESSES : g > 0.25 ? 6 : 0;
             for (int k = 0; k < count; k++) {
                 double angle = k * 2 * Math.PI / count + turn + buttressRandom[k][0];
-                buttresses.add(new double[] {Math.cos(angle), Math.sin(angle), (8.5 + buttressRandom[k][1]) * sg,
-                        height * buttressRandom[k][2]});
+                double length = cathedral ? 5.65 + 0.55 * buttressRandom[k][1] : 8.5 + buttressRandom[k][1];
+                buttresses.add(new double[] {Math.cos(angle), Math.sin(angle), length * sg, height * buttressRandom[k][2]});
             }
         }
 
@@ -428,6 +480,20 @@ public final class MoundPlan {
         }
 
         Shape build() {
+            if (cathedral && stage == 1) {
+                // The playable foundation has exactly eight soil cells and never closes its shaft.
+                parts.put(BlockPos.ZERO, Part.OPEN);
+                Map<BlockPos, Integer> ages = new HashMap<>();
+                for (int x = -1; x <= 1; x++) {
+                    for (int z = -1; z <= 1; z++) {
+                        if (x == 0 && z == 0) continue;
+                        BlockPos cell = new BlockPos(x, 0, z);
+                        parts.put(cell, Part.WALL);
+                        ages.put(cell, ageAt(cell));
+                    }
+                }
+                return new Shape(parts, Map.of(), Map.of(), Map.of(), ages);
+            }
             for (int y = 0; y < top; y++) {
                 for (int x = -REACH; x <= REACH; x++) {
                     for (int z = -REACH; z <= REACH; z++) {
@@ -493,6 +559,10 @@ public final class MoundPlan {
             }
             n = Math.max(spire.r < 2 ? 2 : 3, Math.min(6, n + 1));
             int pieces = spire.mouth ? MOUTH_PIECES : Math.min(n, MOST_PIECES);
+            if (cathedral) {
+                if (spire == spires.getFirst() && stage == CATHEDRAL_MAX_HEIGHT) pieces++;
+                pieces = Math.min(pieces, top - best.getY() - 1);
+            }
             for (int i = 0; i < pieces; i++) {
                 BlockPos pos = best.above(1 + i);
                 if (full.contains(pos) || parts.containsKey(pos)) {

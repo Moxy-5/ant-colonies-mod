@@ -12,6 +12,7 @@ import com.antcolonies.savanna.colony.RaidGround;
 import com.antcolonies.savanna.colony.SavannaParts;
 import com.antcolonies.savanna.entity.MatabeleEntity;
 import com.antcolonies.savanna.entity.MatabeleLoads;
+import com.antcolonies.savanna.sandbox.Phase7PreyTrace;
 import com.antcolonies.savanna.species.SavannaNumbers;
 
 import net.minecraft.core.BlockPos;
@@ -61,6 +62,7 @@ public class BringPreyGoal extends Goal {
         Colony colony = ant.getColony();
         pile = colony == null ? null : colony.part(SavannaParts.PREY_PILE).orElse(null);
         if (pile == null) {
+            Phase7PreyTrace.observationLost(level, MatabeleLoads.witnessedPrey(ant.getLoad()));
             ant.setLoad(CarriedLoad.NONE); // (no colony or no pile any more: nowhere for them)
             return false;
         }
@@ -109,8 +111,15 @@ public class BringPreyGoal extends Goal {
         }
         // At the pile: the termites laid on it.
         int held = MatabeleLoads.termitesHeldBy(ant);
+        var capture = MatabeleLoads.witnessedPrey(ant.getLoad());
+        int loose = capture == null ? 0 : pile.looseTermites();
+        int edible = capture == null ? 0 : pile.edibleTermites();
+        int credited = capture == null ? 0 : pile.broughtIn();
         pile.bringIn(level, target, held);
         ant.setLoad(CarriedLoad.NONE);
+        if (capture != null && pile.broughtIn() - credited == held)
+            Phase7PreyTrace.atPile(level, ant, capture, target, held, loose, pile.looseTermites(),
+                    edible, pile.edibleTermites(), pile.termitesPerLayer());
         level.playSound(null, target, SoundEvents.GRAVEL_HIT, SoundSource.BLOCKS, 0.2F, 1.6F);
         tries = 0;
         done = true;
@@ -136,6 +145,7 @@ public class BringPreyGoal extends Goal {
 
     private void layOutOfSight(ServerLevel level) {
         if (pile != null && ant.isCarrying(MatabeleLoads.TERMITES)) {
+            Phase7PreyTrace.observationLost(level, MatabeleLoads.witnessedPrey(ant.getLoad()));
             pile.bringIn(level, null, MatabeleLoads.termitesHeldBy(ant));
         }
         ant.setLoad(CarriedLoad.NONE);

@@ -34,12 +34,36 @@ public final class SavannaTests {
     /** Signs up the savanna's tests (once, from {@code SavannaMod}). */
     public static void signUp() {
         // The legs: climbing, crawling through termite tunnels, reloads of climbing insects, the Matabele up a pillar.
-        TestFilter.addCategory("legs", TermiteClimbingTests.class, TermiteTunnelTests.class, MatabeleTests.class, LegsTests.class);
+        TestFilter.addCategory("legs", TermiteClimbingTests.class, TermiteTunnelTests.class, TermitePassageTests.class, MatabeleTests.class, LegsTests.class);
         // The termite mound: its blocks, the cathedral, doorways and chimney mouths, mending the nest.
         TestFilter.addCategory("mound", TermiteMoundTests.class, TermiteCathedralTests.class, TermiteRepairTests.class, TermiteNewLandTests.class);
         // Termite food: foraging and its holes, the garden, new holes, dead wood, runways, bare patches, mushrooms.
         TestFilter.addCategory("termitefood", TermiteFoodTests.class, TermiteForagingTests.class, TermiteNewHoleTests.class,
                 TermiteRunwayTests.class, TermiteBarePatchTests.class, TermitomycesTests.class);
+        TestFilter.addCategory("phase5garden", Phase5GardenTests.class);
+        TestFilter.addCategory("phase5nutrition", TermiteNutritionTests.class);
+        TestFilter.addCategory("phase5player", TermiteFoodSceneTests.class);
+        TestFilter.addCategory("phase5recruit", Phase5RecruitmentTests.class, Phase5NursedMinorTests.class);
+        TestFilter.addCategory("phase5scope", Phase5ScopeTests.class);
+        TestFilter.addCategory("phase7defense", Phase7ScopeTests.class, Phase7GuardTests.class, Phase7AlarmTests.class,
+                Phase7RetreatBaselineTests.class, Phase7PhysicalRetreatTests.class, Phase7SoldierDevelopmentTests.class,
+                Phase7MixedScopeTests.class, Phase7CathedralDefenseTests.class, Phase7IncidentReplayTests.class,
+                com.antcolonies.savanna.sandbox.Phase7DefenseSceneTests.class);
+        TestFilter.addCategory("phase7raid", com.antcolonies.savanna.sandbox.Phase7RaidReplayTests.class);
+        TestFilter.addCategory("phase7majorreplay", Phase7MajorReplayTests.class);
+        TestFilter.addCategory("phase7performance", com.antcolonies.savanna.sandbox.Phase7WorkloadTests.class);
+        TestFilter.skipInFullRuns("stressPhase7DefenseWorkload");
+        TestFilter.addCategory("phase6player", com.antcolonies.savanna.sandbox.TermiteGrowthSceneTests.class,
+                com.antcolonies.savanna.sandbox.TermiteGrowthShelterTests.class);
+        TestFilter.addCategory("phase6build", Phase6MoundBuildTests.class);
+        TestFilter.addCategory("phase6geometry", Phase6CathedralGeometryTests.class);
+        TestFilter.addCategory("phase6nest", Phase6NestExcavationTests.class);
+        TestFilter.addCategory("phase6scope", Phase6QuarantineTests.class);
+        TestFilter.addCategory("phase6perf", Phase6WorkloadTests.class);
+        TestFilter.skipInFullRuns("phase6PerfOriginal");
+        TestFilter.skipInFullRuns("phase6PerfCathedral");
+        TestFilter.addCategory("phase6replay", Phase6RouteReplayTests.class);
+        TestFilter.skipInFullRuns("stressPhase6RouteRestart");
         // The longest test (about 13 minutes, 2026-11-23, the user's rule): out of full runs, checked by its category's
         // run (termitefood) when a change touches termite foraging or its holes.
         TestFilter.skipInFullRuns("termitesOpenTheirForagingHolesAtNightAndPlugThemByDay");
@@ -50,9 +74,10 @@ public final class SavannaTests {
         // docs/plans/raid-rewrite.md, written before the new raid; in this category and in full runs since step 3 built it).
         TestFilter.addCategory("raids", MatabeleRaidTests.class, MatabeleRaidChainTests.class);
         // The colony: founding, jobs by age, the virtual population, neighbours.
-        TestFilter.addCategory("colony", TermiteTests.class, TermiteJobsByAgeTests.class, TermitePopulationTests.class,
+        TestFilter.addCategory("colony", TermiteTests.class, TermiteEggTests.class, TermiteJobsByAgeTests.class, TermitePopulationTests.class,
                 TermiteNeighbourTests.class, MatabeleColonyTests.class, MatabeleNestTests.class, MatabeleFoodTests.class,
                 MatabeleNewLandTests.class, IdleTests.class, TermiteNestLifeTests.class);
+        TestFilter.addCategory("termitesandbox", TermiteForkSceneTests.class, TermiteSandboxResetTests.class);
         // Colonies that live while the player is away: the termites' life while away; the Matabele raids out of sight (M8 step 3f).
         TestFilter.addCategory("away", TermiteAwayTests.class, MatabeleAwayTests.class);
         // Hills and uneven ground: the side tunnels, the mound on a slope.

@@ -142,6 +142,7 @@ public class TermiteSoldierEntity extends AbstractAntEntity implements FedByNurs
 
     public TermiteSoldierEntity(EntityType<? extends TermiteSoldierEntity> type, Level level, Rank rank) {
         super(type, level);
+        this.moveControl = new TermiteMoveControl(this);
         this.rank = rank;
     }
 
@@ -374,6 +375,7 @@ public class TermiteSoldierEntity extends AbstractAntEntity implements FedByNurs
     @Override
     public void joinColony(Colony colony) {
         setColonyId(colony.getId());
+        com.antcolonies.colony.LineageIssue.mark(colony, this);
         colonyChecked = true;
         colony.setCount(rank.caste(), colony.getCount(rank.caste()) + 1);
     }
@@ -456,17 +458,37 @@ public class TermiteSoldierEntity extends AbstractAntEntity implements FedByNurs
     }
 
     // A dead soldier leaves the colony's headcount.
+    private boolean lineageDeathCounted;
+
     @Override
     public void die(DamageSource source) {
+        var priorOwner = getColony();
+        boolean wasDead = dead;
         super.die(source);
         if (getColonyId() != null && level() instanceof ServerLevel serverLevel) {
             ColonyManager manager = ColonyManager.get(serverLevel);
             Colony colony = manager.getColony(getColonyId());
             if (colony != null) {
+                // Native death is cancellable. Only one confirmed loss of this registered
+                // Phase 8 member can release its obligations and change the household census.
+                if (colony.royalLineage().isPresent()) {
+                    if (wasDead || !dead || isAlive() || lineageDeathCounted || priorOwner != colony
+                            || serverLevel.getEntity(getUUID()) != this) return;
+                    lineageDeathCounted = true;
+                }
+                colony.part(SavannaParts.RAID_DEFENCE).ifPresent(raid -> raid.memberLost(serverLevel, this, false));
                 colony.setCount(rank.caste(), colony.getCount(rank.caste()) - 1);
                 manager.markChanged();
             }
         }
+    }
+
+    @Override
+    public void carriedOff(ServerLevel level, boolean captured) {
+        Colony colony = getColonyId() == null ? null : ColonyManager.get(level).getColony(getColonyId());
+        if (colony != null)
+            colony.part(SavannaParts.RAID_DEFENCE).ifPresent(raid -> raid.memberCollected(level, this, captured));
+        super.carriedOff(level, captured);
     }
 
     @Override

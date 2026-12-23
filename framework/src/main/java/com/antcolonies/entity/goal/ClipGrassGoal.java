@@ -49,6 +49,8 @@ public class ClipGrassGoal extends Goal {
     private BlockPos grass;
     private int ticks;
     private int clipping;
+    private int lastBite = -1;
+
     /**
      * Ticks spent on the last little step to this plant, over every try (BUGS 145): a step that dropped the ant into the
      * cell below sent it on a walk back, and a walk wipes the step's own "no nearer" clock, so it stepped and walked for
@@ -63,6 +65,15 @@ public class ClipGrassGoal extends Goal {
         this.ant = ant;
         this.errand = new Errand<>(ant);
         setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+    }
+
+    /** Read-only observation of the active harvesting phase, including pauses to reposition. */
+    public boolean cuttingNow() {
+        return grass != null && clipping > 0 && lastBite == ticks;
+    }
+
+    public boolean closingIn() {
+        return grass != null && closingTicks > 0 && !errand.isWalking() && !cuttingNow();
     }
 
     @Override
@@ -156,7 +167,7 @@ public class ClipGrassGoal extends Goal {
             }
         } else if (!errand.goTo(grass.immutable(), fromInside
                 ? nearPlant(grass).and(at -> colony.nest().isInside(level, at.cell())) : nearPlant(grass), grass, 1.0)) {
-            colony.food().noWayTo(level, grass, Errand.LEAVE_ALONE_TICKS); // (the others skip it for as long as this ant does)
+            colony.food().noWayTo(level, grass, ant.blockPosition(), fromInside, Errand.LEAVE_ALONE_TICKS);
             ticks = GIVE_UP_TICKS; // no way to get there: let another ant have a go
         }
     }
@@ -193,6 +204,7 @@ public class ClipGrassGoal extends Goal {
 
     /** Nibbles at the plant; after a while one piece comes off and the ant takes it. */
     private void clip(ServerLevel level) {
+        lastBite = ticks;
         clipping++;
         if (clipping % 12 == 1) {
             BlockState plant = level.getBlockState(grass);
@@ -206,8 +218,9 @@ public class ClipGrassGoal extends Goal {
                 ticks = GIVE_UP_TICKS; // nowhere to take a piece now (the store full): the plant is left
                 return;
             }
-            ant.setCarriedSeed(colony.food().cutPiece());
-            colony.food().clippedGrass(level, grass, ant.getUUID());
+            var piece = colony.food().harvestedPiece(level, grass);
+            ant.setCarriedSeed(piece);
+            colony.food().clippedGrass(level, grass, ant, piece);
             ColonyManager.get(level).markChanged();
             grass = null; // so stop() does not free the tuft again
         }

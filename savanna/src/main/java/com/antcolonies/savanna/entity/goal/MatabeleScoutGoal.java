@@ -117,6 +117,9 @@ public class MatabeleScoutGoal extends Goal {
     private double outDistance;
     /** Its own steps in a row it found no way for. */
     private int blocked;
+    private double closestOut;
+    private int detours;
+    private final java.util.ArrayDeque<BlockPos> recent = new java.util.ArrayDeque<>(6);
     /**
      * BUGS 317: after a try that found no way anywhere, it asks its legs again only from this tick of its own on (BUGS
      * 76's rule: a route is never searched every tick).
@@ -275,6 +278,9 @@ public class MatabeleScoutGoal extends Goal {
         followed.clear();
         extraTicks = 0;
         searchingNow = false;
+        closestOut = Double.POSITIVE_INFINITY;
+        detours = 0;
+        recent.clear();
         blocked = 0;
         searchTicks = 0;
         closeUntil = 0;
@@ -479,18 +485,27 @@ public class MatabeleScoutGoal extends Goal {
         BlockPos at = ant.blockPosition();
         if (!searchingNow) {
             double left = flat(at, centre);
+            if (left + 1 < closestOut) {
+                closestOut = left;
+                detours = 0;
+            }
             if (left <= AT_POINT + 1.0) {
                 startSearch(level, "where its walk out ends");
+            } else if (detours >= 3 || blocked > TRIES_PER_POINT * 2) {
+                // A route to a side step can succeed even when the point beyond a wall cannot be reached.
+                centre = at.immutable();
+                outDistance = flat(at, colony.getCenter());
+                walkHeading = raids.scouts().angleOf(at) + Math.PI;
+                startSearch(level, "no progress toward the target, turning back to search reachable ground");
             } else {
                 double toCentre = Math.atan2(centre.getZ() - at.getZ(), centre.getX() - at.getX());
                 double way = toCentre + ant.getRandom().nextGaussian() * Math.toRadians(search.outWiggle());
                 if (stepToward(level, at, way, Math.min(HOP, left), 1.0, false)) {
+                    detours++;
                     blocked = 0;
                     return;
                 }
-                if (++blocked > TRIES_PER_POINT * 2) {
-                    startSearch(level, "no way farther out: it searches where it is");
-                }
+                blocked++;
                 return;
             }
         }
@@ -514,6 +529,8 @@ public class MatabeleScoutGoal extends Goal {
         }
         if (stepToward(level, at, way, step, pace, true)) {
             blocked = 0;
+            if (recent.size() == 6) recent.removeFirst();
+            recent.addLast(at.immutable());
             if (steps.size() < MOST_KEPT_STEPS) {
                 steps.add(at.immutable());
             }
@@ -530,6 +547,8 @@ public class MatabeleScoutGoal extends Goal {
      */
     private boolean stepToward(ServerLevel level, BlockPos at, double way, double length, double pace, boolean searching) {
         BlockPos nest = colony.getCenter();
+        BlockPos fallback = null;
+        double fallbackHeading = way;
         for (double dodge : DODGES) {
             double a = way + Math.toRadians(dodge);
             double x = at.getX() + 0.5 + Math.cos(a) * length;
@@ -538,10 +557,30 @@ public class MatabeleScoutGoal extends Goal {
                 continue; // (never past its reach: a step out there turns back in)
             }
             BlockPos cell = openGround(level, Mth.floor(x), Mth.floor(z));
-            if (cell != null && !cell.equals(at) && go(cell, pace)) {
+            if (cell == null || cell.equals(at)) continue;
+            // Prefer fresh ground during a blind search. A scent or a narrow passage may warrant retracing.
+            if (searching && level.getGameTime() >= closeUntil && recentlyVisited(cell)) {
+                if (fallback == null) {
+                    fallback = cell;
+                    fallbackHeading = a;
+                }
+                continue;
+            }
+            if (go(cell, pace)) {
                 walkHeading = a;
                 return true;
             }
+        }
+        if (fallback != null && go(fallback, pace)) {
+            walkHeading = fallbackHeading;
+            return true;
+        }
+        return false;
+    }
+
+    private boolean recentlyVisited(BlockPos cell) {
+        for (BlockPos previous : recent) {
+            if (cell.distSqr(previous) <= 4) return true;
         }
         return false;
     }

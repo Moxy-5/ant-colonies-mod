@@ -36,9 +36,8 @@ final class GardenAway {
      */
     boolean grow(ServerLevel level) {
         SavannaNumbers.GardenNumbers numbers = colony.profile().section(SavannaNumbers.GARDEN).orElse(null);
-        if (numbers == null || garden.combsKnown() == 0) {
-            return false;
-        }
+        if (numbers == null) return false;
+        if (garden.combsKnown() == 0) return garden.clearUnsupportedAway();
         NestLedger ledger = colony.ledger();
         boolean changed = false;
         float speed = garden.ageingSpeed();
@@ -81,6 +80,6 @@ final class GardenAway {
             changed = true;
         }
         crumbling = garden.oldKnown() > 0 ? crumbling : 0;
-        return changed;
+        return garden.clearUnsupportedAway() || changed;
     }
 }

@@ -130,6 +130,7 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
      * Digging (see {@code DigGoal}): the forebody and head down, the jaws biting, the front legs raking the loose soil
      * back by turns, the antennae tapping the face it digs. Ants only.
      */
+    private static final RawAnimation FOUNDER_DIG = RawAnimation.begin().thenLoop("founder_dig");
     private static final RawAnimation DIG = RawAnimation.begin().thenLoop("dig");
     /**
      * Carrying something in the jaws (played by the head player only, over the walk or the stand): the head held up, the
@@ -360,6 +361,15 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
      */
     public void setLoad(CarriedLoad load) {
         CarriedLoad held = getLoad();
+        // Paralysis clears the load too. Return a trial egg before replacing its flag,
+        // otherwise the unloaded-carrier reservation would outlive the actual transfer.
+        if (held.is(FrameworkLoads.EGG) && !load.is(FrameworkLoads.EGG) && level() instanceof ServerLevel server) {
+            Colony colony = getColony();
+            if (colony != null && colony.version() != 0) {
+                colony.brood().dropEgg(server, this);
+                if (colony.brood().holdsProtectedEgg(getUUID())) return; // declined insertion; authoritative cargo remains held
+            }
+        }
         if (!held.isEmpty() && !load.isEmpty() && held.kind() != load.kind()) {
             // Never seen: every job picks up only with empty jaws. Logged so a full run would show it if one did.
             ColonyFrameworkMod.LOGGER.warn("[load] insect {} took a load of {} while holding {}, which it let go", getId(), load.kind(), held.kind());
@@ -541,6 +551,7 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
      */
     public void comeOutOfNest(Colony colony, long grownUpAt) {
         setColonyId(colony.getId());
+        com.antcolonies.colony.LineageIssue.mark(colony, this);
         setGrownUpAt(grownUpAt);
     }
 
@@ -611,6 +622,12 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
         CarriedLoad load = getLoad();
         if (!load.isEmpty()) {
             load.kind().drop(level, colony, this, load);
+            // A positively dead carrier cannot recover its refused physical drop. Move the protected record
+            // into the numbers with the same remaining hatch time rather than leaving it on a dead body's UUID.
+            if (load.is(FrameworkLoads.EGG) && colony.brood().holdsProtectedEgg(getUUID())) {
+                colony.brood().foldCarriedEgg(getUUID());
+                ColonyManager.get(level).markChanged();
+            }
             entityData.set(DATA_LOAD, CarriedLoad.NONE);
         }
     }
@@ -897,6 +914,13 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
             }
             if (damage != null) {
                 damage.setBaseValue(body.damage());
+            }
+            // A Phase 8 member may already have a confirmed death before its first server tick.
+            // Initializing its attributes must not revive it outside the household's paid census.
+            // A veto or a transient zero health value alone is not an accepted death.
+            if (dead && !isAlive()) {
+                Colony household = getColony();
+                if (household != null && household.royalLineage().isPresent()) return;
             }
             if (!loadedFromSave || getHealth() > getMaxHealth()) {
                 setHealth(getMaxHealth());
@@ -1560,10 +1584,14 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
             speed.removeModifier(STAGGER);
         }
         navigator.stop();
+        onFallParalysed();
         setLoad(CarriedLoad.NONE);
         asleep = false;
         setDeltaMovement(Vec3.ZERO);
     }
+
+    /** Species can release a physical load before paralysis clears its jaws. */
+    protected void onFallParalysed() {}
 
     /**
      * A hunter carries it off where it lay paralysed (M8 step 3c: the Matabele take stung termites home to eat): it leaves
@@ -1572,9 +1600,15 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
      * headcount lose it; else it goes back into the numbers inside (counted already) as it leaves the world.
      */
     public void carriedOff(ServerLevel level) {
+        carriedOff(level, true);
+    }
+
+    /** Both carriers remove the same body. Only an enemy pickup is a capture. */
+    public void carriedOff(ServerLevel level, boolean captured) {
         Colony colony = getColonyId() == null ? null : ColonyManager.get(level).getColony(getColonyId());
         String caste = nestCaste();
         if (colony != null && caste != null) {
+            colony.foodMap().lostFinder(getUUID());
             if (colony.population().takenCostsOne()) {
                 colony.setCount(caste, Math.max(0, colony.getCount(caste) - 1));
             } else {
@@ -3359,6 +3393,11 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
         };
     }
 
+    /** A separate timed bite without opting into worker carry or grooming clips. */
+    protected boolean hasFounderDigClip() {
+        return false;
+    }
+
     /** The clip for the body work it is doing (cleaning an antenna, digging), or null for none (or no such clips). */
     @Nullable
     private RawAnimation activityClip() {
@@ -3368,7 +3407,7 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
             case ACTIVITY_GROOM_BOTH -> hasGroomClips() ? GROOM_BOTH : null;
             case ACTIVITY_ALLOGROOM -> hasGroomClips() ? GROOM_NESTMATE : null;
             case ACTIVITY_GLAND_DAB -> hasRescueClips() ? GLAND_DAB : hasGroomClips() ? GROOM_NESTMATE : null;
-            case ACTIVITY_DIG -> hasWorkClips() ? DIG : null;
+            case ACTIVITY_DIG -> hasFounderDigClip() ? FOUNDER_DIG : (hasWorkClips() ? DIG : null);
             default -> null;
         };
     }
@@ -3403,7 +3442,7 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
 
     /** Whether this clip plays at the speed it was made (a piece of work played once), not at the insect's own pace. */
     private static boolean isMadeSpeed(RawAnimation clip) {
-        return clip == GROOM_L || clip == GROOM_R || clip == GROOM_BOTH || clip == GROOM_NESTMATE;
+        return clip == FOUNDER_DIG || clip == GROOM_L || clip == GROOM_R || clip == GROOM_BOTH || clip == GROOM_NESTMATE;
     }
 
     /**

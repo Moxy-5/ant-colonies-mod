@@ -7,6 +7,8 @@ import org.jetbrains.annotations.Nullable;
 import com.antcolonies.colony.Colony;
 import com.antcolonies.entity.AbstractAntEntity;
 import com.antcolonies.entity.goal.Errand;
+import com.antcolonies.nav.AntPathFinder;
+import java.util.List;
 import com.antcolonies.savanna.colony.RaidDefence;
 import com.antcolonies.savanna.colony.SavannaParts;
 
@@ -35,6 +37,7 @@ public class RetreatGoal extends Goal {
     @Nullable
     private BlockPos to;
     private int ticks;
+    @Nullable private RaidDefence.RetreatTask task;
 
     public RetreatGoal(AbstractAntEntity worker) {
         this.worker = worker;
@@ -50,35 +53,53 @@ public class RetreatGoal extends Goal {
         }
         Colony colony = worker.getColony();
         raid = colony == null ? null : colony.part(SavannaParts.RAID_DEFENCE).orElse(null);
-        to = raid == null ? null : raid.retreatFor(worker.getUUID());
+        task = raid == null || !raid.physicalMode() ? null : raid.retreatTask(worker.getUUID(), worker.level().getGameTime());
+        to = raid == null ? null : raid.physicalMode() ? (task == null ? null : task.destination()) : raid.retreatFor(worker.getUUID());
         return to != null;
     }
 
     @Override
     public boolean canContinueToUse() {
-        return raid != null && to != null && ticks < GIVE_UP_TICKS && !worker.isDowned();
+        return raid != null && to != null && ticks < GIVE_UP_TICKS && !worker.isDowned()
+                && (task == null || !worker.isPinned() && !worker.isPassenger()
+                        && raid.taskCurrent(worker.getUUID(), task, worker.level().getGameTime()));
     }
 
     @Override
     public void start() {
         ticks = 0;
         errand.begin();
-        errand.setOff(to, SPEED);
+        if (task == null) errand.setOff(to, SPEED);
+        else if (!atTask() && !errand.setOff(task.destination(), SPEED, costs())) ticks = GIVE_UP_TICKS;
     }
 
     @Override
     public void stop() {
         errand.stop();
         if (raid != null) {
-            raid.retreated(worker.getUUID());
+            if (task != null) raid.retreatStopped(worker, task);
+            else if (!raid.physicalMode()) raid.retreatStopped(worker.getUUID());
         }
         raid = null;
         to = null;
+        task = null;
     }
 
     @Override
     public void tick() {
         ticks++;
+        if (task != null) {
+            if (!raid.taskCurrent(worker.getUUID(), task, worker.level().getGameTime())) {
+                to = null;
+            } else if (atTask()) {
+                errand.stop();
+                if (raid.reachedRetreat(worker, task)) to = null;
+            } else if (!errand.walkOn(task.destination(), SPEED, costs())) {
+                ticks = GIVE_UP_TICKS;
+            }
+            return;
+        }
+        if (raid.physicalMode()) return;
         BlockPos now = raid.retreatFor(worker.getUUID());
         if (now == null) {
             to = null; // sealed (or forgotten): it may go about its work
@@ -86,6 +107,10 @@ public class RetreatGoal extends Goal {
         }
         if (errand.within(now, REACH)) {
             errand.stop(); // there: it holds still (the plugger, till the soil is packed)
+            if (raid.reachedRetreat(worker, now)) {
+                to = null;
+                return;
+            }
             if (!now.equals(to)) {
                 to = now;
             }
@@ -97,5 +122,14 @@ public class RetreatGoal extends Goal {
                 ticks += 20; // no way there now: it tries again a little, then gives up
             }
         }
+    }
+
+    private boolean atTask() {
+        return worker.blockPosition().equals(task.destination()) && errand.within(task.destination(), REACH);
+    }
+
+    private AntPathFinder.StepCosts costs() {
+        return task.role() == RaidDefence.Role.RETREAT ? AntPathFinder.StepCosts.NONE
+                : AntPathFinder.StepCosts.forbid(List.of(task.incident()));
     }
 }

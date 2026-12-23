@@ -1,11 +1,15 @@
 package com.antcolonies.savanna.entity;
 
+import java.util.UUID;
+
 import com.antcolonies.entity.AbstractAntEntity;
 import com.antcolonies.entity.SwellingQueen;
 import java.util.Optional;
 
 import com.antcolonies.colony.Colony;
 import com.antcolonies.colony.ColonyManager;
+import com.antcolonies.colony.RoyalLineage;
+import com.antcolonies.savanna.colony.Phase8Trial;
 import com.antcolonies.entity.goal.AntWanderGoal;
 import com.antcolonies.entity.goal.DigGoal;
 import com.antcolonies.entity.goal.QueenToRoomGoal;
@@ -17,6 +21,7 @@ import com.antcolonies.savanna.species.SavannaNumbers;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -42,7 +47,7 @@ import net.minecraft.world.phys.Vec3;
  * nurses, she lays a steady stream of eggs behind her, faster the bigger she is ({@code QueenCare.layInStream}). She
  * also keeps the colony's fungus garden growing (once a second). The colony dies with her.
  */
-public class TermiteQueenEntity extends AbstractAntEntity implements SwellingQueen {
+public class TermiteQueenEntity extends AbstractAntEntity implements SwellingQueen, RoyalLineage.Body {
     /** How far she has swollen: 0 = just founded (king-sized), 1 = full grown. Synced so the renderer can draw her. Saved. */
     private static final EntityDataAccessor<Float> DATA_SIZE =
             SynchedEntityData.defineId(TermiteQueenEntity.class, EntityDataSerializers.FLOAT);
@@ -74,7 +79,7 @@ public class TermiteQueenEntity extends AbstractAntEntity implements SwellingQue
         // She closes the entrance herself only if she has no king.
         this.goalSelector.addGoal(1, new SealEntranceGoal(this));
         this.goalSelector.addGoal(2, new QueenToRoomGoal(this));
-        this.goalSelector.addGoal(3, new DigGoal(this, () -> QueenToRoomGoal.mayDig(this)));
+        this.goalSelector.addGoal(3, DigGoal.founder(this, () -> QueenToRoomGoal.mayDig(this)));
         this.goalSelector.addGoal(4, new AntWanderGoal(this, 0.6, 400, 3, () -> QueenToRoomGoal.findFinishedRoom(this) == null));
         this.goalSelector.addGoal(5, new RandomLookAroundGoal(this));
     }
@@ -97,7 +102,9 @@ public class TermiteQueenEntity extends AbstractAntEntity implements SwellingQue
 
     /** M8 step 1b: she is the queen of a colony placed in new land (made for her, not founded by her). */
     public void becomeQueenOf(Colony colony) {
+        if (!colony.isCurrentRoyal(RoyalLineage.Role.QUEEN, getUUID())) return;
         setColonyId(colony.getId());
+        markLineageIncumbent(colony);
         colonyChecked = true;
     }
 
@@ -138,8 +145,40 @@ public class TermiteQueenEntity extends AbstractAntEntity implements SwellingQue
         return super.isImmobile() || (!level().isClientSide && isTooBigToWalk());
     }
 
+    private @org.jetbrains.annotations.Nullable Tag lineageStamp;
+
+    /** An unpublished native daughter founder must not take the legacy auto-found or partner path. */
+    public void stageLineageBody(UUID daughter) {
+        if (getColonyId() != null || lineageStamp != null) throw new IllegalStateException("Royal body already owned");
+        setColonyId(daughter);
+        lineageStamp = Phase8Trial.royalBodyStamp(daughter, 1);
+    }
+
+    public boolean availableForPromotion() {
+        return !dead && isAlive() && getColonyId() == null && lineageStamp == null;
+    }
+
+    public void markLineageIncumbent(Colony colony) {
+        if (lineageStamp == null && colony.isCurrentRoyal(RoyalLineage.Role.QUEEN, getUUID())) {
+            lineageStamp = Phase8Trial.royalBodyStamp(colony);
+        }
+    }
+
+    @Override
+    public boolean servesRoyalHousehold(Colony colony, RoyalLineage.Role role) {
+        return role == RoyalLineage.Role.QUEEN && Phase8Trial.royalOwner(colony, this, role, lineageStamp) == colony;
+    }
+
+    @Override
+    public Colony getColony() {
+        return Phase8Trial.royalOwner(super.getColony(), this, RoyalLineage.Role.QUEEN, lineageStamp);
+    }
+
     @Override
     public void tick() {
+        if (level() instanceof ServerLevel server
+                && !Phase8Trial.beforeRoyalTick(server, this, RoyalLineage.Role.QUEEN, lineageStamp,
+                        stamp -> lineageStamp = stamp)) return;
         super.tick();
         if (!(level() instanceof ServerLevel serverLevel) || isRemoved() || isDeadOrDying()) {
             return; // (dying: no new colony for her, review R5-24)
@@ -194,20 +233,33 @@ public class TermiteQueenEntity extends AbstractAntEntity implements SwellingQue
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putFloat("Size", getSize());
+        if (lineageStamp != null) tag.put(Phase8Trial.ROYAL_BODY_KEY, lineageStamp.copy());
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         setSize(tag.getFloat("Size"));
+        var held = tag.get(Phase8Trial.ROYAL_BODY_KEY);
+        lineageStamp = held == null ? null : held.copy();
     }
 
     // The colony dies when the queen dies.
     @Override
     public void die(DamageSource source) {
+        // NeoForge posts a cancellable event inside super.die. A lethal hit is not a loss.
+        var owner = getColony();
+        var prior = owner == null ? null : owner.royalLineage().orElse(null);
         super.die(source);
+        if (!dead || isAlive() || owner == null || getColony() != owner) return;
         if (getColonyId() != null && level() instanceof ServerLevel serverLevel) {
-            ColonyManager.queenDied(serverLevel, getColonyId());
+            if (prior != null && (serverLevel.getEntity(getUUID()) != this
+                    || owner.royalLineage().orElseThrow().generation() != prior.generation())) return;
+            var colony = getColony();
+            if (colony == null) return;
+            var pair = colony.royalLineage().orElse(null);
+            if (pair != null) colony.confirmRoyalLoss(serverLevel, RoyalLineage.Role.QUEEN, getUUID(), pair.generation());
+            else ColonyManager.queenDied(serverLevel, getColonyId());
         }
     }
 
@@ -215,5 +267,10 @@ public class TermiteQueenEntity extends AbstractAntEntity implements SwellingQue
     @Override
     public String fightBody() {
         return "queen";
+    }
+
+    @Override
+    protected boolean hasFounderDigClip() {
+        return true;
     }
 }

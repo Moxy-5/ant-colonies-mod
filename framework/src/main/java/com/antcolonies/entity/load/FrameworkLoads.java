@@ -34,7 +34,7 @@ public final class FrameworkLoads {
                 if (load.item().is(ModTags.NURSE_FOOD) || load.item().is(ModTags.RICH_NURSE_FOOD)) {
                     colony.nurseFood().putDownWhereItStands(level, carrier);
                 } else {
-                    carrier.spawnAtLocation(load.item());
+                    carrier.spawnAtLocation(colony.food().forDrop(load.item()));
                 }
             }));
 
@@ -49,7 +49,7 @@ public final class FrameworkLoads {
 
     /** An egg on its way to the nursery: it falls where its carrier died. */
     public static final LoadKind EGG = LoadKind.signUp(LoadKind.flag(name("egg"), "CarryingEgg",
-            (level, colony, carrier, load) -> colony.brood().spawnEgg(level, carrier.getX(), carrier.getY(), carrier.getZ())));
+            (level, colony, carrier, load) -> colony.brood().dropEgg(level, carrier)));
 
     /** A dead nestmate on its way to the refuse chamber: it falls where its carrier died. */
     public static final LoadKind CORPSE = LoadKind.signUp(LoadKind.flag(name("corpse"), "CarryingCorpse",

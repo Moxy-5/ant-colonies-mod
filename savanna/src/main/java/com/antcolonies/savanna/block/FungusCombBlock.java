@@ -44,6 +44,14 @@ public class FungusCombBlock extends SeedPileBlock implements Slope, GardenBed {
     }
 
     @Override
+    protected void onRemove(BlockState state, net.minecraft.world.level.Level level, BlockPos pos,
+                            BlockState next, boolean movedByPiston) {
+        if (!next.is(this) && level instanceof ServerLevel server)
+            com.antcolonies.savanna.sandbox.TermiteSandboxSession.combRemoved(server, pos);
+        super.onRemove(state, level, pos, next, movedByPiston);
+    }
+
+    @Override
     public int maxLayers() {
         return MAX_COMB_LAYERS;
     }

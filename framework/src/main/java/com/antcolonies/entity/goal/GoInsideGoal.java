@@ -43,11 +43,10 @@ public class GoInsideGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (ant.getRandom().nextInt(10) != 0 || ant.mayGoOut() && !(ant.restsNearEntrance() > 0 && ant.isIdle())) {
-            return false; // (a harvester ant with nothing to do goes in too, to rest by the entrance)
-        }
+        if (ant.getRandom().nextInt(10) != 0) return false;
         colony = ant.getColony();
-        if (colony == null) {
+        if (colony == null || (ant.mayGoOut() && !(ant.restsNearEntrance() > 0 && ant.isIdle())
+                && !colony.foodMap().needsToReport(ant))) {
             return false;
         }
         Level level = ant.level();
@@ -55,13 +54,13 @@ public class GoInsideGoal extends Goal {
             return false;
         }
         Set<BlockPos> rooms = ant.restsInRooms() ? new HashSet<>(colony.nest().getAllRoomCells(level)) : Set.of();
-        if (rooms.isEmpty() ? colony.nest().isInside(level, ant.blockPosition()) : rooms.contains(ant.blockPosition())) {
+        if (rooms.isEmpty() ? colony.nest().isHomeDestination(level, ant.blockPosition()) : rooms.contains(ant.blockPosition())) {
             return false;
         }
         // Not to a doorway (the entrance or a foraging hole): one that stops there blocks it from being plugged.
         Colony home = colony;
         boolean going = rooms.isEmpty()
-                ? errand.setOff(at -> home.nest().isInside(level, at.cell()) && !home.foragingHoles().isDoorway(level, at.cell()), colony.getCenter().below(), 1.0)
+                ? errand.setOff(at -> home.nest().isHomeDestination(level, at.cell()) && !home.foragingHoles().isDoorway(level, at.cell()), colony.getCenter().below(), 1.0)
                 : errand.setOff(at -> rooms.contains(at.cell()), colony.getCenter().below(), 1.0);
         if (!going) {
             nextTry = level.getGameTime() + RETRY_TICKS;

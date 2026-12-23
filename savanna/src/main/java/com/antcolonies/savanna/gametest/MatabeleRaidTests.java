@@ -2055,6 +2055,10 @@ public class MatabeleRaidTests {
                     helper.assertTrue(drift < 90, "the scout's way swung " + Math.round(drift) + " degrees after one empty trip (it drifts)");
                     for (int i = 0; i < 40 && a.scoutMemory().reach(first) < most; i++) {
                         raids.scouts().cameHomeEmpty(level, a, raids.scouts().plan(level, a), numbers.tripTicks(), "the test");
+                        var misses = a.scoutMemory().emptyWays();
+                        helper.assertTrue(misses.size() == Math.min(3, i + 2)
+                                && Scouts.gapTo(a.scoutMemory().heading(), misses) >= Math.toRadians(i == 0 ? 82 : 52),
+                                "Repeated empty sector after " + misses + " heading " + a.scoutMemory().heading());
                     }
                     helper.assertTrue(a.scoutMemory().reach(first) == most && raids.scouts().range() == most,
                             "the reach did not grow to the most, " + most + ": " + a.scoutMemory().reach(first));
@@ -2082,7 +2086,8 @@ public class MatabeleRaidTests {
 
                     // a find 20 blocks out to the east: its way turns to the find, its reach shrinks back
                     raids.scouts().foundBy(level, a, center.offset(20, 0, 0));
-                    helper.assertTrue(a.scoutMemory().reach(first) == Math.max(first, 20 + search.findMargin()) && a.scoutMemory().emptyTrips() == 0,
+                    helper.assertTrue(a.scoutMemory().reach(first) == Math.max(first, 20 + search.findMargin()) && a.scoutMemory().emptyTrips() == 0
+                            && a.scoutMemory().emptyWays().isEmpty(),
                             "after a find 20 out the scout's reach is " + a.scoutMemory().reach(first));
                     helper.assertTrue(Math.abs(Scouts.turnBetween(a.scoutMemory().heading(), 0.0)) < 0.05,
                             "after a find to the east the scout's way is " + Math.round(Math.toDegrees(a.scoutMemory().heading())) + " degrees");

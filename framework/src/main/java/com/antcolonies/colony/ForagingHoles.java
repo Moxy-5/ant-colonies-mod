@@ -250,7 +250,7 @@ public class ForagingHoles {
      * Never a hole closed for danger (brain step 4g, {@link ClosedHoles}), runway or not.
      */
     public boolean mayOpen(Level level, BlockPos hole) {
-        if (colony.isHoleKeptShut(level, hole)) {
+        if (flightOwnsOutlet(level, hole) || colony.isHoleKeptShut(level, hole)) {
             return false;
         }
         boolean runway = hasFinishedRunway(level, hole);
@@ -356,7 +356,13 @@ public class ForagingHoles {
      * another), the others once the foraging time is over ({@link #wantsPlugging}).
      */
     public boolean wantsPlugged(Level level, BlockPos hole) {
-        return colony.isHoleKeptShut(level, hole) || wantsPlugging(level);
+        return !flightOwnsOutlet(level, hole) && (colony.isHoleKeptShut(level, hole) || wantsPlugging(level));
+    }
+
+    /** Writer exclusion alone: never hide or immobilize an actually open/usable route. */
+    private boolean flightOwnsOutlet(Level level, BlockPos hole) {
+        var web = colony.hooks().first(ColonyHooks.UNDERGROUND);
+        return web != null && level instanceof ServerLevel server && web.flightOwnsOutlet(server, hole);
     }
 
     /** Whether any member of the colony is outside the nest and the mound (checked once a second). */
@@ -386,7 +392,8 @@ public class ForagingHoles {
         plugClaims.prune(now);
         plugging.keySet().removeIf(id -> !plugClaims.contains(id));
         for (NestPlan.ForagingTunnel tunnel : holesToPlug(level)) {
-            if (!isDug(level, tunnel) || !isOpen(level, tunnel.hole()) || !all && !colony.isHoleKeptShut(level, tunnel.hole())) {
+            if (flightOwnsOutlet(level, tunnel.hole()) || !isDug(level, tunnel) || !isOpen(level, tunnel.hole())
+                    || !all && !colony.isHoleKeptShut(level, tunnel.hole())) {
                 continue;
             }
             boolean taken = false;
@@ -415,7 +422,7 @@ public class ForagingHoles {
      * another colony): nobody is buried.
      */
     public boolean plug(Level level, BlockPos hole, BlockPos inside) {
-        if (!isOpen(level, hole)) {
+        if (flightOwnsOutlet(level, hole) || !isOpen(level, hole)) {
             return false;
         }
         List<LivingEntity> inHole = level.getEntitiesOfClass(LivingEntity.class, new AABB(hole), LivingEntity::isAlive);
@@ -432,7 +439,9 @@ public class ForagingHoles {
             ant.setDeltaMovement(0, 0, 0);
             ((AbstractAntEntity) ant).getNavigator().stop();
         }
-        return level.setBlockAndUpdate(hole, colony.profile().nest().plugState());
+        var soil = colony.profile().nest().plugState();
+        var structure = colony.hooks().first(ColonyHooks.STRUCTURE);
+        return structure == null ? level.setBlockAndUpdate(hole, soil) : structure.placeForagingPlug(level, hole, soil);
     }
 
     // --- new holes near food ----------------------------------------------------------------------------------

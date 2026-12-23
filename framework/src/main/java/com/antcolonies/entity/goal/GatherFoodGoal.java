@@ -67,7 +67,8 @@ public class GatherFoodGoal extends Goal {
     @Override
     public boolean canContinueToUse() {
         return colony != null && seed != null && seed.isAlive() && !seed.getItem().isEmpty()
-                && !ant.hasFullMandibles() && ticks < GIVE_UP_TICKS && colony.isForagingTime(ant.level());
+                && !ant.hasFullMandibles() && ticks < GIVE_UP_TICKS && colony.isForagingTime(ant.level())
+                && !colony.food().needsPhysicalFirstLayer(ant.level());
     }
 
     @Override
@@ -102,7 +103,7 @@ public class GatherFoodGoal extends Goal {
 
     /** Takes one seed out of the pile on the ground. */
     private void take(ServerLevel level) {
-        if (!colony.claimPlaceForAPiece(level, ant.getUUID())) {
+        if (colony.food().needsPhysicalFirstLayer(level) || !colony.claimPlaceForAPiece(level, ant.getUUID())) {
             ticks = GIVE_UP_TICKS; // nowhere to take it now (the store full): it stays where it lies
             return;
         }
