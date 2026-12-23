@@ -195,7 +195,7 @@ FLOOR['feel_r'] = [(k[0] + (.09 if .05 < k[0] < 3 else .03), (-k[1][0] - .15, *k
 FLOOR_STEPS = {'l1': [(1.92, 2.08, (.9, 0, .9), .8), (GIVE - .03, GIVE + .13, (.4, 0, -1.0), .8)], 'r1': [(2.60, 2.76, (-.9, 0, 1.2), .8), (GIVE - .01, GIVE + .16, (-.4, 0, -1.2), .8)],
                'l3': [(.80, .94, (0, 0, .9), .8), (GIVE + .37, GIVE + .51, (.3, 0, -1.2), 1.0)], 'r3': [(.94, 1.08, (0, 0, 1.4), .8), (GIVE + .19, GIVE + .34, (-.3, 0, -1.0), 1.0)]}
 
-WIPE = [(7.76, None), (STROKE1 - .10, 'above'), (STROKE1 + .06, 'low'), (STROKE2 - .10, 'above'), (FREE + .03, 'under'), (8.72, 'low'), (8.92, None)]
+WIPE = [(7.76, None), (STROKE1 - .10, 'above'), (STROKE1 + .06, 'low'), (STROKE2 - .10, 'above'), (FREE + .03, 'under'), (8.72, 'back'), (8.92, None)]
 
 
 def corners(ant, bone):
@@ -369,7 +369,7 @@ class Digger(dw.Walk):
             return None
         home = (self.a.tip['l1'][0], self.a.tip['l1'][1], -self.a.tip['l1'][2])
         q = self.a.model.world(f'mandible_{da.SIDE["l"]}', self.end, jaw)
-        spots = {n: (q[0] + a - home[0], q[1] + b - home[1], -q[2] + c - home[2]) for n, (a, b, c) in {'above': (.7, 2.5, .1), 'low': (-.3, .7, 1.0), 'under': (-.15, -.35, .8)}.items()}
+        spots = {n: (q[0] + a - home[0], q[1] + b - home[1], -q[2] + c - home[2]) for n, (a, b, c) in {'above': (.7, 2.5, .1), 'low': (-.4, 0, 1.2), 'back': (-.3, .7, 1.0), 'under': (-.15, -.35, .8)}.items()}
         spots[None] = tuple(rest)
         at = K([(a, spots[n]) for a, n in WIPE], t)
         return at, K([(a, 0 if n is None else -35 if n == 'above' else -55) for a, n in WIPE], t)
@@ -579,7 +579,7 @@ def check(t0=0.0, t1=END, floor=False, fps=60):
     print('deepest in the wall (stage)', wall)
     print('in the heap:', heap if len(heap) > 1 else 'never', '; in the crumb on the ground:', trod or 'never')
     print('jaw to crumb, nearest corner over the time (below 0: into it)', {k: [round(x, 2) for x in v] for k, v in gap.items()})
-    print('wiping foot to crumb', wiped[::3])
+    print('wiping foot to crumb', [w for w in wiped if 7.98 < w[0] < 8.16 or 8.44 < w[0] < 8.6])
     print('leg in her own head, how deep and when', head or 'never', '; crumb to the wall once free', back)
     print('out of reach', {k: (len(v), v[0], max(v, key=lambda x: abs(x[1]))) for k, v in missed.items()} or 'never')
     print('fastest turns, degrees a frame of 1/60', sorted(turn.items(), key=lambda x: -x[1][0])[:14])

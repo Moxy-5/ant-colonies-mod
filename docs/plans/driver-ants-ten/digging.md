@@ -24,7 +24,8 @@ shifts a stop by a few hundredths of a second so that no foot is caught in the a
 
 **Measured** (`check`; add `flat` for the floor). Planted feet slide 0.03 at most (floor 0.04); never fewer than three feet down; nothing of her in the heap or on the dropped crumb.
 Her head and feelers stay out of the soil, only the jaws go in, 0.7 of a stage unit. The crumb keeps its place in the grip, both jaws on it, then hangs on the left one; once free it
-never goes back into the wall. The wiping foot meets it within 0.2. The top of a front leg sits up to 0.4 of her units inside the back of her head in the hard turn; that is the shared walk's pose.
+never goes back into the wall. The wiping foot touches it on both strokes,
+at most 0.2 of a stage unit into it. The top of a front leg sits up to 0.4 of her units inside the back of her head at times, in the pulls, the wipe and the hard turn: black on black, not seen in the film.
 
 **What the helpers changed.** From black shapes alone the digging did not read, so the third pull became another pose than the second (chest low, head up, the crumb half out). The wiping leg went
 through her cheek: now she bows her head to the foot, as real ants do, and the leg goes over it. The stuck crumb sags, so it is seen to hang from one jaw. The new version was looked at by me only.
