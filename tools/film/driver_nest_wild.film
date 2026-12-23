@@ -13,7 +13,7 @@ cmd data merge entity @e[type=antcolonies:driver_ant_queen,limit=1,sort=nearest,
 wait 4
 aim film-queen
 lens 45
-cam near 1.6 1.3 1.6
+cam near 0.7 2.6 0.7
 wait 20
 cmd tick freeze
 wait 5
