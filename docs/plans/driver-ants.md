@@ -63,3 +63,13 @@ soil walls along the columns. Check before the models.
 
 Game tests, category `driver_ants`, about five: a colony is laid by the world itself; it survives save and load; a raid ends with
 every ant home or counted; a march ends in a new home; the prey insects hold over days.
+
+## Digging by cubes (the user's idea, 22 December, after the digging film; not built)
+
+Driver ants would be the first here to take a block apart cube by cube instead of the whole block going at the last bite. How it stands today: `DigGoal` counts bites (plain
+dirt about 6) and the block vanishes at once; only the baboon spider's dig sinks in steps, 4 pixels at a time in one fixed shape (`SpiderDigBlock`).
+
+Claude's proposal, to be agreed: cubes of 4 pixels, 64 to a block, taken from whichever side the ant stands at. A block becomes "being dug" at the first bite, remembers which
+cubes are left, and turns into air at the last one, so only the few blocks being worked on are special. A cube is a little bigger than a medium worker and far bigger than the crumb in the film: several bites loosen
+one cube, each bite carries out a crumb. The heap outside grows by the same cubes. Built into the shared framework as something a species turns on; the termites stay as they are.
+Open: the pace (64 cubes against today's 6 bites), whether ants walk in half-dug blocks or wait, what a player gets from breaking one. Waits for Astra's shared nest changes to land.

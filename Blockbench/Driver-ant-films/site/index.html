@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Driver ant nest</title>
-<meta name="claude:search" content="An explorable 3D website of the driver ants made for a Minecraft mod. Scroll from a sunset savanna with a marching parade down into underground rooms: turn the four grown ants round, watch a grub grow up, step through three animation scenes and see the plan of twelve. Blocky pixel look with a hotbar. Also a model viewer, ant gallery, storyboard.">
+<meta name="claude:search" content="An explorable 3D website of the driver ants made for a Minecraft mod. Scroll from a sunset savanna with a marching parade down into underground rooms: turn the four grown ants round, watch a grub grow up, play ten short animation films and step round three scenes. Blocky pixel look with a hotbar. Also a model viewer, ant gallery, storyboard.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Pixelify+Sans:wght@500;700&display=swap">
 <style>
@@ -61,12 +61,12 @@ input[type=range]::-moz-range-thumb{width:30px;height:34px;border:0;border-radiu
 .strip button{padding:6px 6px 10px;display:grid;gap:6px;align-content:start;background:#7a3322;color:var(--cream);font:700 14px/1.25 Nunito,sans-serif;text-align:left}
 .strip button[aria-pressed=true]{background:var(--grub);color:var(--dark)}.strip img{width:100%;aspect-ratio:3/2;object-fit:cover}
 #line{font-size:26px;min-height:1.1em}
-/* plan */
-.batch{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3fr);gap:18px;padding:22px}
-.batch>div:first-child{display:grid;gap:8px;align-content:start}.batch h3{font-size:30px}
-.tag{justify-self:start;font-weight:800;font-size:14px;padding:4px 10px;background:#7a3322}.tag.on{background:var(--grub);color:var(--dark)}
-.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
-.three article{display:grid;gap:8px;align-content:start}.three p{font-size:15.5px;color:var(--soft)}.three p+p{color:#ffc58a;font-weight:700}
+/* films */
+#cinema video{max-height:none;aspect-ratio:var(--both,2.5)}#cinema[data-v=left] video,#cinema[data-v=right] video{aspect-ratio:var(--one,1.25);max-height:72vh;object-fit:cover;object-position:left}#cinema[data-v=right] video{object-position:right}
+#fwhat{font-size:18px;margin-top:8px}#flove{color:#ffc58a;font-weight:700}
+#reel{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+#reel button{padding:6px 6px 10px;display:grid;gap:8px;align-content:start;text-align:left;background:#7a3322;color:var(--cream);font-size:17px}#reel button:hover{background:#8f4030}#reel button[aria-pressed=true]{background:var(--grub);color:var(--dark)}
+#reel img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
 /* real life */
 .facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px 34px}
 .facts b{display:block;font:700 clamp(38px,5vw,58px)/1 var(--pix);color:var(--grub);margin-bottom:6px}
@@ -75,7 +75,7 @@ small{font-size:14px;color:var(--soft)}
 #hot{position:fixed;z-index:5;left:50%;translate:-50% 0;bottom:10px;display:flex;padding:4px;background:#1c0907;box-shadow:0 0 0 3px #000,0 8px 0 3px #00000055}
 #hot a{width:clamp(52px,14.6vw,78px);display:grid;justify-items:center;text-decoration:none;font:700 13px/1.1 var(--pix);padding:4px 0 6px;background:#6b5a4f;color:#fff;box-shadow:inset 3px 3px 0 #00000055,inset -3px -3px 0 #ffffff33;border:3px solid transparent}
 #hot a.on{border-color:#fff;background:#8f6f55}#hot img{width:46px;height:38px;object-fit:contain}
-@media(max-width:820px){#family .cols,.film,.batch{grid-template-columns:minmax(0,1fr)}.pick{grid-template-columns:1fr 1fr}.pick button{grid-template-columns:1fr;justify-items:start;font-size:19px;gap:2px;padding:8px 10px}.pick img{grid-row:auto;height:54px}.facts{grid-template-columns:1fr 1fr}.three{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:820px){#family .cols,.film{grid-template-columns:minmax(0,1fr)}.pick{grid-template-columns:1fr 1fr}.pick button{grid-template-columns:1fr;justify-items:start;font-size:19px;gap:2px;padding:8px 10px}.pick img{grid-row:auto;height:54px}.facts{grid-template-columns:1fr 1fr}#reel{grid-template-columns:1fr 1fr}}
 @media(max-width:600px){.strip{display:flex;overflow-x:auto;scroll-snap-type:x mandatory}.strip button{flex:0 0 44%;scroll-snap-align:start}.steps button{font-size:0;min-height:44px}.steps button img{height:40px}#hot img{height:30px}.facts{gap:26px 18px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style></head><body>
@@ -88,19 +88,22 @@ small{font-size:14px;color:var(--soft)}
 <section id="family"><div class="wrap"><div class="head"><h2>Meet the family</h2><p>Every one stands on real Minecraft blocks, at the size she has in the game. Drag to turn her round.</p></div>
 <div class="cols"><div class="pick" id="pick"></div>
 <div class="den"><div class="view"><canvas id="v1" tabindex="0" aria-label="3D ant. Arrow keys turn her."></canvas><span class="hint">Drag to turn</span></div>
-<div class="bar"><p class="say" id="say"></p><div class="row" id="acts"></div><small>The walk is a rough first one. The real one comes with the On the road films.</small></div></div></div></div></section>
+<div class="bar"><p class="say" id="say"></p><div class="row" id="acts"></div></div></div></div></div></section>
+
+<section id="films"><div class="wrap"><div class="head"><h2>Ten little films</h2><p>Real speed first, then the best moment slowly. Each one has a small thing to love, written in orange.</p></div>
+<div class="den" id="cinema"><video id="film" controls muted loop playsinline preload="none"></video>
+<div class="bar"><div><h3 id="fname"></h3><p id="fwhat"></p><p id="flove"></p></div><div class="row" id="fview"><button data-v="both">Both views</button><button data-v="left">First view</button><button data-v="right">Second view</button></div></div></div>
+<div id="reel"></div><p><b class="pix">Still to come:</b> the living curtain, hatching, sleeping and moving day.</p></div></section>
 
 <section id="nursery"><div class="wrap"><div class="head"><h2>Button grows up</h2><p>Button is the grub with the orange head. She never lets go of what she grabs. Choose what she becomes, then slide.</p></div>
 <div class="den"><div class="view"><canvas id="v2" tabindex="0" aria-label="3D view of one stage of growing up. Arrow keys turn it."></canvas><span class="hint">Drag to turn</span></div>
 <div class="bar"><div class="row" id="caste"></div><h3 id="stage"></h3><div><input type="range" id="grow" min="0" value="2" aria-label="Stage of growing up"><div class="steps" id="steps"></div></div><small>Each stage is shown large. How big the babies are in the game is not decided yet.</small></div></div>
 <div class="den film"><video id="shed" controls muted loop playsinline preload="metadata" src="shedding-soldier.mp4"></video><div><h3>Out of the old skin</h3><p>Astra's eight-second film of the grub shedding and turning into a pupa. It follows the ant you chose above.</p></div></div></div></section>
 
-<section id="scenes"><div class="wrap"><div class="head"><h2>On the road</h2><p>The first three scenes, as key poses. They do not move yet: step through them like a flip book, from any side you like.</p></div>
+<section id="scenes"><div class="wrap"><div class="head"><h2>Walk round a scene</h2><p>Three of the films as still poses. Step through them like a flip book, from any side you like.</p></div>
 <div class="row" id="tabs"></div>
 <div class="den"><div class="view"><canvas id="v3" tabindex="0" aria-label="3D scene. Arrow keys turn it."></canvas><span class="hint">Drag to turn</span></div>
 <div class="bar"><div class="pix" id="line" aria-live="polite"></div><div class="row"><button id="prev">Back</button><button id="play" aria-pressed="false">Flip through</button><button id="next">Next</button><button data-cam="side">From the side</button><button data-cam="front">From the front</button><button data-cam="eyes">Your eyes in the game</button></div><div class="strip" id="strip"></div></div></div></div></section>
-
-<section id="plan"><div class="wrap"><div class="head"><h2>Twelve little films</h2><p>Four batches of three. Each scene is built around one small thing to love, shown here in orange.</p></div><div id="batches" style="display:grid;gap:18px"></div></div></section>
 
 <section id="real"><div class="wrap"><div class="head"><h2>What the real ones do</h2><p>The films start from this.</p></div><div class="facts" id="facts"></div>
 <small>Moving house and raid times: Leroux's years with savanna colonies at Lamto, Ivory Coast. Team loads: Franks 1999 and 2001. Growing time and eggs: forest species <i>Dorylus wilverthi</i>.</small></div></section>
@@ -118,11 +121,17 @@ const FAMILY=[
  ['soldier','Soldier',.38,'She stands at the edge of the trail, head up and jaws wide, while everyone runs past her feet.'],
  ['queen','Queen',1.4,'There is only one. She is blind like the rest, and on moving day she walks in the middle of the line.']];
 const YOUNG=[['egg','Egg'],['grub_hatchling','Just hatched'],['grub','Button'],['grub_mature','Big grub']];
-const BATCHES=[
- ['On the road','Poses made, films next',1,[['Always in a hurry','Small, medium and soldier walk the same trail, each at her own pace.','The little one runs right under the soldier, and a feeler dips to touch her.'],['On guard','A soldier rears up, jaws open, while workers pour past.','Somebody bumps into her. She holds her pose, and one feeler comes down to ask who it is.'],['Baby on board','A worker lifts a grub, the back end drags, a sister takes it.','Two steps out of time, the third together.']]],
- ['Growing up Button','Not started',0,[['Hello','The egg opens, she wriggles out, a nurse finds her.','She goes still the moment the feeler touches her.'],['Let go!','Fed, she closes on the nurse’s feeler and keeps it.','The nurse stops pulling, waits, and it slides free.'],['Big head','Pale and new, she stands. Her head is heavier than she thought.','Her chin touches the ground once. She widens her feet and lifts it again.']]],
- ['Moving day','Not started',0,[['Time to go','One ant starts, touches two, and the pile comes apart into a line.','The last sleeper is tapped twice.'],['Make way for the queen','She walks in the middle, small ones all round her.','Her feeler rests on the worker in front the whole way.'],['Rest stop','The column halts and closes over the babies.','A grub’s head shows between two workers. One shifts and covers it.']]],
- ['Home','Not started',0,[['The living curtain','Ants hang from the roof holding each other’s feet.','One lets go, feels about for a better hold, and finds it.'],['Egg line','The queen lays, and nurses pass the eggs along.','A nurse checks the same egg twice.'],['Dinner’s here','Food comes in and the grubs’ heads come up, one after another.','Button already has hold of it.']]]];
+const FILMS=[
+ ['walks', 'Everyone’s walk', 'A soldier plods, a little one hurries, and somebody turns back.', 'When the soldier stops, her heavy head arrives a beat late.'],
+ ['standing', 'Standing around', 'She feels about, then draws a feeler through her front foot to clean it.', 'She tries the clean feeler on the ground, and cleans it once more.'],
+ ['greeting', 'Hello, sister', 'Two ants meet head on. They are blind, so the feelers say hello.', 'The little one turns back for one last touch.'],
+ ['guard', 'On guard', 'The soldier goes still, rears up and opens her jaws.', 'Somebody bumps into her. Only one feeler comes down to ask who it is.'],
+ ['baby', 'Baby on board', 'The grub is too big for one, so a sister takes the other end.', 'Two steps out of time, the third together.'],
+ ['feeding', 'Feeding Button', 'Button sways about, begging, until a nurse finds her with a bite of food.', 'She keeps the nurse’s feeler, and lets go only when she nods off.'],
+ ['queen', 'The queen', 'She walks, halts, settles and lays an egg.', 'The nurse checks the egg twice before she dares to take it.'],
+ ['digging', 'Digging', 'Three pulls and a cube of soil comes loose. Out it goes to the heap.', 'The cube sticks to her jaw, so she wipes it off.'],
+ ['bite', 'Bite and hold', 'A soldier grabs a blade of grass and hangs on.', 'It lifts her off her feet, and she still does not open her jaws.'],
+ ['hurt', 'Hurt and falling', 'She is hit, limps on with a foot held up, and falls.', 'One feeler is the last to go still.']];
 const FACTS=[['Blind','All of them, the queen too. They live by smell and touch, so in our films the feelers are the face.'],['Every week','is about how often savanna colonies moved house, 26 to 125 metres at a time.'],['68%','of their raids began between six in the evening and eight in the morning.'],
  ['4 in 10','loads of prey are carried by a team: an unusually big one in front and a small helper behind.'],['38 days','from egg to grown worker.'],['3 to 4 million','eggs in a month from one queen.']];
 
@@ -148,9 +157,14 @@ function land(){const c=$('land'),k=6,w=c.width=Math.ceil(c.clientWidth/k),h=c.h
 land();const landRO=new ResizeObserver(land);landRO.observe($('land'));new MutationObserver(land).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',land);
 
 /* words that need no models */
-$('batches').innerHTML=BATCHES.map(([n,t,on,s])=>`<div class="den batch"><div><h3>${n}</h3><span class="tag ${on?'on':''}">${t}</span></div><div class="three">${s.map(a=>`<article><h3 style="font-size:22px">${a[0]}</h3><p>${a[1]}</p><p>${a[2]}</p></article>`).join('')}</div></div>`).join('');
+$('reel').innerHTML=FILMS.map(f=>`<button data-f="${f[0]}"><img alt="" loading="lazy" src="films/${f[0]}.jpg">${f[1]}</button>`).join('');
+const cine=v=>{$('cinema').dataset.v=v;for(const b of $('fview').children)b.setAttribute('aria-pressed',b.dataset.v===v);};
+const showFilm=(n,go)=>{const f=FILMS.find(x=>x[0]===n),v=$('film');v.poster=`films/${n}.jpg`;v.src=`films/${n}.mp4`;$('fname').textContent=f[1];$('fwhat').textContent=f[2];$('flove').textContent=f[3];for(const b of $('reel').children)b.setAttribute('aria-pressed',b.dataset.f===n);if(go){v.play().catch(()=>{});$('cinema').scrollIntoView({block:'nearest'});}};
+$('film').addEventListener('loadedmetadata',e=>{const r=e.target.videoWidth/e.target.videoHeight;$('cinema').style.setProperty('--both',r);$('cinema').style.setProperty('--one',r/2);});
+$('reel').onclick=e=>{const b=e.target.closest('button');if(b)showFilm(b.dataset.f,true);};$('fview').onclick=e=>{const b=e.target.closest('button');if(b)cine(b.dataset.v);};
+cine(innerWidth<700?'left':'both');showFilm('walks');
 $('facts').innerHTML=FACTS.map(f=>`<p><b>${f[0]}</b>${f[1]}</p>`).join('');
-const ROOMS=[['top','Top'],['family','Family'],['nursery','Nursery'],['scenes','Scenes'],['plan','Plan'],['real','Facts']];
+const ROOMS=[['top','Top'],['family','Family'],['films','Films'],['nursery','Nursery'],['scenes','Scenes'],['real','Facts']];
 $('hot').innerHTML=ROOMS.map(r=>`<a href="#${r[0]}" id="h-${r[0]}"><img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">${r[1]}</a>`).join('');
 const mark=()=>{let on='top';for(const r of ROOMS)if($(r[0]).getBoundingClientRect().top<innerHeight*.45)on=r[0];if(scrollY+innerHeight>document.documentElement.scrollHeight-40)on='real';for(const r of ROOMS){$('h-'+r[0]).classList.toggle('on',r[0]===on);}};
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const r=ROOMS[+e.key-1];if(r)$(r[0]).scrollIntoView();});
@@ -250,7 +264,7 @@ function parade(){const c=$('parade'),r=new T.WebGLRenderer({canvas:c,antialias:
 
 fetchAll().then(async()=>{for(const m of Object.values(D.model))material(m.png);for(const m of Object.values(D.coat))material(m.png);await Promise.all(Object.values(mats).map(m=>m.ready));
  const go=parade();$('wait').remove();family();nursery();scenes();
- const ic={top:snap([['medium']],{clip:'walk'}),family:snap([['soldier']],{}),nursery:snap([['grub']],{}),scenes:snap([['soldier']],{clip:'guard'}),plan:snap([['egg']],{}),real:snap([['queen']],{})};for(const k in ic)$('h-'+k).firstChild.src=ic[k];
+ const ic={top:snap([['medium']],{clip:'walk'}),family:snap([['soldier']],{}),nursery:snap([['grub']],{}),scenes:snap([['soldier']],{clip:'guard'}),films:snap([['small']],{clip:'walk'}),real:snap([['queen']],{})};for(const k in ic)$('h-'+k).firstChild.src=ic[k];
  for(const v of views)v.draw(0);
  let last=performance.now();const loop=t=>{const dt=Math.min(.05,(t-last)/1000);last=t;go(dt);for(const v of views)if(v.seen)v.draw(dt);requestAnimationFrame(loop);};requestAnimationFrame(loop);
 }).catch(e=>{console.error(e);const w=$('wait');if(w)w.textContent='The ants did not wake up. Reload the page to try again.';});

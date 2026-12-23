@@ -17,10 +17,10 @@ import driver_ants as da  # noqa: E402
 TRIPOD = {'l1': 0, 'r2': 0, 'l3': 0, 'r1': .5, 'l2': .5, 'r3': .5}
 # period: seconds a stride; travel: how far a stride goes; lift: how high a foot comes; all but the period in her own model's units
 # touch: where a feeler taps (outwards, forward of the middle of her), head: how low she carries it, heavy: how much it nods and swings
-# The medium worker's is the user's "perfect" (22 December): locked. The others are first settings on the same rules.
+# The medium worker's is the user's "perfect" (22 December): locked. The small one's and the soldier's come from Everyone's walk (docs/plans/driver-ants-ten/walks.md); the queen's is a first setting.
 GAITS = {'medium': dict(period=.36, travel=7.3, lift=1.5, up=-.1, touch=(2.6, 7.9), head=-7, chest=-3, heavy=1.0),
-         'small': dict(period=.25, travel=5.6, lift=1.2, up=-.1, touch=(2.1, 7.8), head=-7, chest=-3, heavy=.6),
-         'soldier': dict(period=.62, travel=7.0, lift=1.7, up=.1, touch=(3.2, 7.9), head=-5, chest=-3, heavy=1.7),
+         'small': dict(period=.24, travel=5.6, lift=1.15, up=-.15, touch=(2.1, 7.8), head=-6, chest=-3, heavy=.5),
+         'soldier': dict(period=.66, travel=6.2, lift=1.7, up=.4, touch=(3.2, 7.9), head=-5, chest=-3, heavy=1.8),
          'queen': dict(period=1.1, travel=3.6, lift=.9, up=0.0, touch=(3.3, 13.4), head=-6, chest=0, heavy=.7)}
 DOWN = .58                                          # the part of a stride a foot is down: more than half, so three always are
 TAP = .18                                           # the same for a feeler's tip

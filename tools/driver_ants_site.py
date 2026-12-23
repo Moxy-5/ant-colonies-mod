@@ -1,8 +1,8 @@
 """Packs the driver ants for their website: Blockbench/Driver-ant-films/site/ants.json, a list with one thing a line
 (models, coats, clips, scenes). The page itself is site/index.html.   python tools/driver_ants_site.py
 
-A clip is baked: for each frame every bone's matrix (three columns and the place, as coat_film draws them). The walk is a rough
-first one, for the page; the real one is made in batch 1.
+A clip is baked: for each frame every bone's matrix (three columns and the place, as coat_film draws them). The walk is
+the approved one (driver_ants_walk.py), one stride of it. The ten films in site/films come from the ten sessions' own tools.
 """
 import base64
 import json
@@ -13,6 +13,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import driver_ants as da  # noqa: E402
 import driver_ants_road as road  # noqa: E402
+from driver_ants_walk import Walk  # noqa: E402
 
 OUT = da.cf.ROOT / 'Blockbench/Driver-ant-films/site/ants.json'
 FACES = ('west', 'east', 'north', 'south', 'up', 'down')
@@ -46,18 +47,24 @@ def clip(actor, name, seconds, frames, speed=0.0):
     return {'kind': 'clip', 'name': f'{actor.name}/{name}', 'seconds': seconds, 'speed': r(speed), 'frames': [flat(actor, p) for p in frames]}
 
 
+class Loop(Walk):
+    """The real walk, every stride the same length of time, so that one stride goes round and round."""
+
+    def strides(self, t):
+        return t / self.period
+
+    def when(self, n):
+        return n * self.period
+
+
 def ant_clips(name):
     a = da.Ant(name)
     s = lambda t, k=1, off=0.0: math.sin(2 * math.pi * (k * t + off))  # noqa: E731
-    reach, lift, sec, up = {'small': (3.4, 1.0, .42, .1), 'medium': (3.8, 1.3, .6, .2), 'soldier': (4.2, 1.7, .95, .5), 'queen': (2.0, .7, 1.5, .2)}[name]
-    heavy = {'small': .5, 'medium': .8, 'soldier': 1.6, 'queen': .7}[name]
-    n = 20
-    walk = [a.pose(up=up + .12 * s(t, 2), yaw=1.2 * s(t), roll=1.0 * s(t, 1, .25), head=(1.2 * heavy * s(t, 2, -.15), -1.8 * heavy * s(t, 1, -.12), 0),
-                   waist=(0, -2 * s(t, 1, -.1), 0), belly=(1.5 * s(t, 2, -.2), -3 * s(t, 1, -.2), 0),
-                   feelers=((6 + 12 * s(t), 12 + 8 * s(t, 1, .3)), (6 - 12 * s(t), 12 + 8 * s(t, 1, .8))), feet=road.step(t, reach, lift)) for t in (i / n for i in range(n))]
-    if a.missed:
-        print(name, 'walk cannot reach', a.missed)
-    out = [clip(a, 'walk', sec, walk, reach * a.size / (.55 * sec))]
+    w = Loop(a, lambda t: (0.0, -Walk.speed(a) * t, 0.0))
+    n = 24
+    walk = [w.pose(i / n * w.period) for i in range(n)]
+    a.at, a.yaw = (0.0, 0.0), 0.0                          # the page moves her itself
+    out = [clip(a, 'walk', w.period, walk, Walk.speed(a))]
     n = 28
     out.append(clip(a, 'stand', 4.2, [a.pose(up=.06 * s(t, 2), head=(1.5 * s(t, 1, .1), 3 * s(t), 0), belly=(2 * s(t, 2), 0, 0),
                                              feelers=((8 * s(t, 2) + 5 * s(t, 3), 14 + 9 * s(t)), (9 * s(t, 3, .2), 12 + 10 * s(t, 2, .4)))) for t in (i / n for i in range(n))]))

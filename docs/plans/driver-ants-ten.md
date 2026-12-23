@@ -52,3 +52,18 @@ disk is nearly full: leave nothing big behind.
 
 Look, then commit your own files on your own branch and push it. No merge into `master` or into another branch, no pull request. Show the film in your chat (SendUserFile, as a player). End with a few
 plain sentences: what happens, the little thing, what you measured, what is unsure, your branch. Small choices are yours; do not stop to ask the user.
+
+## Where the ten are (22 December: all finished, films on the website, none merged; the user has not judged them yet)
+
+- walks: `claude/ants-walks-597fe8`
+- standing: `claude/ants-standing-1a3e5d`
+- greeting: `claude/ants-greeting-07f001`
+- guard: `claude/ants-guard-d05e87`
+- baby: `claude/ants-baby-81b689`
+- feeding: `claude/ants-feeding-cd46d4`
+- queen: `claude/ants-queen-18d0a3`
+- digging: `claude/ants-digging-16fda5`
+- bite: `claude/ants-bite-024793`
+- hurt: `claude/ants-hurt-138c9d`
+
+The small worker's and the soldier's numbers from `walks` are in `GAITS`. For the game: switch off Minecraft's own tipping over for these ants, or they fall twice (`hurt`).
