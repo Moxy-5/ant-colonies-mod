@@ -239,8 +239,8 @@ def way(keys, t):
     return {'from': v[:3], 'to': v[3:6], 'fov': v[6], 'lamp': LAMP}
 
 
-DAY = [(0, [.9, 1.45, 5.9], [0, 1.0, 0], 34), (2.0, [.9, 1.45, 5.75], [0, 1.0, 0], 34), (8.5, [-.35, 1.30, 2.6], [0, 1.12, 0], 40), (13.0, [-.22, 1.22, 1.30], [0, 1.18, 0], 44),
-       (16.5, [-.05, 1.20, 1.10], [.04, 1.12, 0], 44)]
+DAY = [(0, [.9, 1.45, 5.9], [0, 1.0, 0], 34), (2.0, [.9, 1.45, 5.75], [0, 1.0, 0], 34), (8.5, [-.35, 1.25, 2.6], [0, 1.02, 0], 42), (13.0, [-.25, 1.10, 1.62], [0, 1.00, 0], 46),
+       (16.5, [-.08, 1.05, 1.48], [.03, .95, 0], 46)]
 
 
 def data_():
@@ -312,9 +312,9 @@ def moments(name, n):
         def moment(t):
             if t >= 21:
                 return 'day', {'t': t, 'n': 2000}, [way([(21, [-.62, .74, 1.02], [-.05, .40, .02], 40), (28, [.30, .60, .92], [.12, .36, .02], 40)], t)]
-            told = {'t': t, 'n': n, 'joins': end, 't0': .8, 'side': [side * .5, 0, .86], 'shiver': {'t': 16.4, 'at': [f[0], f[1], f[2] + .3]}}
+            told = {'t': t, 'n': n, 'joins': end, 't0': -.5, 'side': [side * .5, 0, .86], 'shiver': {'t': 16.4, 'at': [f[0], f[1], f[2] + .3]}}
             if t < 8:
-                k = way([(0, [e[0] + side * .20, e[1] + .26, e[2] + .72], [e[0], e[1] + .20, e[2]], 40), (3.2, [e[0] + side * .16, e[1] + .06, e[2] + .60], [e[0], e[1] + .05, e[2]], 38),
+                k = way([(0, [e[0] + side * .22, e[1] + .62, e[2] + .86], [e[0], e[1] + .55, e[2]], 40), (4.2, [e[0] + side * .16, e[1] + .12, e[2] + .62], [e[0], e[1] + .06, e[2]], 38),
                          (8, [e[0] + side * .10, e[1] - .02, e[2] + .50], [e[0], e[1] + .03, e[2]], 36)], t)
             elif t < 14:
                 q = .06 if g[0] > 0 else -.06           # up along the long chain
@@ -323,11 +323,11 @@ def moments(name, n):
                 k = way([(14, [f[0] - .22, f[1] + .10, f[2] + .62], [f[0], f[1], f[2]], 38), (21, [f[0] + .10, f[1] + .02, f[2] + .46], [f[0], f[1] - .02, f[2]], 38)], t)
             return 'close', told, [k]
         return 28.0, moment, lambda t: ('One more joins: down over the others, and she hooks on at the end' if t < 8 else
-                                        "They hold on by the claws of their feet. Now and then one leg takes a new grip" if t < 14 else 'Soldiers hang on the outside' if t < 16.4 else 'Somebody comes near: they tremble, and the soldiers open their jaws' if t < 21 else
+                                        "They hold on by the claws of their feet" if t < 14 else 'Soldiers hang on the outside' if t < 16.4 else 'Somebody comes near: they tremble, and the soldiers open their jaws' if t < 21 else
                                         'The great curtain reaches down to the queen, and some lie on her back')
     if name == 'day':                                   # somebody comes close: the curtain feels it, and a shiver goes through; at the end down to the queen
         keys = DAY + [(20.5, [-.30, .80, 1.30], [.0, .62, 0], 42), (25, [-.62, .62, 1.16], [.02, .42, 0], 42)]      # and down to the queen
-        return 25.0, lambda t: ('day', {'t': t, 'n': n, 'shiver': {'t': 13.2, 'at': [-.25, 1.2, .7]}}, [way(keys, t)]), None
+        return 25.0, lambda t: ('day', {'t': t, 'n': n, 'shiver': {'t': 13.2, 'at': [-.25, 1.1, .8]}}, [way(keys, t)]), lambda t: 'Somebody comes near: a shiver, and the soldiers open their jaws' if 13.0 < t < 17.5 else None
     if name == 'thickness':                             # the same curtain from 100 to 2,000 ants: each alone, far and near, then four together
         ns, each = (100, 250, 500, 1000, 2000), 5.6
 

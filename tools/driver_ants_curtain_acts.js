@@ -58,12 +58,13 @@ const basisQ=(head,back)=>{const z=head.clone().normalize().negate(),y=back.clon
 const midOf=(size,q)=>{const u=KIND[size].unit;return new V3(0,3*u,u).applyQuaternion(q);};
 SL.forEach(s=>s.mid=s.p.clone().add(midOf(s.size,s.q)));
 /** The way down to slot j: over the one she will hang on, the one that hangs on, and so on; o: the side she comes down on. */
-function wayTo(j,o,up=6){const out=[SL[j].mid.clone()];let i=j;for(let k=0;k<up;k++){const hs=SL[i].holds.filter(h=>SL[h].mid.y>SL[i].mid.y+.02&&SL[h].size!=='grub');if(!hs.length)break;
+function wayTo(j,o,up=6){const out=[SL[j].mid.clone()];let i=j;for(let k=0;k<up;k++){const hs=SL[i].holds.filter(h=>SL[h].mid.y>SL[i].mid.y+.02&&SL[h].size!=='grub');
+  if(!hs.length){let b=-1,v=-9;for(let q=0;q<Math.min(1000,SL.length);q++){const m=SL[q].mid,c=SL[i].mid,dy=m.y-c.y,d=Math.hypot(m.x-c.x,(m.z-c.z)*.6);if(SL[q].size==='grub'||SL[q].size==='soldier'||dy<.08||dy>.2||d>.16)continue;const w=m.dot(o)*3-d-Math.abs(dy-.13)*2;if(w>v){v=w;b=q;}}if(b<0)break;hs.push(b);} // (no holder higher up: the one most in front)
   i=hs.reduce((a,b)=>Math.hypot(SL[a].mid.x-SL[i].mid.x,SL[a].mid.z-SL[i].mid.z)<Math.hypot(SL[b].mid.x-SL[i].mid.x,SL[b].mid.z-SL[i].mid.z)?a:b);
   out.unshift(SL[i].mid.clone().addScaledVector(o,SL[i].size==='soldier'?.10:.072));}
  return new T3.CatmullRomCurve3(out,false,'centripetal');}
 const JOIN={};
-function joins(j,t,t0,o=new V3(0,0,1),pace=.17,n=1000){const s=SL[j],J=JOIN[j]||(JOIN[j]={c:wayTo(j,o)}),c=J.c,L=c.getLength(),last=.13,Tc=(L-last)/pace,P=POSE[s.size];
+function joins(j,t,t0,o=new V3(0,0,1),pace=.17,n=1000){const s=SL[j],J=JOIN[j]||(JOIN[j]={c:wayTo(j,o,6)}),c=J.c,L=c.getLength(),last=.13,Tc=(L-last)/pace,P=POSE[s.size];
  let x=t-t0,u,q,pose='climb',pt=x*pace/(3.2/.62*KIND[s.size].unit)*P.climb.T,pose2=null,t2=0,mix=0;
  if(x<0)return false;
  if(x<Tc)u=x*pace/L;else{const k=Math.min(1,(x-Tc)/1.6),e=k*(2-k);u=(L-last+last*e)/L;mix=Math.min(1,(x-Tc)/.3);pose2='hook_on';t2=Math.min(1.599,x-Tc);

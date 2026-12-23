@@ -3,13 +3,13 @@
 // up the outside of those who hold her, over the roof, down a wall, over the floor and out through the opening. How they walk on it (behind one another, side by side,
 // nobody through anybody) is a small simulation with a fixed step and fixed dice, written down 30 times a second, so that any moment can be drawn alone.
 const makeDusk=()=>{
-const STEP=1/60,REC=1/30,END=24.5;
+const STEP=1/60,REC=1/30,END=25.2;
 // --- the opening low in the left wall: two cubes wide (three at the mouth), one high, with a taller corner; it bends away into the dark
 const GONE=(()=>{const g=new Set();let i0=-3;while(!solid(i0,0,2)&&i0>-14)i0--;for(let n=-1;n<7;n++)for(const k of [2,3])g.add([i0-n,0,k+(n>4?1:0)].join());for(const n of [-1,0,1])g.add([i0-n,0,1].join());g.add([i0,1,2].join());g.add([i0-1,1,2].join());g.add([i0+1,1,2].join());
  for(const c of g)if(!solid(...c.split(',').map(Number)))g.delete(c);g.x=(i0+1)/4;return g;})();
 const MX=GONE.x,MZ=.72;                                 // the opening: where the wall is, its middle
 const soil=(i,j,k)=>solid(i,j,k)&&!GONE.has(i+','+j+','+k);
-const {UP,clamp,soft,lerp,wrap,ID,drawIn,rope,groundAt,stepOff,low,holdsNow,onAir,claw,pid,KS,yawOf,flat,frameQ,QY,QP,queenGap,ringAt,heapGap,inSoil,surface,wallWith,shades,SH,shadow,queenShadow}=antKit(soil);
+const {UP,clamp,soft,lerp,wrap,ID,drawIn,rope,groundAt,stepOff,inQueen,inHer,outOfHer,low,holdsNow,onAir,claw,pid,KS,yawOf,flat,frameQ,QY,QP,queenGap,ringAt,heapGap,inSoil,surface,wallWith,shades,SH,shadow,queenShadow}=antKit(soil);
 const v0=new V3(),v1=new V3(),v2=new V3(),v3=new V3(),q0=new Q4(),q1=new Q4(),q2=new Q4();
 // the line of the column on the floor, from the right wall round the front of the queen to the opening
 const TR=[[1.95,.55],[1.5,.80],[.95,.93],[.3,.97],[-.4,.95],[-1.05,.86],[-1.6,.78],[MX,MZ],[MX-1.3,MZ]];
@@ -60,7 +60,7 @@ function pave(a,idx,post,things,P0,N0,W0){const K=a.K;
  [P,Nn,W]=evenly(P,Nn,W,DS);const wr=Math.max(2,Math.round(K.hl/DS*.7));P=blur(blur(P,3),2);Nn=blur(blur(Nn,wr),2);Nn.forEach(n=>n.normalize());
  // on the roof among the hanging ones she goes over them, not through them
  const over=P.map((p,i)=>{if(p.y<1.86||Nn[i].y>-.6)return 0;let m=0;for(const h of things)if(h.i!==a.i&&h.p.y>1.86&&Math.hypot(h.p.x-p.x,h.p.z-p.z)<.075)m=Math.max(m,2.04-h.p.y);return Math.min(.10,m);});
- const lift=P.map((p,i)=>{if(W[i]>.6)return 0;const h=v0.subVectors(P[Math.min(P.length-1,i+1)],P[Math.max(0,i-1)]).normalize().clone();let l=0;for(;l<.14;l+=.006){let ok=true;for(const e of [-.85,-.4,0,.4,.85]){v1.copy(p).addScaledVector(h,e*K.hl).addScaledVector(Nn[i],l+.004);if(inSoil(v1)){ok=false;break;}}if(ok)break;}return l;});
+ const lift=P.map((p,i)=>{if(W[i]>.6&&!a.low)return 0;const h=v0.subVectors(P[Math.min(P.length-1,i+1)],P[Math.max(0,i-1)]).normalize().clone();let l=0;for(;l<.14;l+=.006){let ok=true;for(const e of [-.85,-.4,0,.4,.85]){v1.copy(p).addScaledVector(h,e*K.hl).addScaledVector(Nn[i],l+.004);if(inSoil(v1)||a.low&&inQueen(v1)){ok=false;break;}}if(ok)break;}return l;});
  for(let i=0;i<P.length;i++){let s=0,o=0,m=0;for(let j=-3;j<=3;j++){if(Math.abs(j)<3)s=Math.max(s,(lift[i+j]||0)*(1-Math.abs(j)*.2));o+=over[i+j]||0;m++;}P[i].addScaledVector(Nn[i],s+o/m);}
  {const q=blur(P,2);for(let i=1;i<P.length-1;i++)P[i].copy(q[i]);}
  [P,Nn,W]=evenly(P,Nn,W,DS);const n=P.length;W=W.map((w,i)=>{let s=0,m=0;for(let j=-4;j<=4;j++)if(W[i+j]!==undefined){s+=W[i+j];m++;}return s/m;});
@@ -119,6 +119,7 @@ function run(n,end=END){const {A,L,N,R}=plan(n);ways();const frames=Math.ceil(en
    if(a.fall&&a.st==='go'){const w=t-a.t0-.24-a.turn;if(w<.5){p2='land';t2=.05+w*1.1;mx=1-soft((w-.12)/.38);}}
    if(a.st==='post'){const w=t-a.ta,e=wrap(a.post.yaw-yawOf(a.h.x,a.h.z)),T=.35+.5*Math.abs(e)/Math.PI,k=soft(w/T);flat(yawOf(a.h.x,a.h.z)+e*k,q1);p2='guard_hold';t2=t+a.r*9;mx=soft((w-T+.25)/.35);t1+=Math.abs(e)*k*.09;if(w>T+.3){p1='guard_hold';t1=t2;mx=0;}dark=1;}
    if(a.W>0&&!a.low){carried(a.pos,t,v2);v3.lerp(v2,a.W);}
+   if(a.low&&t<a.t0+3){a.shy=lerp(a.shy||0,outOfHer(v3,q1,a.K),.3);if(a.shy>.0005)v3.addScaledVector(v0.set(0,1,0).applyQuaternion(q1),a.shy);}
    const dim=clamp((v3.x-(MX-.62))/.55),op=lerp(-.66,1,soft(dim));rec.set([v3.x,v3.y,v3.z,q1.x,q1.y,q1.z,q1.w,pid(p1),t1,mx>0?pid(p2):-1,t2,mx,op,dark],o);}}
  const S={A,L,N,rec,frames,posts};S.in_=drawIn(0,frames-1,f=>nowAt(S,f*REC));for(const [i,e] of S.in_)e.s.forEach((v,k)=>{if(!v)return;const o=((k+e.f0)*N+i)*F;rec[o]+=v.x;rec[o+1]+=v.y;rec[o+2]+=v.z;});
  return {A,L,N,rec,frames,posts,in_:S.in_,count:t=>{let c=0;for(const a of A)if(!a.st||a.t0>t)c++;return c;}};}
@@ -144,7 +145,8 @@ function draw(a){const S=sim(Math.min(a.n||500,SL.length),a.end),t=a.t,{A,N,rec,
 function nowAt(S,t){const {A,N,rec}=S,f=Math.min(S.frames-1,Math.round(t/REC)),holds=holdsNow(),walkers=[],p=new V3(),q=new Q4();for(let i=0;i<N;i++){const a=A[i],o=(f*N+i)*F,on=!a.st||t<a.t0;if(on){carried(a.s.p,t,p);q.copy(lean(a.s.p,t)).multiply(a.s.q);holds.add(p,q,a.size,i);continue;}
    if(rec[o+7]<0)continue;p.set(rec[o],rec[o+1],rec[o+2]);q.set(rec[o+3],rec[o+4],rec[o+5],rec[o+6]);if(t<(a.tout??99))holds.add(p,q,a.size,i);if(p.x>MX-.05&&!(a.st==='post'&&t>=a.ta)&&!(a.fall&&t<a.t0+.3+a.turn))walkers.push({i,size:a.size,p:p.clone(),q:q.clone(),x:+(t-a.t0).toFixed(2)});}
  for(const o of D.roots)holds.root(carried(v0.set(...o.from),t,new V3()),carried(v0.set(...o.to),t,new V3()),o.thick/2);return {holds,walkers};}
-const air=(n,end)=>onAir(0,end||24,.1,t=>nowAt(sim(n,end),t));
+const air=(n,end)=>onAir(0,end||24.8,.1,t=>nowAt(sim(n,end),t));
+const her=(n,end)=>inHer(0,end||24.8,.1,t=>nowAt(sim(n,end),t));
 /** Numbers for the maker. */
 function check(n){const S=sim(n),{A,L,N,rec,frames}=S,p=(l,k)=>{l.sort((x,y)=>x-y);return +(l[Math.floor(l.length*k)]||0).toFixed(3);};
  const out={hang:A.filter(a=>!a.st).length,lost:A.filter(a=>a.lost).length,go:L.length,first:Math.min(...L.filter(a=>a.st).map(a=>a.t0)),last:Math.max(...L.filter(a=>a.st).map(a=>a.t0)),posts:S.posts.filter(p=>!p.free).length,right:L.filter(a=>a.way&&a.way.P.some(p=>p.x>1.6)).length,
@@ -158,6 +160,6 @@ function check(n){const S=sim(n),{A,L,N,rec,frames}=S,p=(l,k)=>{l.sort((x,y)=>x-
   if(f%60===0)out.left[f/30]=c;
   for(let i=0;i<near.length;i++)for(let j=0;j<i;j++){const x=near[i],y=near[j],d=Math.hypot(x[0]-y[0],x[1]-y[1],x[2]-y[2]);if(d<.5*(WIDE[x[3]]+WIDE[y[3]])+.004)out.over.push([+(f*REC).toFixed(1),x[5],y[5],+x[0].toFixed(2),+x[1].toFixed(2),x[6]]);}}
  out.overs=out.over.length;out.over=out.over.slice(0,12);out.quicks=out.quick.length;out.quick=out.quick.slice(0,16);out.feet={side:[p(sd,.5),p(sd,.9),p(sd,.99)],off:[p(off,.5),p(off,.9),p(off,.99)],speed:[p(sp,.1),p(sp,.5),p(sp,.9)]};return out;}
-return {draw,check,air,sim,ways,TR,MX};};
+return {draw,check,air,her,sim,ways,TR,MX};};
 let DUSK=null;
 ACTS.dusk=a=>{DUSK=DUSK||makeDusk();DUSK.draw(a);};

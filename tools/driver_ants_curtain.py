@@ -792,7 +792,7 @@ class Curtain:
             if abs(along) > .46 or abs(side) > wide * .95:
                 continue
             up = unit(add(mulv(over, side / wide * 1.1), [0, math.sqrt(max(.05, 1 - (side / wide) ** 2)), 0]))
-            size = rnd.choices(('small', 'medium', 'soldier'), (.42, .54, .04))[0]
+            size = rnd.choices(('small', 'medium'), (.42, .58))[0]                 # (a soldier would lie there like a plank)
             sh = self.shapes[(size, 'hug')]
             m = basis([math.cos(b := rnd.uniform(0, 2 * math.pi)), rnd.gauss(0, .1), math.sin(b)], up)
             body, mid = [(fast(m, q), v) for q, v in sh.balls], fast(m, sh.mid)
@@ -920,6 +920,48 @@ class Curtain:
                 self.ball(add(at, fast(m, c)), v, i)
             for c in sh.sticks:
                 self.sticks.put(add(at, fast(m, c)), i)
+
+    def on_the_floor(self):
+        """No foot below the floor: who reaches under it is lifted by that much."""
+        for s, me in zip(self.slots, self.meta):
+            low = min((add(me['at'], fast(me['m'], p))[1] for p in [*me['sh'].claws.values(), *me['sh'].sticks, *(c for c, _ in me['sh'].balls)]), default=0)
+            if low < 0:
+                me['at'] = add(me['at'], [0, -low, 0])
+                me['mid'] = add(me['mid'], [0, -low, 0])
+                s['at'] = [round(v, 4) for v in me['at']]
+
+    def no_planks(self):
+        """A soldier on the queen's back sticks out like a plank: a medium one lies there instead."""
+        for i, (s, me) in enumerate(zip(self.slots, self.meta)):
+            if me['rope'] is None and s['size'] == 'soldier':
+                self.lift(i)
+                near, best = self.around(me['mid'], .25), None
+                for n in ('hug', 'hug_b', 'hook', 'chain_side'):
+                    sh = self.shapes[('medium', n)]
+                    for back in range(-12, 13):         # along her own line, and down till she touches
+                        at = sub(add(me['mid'], add(mulv(tr(me['m'])[2], back * .02), [0, .16, 0])), fast(me['m'], sh.mid))
+                        body = [(fast(me['m'], q), v) for q, v in sh.balls]
+                        go = self.slide(body, at, [0, -1, 0], .40, self.around(me['mid'], .5))
+                        if go is None or go > .39:
+                            continue
+                        at = add(at, [0, -go, 0])
+                        got, air = self.holds(sh, me['m'], at, self.around(add(at, fast(me['m'], sh.mid)), .25))
+                        if any(0 <= v[0] < i for v in got.values()) and (best is None or len(got) - air > best[0]):
+                            best = (len(got) - air, sh, at, got)
+                if best is None:                        # only later ones about her: a medium one in her very place, let down on those who were there before her
+                    sh = self.shapes[('medium', 'hug_b')]
+                    under = [b for b in self.around(me['mid'], .4) if b[4] < i]
+                    body = [(fast(me['m'], q), v) for q, v in sh.balls]
+                    at = sub(me['mid'], fast(me['m'], sh.mid))
+                    at = add(at, [0, -min(self.slide(body, at, [0, -1, 0], .06, under) or 0, .06), 0])
+                    best = (0, sh, at, self.holds(sh, me['m'], at, under)[0])
+                _, sh, at, got = best
+                s.update(size=sh.size, pose=sh.name, at=[round(v, 4) for v in at], holds=sorted({v[0] for v in got.values() if 0 <= v[0] < i}) or s['holds'])
+                me.update(sh=sh, at=at, mid=add(at, fast(me['m'], sh.mid)), claws=got)
+                for c, v in sh.balls:
+                    self.ball(add(at, fast(me['m'], c)), v, i)
+                for c in sh.sticks:
+                    self.sticks.put(add(at, fast(me['m'], c)), i)
 
     def last_ones(self):
         """Whoever's front claws reach for one who is not there hangs as the last of a chain does, or feels about for the next. If that one comes later:
@@ -1151,12 +1193,19 @@ def fallen(slots, seed=7):
     Upright, yaw as a turn about y (0: head to -z). Any first n are a whole heap."""
     rnd, taken = random.Random(seed), {}
     long, wide, _, lie = QUEEN
+    long += .07
     size_of = {'small': (.080, .022), 'medium': (.105, .030), 'soldier': (.135, .048), 'grub': (.05, .035)}     # half as long as she is, half as wide (legs go between legs)
 
     def from_queen(x, z):                               # blocks to her side
         z -= .05
         a, b = x * math.cos(lie) - z * math.sin(lie), x * math.sin(lie) + z * math.cos(lie)
-        return math.hypot(max(0, abs(a) - long), b) - wide if abs(a) > long else abs(b) - wide
+        k = max(0.0, (abs(a) - long * .6) / (long * .4))        # (she tapers towards both ends)
+        w = wide - (wide - .05) * min(1, k) ** 2
+        return math.hypot(max(0, abs(a) - long), max(0, abs(b) - w)) or abs(b) - w
+
+    def in_her(x, z, yaw, size):                        # the queen herself keeps her place (her own model is longer behind than QUEEN says)
+        l, w = size_of[size]
+        return any(from_queen(x - math.sin(yaw) * a * l, z - math.cos(yaw) * a * l) < w + .01 for a in (-1.1, -.5, 0, .5, 1.1))
     clumps = [(rnd.gauss(0, .62), .05 + rnd.gauss(0, .42), rnd.uniform(.07, .20)) for _ in range(17)] + [(rnd.gauss(0, 1.1), .25 + rnd.gauss(0, .7), rnd.uniform(.08, .22)) for _ in range(16)]
     rays = [(rnd.uniform(0, 2 * math.pi), rnd.uniform(.35, 1.0)) for _ in range(9)]                         # tongues that run out from the heap
 
@@ -1192,10 +1241,12 @@ def fallen(slots, seed=7):
             if go < 60 and not stray and rnd.random() < .5:             # (towards the queen, most of them)
                 k = rnd.random() * .8
                 x, z = x * (1 - k), (z - .05) * (1 - k) + .05
-            if math.hypot(x / (1.36 if small else 1.84), (z - .05) / (.86 if small else .94 if z < 0 else 1.5)) > (1 if stray else edge(math.atan2(z - .05, x)) + rnd.random() * .14) or from_queen(x, z) < .035:
+            if math.hypot(x / (1.36 if small else 1.84), (z - .05) / (.80 if small else .94 if z < 0 else 1.5)) > (1 if stray else edge(math.atan2(z - .05, x)) + rnd.random() * .14) or from_queen(x, z) < .035:
                 continue
             out = math.atan2(-(x - x0 * .3), -(z - .05))
             yaw = out + rnd.gauss(0, .9) + (math.pi if rnd.random() < .2 else 0)
+            if in_her(x, z, yaw, s['size']):
+                continue
             up = low(x, z, yaw, s['size'])
             q = wish(x, z, n + 1) - (.15 if up < 3 else .24) * up + rnd.random() * .16
             if up > 5:
@@ -1207,14 +1258,15 @@ def fallen(slots, seed=7):
         _, x, z, yaw, up = best
         l, w = size_of[s['size']]
         taken.setdefault((math.floor(x / .15), math.floor(z / .15)), []).append((x, z, -math.sin(yaw), -math.cos(yaw), l, w, up))
-        s['fallen'] = [round(x, 3), round(up * .045, 3), round(z, 3), round((yaw + math.pi) % (2 * math.pi) - math.pi, 3)]
+        # (a deep heap settles: never much higher than the queen's back)
+        s['fallen'] = [round(x, 3), round(.26 * (1 - math.exp(-up * .045 / .26)), 3), round(z, 3), round((yaw + math.pi) % (2 * math.pi) - math.pi, 3)]
 
 
 COUNTS = (100, 250, 500, 1000, 1500, 2000)
 CLIMBERS = {100: 3, 175: 5, 250: 7, 375: 9, 500: 12, 625: 14, 750: 16, 875: 18, 1000: 20, 1250: 24, 1500: 28, 1750: 31, 2000: 34}      # so many climb about, from so many ants on
 MOTION = {'breathe': {'seconds': 6.0, 'out': .075}, 'sway': {'seconds': [11.0, 7.3], 'far': [.055, .034]}, 'stands': [.25, .55],
           'shiver': {'speed': .9, 'seconds': .9, 'reach': 2.6, 'far': .006, 'turn': .11, 'hertz': 11.0, 'slow': 3.4, 'up': .035, 'in_': .07,
-                     'stare': {'reach': 1.5, 'after': .2, 'in': .22, 'seconds': 2.8, 'out': .9}}}
+                     'stare': {'reach': 1.5, 'after': .2, 'in': .42, 'seconds': 2.8, 'out': .9}}}
 
 
 def check_points(cur, poses):
@@ -1375,6 +1427,8 @@ if __name__ == '__main__':
             cur = pickle.loads(kept(f'{SEED}_{WIDE}').read_bytes())
         else:
             cur = grown(SEED, WIDE)
+        cur.no_planks()
+        cur.on_the_floor()
         cur.last_ones()
         report(cur)
         print(f'grown, {time.time() - t0:.0f} s', flush=True)

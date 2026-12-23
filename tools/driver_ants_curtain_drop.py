@@ -14,7 +14,7 @@ from PIL import Image  # noqa: E402
 
 import driver_ants_curtain_film as cu  # noqa: E402
 
-ANTS = 1000
+ANTS = 1500
 SECONDS = 23.4
 CUT, BACK = 10.6, 10.62
 LAMP = [-.6, 2.2, 3.0, 13]
@@ -95,5 +95,6 @@ if __name__ == '__main__':
             s.b.sock.settimeout(300)
             print(json.dumps(s.b.evaluate(f'(DROP=DROP||makeDrop()).check({ANTS})'), indent=1))
             print('on air:', json.dumps(s.b.evaluate(f'DROP.air({ANTS})')))
+            print('in the queen:', json.dumps(s.b.evaluate(f'DROP.her({ANTS})')))
     elif what == 'sheet':
         sheet(rest[0], [float(v) for v in rest[1:]] or [.5, 1.7, 2.1, 2.6, 3.0, 3.4, 3.9, 4.4, 5., 5.8, 7., 9.5, 11.8, 13, 14.5, 16, 18, 20, 21.5, 23.8])

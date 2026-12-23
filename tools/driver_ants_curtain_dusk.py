@@ -16,12 +16,12 @@ import driver_ants_curtain_drop as drop  # noqa: E402
 import driver_ants_curtain_film as cu  # noqa: E402
 
 ANTS = 500                                              # of whom about 130 stay
-FULL = 1000                                             # who hang there at first (the same as ANTS: one part, no cut)
-SECONDS = 24.0
-CUT, LATER = 9.0, 8.4                                   # when the second part begins, and where in its own time
+FULL = 2000                                             # who hang there at first (the same as ANTS: one part, no cut)
+SECONDS = 23.4
+CUT, LATER = 9.0, 9.8                                   # when the second part begins, and where in its own time
 # the camera: second, from, to, width of view
-CAM = [(0, (.10, 1.12, 2.75), (0, 1.09, 0), 49), (2.0, (.12, 1.12, 2.75), (0, 1.09, 0), 49), (6.5, (.62, 1.06, 3.05), (-.25, .88, .1), 49), (11, (.86, 1.0, 2.95), (-.62, .62, .2), 50),
-       (15.5, (.70, .98, 2.95), (-.52, .64, .2), 50), (20.0, (.16, .98, 2.75), (.0, .93, 0), 50), (SECONDS, (.02, .96, 2.42), (.02, .91, 0), 50)]
+CAM = [(0, (.10, 1.10, 2.90), (0, 1.01, 0), 49), (2.0, (.12, 1.10, 2.90), (0, 1.01, 0), 49), (6.5, (.62, 1.06, 3.05), (-.25, .88, .1), 49), (11, (.86, 1.0, 2.95), (-.62, .62, .2), 50),
+       (15.5, (.70, .98, 2.95), (-.52, .64, .2), 50), (20.0, (.16, 1.0, 2.95), (.0, .87, 0), 50), (SECONDS, (.02, 1.0, 2.80), (.02, .86, 0), 50)]
 DAYLAMP, DUSKLAMP = [-1.2, 2.4, 3.0, 15], [-1.9, 1.35, 3.2, 11.5]
 LOOK = [1.25, .7, .6, 1]
 
@@ -79,7 +79,9 @@ if __name__ == '__main__':
             s.b.sock.settimeout(300)
             print(json.dumps(s.b.evaluate(f'(DUSK=DUSK||makeDusk()).check({ANTS})')))
             print('on air:', json.dumps(s.b.evaluate(f'DUSK.air({ANTS})')))
+            print('in the queen:', json.dumps(s.b.evaluate(f'DUSK.her({ANTS})')))
             if FULL > ANTS:
                 print('on air, first part:', json.dumps(s.b.evaluate(f'DUSK.air({FULL},{CUT + .2})')))
+                print('in the queen, first part:', json.dumps(s.b.evaluate(f'DUSK.her({FULL},{CUT + .2})')))
     elif what == 'sheet':
         sheet(rest[0], [float(v) for v in rest[1:]] or [0, 1.5, 3, 4.5, 6, 7.5, 9, 10.5, 12, 13.5, 15, 16.5, 18, 19.5, 21, 23.5])
