@@ -94,7 +94,7 @@ class Elephant:
 
     def body(self, scene, t):
         """The whole body but the living trunk. head(t): what each bone does on top of the idle clip. feet(t), if the scene has it:
-        its feet stay on the ground however the body leans, but for {leg: (back, up)} (pixels) of the steps it takes."""
+        its feet stay on the ground however the body leans, but for {leg: (back, up[, to its left])} (pixels) of the steps it takes."""
         t = round(t * 360) / 360
         if (scene, t) not in self.bodies:
             idle = self.idle.pose(t % self.idle.length)
@@ -112,11 +112,11 @@ class Elephant:
             self.bodies[scene, t] = pose
         return dict(self.bodies[scene, t])
 
-    def plant(self, pose, idle, leg, back=0.0, up=0.0):
+    def plant(self, pose, idle, leg, back=0.0, up=0.0, side=0.0):
         """Bends a leg so that its foot stands where the idle clip has it (and so far off), flat."""
         a, b, f = (f'leg_{leg}_{n}' for n in ('1', '2', 'foot'))
         FR, FT = self.frame(idle, f)
-        want = vadd(vadd(mat_vec(FR, self.piv[f]), FT), [0, up, back])
+        want = vadd(vadd(mat_vec(FR, self.piv[f]), FT), [side, up, back])
         PR, PT = self.frame(pose, self.parent[a])
         base = {n: pose.get(n, ((0, 0, 0), (0, 0, 0), (1, 1, 1))) for n in (a, b, f)}
         out = [0.0]                                            # its swing to the side
