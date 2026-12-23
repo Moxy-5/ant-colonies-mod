@@ -39,6 +39,10 @@ public final class DriverNestCommands {
     private DriverNestCommands() {
     }
 
+    public static void clear() {
+        EMPTY.clear();
+    }
+
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("antcolonies").requires(source -> source.hasPermission(2))

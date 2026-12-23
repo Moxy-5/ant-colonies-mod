@@ -371,6 +371,7 @@ public class SavannaEvents {
 
     @SubscribeEvent
     public static void onServerStopped(net.neoforged.neoforge.event.server.ServerStoppedEvent event) {
+        com.antcolonies.savanna.driver.nest.DriverNestCommands.clear();
         com.antcolonies.savanna.colony.NewLandMounds.forgetAll();
         com.antcolonies.savanna.tree.Forest.forgetAll();
         com.antcolonies.savanna.worldgen.RiverSites.forgetAll();
