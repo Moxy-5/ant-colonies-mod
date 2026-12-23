@@ -208,7 +208,19 @@ public final class DriverSite {
                 }
             }
         }
-        // the queen waits at the trunk's foot, on the front side if there is room, else behind
+        // the queen waits outside her first hole, a little to the side of the diggers' way: from there it is a few steps in
+        int hole1 = plan.firstHole();
+        for (int out : new int[] {2, 3, 1}) {
+            for (int z : new int[] {0, 1, DriverPlan.Z0 - 1, DriverPlan.Z0}) {
+                for (int y = 0; y >= -1; y--) {
+                    BlockPos wait = plan.mouth(hole1).relative(plan.outward(hole1), out).relative(front, z - DriverPlan.Z0).above(y);
+                    if (isFree(level, wait) && isFree(level, wait.above()) && level.getBlockState(wait.below()).isFaceSturdy(level, wait.below(), Direction.UP)) {
+                        return new DriverPlan(ground, front, seed, leftFirst, ramps[0], ramps[1], wait);
+                    }
+                }
+            }
+        }
+        // (no room there) at the trunk's foot, on the front side if there is room, else behind
         for (int z : new int[] {1, 2, 3, 4, 5, -2, -3, -4, -5}) {
             for (int x : new int[] {0, -1, 1, -2}) {
                 for (int y = 1; y >= -1; y--) {

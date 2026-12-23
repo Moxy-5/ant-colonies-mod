@@ -13,6 +13,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.entity.PartEntity;
 import net.minecraft.world.phys.Vec3;
@@ -32,6 +33,8 @@ public class DriverAntQueenEntity extends DriverAnt {
     /** Not more than once in half a minute she turns to one that touches her head. */
     private static final int FEELS_AGAIN = 600;
     private int feltAt = -FEELS_AGAIN;
+    /** Her body from the tail to the neck, from her own point (blocks), and how fast one who walks into it is moved out (blocks a tick). */
+    private static final double TAIL = -0.85, NECK = 0.25, ASIDE = 0.02;
 
     public DriverAntQueenEntity(EntityType<? extends DriverAntQueenEntity> type, Level level) {
         super(type, level);
@@ -60,6 +63,9 @@ public class DriverAntQueenEntity extends DriverAnt {
             });
             ColonyManager.get(server).markChanged();
         }
+        if (getNavigator().isDone()) {
+            keepOut(server);
+        }
         if (tickCount % 20 != 0 || layIn >= 0) {
             return;
         }
@@ -70,6 +76,19 @@ public class DriverAntQueenEntity extends DriverAnt {
             layIn = DriverClips.at(this, DriverClips.Moment.EGG_OUT);
         } else if (!isActing() && getNavigator().isDone() && tickCount - feltAt > FEELS_AGAIN) {
             touched(server);
+        }
+    }
+
+    /** Nobody walks through her: who comes into her outline goes out of it again to the nearer side. (Those who press to her stand just outside.) */
+    private void keepOut(ServerLevel server) {
+        double yaw = Math.toRadians(yBodyRot), ax = -Math.sin(yaw), az = Math.cos(yaw);
+        for (DriverAntEntity ant : server.getEntitiesOfClass(DriverAntEntity.class, getBoundingBox().inflate(1.0, 0.1, 1.0), ant -> ant.isAlive() && ant.curtain() == 0 && ant.onGround())) {
+            double dx = ant.getX() - getX(), dz = ant.getZ() - getZ(), along = dx * ax + dz * az, left = dx * az - dz * ax;
+            double half = ant.build() == DriverAntEntity.Build.SOLDIER ? 0.21 : 0.15;
+            if (along > TAIL && along < NECK && Math.abs(left) < half) {
+                double out = Math.min(ASIDE, half - Math.abs(left)) * (left >= 0 ? 1 : -1);
+                ant.move(MoverType.SELF, new Vec3(az * out, 0.0, -ax * out));
+            }
         }
     }
 
