@@ -583,7 +583,7 @@ def count_b(boss):
 
 @shot
 def count_c(boss):
-    return count(boss, 'count_c', ('l1', 'l3'), 'l2', 6, 3, 50, 13)
+    return count(boss, 'count_c', ('l1', 'l3'), 'l2', 6, 3, 50, 13, taken=[(.08, .98, .33), (.40, 1.02, .30)])
 
 
 @shot

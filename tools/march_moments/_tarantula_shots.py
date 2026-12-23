@@ -31,7 +31,7 @@ def fade(cam, expo, keys):
 
 
 COUNT = still((.05, 1.0, 1.62), (.02, .14, .05), 28)               # the one camera of the whole count, from above, always from the same side; each time a little lower and nearer to its face
-COUNT_B = still((.12, .86, 1.66), (.03, .15, .05), 27)
+COUNT_B = still((.12, .86, 1.66), (.03, .175, .05), 28)
 COUNT_C = still((.30, .42, 1.76), (.05, .165, .05), 26)
 COUNT_LIGHT = dict(light=.85, sun=BACK, beam=2.7, expo=1.16)
 
@@ -81,10 +81,10 @@ SHOTS = [
     dict(name='last', seconds=2.6, light=.92, sun=(.35, .6, -.75), beam=3, fill=1.5, cam=still((.62, .24, .40), (-.02, .17, -.02), 26),
          words='She feels for the soft place behind its front body, sets her jaws and closes them, once. Its fangs open and slowly shut.',
          feel='it is over; clean, no cruelty', eye='the closing jaws', cut='slowly, on the shutting fangs, to the wide quiet picture'),
-    dict(name='fold', seconds=6.0, light=.95, sun=(-.7, .6, -.35), beam=2.6, fill=1.3, cam=move(.8, 6, (.26, .34, 1.18), (.03, .11, .04), 33, (.30, .38, 1.36), (.04, .10, .04), 33),
+    dict(name='fold', seconds=6.0, light=.95, sun=(-.7, .6, -.35), beam=2.6, fill=1.3, cam=move(1.2, 4.6, (.26, .34, 1.18), (.03, .11, .04), 33, (.24, .20, 1.10), (.03, .10, .08), 27),
          words='The old one stands still on its back. All the others let go, climb down and step back. It draws its legs in round itself, all together, slower and slower. The young one goes up to THE foot and feels it, as she did at the start; the old one lowers her head.',
          feel='quiet, respect; it was a great one', eye='the closing legs, then the one small ant that moves', cut='long; the next picture already moves to the right'),
-    dict(name='legs_home', seconds=5.0, light=.97, moon=(-.10, .275, -1.5), moonsize=2.4, sun=(-.7, .6, .15), beam=2.0, fill=1.35, expo=.92, cam=move(0, 5, (.36, .030, 1.30), (.28, .125, .45), 34, (.66, .030, 1.30), (.58, .125, .45), 34),
+    dict(name='legs_home', seconds=5.0, light=.97, moon=(-.10, .275, -1.5), moonsize=2.4, sun=(-.7, .6, .15), beam=2.0, fill=1.35, expo=.92, cam=move(0, 5, (.36, .060, 1.30), (.28, .125, .45), 33, (.66, .060, 1.30), (.58, .125, .45), 33),
          words='Home, to the right, by moonlight. Its legs go by like long poles, a big one at the thick end, a small one at the thin end. On one of them stands the rider; she still has not let go.',
          feel='pride, and the second laugh', eye='the poles one after another, the rider on the middle one', cut='after the last pole an empty bit of ground; then:'),
     dict(name='fang', seconds=7.5, light=1, moon=(.0, .25, -1), moonsize=2.2, sun=(0, .5, -1.2), beam=2, cam=lambda t, a: (lambda x: {'from': (x, .022, 1.06), 'to': (x + .03, .095, .55), 'fov': 36})(T.flow(t, [(0, .86), (2.6, .98), (4.6, 1.02), (7.5, 1.62)])),

@@ -577,14 +577,14 @@ def palp_tip(s, side='r'):
 
 def first_foot():
     """Where the young one stands when she feels the foot r1 for the first time: (x, z, heading)."""
-    p = sitting().tip('r1')
-    return p[0] + .087, p[2] + .018, 274.0
+    p, d = sitting().tip('r1'), ahead(242.0)
+    return p[0] - d[0] * .086, p[2] - d[2] * .086, 242.0
 
 
-def second_foot():
+def second_foot(s=None):
     """... and before the next one: its feeler, that hangs down beside."""
-    q = palp_tip(sitting())
-    h = 32.0
+    q = palp_tip(s or sitting())
+    h = 15.0
     d = ahead(h)
     return q[0] - d[0] * .087, q[2] - d[2] * .087, h
 
@@ -595,7 +595,7 @@ def below_face():
 
 
 # those who came up behind her: they stand there when it rears up, and when it strikes
-FRONT = {'a': ('small', .545, .06, 282), 'b': ('small', .672, .085, 279), 'c': ('medium', .74, .24, 281), 'd': ('small', .53, .52, 296), 'e': ('small', .70, .42, 284),
+FRONT = {'a': ('small', .355, .365, 288), 'b': ('small', .672, .085, 279), 'c': ('medium', .74, .24, 281), 'd': ('small', .53, .52, 296), 'e': ('small', .70, .42, 284),
          'f': ('small', -.17, .62, 12), 'g': ('medium', -.42, .60, 38), 'i': ('small', -.32, .78, 24), 'j': ('medium', .60, .68, 312), 'k': ('small', .44, .64, 310), 'm': ('small', .88, .08, 276)}
 
 
@@ -633,11 +633,11 @@ def stream(c, boss):
 @shot
 def stick(c, boss):
     # walks up, slower and slower; r1: right feeler 1.00, left 1.20, right 1.38; goes round it; the next one: left 2.02, right 2.20, left 2.36; stops dead 2.44; lifts her head 2.65-4.3.
-    # and comes back a step 2.65-3.35 to where one sees her alone under its face. Far back at the right edge one comes 3.9, stops dead 4.5, and gets a push from the next one 4.72; from 4.9 only feelers, from 5.4 nothing
+    # and comes back a step 2.65-3.35 to where one sees her alone under its face. One more comes running from the right 3.9, all of her in the picture, stops dead 4.5: she has seen it too; from 4.9 only feelers, from 5.4 nothing
     x1, z1, h1 = first_foot()
-    x2, z2, h2 = second_foot()
-    s = sitting()
-    path_ = trail([(x1 + .34, z1 + .035), (x1 + .16, z1 + .012), (x1, z1)], [(-.8, -.30), (0, .10), (.6, .80), (.95, 1.0), (9, 1.0)])
+    s = boss.at(1.0) or sitting()
+    x2, z2, h2 = second_foot(s)
+    path_ = trail([(x1 + .36, z1 + .02), (x1 + .17, z1 - .025), (x1, z1)], [(-.8, -.30), (0, .10), (.6, .80), (.95, 1.0), (9, 1.0)])
 
     def path(t):
         x, z, h = path_(t)
@@ -661,7 +661,9 @@ def stick(c, boss):
         """Tap, tap: the tip comes, is there for a moment, and springs back."""
         def tap(a):
             return pulse(t, a - .10, .10, .12)
-        A, D = T.add(foot, (.0125, .012, .006)), T.add(foot, (.010, .020, -.008))
+        n = T.unit((x1 - foot[0], 0, z1 - foot[2]))
+        m = T.right(h1)
+        A, D = T.add(T.add(foot, n, .014), T.add((0, .012, 0), m, .004)), T.add(T.add(foot, n, .014), T.add((0, .020, 0), m, -.004))
         o = T.unit(T.sub((x2, 0, z2), (palp[0], 0, palp[2])))
         P, Q = T.add(palp, T.add(T.mul(o, .011), (0, .004, 0))), T.add(palp, T.add(T.mul(o, .011), (0, .015, 0)))
         w = T.right(h2)
@@ -679,8 +681,7 @@ def stick(c, boss):
             o = plus(times(LOOK_UP, .85 * u), fee(calm(t), sd, mix(-8, 32, u), mix(10, 24, u), mix(1, .4, u)), dict(jaws=5))
             return plus(o, bump(t)) if bump else o
         c.go(c.bug(kind, 'h.' + k), p, words=w, seed=sd)
-    comer('a', (1.05, .16), [(3.0, -.35), (4.1, .72), (4.38, .97), (4.5, 1.0), (4.72, 1.0), (4.80, 1.045), (9, 1.045)], 4.3, bump=lambda t: dict(pitch=-7 * pulse(t, 4.70, .06, .3), head=(-14 * pulse(t, 4.72, .07, .3), 0, 0), belly=(-14 * pulse(t, 4.70, .05, .25), 0, 0)))
-    comer('b', (1.45, .10), [(3.0, -.2), (4.3, .78), (4.72, 1.02), (4.86, .99), (9, .985)], 4.7, bump=lambda t: dict(head=(-20 * pulse(t, 4.70, .05, .25), 0, 0)))
+    comer('a', (1.02, .40), [(2.3, -.75), (4.24, .92), (4.44, 1.012), (4.56, 1.0), (9, 1.0)], 4.42, bump=lambda t: dict(pitch=-6 * pulse(t, 4.40, .07, .2), up_=-.5 * pulse(t, 4.44, .07, .3), belly=(-9 * pulse(t, 4.42, .06, .25), 0, 0)))
 
 
 def mix2(a, b, k):
@@ -748,7 +749,11 @@ def tipped(pl, a, b):
             old = pl.w.feet(t)
             feet = {l: mix(feet[l], old[l], g) for l in SIX}
         n = lambda i: math.sin(9 * t + 2 * i)  # noqa: E731
-        return bug.stand(pos, f, up, feet=feet, jaws=24, head=(14 * n(0) * (1 - g), 12 * n(1) * (1 - g), 0), belly=(-14 * (1 - g) + 9 * n(2) * (1 - g), 10 * n(3) * (1 - g), 0), **fee(t, .4, 30, 40, 1.2))
+        kw = dict(jaws=24, head=(14 * n(0) * (1 - g), 12 * n(1) * (1 - g), 0), belly=(-14 * (1 - g) + 9 * n(2) * (1 - g), 10 * n(3) * (1 - g), 0), **fee(t, .4, 30, 40, 1.2))
+        feet = {l: (q[0], max(q[1], .007 * (1 - g)), q[2]) for l, q in feet.items()}
+        p = bug.stand(pos, f, up, feet=feet, **kw)
+        y = lowest(bug, p)
+        return p if y > .003 else bug.stand(T.add(pos, UP, .003 - y), f, up, feet=feet, **kw)
     return pose
 
 
@@ -757,13 +762,13 @@ def under(boss):
     p = _pin()
     h = 98.0
     d = ahead(h)
-    return p[0] + d[0] * .045, p[2] + d[2] * .045, h
+    return p[0] + d[0] * .045, p[2] + d[2] * .045 - .005, h             # (the foot is a little on our side of her: one sees it press)
 
 
 @functools.lru_cache(None)
 def _pin():
     q = sitting().stand_at('r1', (0, 0), B.H)
-    return (q[0], .009, q[2])
+    return (q[0], .010, q[2])
 
 
 PRESSED = dict(up_=-1.0, pitch=2, chest=(4, 0, 0))
@@ -875,58 +880,68 @@ def row(t, k=1.0, rate=2.6):
 
 @shot
 def pinned(c, boss):
-    # rows .0-.95, stops, sinks down; breathes; looks round and up at it 1.35-2.0; gathers herself, one more push with all legs 2.12-2.55; lies; the foot goes 2.88; she does not get it; a feeler; 3.42 off
+    # 0-1.05 her belly is held: the front of her strains away from the foot and swings left and right, the legs row and slip on the spot; 1.2-2.0 she bends round and feels the foot, 1.50, 1.65, 1.80; 2.05-2.4 once more
+    # with everything; 2.45 flat, spent; the foot goes ~2.85; half a second nothing; a feeler; she gathers herself and shoots off
     free = when(lambda t: boss.at(t).tip('r1')[1] > boss.at(1.0).tip('r1')[1] + .012, 2.0, 4.3) if boss.at(0) else 2.9
     px, pz, ph = under(boss)
-    off = free + .50
-    rest = boss.at(1.0).tip('r1') if boss.at(0) else (px, .02, pz)
-    way = trail([(px, pz), (px + .09, pz + .004), (px + .5, pz - .05), (px + 1.2, pz - .06)], [(off, 0), (off + .16, .012), (off + .40, .10), (off + 1.0, .36), (off + 2, .8)])
-    push = lambda t: ease(t, 2.10, 2.30) * (1 - ease(t, 2.52, 2.72))  # noqa: E731
+    off = free + .66
+    way = trail([(px, pz), (px + .09, pz + .004), (px + .5, pz - .05), (px + 1.2, pz - .06)], [(off, 0), (off + .10, .015), (off + .30, .14), (off + .8, .46), (off + 2, 1.2)])
+    fight = lambda t: 1 - ease(t, .92, 1.12) + ease(t, 2.02, 2.14) * (1 - ease(t, 2.34, 2.50))  # noqa: E731
+    bend = lambda t: ease(t, 1.18, 1.46) * (1 - ease(t, 1.90, 2.06))  # noqa: E731
+    W = .020                                        # her waist is so far behind her middle: she turns about it
+
+    def swing(t):
+        """How far the front of her is turned against the belly that is held (+ to our side)."""
+        return fight(t) * (21 * math.sin(2 * math.pi * 1.45 * t + .4) + 5 * math.sin(2 * math.pi * 3.1 * t)) + 58 * bend(t)
 
     def path(t):
         x, z, h = way(t)
-        d = ahead(ph)
-        m = .004 * push(t) + .0015 * math.sin(2 * math.pi * 2.6 * t) * (1 - ease(t, .8, 1.0))
-        return x + d[0] * m, z + d[2] * m, mix(ph, T.turn_to(ph, h), ease(t, off, off + .3))
+        go = ease(t, off, off + .2)
+        d, a = ahead(ph), swing(t)
+        e = ahead(ph + a)
+        m = (.007 + .003 * math.sin(2 * math.pi * 2.9 * t)) * fight(t) * (1 - go)      # she pulls herself long, away from it
+        return x + (e[0] - d[0]) * W + d[0] * m, z + (e[2] - d[2]) * W + d[2] * m, mix(ph + a, T.turn_to(ph, h), go)
 
     def words(t):
-        r = 1 - ease(t, .78, 1.05)                  # rowing
-        sag = ease(t, .92, 1.15) * (1 - ease(t, 1.98, 2.12)) + ease(t, 2.60, 2.80) * (1 - ease(t, off - .06, off + .06))
-        look = ease(t, 1.34, 1.72) * (1 - ease(t, 1.92, 2.12))
-        br = math.sin(2 * math.pi * 1.7 * t) * ease(t, 1.0, 1.2) * (1 - ease(t, off - .1, off))
-        p, go = push(t), ease(t, off, off + .22)
-        what = pulse(t, free + .20, .10, .22)       # a feeler goes up: is it gone?
-        sh = p * math.sin(2 * math.pi * 11 * t)
-        w = plus(times(PRESSED, 1 - go), dict(jaws=30 * r + 8 * sag + 30 * p + 8 + 4 * go, up_=.45 * r - .75 * sag + .55 * p + .16 * br - .35 * pulse(t, off - .05, .06, .2),
-                 chest=(9 * r - 6 * sag + 8 * look + 6 * p + 2.4 * br + 6 * what, 5 * r * math.sin(2 * math.pi * 1.3 * t) - 15 * look, -4 * look), pitch=2 * p + sh * .8,
-                 head=(16 * r - 13 * sag + 38 * look + 14 * p + 12 * what, 13 * r * math.sin(2 * math.pi * 1.3 * t - .6) - 48 * look + 16 * what, -10 * look), roll=1.0 * sh))
-        lo = clamp(sag - look)
-        f, g = fee(t, .3, 26, 34, .9 * (r + p + go) + .12, 1.5), fee(t, .3, -14, 30, .12, .8)
-        k = {n: mix2(f[n], g[n], lo * (1 - what)) for n in f}
-        return lying(plus(w, k), 1 - go)
+        f, b, go = fight(t), bend(t), ease(t, off, off + .16)
+        flat = ease(t, 2.36, 2.60) * (1 - ease(t, off - .24, off - .08))
+        crouch = pulse(t, off - .03, .16, .10)
+        br = math.sin(2 * math.pi * 1.7 * t) * ease(t, 2.5, 2.7) * (1 - ease(t, off - .2, off - .1))
+        what = pulse(t, off - .30, .12, .22)
+        a, sh = swing(t), f * math.sin(2 * math.pi * 11 * t)
+        w = plus(times(PRESSED, 1 - go), dict(jaws=10 + 28 * f - 6 * flat, up_=.75 * f + .55 * b - .55 * flat + .14 * br - .5 * crouch,
+                 chest=(15 * f + 5 * b - 2 * flat + 2 * br, .25 * a * f - 24 * b, -5 * b), pitch=3 * f + .8 * sh,
+                 head=(20 * f + 2 * b + 1 * flat + 8 * what, .45 * a * f - 46 * b + 14 * what, -8 * b), roll=1.2 * sh))
+        g, l = fee(t, .3, mix(34, 4, b), mix(40, 14, b), .9 * f + .5 * b + .7 * go + .15, 1.5), fee(t, .3, -14, 30, .10, .8)
+        k = {n: mix2(g[n], l[n], flat * (1 - what)) for n in g}
+        o = lying(plus(w, k), 1 - go)
+        o['waist'] = (o['waist'][0], o['waist'][1] + .70 * a * (1 - go), 0)
+        return o
 
     def legs(t):
-        r, p = 1 - ease(t, .82, 1.02), push(t)
-        sag = clamp(1 - r - p) * (1 - ease(t, off - .08, off + .04))
-        g = row(t, 1.0)
+        f, b = fight(t), bend(t)
+        flat = clamp(1 - f - b) * (1 - ease(t, off - .22, off - .06))
+        g = row(t, 1.25, 3.1)
         out = {}
         for i, l in enumerate(SIX):
             s = 1 if l[0] == 'l' else -1
-            lie = (s * (.9 + .3 * math.sin(3 * i)), 0.0, {'1': 1.0, '2': -.6, '3': -.6}[l[1]] + .4 * math.sin(5 * i))
-            brace = (s * .4, 0.0, {'1': -1.2, '2': -1.9, '3': -1.6}[l[1]] * (.4 + .6 * ease(t, 2.1, 2.5)))
-            n = r + p + sag
-            k = clamp(n)
-            out[l] = (tuple((g[l][j] * r + brace[j] * p + lie[j] * sag) / max(n, 1e-6) for j in range(3)), k)
+            lie = (s * (1.2 + .4 * math.sin(3 * i)), 0.0, {'1': 1.2, '2': -.4, '3': -.9}[l[1]] + .4 * math.sin(5 * i))
+            n = f + flat
+            out[l] = (tuple((g[l][j] * f + lie[j] * flat) / max(n, 1e-6) for j in range(3)), clamp(n))
         return out
+
+    def touch(t):
+        """She feels what holds her."""
+        s, k = boss.at(t), bend(t)
+        if not s or k < .5:
+            return []
+        q = s.tip('r1')
+        tap = lambda a: pulse(t, a - .08, .08, .10)  # noqa: E731
+        return [('r', T.add(q, (.013, .016, .006)), max(tap(1.50), tap(1.80))), ('l', T.add(q, (.013, .026, .002)), tap(1.65))]
     y = c.bug('small', 'young')
-    pl = Player(y, path, c.T1, words=words, legs=legs, seed=.35)
+    pl = Player(y, path, c.T1, words=words, legs=legs, touch=touch, seed=.35)
     c.add(y, pl.pose)
-    r = T.dice(4)
-    for i in range(4):
-        w = 6.3 * r()
-        crumbling(c, f'dust{i}', (rest[0] + .010 * math.cos(w), 0, rest[2] + .010 * math.sin(w)), (.10 * math.cos(w), .25 + .3 * r(), .10 * math.sin(w)), free + .02 + .05 * r(), .10 + .10 * r(), i)
-    # the others run past behind, all the same way
-    for i, (x, z, t0, v, kind) in enumerate(((-.25, .10, .15, .44, 'small'), (.02, -.12, -.2, .40, 'medium'), (-.5, -.02, .4, .46, 'small'), (-.45, .16, 1.55, .46, 'small'))):
+    for i, (x, z, t0, v, kind) in enumerate(((-.40, .02, 3.20, .50, 'small'), (-.42, .14, 3.45, .48, 'small'))):       # not before the foot is gone does anybody run by
         c.go(kind, steady(x, z, 88, v, .012, i * .3, t0), seed=i * .31, words=lambda t: dict(up_=-.3, head=(4, 0, 0), jaws=6))
 
 
@@ -1132,13 +1147,64 @@ def thrown_off(c, boss, leg, part, k, ang, tr, more, i, fast=1.6):
 
 
 def under_(c, boss):
-    # the foot comes: they rise on their hind legs, reach, jaws wide; it stands still over them 1.15-1.34, they stretch; snatched 1.34: eight pairs of jaws shut on nothing; one goes over backwards
+    # the foot comes: they rise on their hind legs, reach, jaws wide; it stands still over them 1.15-1.34, they stretch; 1.24-1.3 three of them BITE it; it is snatched away ~1.43: five snap at nothing, two lose their hold, the third goes up with it, lets go .22 later, comes down on her back beside the others and kicks; one goes over backwards
     y = lambda t: boss.at(t).tip('l1')[1]  # noqa: E731
     low = min((y(i / 60), i / 60) for i in range(0, 120))
     gone = when(lambda t: y(t) > low[0] + .03, low[1], 2.0)
     p = boss.at(low[1]).tip('l1')
     n = 8
     eye = T.heading((-.02 - p[0], 0, -.03 - p[2]))           # towards the camera the ring is open: one looks in between two of them
+    BITE, UPWARD, TIPS = {1: 1.27, 3: 1.24, 5: 1.30}, 3, 6
+    reach = .066                                    # so far from the foot stands one who bites it, on her hind legs
+    skins = {}
+    if boss.at(0):
+        for i in BITE:
+            hh = eye + 40 + 280 * i / (n - 1) + 5 * math.sin(4 * i) + 180
+            skins[i] = bitten(boss, 'l1', grab(boss.at(1.3), 'l1', hh, .074), .003)
+
+    def holding(i, bite):
+        def f(t):
+            u = clamp(t, bite, gone)                # (the place in the air where the foot is or was)
+            return skins[i](u), ease(t, bite - .07, bite) * (1 - ease(t, gone - .005, gone + .03))
+        return f if i != UPWARD else lambda t: (skins[i](t), ease(t, bite - .07, bite))
+
+    def torn(pl, q):
+        a, t0, t1 = pl.a, gone - .02, gone + .22
+        pl.pose(t0)
+        f0, up0 = a.frame[1], a.frame[2]
+        up = Hung(a, q, lambda t: T.unit(T.add(T.mul(f0, -1), (0, -.3, 0))), t0, t1 + .1, T.mul(f0, -1), up0)
+        up.pose(t1)
+        pos1, f1, u1 = a.frame
+        G = 9.8 * .55
+        goal = (p[0] - .145, 0, p[2] + .125)         # in front of the ring, where one sees her
+        v = [0, .25, 0]
+        T2 = (v[1] + math.sqrt(v[1] ** 2 + 2 * G * (pos1[1] - .025))) / G
+        v[0], v[2] = (goal[0] - pos1[0]) / T2, (goal[2] - pos1[2]) / T2
+        side = T.unit(T.cross(f1, u1))
+        flat = T.unit((f1[0], 0, f1[2])) if abs(f1[1]) < .95 else ahead(60)
+
+        def pose(t):
+            if t <= t0:
+                return pl.pose(t)
+            if t <= t1:
+                k = ease(t, t0, t0 + .06)
+                return up.pose(t, pl.w.feet(t0), k)
+            x = min(t - t1, T2)
+            c_ = T.thrown(pos1, tuple(v), x)
+            k = smooth(x / T2)
+            f = T.unit(mix(f1, flat, k))            # she comes down on her back
+            u = mix(u1, (0, -1, 0), k)
+            u = T.unit(T.add(T.sub(u, T.mul(f, T.dot(u, f))), side, .5 * math.sin(math.pi * k)))
+            u = T.unit(T.sub(u, T.mul(f, T.dot(u, f))))
+            hop = .012 * abs(math.sin(math.pi * clamp((t - t1 - T2) / .16)))
+            pos = (c_[0], c_[1] + hop, c_[2])
+            m = lambda j: math.sin(9 * t + 2 * j)  # noqa: E731
+            w = dict(jaws=26 + 8 * m(5), head=(12 * m(0), 14 * m(1), 0), belly=(-12 + 9 * m(2), 11 * m(3), 0), **fee(t, .5, 30, 40, 1.2))
+            L = loose(a, pos, f, u, 2.1 * t, .5, 1.0, .3, wide=1.3)
+            z = a.stand(pos, f, u, feet=L, **w)
+            y_ = lowest(a, z)
+            return z if y_ > .004 else a.stand(T.add(pos, UP, .004 - y_), f, u, feet=L, **w)
+        return pose
     for i in range(n):
         ang = eye + 40 + 280 * i / (n - 1) + 5 * math.sin(4 * i)
         d, far = ahead(ang), .102 + .006 * math.sin(3 * i)
@@ -1146,26 +1212,33 @@ def under_(c, boss):
         snap = gone + .02 + late
         a = c.bug('small', f'h.u{i}')
 
-        def path(t, d=d, h=h, far=far, sd=sd, gone=gone, late=late):
-            r = far + .008 * noise(1.4 * t, sd) - .012 * ease(t, .9, gone) - .012 * pulse(t, gone + late, .06, .3)
+        bite = BITE.get(i)                          # when she bites (None: she only snaps)
+        near = 0 if bite is None else far - reach
+
+        def path(t, d=d, h=h, far=far, sd=sd, gone=gone, late=late, near=near):
+            r = far + .008 * noise(1.4 * t, sd) * (1 - (near > 0) * ease(t, .8, 1.1)) - max(.012, near) * ease(t, .85, 1.22) + max(0, near - .012) * ease(t, gone + .1, gone + .5) - .012 * pulse(t, gone + late, .06, .3)
             return p[0] + d[0] * r, p[2] + d[2] * r, h + 5 * noise(1.1 * t, sd + 2)
 
         def stretch(t, sd=sd, gone=gone, late=late):
             k = .45 + .5 * ease(t, .1 + late, .62 + late) + .05 * noise(2 * t, sd) - .14 * pulse(t, .80 + late, .10, .2)
             return k + .25 * ease(t, .95 + late, gone) + .22 * pulse(t, gone + late, .05, .10) - .75 * ease(t, gone + .12 + late, gone + .45 + late)
 
-        def words(t, stretch=stretch, sd=sd, snap=snap, i=i):
+        def words(t, stretch=stretch, sd=sd, snap=snap, i=i, bite=bite):
             k = stretch(t)
             tr = math.sin(2 * math.pi * 7 * t + i) * clamp(k)
             j = mix(30 + 12 * clamp(k), 0, ease(t, snap, snap + .035)) + 10 * ease(t, snap + .3, snap + .7)
             nod = pulse(t, snap, .04, .16)
+            if bite is not None:
+                j = track(t, [(bite - .5, 40), (bite - .06, 46), (bite, 13), (gone, 13), (gone + .05, 34), (gone + .4, 12)])
+                nod = .6 * pulse(t, bite, .05, .14)
+                tr += 2.5 * math.sin(2 * math.pi * 9 * t + i) * ease(t, bite, bite + .05) * (1 - ease(t, gone, gone + .1))
             return plus(dict(pitch=24 * k + .8 * tr, up_=1.5 * k, slide=(0, -1.0 * k), chest=(20 * k, 0, 0), head=(26 * k - 22 * nod, 6 * noise(t, sd), 0), waist=(-10 * k, 0, 0), belly=(-16 * k, 5 * tr, 0), jaws=j), fee(t, sd, 30, 34, .8, 1.3))
 
         def legs(t, stretch=stretch, i=i):
             k = clamp((stretch(t) - .2) / .5)
             return {l: ((.3 * w, 3.6 + 1.5 * math.sin(9 * t + 2 * i + w), 1.6 + 1.3 * math.cos(7.7 * t + i + 1.4 * w)), k) for l, w in (('l1', 1), ('r1', -1))}
-        pl = Player(a, path, c.T1, words=words, legs=legs, seed=sd, floor=True)
-        c.add(a, tipped(pl, gone + .10, 2.8) if i == 5 else pl.pose)
+        pl = Player(a, path, c.T1, words=words, legs=legs, seed=sd, floor=True, hold=None if bite is None else holding(i, bite))
+        c.add(a, torn(pl, skins[i]) if i == UPWARD else tipped(pl, gone + .10, 2.9) if i == TIPS else pl.pose)
     c.rooms.append(lambda t: [(p[0], p[2], .19), (.22, .10, .13), (.10, .04, .12), (-.02, -.03, .16)])         # (the rider hangs just above the picture)
 
 
@@ -1174,11 +1247,11 @@ shot(under_)
 
 @shot
 def slip(c, boss):
-    # tugs at .50, 1.00 (a little, a little), 1.50 it runs away: they go backwards with it; 1.96 it stops and the young one sits down; looks at what she has done; 3.4 on her feet
+    # tugs at .50, 1.00 (a little, a little), each with all of her; 1.5 it gives: head over heels backwards she goes, 1.56-2.35; sits there; looks up at what she has done; 3.4 on her feet
     base = boss.at(0)
 
     def pull(t, w):
-        k = sum(ease(t, a - .22, a) * (1 - ease(t, a + .16, a + .32)) for a in (.52, 1.02)) + ease(t, 1.28, 1.50) * (1 - ease(t, 1.9, 2.1))
+        k = sum(ease(t, a - .24, a) * (1 - ease(t, a + .14, a + .30)) for a in (.54, 1.04)) + ease(t, 1.26, 1.48) * (1 - ease(t, 1.9, 2.1))
         return max(.25 * w, k)
     h0 = 290.0
     g = grab(base, 'r1', h0, .019)
@@ -1186,24 +1259,27 @@ def slip(c, boss):
     y = c.bug('small', 'young')
     end = q(2.3)
     d = ahead(h0)
-    D = .054
-    e0 = (end[0] - d[0] * (D + .035), end[2] - d[2] * (D + .035))
-    after = lambda t: (e0[0] - d[0] * .012 * ease(t, 2.0, 2.2), e0[1] - d[2] * .012 * ease(t, 2.0, 2.2), h0 + 22 * ease(t, 3.4, 3.8))  # noqa: E731
-    sit = lambda t: ease(t, 1.97, 2.13) * (1 - ease(t, 3.30, 3.55))  # noqa: E731
+    e0 = (end[0] - d[0] * .125, end[2] - d[2] * .125)
+    gone = 1.55
+    after = lambda t: (e0[0], e0[1], h0 + 22 * ease(t, 3.4, 3.8))  # noqa: E731
+    sit = lambda t: ease(t, 2.36, 2.52) * (1 - ease(t, 3.30, 3.55))  # noqa: E731
 
     def words(t):
         s, w = sit(t), tugging(.3, 1.0, 1.0, pull)(t)
-        stop = 1 - ease(t, 1.96, 2.06)
-        look = ease(t, 2.35, 2.75)
-        bounce = pulse(t, 2.10, .05, .16)
-        o = plus(times(w, stop), dict(pitch=31 * s + 4 * bounce, up_=.3 * s, chest=(9 * s, 0, 0), head=(8 * s * (1 - look) + 20 * look * s + 16 * look * (1 - s), 7 * pulse(t, 2.9, .2, .3), 0), waist=(-9 * s, 0, 0), belly=(-17 * s - 6 * bounce, 0, 0)))
+        k = (pull(t, 0) - .30 * pulse(t, .22, .15, .06) - .30 * pulse(t, .74, .12, .06)) * (1 - ease(t, 1.9, 2.0))         # before each tug she leans in, then throws herself back
+        w = plus(w, dict(pitch=11 * k, up_=-.55 * k, chest=(-6 * k, 0, 0), head=(-9 * k, 0, 0), belly=(-7 * k, 0, 0)))
+        stop = 1 - ease(t, gone, gone + .1)
+        look = ease(t, 2.6, 2.95)
+        bounce = pulse(t, 2.44, .05, .16)
+        o = plus(times(w, stop), dict(pitch=31 * s + 4 * bounce, up_=.3 * s, chest=(9 * s, 0, 0), head=(8 * s * (1 - look) + 20 * look * s + 16 * look * (1 - s), 7 * pulse(t, 3.05, .2, .3), 0), waist=(-9 * s, 0, 0), belly=(-17 * s - 6 * bounce, 0, 0)))
         f, z = fee(t, .3, 22, 30, .7), fee(t, .3, 34, 28, .5, .8)
-        return plus(o, {n: mix2(f[n], z[n], ease(t, 2.0, 2.3)) for n in f})
+        return plus(o, {n: mix2(f[n], z[n], ease(t, 2.3, 2.6)) for n in f})
 
     def legs(t):
         s = sit(t)
         return {l: ((.8 * w, 2.6 + .5 * math.sin(4 * t + w), 1.2 + .5 * math.cos(3 * t + 2 * w)), s) for l, w in (('l1', 1), ('r1', -1))} | {l: ((.5 * w, 0, 1.4), s) for l, w in (('l2', 1), ('r2', -1))}
-    gnawer(c, y, q, h0, words=words, off=1.96, more=after, seed=.35, legs=legs, floor=True, lead=lambda t: .004)
+    pl = gnawer(c, y, q, h0, words=words, off=gone, more=after, seed=.35, legs=legs, floor=True, lead=lambda t: .004 + .016 * pull(t, 0))
+    c.L[-1] = (y, tipped(pl, gone + .02, 2.36))
     for i, (h, sd, lk) in enumerate(((206, .5, 2.05), (42, .8, 2.02))):
         gg = grab(base, 'r1', h, .019)
         qq = bitten(boss, 'r1', gg)
@@ -1330,121 +1406,131 @@ def last(c, boss):
 
 @shot
 def fold(c, boss):
-    # the broken one stands at the right; her head sinks 2.3-3.4; the young one comes in at the front from the right 1.5-3.75, feels the foot: left 3.95, right 4.25, left 4.6; then only stands there
-    d = ahead(286)
-    x0, z0 = .635, .185
-    near = lambda t: .175 * ease(t, 1.5, 3.1)  # noqa: E731    (as the legs draw in she comes two steps nearer)
-    c.go(c.bug('soldier', 'broken'), lambda t: (x0 + d[0] * near(t), z0 + d[2] * near(t), 286 + 2 * noise(.4 * t, 1)), seed=.6,
-         words=lambda t: plus(dict(head=(8 - 15 * ease(t, 2.3, 3.4), 5 * noise(.3 * t, 2), 0), chest=(-6 * ease(t, 2.4, 3.5), 0, 0), up_=-.5 * ease(t, 2.4, 3.6) + .12 * math.sin(2.2 * t), jaws=20 - 17 * ease(t, 1.4, 2.8)),
-                              fee(t, .7, mix(20, -14, ease(t, 2.4, 3.5)), 24, mix(.7, .3, ease(t, 2.3, 3.4)), .5)))
-    f = boss.at(4.6).tip('r1')
-    h = 340.0
+    # the broken one has stayed on its back, quite still, and goes up with it as the legs come in; 4.3-5.3 her big head sinks. The young one comes in at the front from the right 1.9-4.1, stops once 2.75, feels the foot:
+    # left 4.40, right 4.66, left 4.95; then nothing of her moves any more
+    b = c.bug('soldier', 'broken')
+    w = OnBack(b, boss, lambda t: (.2, -7.45, 2 + 1.2 * noise(.3 * t, 2)), -.2, c.T1 + .2, seed=.6)
+
+    def old(t):
+        up, low, br = 1 - ease(t, 0, 1.1), ease(t, 4.30, 5.35), math.sin(2 * math.pi * .4 * t)
+        look = 7 * noise(.35 * t, 2) * (1 - low) - 9 * ease(t, 2.6, 3.5) * (1 - .4 * low)         # (she has seen who comes)
+        return w.pose(t, head=(-3 * up + 7 * (1 - up) - 27 * low + .8 * br, look, 0), chest=(3 - 11 * low + .8 * br, .3 * look, 0), up_=.15 + .12 * br - .35 * low, jaws=20 * up + 9 * (1 - up) - 5 * low,
+                      **fee(t, .7, mix(18, -12, low), 26, mix(.6, .25, low), .5))
+    c.add(b, old)
+    g = max(range(0, 360, 15), key=lambda g: (lambda n: n[0] + .4 * n[2] - .3 * n[1])(boss.at(4.7).on_leg('r1', 'tarsus', .45, g)[2]))
+    skin = lambda t, k: boss.at(t).on_leg('r1', 'tarsus', k, g)[0]  # noqa: E731   the side of its foot that we see: its feeler (palp) lies behind, she stays on our side of it
+    f = skin(4.7, .45)
+    h = 286.0
     e = ahead(h)
-    P = [(.68, .62), (.42, .53), (.18, .44), (f[0] - e[0] * .097, f[2] - e[2] * .097)]
-    way = trail(P, [(0, -.35), (1.4, .04), (2.2, .42), (2.45, .47), (2.75, .49), (3.75, 1.0), (9, 1.0)])         # (a short stop 2.4-2.75: there it is)
+    P = [(.72, .66), (.46, .52), (.25, .37), (f[0] - e[0] * .081, f[2] - e[2] * .081)]
+    way = trail(P, [(1.0, -.45), (1.9, .10), (2.65, .47), (2.80, .485), (3.05, .50), (4.05, 1.0), (9, 1.0)])         # (a short stop 2.7-3.0: there it is)
 
     def path(t):
         x, z, H = way(t)
-        return x, z, mix(T.turn_to(h, H), h, ease(t, 3.2, 3.75))
+        return x, z, mix(T.turn_to(h, H), h, ease(t, 3.5, 4.05))
 
     def words(t):
-        up = ease(t, 2.30, 2.45) * (1 - ease(t, 2.70, 2.9))
-        n = ease(t, 4.7, 5.4)
-        return plus(times(LOOK_UP, .5 * up), dict(head=(3 + 6 * pulse(t, 3.5, .3, .6) - 7 * n, 0, 0), up_=-.3 * ease(t, 2.4, 2.8) * (1 - ease(t, 3.5, 3.9)), jaws=2), fee(t, .3, mix(6, -4, n), 12, mix(.6, .25, n), mix(1.1, .8, n)))
+        up = ease(t, 2.60, 2.78) * (1 - ease(t, 3.0, 3.2))
+        n = ease(t, 5.05, 5.6)
+        return plus(times(LOOK_UP, .5 * up), dict(head=(3 + 6 * pulse(t, 3.8, .3, .5) - 8 * n, 0, 0), chest=(-2 * n, 0, 0), up_=-.3 * ease(t, 3.0, 3.3) * (1 - ease(t, 3.9, 4.2)) - .45 * n, jaws=2),
+                    fee(mix(t, 5.3, ease(t, 5.0, 5.6)), .3, mix(6, -4, n), 12, mix(.6, .25, n), 1.1))
 
     def touch(t):
         tap = lambda a: pulse(t, a - .13, .13, .17)  # noqa: E731
-        p = boss.at(t).tip('r1')
-        r = T.right(h)
-        A, D = T.add(T.add(p, e, -.011), (0, .011, 0)), T.add(T.add(p, e, -.011), (0, .024, 0))
-        return [('l', T.add(A, r, -.005), tap(3.95) + tap(4.62)), ('r', T.add(D, r, .005), tap(4.27))]
+        return [('l', skin(t, .62), tap(4.40) + tap(4.95)), ('r', skin(t, .38), tap(4.66))]
     c.go(c.bug('small', 'young'), path, words=words, touch=touch, seed=.35)
-    c.rooms += [lambda t: [(x0, z0, .25), (x0 - .10, z0, .2)], lambda t: [(*way(t)[:2], .10), (*way(t + .5)[:2], .10), (*way(t + 1)[:2], .10), (f[0] + .02, f[2] + .10, .10)]]
+    c.rooms += [lambda t: [(*way(t)[:2], .10), (*way(t + .5)[:2], .10), (*way(t + 1)[:2], .10), (f[0] + .09, f[2] + .04, .10)]]
 
 
 # --- home -----------------------------------------------------------------------------------------------------------------------------------------
 class Pole:
-    """A leg of the spider between two bearers. The jaws decide where it is: the big one holds it at its thick end from the side, the small one its foot. lost: (from, to): the small one has lost it."""
+    """A leg of the spider on its way home, the way they really carry: the big one stands astride it, its foot end between her jaws, it hangs under her and trails out behind; a small one has the cut end in her
+    jaws, a second one goes on our side and holds it from there. lost: (from, to): the small one at the end has lost it."""
 
-    def __init__(self, c, leg, x, z, big, v, side, seed, lost=None, label=None):
-        self.L, self.leg, self.c, self.lost, self.side = T.Leg(leg, f'pole.{leg}'), leg, c, lost, side
-        self.v = v
+    def __init__(self, c, leg, x, z, big, v, seed, lost=None):
+        self.L, self.leg, self.lost, self.v, self.seed = T.Leg(leg, f'pole.{leg}'), leg, lost, v, seed
         a = self.a = c.bug(big, f'h.{leg}big')
-        b = self.b = c.bug('small', f'h.{leg}small')
-        self.k = .30 if big == 'soldier' else .20
-        turn = 9.0 * side                           # side + : she is on our side of it, and turns her head to it (to her left)
-        speed = lambda t: x + v * t + .010 * math.sin(2 * math.pi * .55 * t + 5 * seed)  # noqa: E731
-        s = T.Leg(leg, 'x')
-        s.put((0, .05, 0), (-1, 0, 0), knee=17, ankle=6)
-        far = lambda part, k: abs(s.on_leg(leg, part, k, 0)[0][0])  # noqa: E731
-        self.wide = math.dist(s.on_leg(leg, 'femur', self.k, 90)[0], s.on_leg(leg, 'femur', self.k, -90)[0]) / 2
-        self.span = abs(s.tip(leg)[0]) - far('femur', self.k)
-        hy = 24.0 * side
-        self.aw = lambda t: plus(dict(chest=(4, .35 * hy, 0), head=(8, .65 * hy, -4 * side), jaws=15, up_=.8, pitch=5, belly=(2, 0, 0)), fee(t, seed, 26, 30, .8, .7))  # noqa: E731
-        self.A = Player(a, lambda t: (speed(t), z + .5 * side * a.u * 5.5, 90 - turn), c.T1, words=self.aw, seed=seed)
-        off = self.jaw_off = T.sub(a.jaw(self.A.pose(0)), (speed(0), 0, z + .5 * side * a.u * 5.5))
+        b, d = c.bug('small', f'h.{leg}small'), c.bug('small', f'h.{leg}side')
+        self.zz = lambda t: z + .006 * math.sin(1.9 * t + 6 * seed)  # noqa: E731
+        go = lambda t: x + v * t + .010 * math.sin(2 * math.pi * .55 * t + 5 * seed)  # noqa: E731
+        aw = lambda t: plus(dict(up_=1.45 + .10 * math.sin(2 * math.pi * 1.1 * t + seed), chest=(-2, 0, 0), head=(-3 + 1.5 * math.sin(2 * math.pi * .55 * t), 4 * noise(.7 * t, seed), 0), jaws=11, belly=(5, 3 * math.sin(2.6 * t + seed), 0)), fee(t, seed, 26, 30, .8, .7))  # noqa: E731
+        way = lambda t: (go(t), self.zz(t), 90 + 2 * math.cos(1.9 * t + 6 * seed))  # noqa: E731
+        self.A = Player(a, way, c.T1, words=aw, seed=seed)
+        self.twin = Player(T.Bug(big, 'twin'), way, c.T1, words=aw, seed=seed)         # who is asked where the jaws are at other moments: an ant is where she was last put
+        lies = functools.lru_cache(4096)(self._pose)
 
-        def tail(t):
-            """Where the small one's jaws should be."""
-            return speed(t) + off[0] - self.span * .985, z + .5 * side * a.u * 5.5 + off[2] - side * self.wide
-        self.tail = tail
+        def pose(t):                                # (and the leg IS there then: on_leg may be asked)
+            p, self.L.at, self.L.lift, self.L.yaw = lies(t)
+            return self.L.set(p)
+        self.pose = pose
+        self.pose(0.0)
+        self.skin = lambda part, k, ang, deep: (lambda t: (self.pose(t), (lambda q: T.add(q[0], q[2], -deep))(self.L.on_leg(leg, part, k, ang)))[1])  # noqa: E731
+        near = max(range(0, 360, 15), key=lambda g: self.L.on_leg(leg, 'femur', .3, g)[2][2] - .25 * self.L.on_leg(leg, 'femur', .3, g)[2][1])
+        hip = max(range(0, 360, 15), key=lambda g: self.L.on_leg(leg, 'femur', .06, g)[2][2])
 
-        def path(t):
-            X, Z = tail(t)
-            X -= .054
+        def hold1(t):
+            k = 1.0
             if lost:
-                t0, t1 = lost                       # she stumbles, stands, looks, and runs after it
+                k = 1 - ease(t, lost[0] - .01, lost[0] + .04) * (1 - ease(t, lost[1] - .08, lost[1]))
+            return self.skin('femur', .05, hip, .004)(t), k
+
+        def way1(t):                                # she goes behind the end, a little on our side
+            q = self.skin('femur', .05, hip, .004)(t)
+            X, Z, H = q[0] - .050, q[2] + .012 + .004 * math.sin(2.6 * t + seed), 78 + 3 * math.sin(2.6 * t + 3 * seed)
+            if lost:                                # she stumbles, stands, looks, and runs after it
+                t0, t1 = lost
                 X -= flow(t, [(t0 - .12, 0), (t0 + .10, .03), (t0 + .55, .118), (t0 + .72, .125), (t1 - .05, .0), (t1 + .2, 0)])
-            return X, Z + .006 * math.sin(2.6 * t + 3 * seed), 90 + 3 * math.sin(2.6 * t + 3 * seed + 1.2)
+                Z += .012 * pulse(t, t0 + .5, .4, .4)
+            return X, Z, H
 
         def bw(t):
-            w = plus(dict(pitch=11, chest=(15, 0, 0), head=(6, 0, 0), up_=.6, jaws=16, belly=(3 * math.sin(5 * t), 7 * math.sin(2.6 * t + seed), 0)), fee(t, seed + .4, 22, 30, .8))
+            w = plus(dict(pitch=11, chest=(13, 0, 0), head=(5, 0, 0), up_=.7, jaws=16, belly=(3 * math.sin(5 * t), 7 * math.sin(2.6 * t + seed), 0)), fee(t, seed + .4, 22, 30, .8))
             if lost:
                 t0, t1 = lost
                 f, r = pulse(t, t0 - .10, .12, .30), ease(t, t0 + .5, t0 + .6) * (1 - ease(t, t1 - .1, t1))
                 o = ease(t, t0, t0 + .1) * (1 - ease(t, t1 - .06, t1))
                 w = plus(w, dict(pitch=-16 * f, head=(-16 * f + 8 * r, 12 * pulse(t, t0 + .25, .1, .2), 0), up_=-1.0 * f - .3 * r, jaws=18 * pulse(t, t0, .06, .3) + 16 * ease(t, t1 - .3, t1 - .1) * (1 - ease(t, t1 - .02, t1 + .03)), chest=(-7 * o, 0, 0)))
             return w
-        self.B = Player(b, path, c.T1, words=bw, seed=seed + .5)
-        c.add(a, self.A.pose)
-        c.add(b, self.B.pose)
-        c.add(self.L, self.pose)
-        self.now = None
+        side = self.skin('femur', .42, near, .004)
 
-    def ends(self, t):
-        a = self.a
-        p = self.A.pose(t)
-        j = a.jaw(p)
-        f, L = T.ahead(90), T.right(90)
-        q = T.add(j, L, -self.side * (self.wide - .003))
-        q = (q[0], q[1] + .004, q[2])
-        s = self.b.jaw(self.B.pose(t))
-        s = (s[0], s[1], s[2])
+        def way2(t):                                # beside it, her head turned in to it
+            q, H = side(t), 52 + 4 * math.sin(2.2 * t + 4 * seed)
+            e = ahead(H)
+            return q[0] - e[0] * .050, q[2] - e[2] * .050, H
+        c.add(a, self.A.pose)
+        c.add(b, Player(b, way1, c.T1, words=bw, hold=hold1, seed=seed + .5).pose)
+        c.add(d, Player(d, way2, c.T1, words=lambda t: plus(dict(pitch=6, chest=(10, 6, 0), head=(4, 10, 0), up_=.4, jaws=15, belly=(3, 6 * math.sin(2.9 * t + seed), 0)), fee(t, seed + .7, 24, 34, .8)), hold=lambda t: (side(t), 1.0), seed=seed + .23).pose)
+        c.add(self.L, self.pose)
+
+    def _pose(self, t):
+        L = self.L
+        j = self.twin.a.jaw(self.twin.pose(t))
+        m = (j[0] - .012, j[1] - .006, j[2])        # what she has between her jaws
+        y = .051 + .003 * math.sin(2 * math.pi * 1.1 * t + 3 * self.seed)
+        z = self.zz(t - .9) + .004 * math.sin(2.3 * t + self.seed)
         if self.lost:
             t0, t1 = self.lost
-            fall_ = clamp((t - t0) / .11) ** 2
-            hop = .010 * abs(math.sin(math.pi * clamp((t - t0 - .11) / .16))) + .004 * abs(math.sin(9 * t)) * (t > t0 + .27)
-            d = (self.tail(t)[0] + .004, .011 + hop * (fall_ >= 1), q[2] + .010 * math.sin(4 * t))
-            k = fall_ * (1 - ease(t, t1 - .02, t1 + .16))
-            if t > t1 + .16 or t < t0:
-                k = 0
-            s = mix(s, d, k)
-        return q, s
-
-    def pose(self, t):
-        q, s = self.ends(t)
-        roll = 4 * math.sin(2 * math.pi * .9 * t + self.v * 40)
-        up = (0.0, math.cos(math.radians(roll)), math.sin(math.radians(roll)))
-        return self.L.carry(q, s, up, knee=17 + 1.5 * math.sin(2 * math.pi * 1.1 * t), ankle=6, ka=('femur', self.k), kb=('tarsus', .97))
+            k = clamp((t - t0) / .11) ** 2 * (1 - ease(t, t1 - .02, t1 + .16)) if t0 <= t <= t1 + .16 else 0
+            y = mix(y, .019 + .012 * abs(math.sin(math.pi * clamp((t - t0 - .11) / .16))) + .003 * abs(math.sin(9 * t)), k)
+            z += .008 * math.sin(4 * t) * k
+        roll = math.radians(180 + 4 * math.sin(2 * math.pi * .9 * t + self.v * 40))
+        up, h = (0.0, math.cos(roll), math.sin(roll)), (m[0] - .40, y, z)
+        for _ in range(3):                          # (its length is what it is: the foot end is right, the cut end comes where it comes)
+            p = L.carry(h, m, up, knee=2, ankle=2, ka=('femur', .06), kb=('tarsus', .86))
+            q = mix(L.on_leg(self.leg, 'tarsus', .86, 0)[0], L.on_leg(self.leg, 'tarsus', .86, 180)[0], .5)
+            e = T.sub(m, q)
+            h = (h[0] + e[0], y, z)
+        return p, L.at, L.lift, L.yaw
 
 
 @shot
 def legs_home(c, boss):
-    # three poles pass; on the middle one the rider. 2.5 the rider crosses the moon, her head up; 2.8 its small bearer loses the end: it drops and drags, the rider is shaken and bites on; she runs after it and has it again at 3.85
-    Pole(c, 'l4', .68, .41, 'soldier', .24, 1, .25)
+    # three legs pass, each under a big soldier; on the middle one the rider. 2.5 she crosses the moon, her head up; 2.8 the small one at its end loses it: it drops and drags, the rider is shaken and bites on; she runs
+    # after it and has it again at 3.85
     lost = 2.8
-    m = Pole(c, 'l1', .015, .50, 'medium', .24, 1, .6, lost=(lost, lost + 1.05))
-    Pole(c, 'r4', -.57, .41, 'soldier', .235, 1, .85)
+    Pole(c, 'l4', .74, .43, 'soldier', .24, .25)
+    m = Pole(c, 'l1', .085, .50, 'soldier', .24, .6, lost=(lost, lost + 1.05))
+    Pole(c, 'r4', -.52, .43, 'soldier', .235, .85)
     a = c.bug('medium', 'rider')
 
     def pose(t):
@@ -1452,7 +1538,7 @@ def legs_home(c, boss):
         j = pulse(t, lost + .10, .05, .22) + .5 * pulse(t, lost + .37, .05, .2) - .4 * pulse(t, lost + 1.05, .12, .25)
         n = math.sin(2 * math.pi * 1.1 * t)
         chew = math.sin(2 * math.pi * .7 * t)
-        return clinging(a, m.L, 'l1', 'tibia', .55, 0, lift=.004 * j, head=(-6 + 24 * pulse(t, 2.45, .45, .4) - 18 + 3 * chew - 6 * j, 7 * noise(.8 * t, 3), 0), chest=(-3 - 4 * j, 0, 0), jaws=11 + 2 * chew, belly=(3 * n + 15 * j, 5 * noise(t, 5), 0), up_=.12 * n - .7 * j, **fee(t, .8, 44, 26, .7, .8))
+        return clinging(a, m.L, 'l1', 'femur', .16, 180, down=True, lift=.004 * j, head=(-6 + 24 * pulse(t, 2.45, .45, .4) - 18 + 3 * chew - 6 * j, 7 * noise(.8 * t, 3), 0), chest=(-3 - 4 * j, 0, 0), jaws=11 + 2 * chew, belly=(3 * n + 15 * j, 5 * noise(t, 5), 0), up_=.12 * n - .7 * j, **fee(t, .8, 44, 26, .7, .8))
     c.add(a, pose)
     r = T.dice(9)
     for i, (z, v) in enumerate(((-.10, .24), (-.26, .28), (-.42, .25))):
@@ -1463,13 +1549,19 @@ def legs_home(c, boss):
 
 @shot
 def fang(c, boss):
-    # the young one comes in with the fang 0-1.35; it pulls her over forwards 1.4, bang 1.56 it lies on its bow, hops once, she hangs on it with her behind in the air till 1.9; she heaves it up 1.9-2.5, nearly over backwards, and stands under it before the moon till 4.2; past the old one, a feeler on the
-    # stump of hers 5.2-5.4; out by 6.1. The broken one: comes from behind right .9-2.2, looks; 3.4-4.1 steps back and aside, 3.7-4.4 lowers her head; 6.0 lifts it and turns after her. The last half second nothing but that look
+    # the young one comes in with the fang 0-1.35; it pulls her over forwards 1.4, bang 1.56 it lies on its bow, hops once, she hangs on it with her behind in the air till 1.9; she heaves it up 1.9-2.5, nearly over backwards, and stands under it before the moon till 4.2; past the old one 5.0-6.0, a feeler on the
+    # stump of hers 5.6-5.72; on she marches, the camera with her, the fang swaying before the moon, to the end. The broken one: comes from behind right .9-2.2, looks; 3.4-4.1 steps back and aside, 3.7-4.4 lowers her head; 6.05 lifts it, turns after her, and stays behind
     y, F = c.bug('small', 'young'), T.Fang()
-    way = trail([(.61, .635), (.80, .645), (.925, .65), (1.13, .516), (1.62, .565)], [(-1, -.45), (0, .0), (1.3, 1.45), (1.45, 1.55), (1.75, 1.92), (2.0, 1.97), (4.15, 2.0), (4.5, 2.14), (5.0, 2.70), (5.5, 3.12), (6.2, 3.55), (7.5, 4.3)], by_point=True)
+    eye = next(q['cam'] for q in shots_.SHOTS if q['name'] == 'fang')
+    X = lambda t: mix(flow(t, [(-1, .43), (0, .61), (1.3, .885), (1.45, .905), (1.75, .925), (2.0, .925), (4.0, .925), (4.6, .97), (5.2, 1.06), (6, 1.2)]), eye(t, None)['from'][0] - .045 + .02 * ease(t, 6.6, 7.6) + .012 * math.sin(2.1 * t), ease(t, 4.5, 5.6))  # noqa: E731   from 5 on
+    Z = lambda x: flow(x, [(.3, .625), (.61, .635), (.80, .645), (.93, .65), (1.02, .595), (1.12, .475), (1.18, .452), (1.32, .50), (1.45, .575), (1.60, .60), (2, .60)])  # noqa: E731   the camera goes with her: she stays before the moon
+
+    def way(t):
+        x = X(t)
+        return x, Z(x), T.heading((.02, 0, Z(x + .01) - Z(x - .01)))
     side = lambda t: .022 * ease(t, 2.42, 2.62) - .022 * ease(t, 2.9, 3.6)  # noqa: E731
-    tilt = lambda t: flow(t, [(-.5, 30), (0, 33), (.5, 26), (1.0, 36), (1.35, 46), (1.56, 89), (1.64, 77), (1.73, 87), (1.90, 85), (2.14, 32), (2.36, -9), (2.62, 9), (2.9, 1), (3.4, 6), (4.1, 2), (4.5, 22), (5.2, 26), (9, 26)])  # noqa: E731
-    lean = lambda t: flow(t, [(0, 3), (.6, -6), (1.1, 4), (1.5, -4), (2.1, 0), (2.50, 13), (2.78, -7), (3.1, 5), (3.6, -3), (4.2, 2), (5, -3), (6, 2)])  # noqa: E731   + to us
+    tilt = lambda t: flow(t, [(-.5, 30), (0, 33), (.5, 26), (1.0, 36), (1.35, 46), (1.56, 89), (1.64, 77), (1.73, 87), (1.90, 85), (2.14, 32), (2.36, -9), (2.62, 9), (2.9, 1), (3.4, 6), (4.0, 2), (4.4, 15), (4.8, 20), (5.6, 14), (6.0, 3), (6.35, 9), (6.7, 0), (7.05, 8), (7.4, 0), (7.8, 6), (9, 3)])  # noqa: E731
+    lean = lambda t: flow(t, [(0, 3), (.6, -6), (1.1, 4), (1.5, -4), (2.1, 0), (2.50, 13), (2.78, -7), (3.1, 5), (3.6, -3), (4.2, 2), (5, 4), (5.7, -4), (6.1, 6), (6.5, -6), (6.9, 6), (7.3, -5), (7.7, 5), (9, 0)])  # noqa: E731   + to us
 
     hangs = lambda t: ease(t, 1.46, 1.60) * (1 - ease(t, 1.88, 2.06))  # noqa: E731
 
@@ -1482,7 +1574,7 @@ def fang(c, boss):
         rush = ease(t, 1.32, 1.50) * (1 - ease(t, 1.85, 2.05))
         over = hangs(t)
         heave = pulse(t, 2.05, .22, .30)
-        proud = ease(t, 2.2, 2.7) * (1 - .5 * ease(t, 4.1, 4.5))
+        proud = ease(t, 2.2, 2.7) * (1 - .5 * ease(t, 4.1, 4.5) + .75 * ease(t, 5.7, 6.4))
         dip = pulse(t, 1.98, .08, .30)
         return plus(dict(up_=.55 - .5 * rush + .55 * proud - .7 * dip - .4 * heave, pitch=5 - 9 * rush + 5 * proud + 3 * heave - 21 * over, chest=(8 - .16 * (a - 28) + 9 * over, .12 * b, 0), head=(14 - .40 * (a - 28) + 14 * over, -.10 * b, .5 * b), jaws=17, roll=.18 * b, waist=(0, .1 * b, 0),
                          belly=(9 + 10 * rush - 11 * proud + 6 * dip + 6 * heave - 14 * over + 10 * pulse(t, 1.60, .05, .2), .3 * b, 0)), fee(t, .3, mix(40, 46, proud), mix(38, 34, proud), .8, 1.0))
@@ -1493,13 +1585,13 @@ def fang(c, boss):
     def bpath(t):
         x, z, h = bp(t)
         k, m = ease(t, 3.40, 3.82), ease(t, 3.70, 4.12)
-        return x + .020 * k + .008 * m, z - .022 * k - .008 * m, BH - 5 * ease(t, 3.4, 4.1) - 52 * ease(t, 5.75, 6.9)
+        return x + .045 * k + .030 * m, z - .060 * k - .040 * m, BH - 5 * ease(t, 3.4, 4.1) - 98 * ease(t, 5.95, 7.2)
 
     def bw(t):
-        low = ease(t, 3.70, 4.40) * (1 - ease(t, 5.95, 6.6))
-        see, after = ease(t, 2.0, 2.5) * (1 - ease(t, 3.5, 3.9)), ease(t, 5.45, 6.4)
-        look = -14 * see + 5 * noise(.5 * t, 4) * (1 - low) - 14 * low * (1 - after) + 30 * after * (1 - .5 * ease(t, 6.0, 6.9))
-        g, f = ease(t, 4.35, 4.80) * (1 - ease(t, 5.5, 5.9)), fee(t, .7, mix(22, 4, low), mix(28, 34, low), .7, .5)
+        low = ease(t, 3.70, 4.40) * (1 - ease(t, 6.05, 6.6))
+        see, after = ease(t, 2.0, 2.5) * (1 - ease(t, 3.5, 3.9)), ease(t, 5.9, 6.7)
+        look = -14 * see + 5 * noise(.5 * t, 4) * (1 - low) - 14 * low * (1 - after) + 30 * after * (1 - .6 * ease(t, 6.0, 7.1))
+        g, f = ease(t, 4.35, 4.80) * (1 - ease(t, 5.85, 6.2)), fee(t, .7, mix(22, 4, low), mix(28, 34, low), .7, .5)
         f['feelers'] = (mix(f['feelers'][0], (48, 14), g), f['feelers'][1])                     # the stump goes out to her
         return plus(dict(head=(2 + 14 * see + 4 * low + 12 * ease(t, 6.0, 6.7), look, -20 * g), chest=(5 * see + 1 * low + 4 * ease(t, 6.0, 6.8), .4 * look, 0), up_=.3 * see - .7 * low + .1 * math.sin(2.2 * t), pitch=-1.5 * low, jaws=16 - 13 * low + 6 * see), f)
     B_ = c.go(c.bug('soldier', 'broken'), bpath, words=bw, seed=.6)
@@ -1508,7 +1600,7 @@ def fang(c, boss):
         """The end of what is left of the old one's broken feeler."""
         n = f'antenna_{da.SIDE["l"]}_'
         return T._wo(B_.a.world(n + '1', tuple(B_.a.pivot[n + '2']), B_.pose(t)))
-    pl = Player(y, shifted(way, dz=side, dh=lambda t: 8 * pulse(t, 2.50, .1, .2) - 5 * pulse(t, 2.95, .3, .5)), c.T1, words=words, seed=.35, touch=lambda t: [('l', stump(t), ease(t, 5.02, 5.18) * (1 - ease(t, 5.36, 5.54)))])
+    pl = Player(y, shifted(way, dz=side, dh=lambda t: 8 * pulse(t, 2.50, .1, .2) - 5 * pulse(t, 2.95, .3, .5)), c.T1, words=words, seed=.35, touch=lambda t: [('l', stump(t), ease(t, 5.44, 5.58) * (1 - ease(t, 5.72, 5.88)))])
     c.add(y, pl.pose)
 
     skin = [T.cf.lab.turn(tuple(o + n * k - v for o, n, k, v in zip(q['origin'], q['size'], e, q.get('pivot', (0, 0, 0)))), q.get('rotation', (0, 0, 0))) + tuple(q.get('pivot', (0, 0, 0))) for q in F.bones[0]['cubes']

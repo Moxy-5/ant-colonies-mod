@@ -222,15 +222,15 @@ def dragged(s, k):
     return (q[0] + .08 * k, 0.0, q[2] + .16 * k)
 
 
-# the raised legs, held up for good: folded and held in, like a hurt paw, each apart from the others
-UP = {'l1': (36, 72, 30, 32, 55), 'l2': (0, 74, 2, 40, 55), 'l3': (-42, 76, -38, 48, 55)}
+# the raised legs, held up for good: like three fingers, clear air between them from the cameras of the count (l1 lowest and in front, l3 steepest and at the back), the tips bent in a little
+UP = {'l1': (20, 43, 16, 26, 28), 'l2': (6, 62, 2, 50, 28), 'l3': (-22, 76, -60, 66, 32)}
 
 
 def held(leg, t, seed=0.0, amp=1.0, feel=0.0):
     """The leg held up: it is never quite still. feel: 0 to 1, it lets the foot down a little, to look for the ground."""
     a = UP[leg]
     n, m = T.noise(1.6 * t, seed), T.noise(1.6 * (t - .12), seed)
-    return (a[0] + 1.2 * n * amp, a[1] + 1.4 * n * amp - 22 * feel, a[2] + 2.0 * m * amp, a[3] + 2.4 * m * amp - 54 * feel, a[4] + 4 * m * amp - 30 * feel)
+    return (a[0] + 1.2 * n * amp, a[1] + 1.4 * n * amp - 8 * feel, a[2] + 2.0 * m * amp, a[3] + 2.4 * m * amp - 58 * feel, a[4] + 4 * m * amp)
 
 
 def feeling(t, a):
@@ -370,9 +370,12 @@ def rear(s, t):
 
 # --- 4 strike ----------------------------------------------------------------------------------------------------------------
 def pin(s):
-    """Where r1 stands on the young one: she lies flat on the ground exactly under it."""
+    """Where r1 stands on the young one: it presses the back half of her belly flat. (From the foot's own place in H a little towards the camera of `pinned`, so that it is seen to stand ON her and not behind.)"""
     q = s.stand_at('r1', (0, 0), H)
-    return (q[0], .018, q[2])
+    return (q[0] + PIN[0], .010, q[2] + PIN[1])
+
+
+PIN = (.020, .010)
 
 
 def struck(s):
@@ -380,12 +383,12 @@ def struck(s):
     return s.reach('l1', 14.5, 16.0, h=H)
 
 
-CALM = dict(up=.6, pitch=4, roll=0, yaw=0, slide=(0, 0), belly=(0, 0), jaws=14, spread=0, fangs=.6, palps=((25, 10, 20), (25, 10, 20)))         # as `pinned` begins
+CALM = dict(up=.6, pitch=4, roll=-1.5, yaw=0, slide=(-1.6, 1.2), belly=(0, 0), jaws=14, spread=0, fangs=.6, palps=((25, 10, 20), (25, 10, 20)))         # as `pinned` begins
 
 
 @shot
 def strike(s, t):
-    # it falls 0-.25; .25 it hits (r1 on the young one, l1 at .27); deepest .32; settled .60; fangs out .70-.95; draws back to 1.06; second jab hits 1.18 to its left, l1 slaps 1.20; up again 1.45-1.98
+    # it falls 0-.25; .25 it hits (r1 on the young one, l1 at .27); deepest .32; settled .60; fangs out .70-.95 while it sets its feet anew; draws back to 1.06; second jab hits 1.18 to its left, l1 slaps 1.20; up again 1.45-1.98
     w, A, h = falling(t + .15)
     give = ring_out(t, .25, 2.6, 7.5)               # the body goes on down, the legs give, it comes up again
     w = plus(w, up=-2.6 * give, pitch=-7 * give, slide=(0.0, .9 * give), belly=(-16 * ring_out(t, .27, 2.3, 6), 0))
@@ -398,8 +401,8 @@ def strike(s, t):
     r = Rig(s, h, **w)
     a, z = homes(s, REAR), homes(s)
     hit = pulse(t, .23, .07, .30) + .6 * pulse(t, 1.16, .07, .28)
-    for l, t0 in (('r2', .72), ('l2', .84), ('l3', 1.36), ('r3', 1.46), ('r4', 1.62), ('l4', 1.74)):                              # the knees fly out and up: the weight goes through the legs
-        r.stand(l, step(t, t0, t0 + .20, a[l], z[l], .03), (1.1 * hit, 0.0, {'2': .5, '3': 0.0, '4': -.7}[l[1]] * hit))
+    for l, t0 in (('r2', .64), ('l3', .70), ('r4', .76), ('l2', .82), ('r3', .86), ('l4', .90)):                              # the knees fly out and up: the weight goes through the legs. As it draws back it sets its feet; from 1.10 on they all stay down
+        r.stand(l, step(t, t0, t0 + .18, a[l], z[l], .03), (1.1 * hit, 0.0, {'2': .5, '3': 0.0, '4': -.7}[l[1]] * hit))
     slam(r, min(t, .6) + .15, A)
     if t >= .6:                                     # l1 is raised with the body, and slaps down beside
         a = (42, 48, 36, 22, 4)
@@ -413,24 +416,26 @@ def strike(s, t):
 # --- 5 pinned -----------------------------------------------------------------------------------------------------------------
 @shot
 def pinned(s, t):
-    # shoves .30-.75 to its left; 1.15-1.50 leans its weight onto r1 till 2.0; 2.10 stands dead still: somebody on the other side; 2.28 throws itself round to its left, l1 up 2.30, SLAPS 2.66;
+    # leans on r1 the whole time; shoves down on it .30-.48 and, harder, 1.15-1.36, holds that till 2.0; 2.10 stands dead still: somebody on the other side; 2.28 throws itself round to its left, l1 up 2.30, SLAPS 2.66;
     # r1 is pulled long and comes off 2.82, hangs over her 3.05, down 3.42 on the left; r2 follows 3.62-3.86
-    lean = flow(t, [(0, 0.0), (.30, 0.0), (.75, .6), (1.15, .4), (1.50, -1.1), (2.0, -.95), (2.26, -1.0), (2.62, 1.75), (3.1, 1.6), (3.6, .9), (4.3, .7), (5, .7)])       # + away from r1, to its left
+    lean = flow(t, [(0, 0.0), (.30, .25), (.48, -.75), (.80, -.3), (1.13, .1), (1.36, -1.1), (2.0, -1.0), (2.26, -1.05), (2.62, 1.75), (3.1, 1.6), (3.6, .9), (4.3, .7), (5, .7)])       # - onto r1, + away from it, to its left
+    shove = ring_out(t, .48, 2.3, 7) * .7 + ring_out(t, 1.36, 2.3, 6)
     turn = flow(t, [(0, 0.0), (.75, -3.0), (1.5, 4.0), (2.26, 5.0), (2.62, 22.0), (3.2, 19.0), (4.3, 17.0), (5, 17.0)])
     slap, land = ring_out(t, 2.64, 2.6, 7), ring_out(t, 3.42, 2.4, 6)
     still = 1 - ease(t, 1.95, 2.12) * (1 - ease(t, 2.26, 2.4))
     b = breath(t, 1.2) * still
     on = clamp(-lean)
+    load = clamp(on + .5 * pulse(t, .42, .08, .25) + .4 * pulse(t, 1.30, .08, .3), 0, 1.5) * (1 - ease(t, 2.3, 2.6))
     crouch = pulse(t, 2.14, .14, .16)
     lunge = ease(t, 2.30, 2.62)
-    w = plus(CALM, slide=(2.0 * lean, .9 * T.noise(1.3 * t, 2) * still + 1.8 * lunge - .8 * ease(t, 3.0, 4.0)), up=-.7 * on + .2 * b - .6 * crouch - 1.3 * slap - .8 * land, roll=2.4 * lean - 2 * land, pitch=-6 * lunge + 1.5 * b - 4 * slap,
+    w = plus(CALM, slide=(1.2 * lean + .9 * (lean > 0) * lean + 1.6 * lunge, .9 * T.noise(1.3 * t, 2) * still + 1.8 * lunge - .8 * ease(t, 3.0, 4.0)), up=-1.2 * on - .8 * shove + .2 * b - .6 * crouch - 1.3 * slap - .8 * land, roll=4.0 * lean + 1.5 * lunge - 2 * land - 2 * shove, pitch=-6 * lunge + 1.5 * b - 4 * slap,
              yaw=turn, jaws=12 * lunge, fangs=.5 * lunge + .1 * b, spread=8 * lunge)
     r = Rig(s, H, **w)
     q = homes(s)
     p = pin(s)
     out = s.reach('r1', 13.6, 12.8, h=H)
     if t < 2.82:                                    # (it presses by its knee that gives, the foot goes down by a hair only: she is under it)
-        r.stand('r1', (p[0], p[1] - .0018 * on, p[2]), (.5 * on, 0.0, .1 * on))
+        r.stand('r1', (p[0], p[1] - .0016 * load, p[2]), (.3 * load, .2 * load, .1 * load))
     else:                                           # off her: up, a moment in the air over her, then away and down
         up, go = dash(t, 2.82, 3.05), ease(t, 3.02, 3.38)
         c = mix(mix(p, T.add(p, T.ahead(H), -.022), up), out, go)
@@ -565,19 +570,23 @@ def rider(s, t):
 # --- 10 under ---------------------------------------------------------------------------------------------------------------
 @shot
 def under(s, t):
-    # l1 comes down out of the dark 0-.50 (tip .105 up), waits, draws back a little .80 (.125), comes down to stand 1.12 (.055), its body already leaning onto it; stands still over the jaws; SNATCHED 1.43-1.58
+    # l1 comes down out of the dark 0-.46 (tip .105 up), waits, draws back a little .66 (.118), comes right down between the jaws 1.04 (.040), its body leaning onto it; stands still; 1.25 they BITE: it jerks 1.25-1.35, whips up 1.35-1.50
     c = s.stand_at('l1', (0, 0), H)
-    y = flow(t, [(-.3, .36), (0, .27), (.50, .105), (.64, .100), (.82, .126), (1.12, .055), (1.20, .057), (3, .057)])
-    fwd = flow(t, [(0, .02), (.60, .012), (.82, -.012), (1.12, .0), (3, .0)])
+    y = flow(t, [(-.3, .36), (0, .27), (.46, .105), (.56, .102), (.68, .118), (1.04, .040), (1.12, .042), (3, .042)]) + .020 * pulse(t, 1.25, .035, .10) + .004 * wave(t, 1.25, 1.42, 16, .03)
+    fwd = flow(t, [(0, .02), (.50, .012), (.68, -.010), (1.04, .0), (3, .0)]) - .012 * pulse(t, 1.25, .04, .12)
     v = T.ahead(H)
-    go = dash(t, 1.43, 1.58)
-    n = flow(t, [(0, 7.0), (.6, 7.15), (.82, 7.05), (1.15, 7.6), (1.43, 7.6), (1.60, 6.7), (2.0, 7.0), (3, 7.0)])
-    w = plus(hang(n, t + 4), up=.9 + .5 * pulse(t, 1.43, .14, .4), pitch=5 * pulse(t, 1.43, .14, .4))
+    go = ease(t, 1.35, 1.50) ** 1.5
+    n = flow(t, [(0, 7.0), (.5, 7.15), (.68, 7.05), (1.06, 7.7), (1.27, 7.7), (1.52, 6.6), (1.95, 7.0), (3, 7.0)])
+    fl = pulse(t, 1.25, .05, .16) + 1.3 * pulse(t, 1.38, .13, .45)                  # it flinches with the bite, then the whole body goes back and up with the leg
+    w = plus(hang(n, t + 4), up=.9 + .7 * fl, pitch=5 * fl, roll=-3 * fl, slide=(-1.2 * fl, -1.0 * fl))
     r = Rig(s, H, **w)
     for l, q in spread(s, H, 7).items():
         r.stand(l, q)
-    fear = ease(t, 1.18, 1.26) * (1 - ease(t, 1.40, 1.46))
-    r.lift('l1', (c[0] + v[0] * fwd + .0012 * fear * shiver(t, 1), y, c[2] + v[2] * fwd), held('l1', t), go + .12 * ring_out(t, 1.54, 2.6, 5), dash(t, 1.46, 1.64) + .18 * ring_out(t, 1.60, 2.6, 5))
+    fear = ease(t, 1.08, 1.16) * (1 - ease(t, 1.22, 1.26))
+    whip = wave(t, 1.50, 2.3, 3.2, .06) * (1 - ease(t, 1.7, 2.3))
+    A = held('l1', t)
+    A = (A[0], A[1] + 6 * whip, A[2], A[3] + 15 * whip, A[4])
+    r.lift('l1', (c[0] + v[0] * fwd + .0012 * fear * shiver(t, 1), y, c[2] + v[2] * fwd), A, go + .12 * ring_out(t, 1.50, 2.6, 5), ease(t, 1.38, 1.56))
     return r.pose()
 
 
@@ -597,29 +606,30 @@ def footing(r, places, t, n, tr=0.0, more=0.0, but=()):
 
 @shot
 def count_b(s, t):
-    # l1 feels for the ground .30-1.05, pulled back 1.05-1.22; leans 1.35-1.75; l3 pulls at them 1.52-1.70, not yet; up 1.82-2.12, kicks 2.12-2.60; it loses its balance 2.38, falls to that side, caught 2.68 by l4 (steps 2.50-2.68) and r3
-    # (2.62-2.80), swings back over 3.0, hangs lower, breathes
-    n = flow(t, [(0, 7.0), (1.35, 7.0), (1.75, 6.2), (2.3, 6.3), (3.2, 5.95), (3.8, 6.0), (9, 6.0)])
-    L = lurch(t, 2.38, .30, 1.35, 3.6)
+    # l1 feels for the ground .08-.78, pulled back .83-1.0; leans 1.0-1.35; l3 pulls at them 1.10-1.28, not yet; up 1.36-1.62, kicks 1.62-1.95, it stands up tall 1.70; it loses its balance 1.86, falls to that side, caught 2.18 by l4 (2.00-2.18)
+    # and r3 (2.12-2.30), swings back over 2.55, a smaller second one 2.85, hangs lower, breathes
+    n = flow(t, [(0, 7.0), (1.0, 7.0), (1.35, 6.2), (1.8, 6.3), (2.7, 5.95), (3.2, 6.0), (9, 6.0)])
+    L = lurch(t, 1.86, .32, 1.35, 3.0)
     drop = max(0.0, L)
-    sh = wave(t, 2.10, 2.60, 3.4, .10)
-    feel = feeling(t, .30)
-    tired = .3 * ease(t, .5, 4)
-    w = plus(hang(n, t, tired), roll=-1.8 * sh + 3.0 * feel, yaw=1.8 * sh, slide=(-.4 * sh + .5 * feel, .4 * feel), up=-.6 * pulse(t, 1.50, .10, .25) - .3 * feel)
-    w = tipped(plus(w, up=1.3 * pulse(t, 2.16, .16, .22), roll=-3 * pulse(t, 2.16, .16, .22)), L, 1.2, -.35)       # (the leg comes free: for a moment it stands up tall)
+    sh = wave(t, 1.62, 2.00, 3.4, .08)
+    feel = feeling(t, .08)
+    tired = .3 * ease(t, .5, 3.5)
+    tall = pulse(t, 1.66, .18, .22)                 # the leg comes free: for a moment it stands up tall
+    w = plus(hang(n, t, tired), roll=-1.8 * sh + 3.0 * feel - 3 * tall, yaw=1.8 * sh, slide=(-.4 * sh + .5 * feel, .4 * feel), up=-.6 * pulse(t, 1.08, .10, .25) - .3 * feel + 1.4 * tall)
+    w = tipped(w, L, 1.25, -.35)
     r = Rig(s, COUNT, **w)
     a, z = spread(s, COUNT, 7), spread(s, COUNT, 6)
-    a['l4'] = step(t, 2.50, 2.68, a['l4'], z['l4'], .055)
-    a['r3'] = step(t, 2.62, 2.80, a['r3'], z['r3'], .035)
-    footing(r, a, t, n, .5 * ease(t, 2.6, 3.0), .55 * drop, ('l1', 'l3'))
-    r.air('l1', held('l1', t, 0, 1, feel + .45 * drop))
-    A = shaken(t, 2.10, 2.62, 3.4, 20, .07, (-34, 62, -32, 34, 24))
-    k = ease(t, 2.5, 2.95)
-    A = tuple(mix(x, y, k) for x, y in zip(A, held('l3', t - 4.3, 2)))
-    if t < 1.5:
+    a['l4'] = step(t, 2.00, 2.18, a['l4'], z['l4'], .055)
+    a['r3'] = step(t, 2.12, 2.30, a['r3'], z['r3'], .035)
+    footing(r, a, t, n, .5 * ease(t, 2.1, 2.5), .55 * drop, ('l1', 'l3'))
+    r.air('l1', held('l1', t, 0, 1, feel + .2 * drop))
+    A = shaken(t, 1.62, 2.02, 3.4, 16, .07, (-24, 70, -48, 58, 28))
+    k = ease(t, 1.95, 2.4)
+    A = tuple(mix(x, y, k) for x, y in zip(A, held('l3', t - 3.8, 2)))
+    if t < 1.08:
         r.stand('l3', a['l3'], (bow(n), 0, 0))
     else:
-        r.lift('l3', a['l3'], A, .10 * pulse(t, 1.52, .12, .08) + ease(t, 1.82, 2.08), .08 * pulse(t, 1.54, .12, .08) + ease(t, 1.88, 2.16))
+        r.lift('l3', a['l3'], A, .10 * pulse(t, 1.10, .12, .08) + ease(t, 1.36, 1.60), .08 * pulse(t, 1.12, .12, .08) + ease(t, 1.42, 1.68))
     return r.pose()
 
 
@@ -640,36 +650,36 @@ def sagging(leg, t, tr, seed=0.0, feel=0.0):
 
 @shot
 def count_c(s, t):
-    # l2 pulls at them .50-.75, not yet; comes up slowly .95-1.45, one weak kick; it loses its balance 1.46, nearly lies on its left at 1.82, caught by l4 (1.62-1.82) and r4 (1.80-2.0); then it sways like a chair on two legs:
-    # over to its right 2.35, to its left 3.0 (l1 feels for the ground 2.35-3.1, pulled back 3.1-3.27), to its right 3.7 and there it hangs and trembles, more and more; r1 slips by a hair 4.36-4.44
-    n = flow(t, [(0, 6.0), (.5, 6.0), (1.0, 5.6), (1.5, 5.4), (2.4, 5.0), (9, 5.0)])
-    tr = .25 + .35 * ease(t, 1.7, 2.4) + .5 * ease(t, 3.0, 4.4)
-    L = lurch(t, 1.46, .36, 1.1, 3.4)
+    # l2 pulls at them .30-.52, not yet; comes up slowly .66-1.12, one weak kick; stands tall 1.05; it loses its balance 1.14, nearly lies on its left at 1.54, caught by l4 (1.34-1.54) and r4 (1.52-1.72); then it sways like a chair on two legs:
+    # over to its right 2.05, to its left 2.70 (l1 feels for the ground 2.05-2.8, pulled back 2.8-2.97), to its right 3.35 and there it hangs and trembles, more and more; r1 slips by a hair 3.96-4.04
+    n = flow(t, [(0, 6.0), (.3, 6.0), (.7, 5.6), (1.2, 5.4), (2.1, 5.0), (9, 5.0)])
+    tr = .25 + .35 * ease(t, 1.4, 2.1) + .5 * ease(t, 2.7, 4.0)
+    L = lurch(t, 1.14, .40, 1.1, 3.4)
     drop = max(0.0, L)
-    sway = flow(t, [(0, 0.0), (1.9, 0.0), (2.35, .9), (3.02, -1.1), (3.70, 1.05), (4.6, 1.15), (6, 1.15)])
-    slip = dash(t, 4.36, 4.44)
-    feel = feeling(t, 2.35)
-    a, b = hang(n, t - 4.6, .3 + .3 * ease(t, .5, 3)), five(t - 4.6, tr, sway)
-    w = blend({'spread': 0.0, **a}, b, ease(t, 1.9, 2.4)) if t < 2.4 else b
-    w = tipped(plus(w, up=-.5 * pulse(t, .48, .12, .25) - .35 * slip, roll=-.8 * slip), L, 1.4, .3)
-    w = plus(w, up=1.3 * pulse(t, 1.28, .16, .24), roll=-3 * pulse(t, 1.28, .16, .24))
+    sway = flow(t, [(0, 0.0), (1.6, 0.0), (2.05, .9), (2.70, -1.1), (3.35, 1.05), (4.2, 1.15), (6, 1.15)])
+    slip = dash(t, 3.96, 4.04)
+    feel = feeling(t, 2.05)
+    a, b = hang(n, t - 4.2, .3 + .3 * ease(t, .5, 3)), five(t - 4.2, tr, sway)
+    w = blend({'spread': 0.0, **a}, b, ease(t, 1.6, 2.1)) if t < 2.1 else b
+    w = tipped(plus(w, up=-.5 * pulse(t, .28, .12, .25) - .35 * slip, roll=-.8 * slip), L, 1.5, .3)
+    w = plus(w, up=1.3 * pulse(t, .94, .18, .26), roll=-3 * pulse(t, .94, .18, .26))
     r = Rig(s, COUNT, **w)
     a, z = spread(s, COUNT, 6), spread(s, COUNT, 5)
     v = T.unit(a['r1'])
     a['r1'] = T.add(a['r1'], v, .013 * slip)
-    a['l4'] = step(t, 1.62, 1.82, a['l4'], z['l4'], .055)
-    a['r4'] = step(t, 1.80, 2.00, a['r4'], z['r4'], .035)
-    footing(r, a, t - 4.6, n, tr, .7 * drop + .25 * max(0.0, -sway), ('l1', 'l2', 'l3'))
-    r.air('l1', sagging('l1', t - 4.6, tr, 0, feel + .5 * drop))
-    r.air('l3', sagging('l3', t - 4.6, tr, 2))
-    A = list(sagging('l2', t - 4.6, tr, 4, .45 * drop))
-    kick = wave(t, 1.30, 1.75, 2.6, .12)
+    a['l4'] = step(t, 1.34, 1.54, a['l4'], z['l4'], .055)
+    a['r4'] = step(t, 1.52, 1.72, a['r4'], z['r4'], .035)
+    footing(r, a, t - 4.2, n, tr, .7 * drop + .25 * max(0.0, -sway), ('l1', 'l2', 'l3'))
+    r.air('l1', sagging('l1', t - 4.2, tr, 0, feel + .2 * drop))
+    r.air('l3', sagging('l3', t - 4.2, tr, 2))
+    A = list(sagging('l2', t - 4.2, tr, 4, .15 * drop))
+    kick = wave(t, .98, 1.4, 2.6, .12)
     A[1] += 7 * kick
-    A[3] += 16 * wave(t - .08, 1.30, 1.75, 2.6, .12)
-    if t < .5:
+    A[3] += 16 * wave(t - .08, .98, 1.4, 2.6, .12)
+    if t < .3:
         r.stand('l2', a['l2'], (bow(n), 0, 0))
     else:
-        r.lift('l2', a['l2'], A, .12 * pulse(t, .52, .14, .10) + ease(t, .95, 1.40), .09 * pulse(t, .55, .14, .10) + ease(t, 1.02, 1.50))
+        r.lift('l2', a['l2'], A, .12 * pulse(t, .32, .14, .10) + ease(t, .66, 1.08), .09 * pulse(t, .35, .14, .10) + ease(t, .72, 1.16))
     return r.pose()
 
 
@@ -685,32 +695,36 @@ def down(t, amp=1.0):
 
 @shot
 def slip(s, t):
-    # tugs .50-.62, 1.00-1.14; 1.50-1.62 the foot goes; for a moment (1.60-1.78) it hangs in the balance over nothing, all legs stretched; then it falls 1.78-2.10. The raised legs shoot down: l1 lands 2.04, l2 2.08, l3 2.16.
-    # Settled 2.6. Pushes up 2.75-3.15, gives up 3.17-3.42
-    pull = SLIPPED + .12 * dash(t, .50, .62) + .17 * dash(t, 1.00, 1.14) + .30 * dash(t, 1.50, 1.64) + (1 - SLIPPED - .59) * ease(t, 1.72, 2.10)
+    # tugs .32-.44, .78-.92; 1.18-1.32 the foot goes. It hangs in the balance 1.28-1.60, up on its last legs, and tips, slowly at first: one sees that it is lost. Falls 1.58-2.05: its right front hits first (1.95), then the rest (2.05).
+    # l1 lands 2.02, l2 2.08, l3 2.16, their knees go on out; the body bounces once 2.05-2.42, a little one to 2.6. Pushes up 2.95-3.30, gives up 3.32-3.55
+    pull = SLIPPED + .12 * dash(t, .32, .44) + .17 * dash(t, .78, .92) + .30 * dash(t, 1.18, 1.32) + (1 - SLIPPED - .59) * ease(t, 1.62, 2.05)
     tug = lambda a: pulse(t, a, .08, .36)  # noqa: E731
-    tr = 1.1 - 1.1 * ease(t, 1.5, 1.8)
-    hang_ = ease(t, 1.52, 1.68) * (1 - ease(t, 1.78, 1.95))                      # the moment of balance: up on its last legs, already tipping
-    w = plus(five(t, tr), up=-.3 * tug(.52) - .1 * tug(1.02) + 1.6 * hang_, roll=-1.5 * tug(.52) - 2.0 * tug(1.02) - 2 * hang_, pitch=-2.5 * tug(.52) - 4 * tug(1.02) + 5 * hang_, slide=(-.4 * tug(1.02) - .6 * hang_, .5 * tug(1.02)), fangs=.3 * tug(1.02), jaws=8 * tug(1.02))
-    w = blend(w, down(t - 4.0), fall(t, 1.76, 2.10))
-    hit = ring_out(t, 2.10, 2.0, 6)
-    # it falls on its right front first, then the rest
-    w = plus(w, roll=-8 * pulse(t, 1.74, .34, .35) + 3 * hit, pitch=-8 * pulse(t, 1.76, .34, .40), up=.45 * hit, belly=(-9 * hit, 0))
-    push = ease(t, 2.72, 3.12) * (1 - fall(t, 3.17, 3.40))
-    w = plus(w, up=1.7 * push + .10 * push * shiver(t, 3) - .35 * ring_out(t, 3.40, 2.2, 7), pitch=4 * push, roll=-4 * push + .8 * push * shiver(t, 5), belly=(-4 * push, 0))
+    tr = 1.1 - 1.1 * ease(t, 1.2, 1.5)
+    up = ease(t, 1.18, 1.38) * (1 - ease(t, 1.60, 1.95))
+    lost = clamp((t - 1.32) / .70) ** 1.6 * (1 - ease(t, 1.95, 2.10))                 # the tilt: slowly, then faster and faster
+    w = plus(five(t, tr), up=-.3 * tug(.34) - .1 * tug(.80) + 2.4 * up + 1.6 * lost, roll=-1.5 * tug(.34) - 2.0 * tug(.80) + 5 * up - 26 * lost, pitch=-2.5 * tug(.34) - 4 * tug(.80) + 4 * up - 15 * lost,
+             slide=(-.4 * tug(.80) - 2.2 * lost, .5 * tug(.80) + 2.0 * lost), fangs=.3 * tug(.80) + .5 * lost, jaws=8 * tug(.80) + 14 * lost)
+    w = blend(w, down(t - 4.0), clamp((t - 1.58) / .47) ** 2.4)
+    x = t - 2.05
+    bounce = (math.sin(math.pi * x / .36) if 0 < x < .36 else .3 * math.sin(math.pi * (x - .36) / .20) if .36 <= x < .56 else 0.0)
+    w = plus(w, up=1.35 * bounce, pitch=2.5 * bounce, roll=4 * bounce, belly=(-7 * bounce + 9 * pulse(t, 2.03, .04, .22), 0))
+    push = ease(t, 2.92, 3.28) * (1 - fall(t, 3.32, 3.55))
+    w = plus(w, up=1.7 * push + .10 * push * shiver(t, 3) - .35 * ring_out(t, 3.55, 2.2, 7), pitch=4 * push, roll=-4 * push + .8 * push * shiver(t, 5), belly=(-4 * push, 0))
     r = Rig(s, H, **w)
     a, z = spread(s, H, 5), wide(s)
     a['r1'] = dragged(s, pull)
-    footing(r, a, t, mix(5, 8, ease(t, 1.8, 2.3)), tr + .7 * push, .5 * pulse(t, 2.02, .10, .35), ('l1', 'l2', 'l3'))
-    for l, t0, t1, seed in (('l1', 1.76, 2.04, 0), ('l2', 1.80, 2.08, 4), ('l3', 1.86, 2.16, 2)):
+    splay = pulse(t, 2.05, .12, .5)
+    footing(r, a, t, mix(5, 8, ease(t, 1.7, 2.3)), tr + .7 * push, .9 * splay, ('l1', 'l2', 'l3'))
+    for l, t0, t1, seed in (('l1', 1.58, 2.02, 0), ('l2', 1.64, 2.08, 4), ('l3', 1.70, 2.16, 2)):
         if t >= t1:
-            r.stand(l, z[l], knock(t, push, int(l[1]) + 5))
+            n = knock(t, push, int(l[1]) + 5)
+            r.stand(l, z[l], (n[0] + .5 * pulse(t, t1, .08, .4), n[1], n[2]))
         else:
             A = list(sagging(l, t, tr, seed))
-            A[1] += 6 * tug(1.02) - 10 * hang_
-            A[3] += 9 * tug(1.06) + 6 * hang_
-            A[4] -= 40 * hang_
-            r.lift(l, z[l], A, 1 - fall(t, t0, t1), 1 - fall(t, t0 + .03, t1))
+            A[1] += 6 * tug(.80) - 10 * up
+            A[3] += 9 * tug(.84) + 8 * up + 10 * lost
+            A[4] -= 24 * up
+            r.lift(l, z[l], A, 1 - clamp((t - t0) / (t1 - t0)) ** 2.2, 1 - clamp((t - t0 - .04) / (t1 - t0 - .04)) ** 2.2)
     return r.pose()
 
 
@@ -730,11 +744,11 @@ def over(s, t):
 
 @shot
 def last(s, t):
-    # 1.00 the jaws close: a jolt through everything (highest 1.07, back 1.4, a smaller one 1.5); fangs snap open 1.00-1.10, wide till 1.55, then shut till 2.5; palps sink with them; the body sinks by a hair 2.1-2.6
+    # 1.00 the jaws close: a jolt through everything (highest 1.07, back 1.4, a smaller one 1.5); fangs snap open 1.00-1.10, wide till 1.45, then shut till 2.25; palps sink with them; the body sinks by a hair 1.8-2.35; then nothing moves (`fold` goes on from here)
     j = pulse(t, 1.00, .07, .32) + .35 * pulse(t, 1.44, .06, .24)
     wide_ = dash(t, 1.00, 1.11)
-    shut = ease(t, 1.55, 2.50)
-    sink = ease(t, 2.05, 2.60)
+    shut = ease(t, 1.45, 2.25)
+    sink = ease(t, 1.80, 2.35)
     life = 1 - shut
     w = plus(down(t + 4.0, .45 * (1 - sink)), up=1.3 * j + 1.4 * wide_ * life - .35 * sink, pitch=5.0 * j + 9.0 * wide_ * life - 1.0 * sink, roll=-5 * j, belly=(-7 * j - 13 * wide_ * life, 0.0))
     w['fangs'] = mix(mix(w['fangs'], 1.3, wide_), 0.0, shut)
@@ -750,9 +764,9 @@ def last(s, t):
 
 
 # --- 16 fold ----------------------------------------------------------------------------------------------------------------
-# where it all ends, like a closed hand: (az, el) of the thigh, out and forward of the tip. The knees stand evenly round it, up and out, and every shin comes straight back in under its own hip:
-# nothing goes through anything (searched for with a check of every box against every other; try others only with such a check)
-IN = {'1': (65, 56, 2.64, 4.32), '2': (24, 54, 2.41, 2.79), '3': (-18, 55, 2.10, 1.34), '4': (-58, 57, 2.44, -.47)}
+# where it all ends, like a closed hand that lies on the ground: (az, el) of the thigh, out and forward of the tip. The body lies on its belly, the knees stand evenly round it, and every foot comes back in close beside
+# its own hip. Nothing goes through anything (searched for with a check of every box against every other; try others only with such a check)
+IN = {'1': (55, 66, 3.92, 6.70), '2': (17, 65, 5.11, 3.84), '3': (-13, 68, 5.16, .42), '4': (-47, 68, 4.22, -2.98)}
 
 
 def curl(r, leg, q, k, kt, high):
@@ -779,17 +793,17 @@ def curl(r, leg, q, k, kt, high):
 
 @shot
 def fold(s, t):
-    # dark till .7; the knees begin to rise .85, the tips come in from 1.0, one leg after the other, slower and slower; all but r1 are in at 3.6-3.8, r1, the young one's foot, at 4.0; last sigh 4.15-4.7; then nothing moves
-    keys = [(0, 0.0), (.14, .12), (.42, .52), (.72, .86), (1, 1.0)]
-    k = flow((t - .9) / 3.0, keys)
-    w1 = dict(up=0.0, roll=0.0, pitch=0.0, yaw=0.0, slide=(0.0, 0.0), belly=(3.0, 0.0), palps=((34, -66, -66), (34, -66, -66)), jaws=0.0, spread=0.0, fangs=0.0)
-    w = blend(last_words(), w1, k)
-    sigh = ease(t, 4.15, 4.35) * (1 - ease(t, 4.35, 4.72))
-    w = plus(w, up=.25 * sigh, belly=(-3.0 * sigh, 0.0))
+    # exactly as `last` leaves it, belly on the ground; nothing till 1.4 (they climb down from its legs). The knees rise first (1.5), then the feet come in over the ground, one after the other, slower and slower: all but r1 are in at 4.3-4.4,
+    # r1, the young one's foot, at 4.65. The body stays down all the time and only levels out, very slowly (somebody stands on it). Last sigh: up by a hair 4.75-5.0, sinks lower than before till 5.5. Then nothing moves
+    keys = [(0, 0.0), (.16, .10), (.45, .52), (.74, .87), (1, 1.0)]
+    w1 = dict(up=-2.45, roll=0.0, pitch=0.0, yaw=0.0, slide=(-.4, 0.0), belly=(2.0, 0.0), palps=((34, -66, -66), (34, -66, -66)), jaws=0.0, spread=0.0, fangs=0.0)
+    w = blend(last_words(), w1, ease(t, 1.5, 4.5))
+    sigh = ease(t, 4.72, 5.0) * (1 - ease(t, 5.0, 5.5))
+    w = plus(w, up=.22 * sigh - .16 * ease(t, 5.0, 5.5), belly=(-2.0 * sigh, 0.0))
     r = Rig(s, H, **w)
     for l, q in wide(s).items():
-        a, b = {'l1': (.90, 3.65), 'l2': (.98, 3.6), 'l3': (1.06, 3.7), 'l4': (1.2, 3.8), 'r2': (1.0, 3.7), 'r3': (1.12, 3.75), 'r4': (1.25, 3.8), 'r1': (1.35, 4.0)}[l]
-        curl(r, l, q, flow((t - a - .12) / (b - a - .12), keys), flow((t - a) / (.8 * (b - a)), keys), .014)
+        a, b = {'l1': (1.45, 4.3), 'l2': (1.55, 4.25), 'l3': (1.62, 4.35), 'l4': (1.75, 4.4), 'r2': (1.5, 4.3), 'r3': (1.66, 4.35), 'r4': (1.8, 4.4), 'r1': (1.9, 4.65)}[l]
+        curl(r, l, q, flow((t - a - .15) / (b - a - .15), keys), flow((t - a) / (.8 * (b - a)), keys), .014)
     return r.pose()
 
 
