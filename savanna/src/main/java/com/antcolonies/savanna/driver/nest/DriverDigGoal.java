@@ -20,7 +20,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * A driver ant at a wall of soil: she stands on real ground with her feet against it, bites, strikes with her front legs,
- * the cubes leave the wall at the stroke and the crumbs fly back under her; then she steps aside to her other column, and
+ * and stroke by stroke the soil comes out of the wall and flies back under her; then she steps aside to her other column, and
  * when both are gone a cube forward ({@code docs/plans/driver-ants-ten/swipe.md}). When the loose soil behind her is in her
  * way she lets go, and carries a load of it out herself ({@link DriverHaulGoal}).
  */
@@ -44,8 +44,12 @@ public final class DriverDigGoal extends Goal {
     @Nullable
     private DriverFace.Strike strike;
     private Do now = Do.WALK;
-    private int ticks, breaksAt, endsAt, hurtAt;
-    private boolean struck, over;
+    @Nullable
+    private DriverSwipe swipe;
+    private int ticks, endsAt;
+    /** The cubes have left the wall; the soil has given. */
+    private boolean swapped, struck, over;
+    private SoundType sound = SoundType.GRAVEL;
 
     public DriverDigGoal(DriverAntEntity ant) {
         this.ant = ant;
@@ -92,7 +96,7 @@ public final class DriverDigGoal extends Goal {
     @Override
     public void stop() {
         if (home != null && place != null) {
-            home.leave(place);
+            home.leave((ServerLevel) ant.level(), place);
         }
         ant.getNavigator().stop();
         if (ant.hurtTime == 0 && (now == Do.STRIKE || now == Do.ASIDE)) { // (hurt: she flinches now)
@@ -151,15 +155,23 @@ public final class DriverDigGoal extends Goal {
             case STRIKE -> {
                 DriverStep.toward(ant, strike.stand(), 0.004);
                 DriverStep.turn(ant, strike.yaw(), 6.0F);
-                if (!struck && ticks >= breaksAt) {
-                    struck = true;
-                    int cubes = home.breaks(level, ant, place, strike);
-                    if (cubes > 0) {
-                        crack(level, 0.32F, 0.75F);
+                if (!swapped && ticks >= swipe.swap()) {
+                    swapped = true;
+                    if (home.breaks(level, ant, place, strike) == 0) {
+                        struck = true;              // (somebody else has taken it)
                     }
-                } else if (ticks < breaksAt && ticks > breaksAt / 2 && (breaksAt - ticks) % 7 == 0) {
-                    crack(level, 0.07F, 1.5F);
+                } else if (swapped && !struck && ticks >= swipe.gives()) {
+                    struck = true;
+                    home.settles(level, place);
+                    crack(level, 0.32F, 0.75F);
+                } else if (!struck) {
+                    for (float stroke : swipe.loosens()) {
+                        if (ticks == Math.round(stroke)) {
+                            crack(level, 0.07F, 1.5F);
+                        }
+                    }
                 }
+                home.strikes(place, ticks >= endsAt);
                 if (ticks >= endsAt) {
                     boolean fromOver = strike.cubes().stream().anyMatch(p -> p.block().getY() > strike.stand().y + 0.9) || strike.hit().y > strike.stand().y + 0.6;
                     if (struck && fromOver && !strike.down() && ant.getRandom().nextInt(SHAKES_ONE_IN) == 0) {
@@ -238,19 +250,16 @@ public final class DriverDigGoal extends Goal {
         String clip = DriverClips.or(ant, strike.down() ? "dig_down" : "dig", "dig");
         ant.stopActing();
         int takes = ant.act(clip);
-        breaksAt = Math.max(1, DriverClips.at(ant, strike.down() ? DriverClips.Moment.DIG_DOWN_BREAK : DriverClips.Moment.DIG_BREAK));
-        endsAt = Math.max(takes, breaksAt + 1);
-        if (DriverHome.pace > 1) {                  // (tests)
-            breaksAt = Math.max(2, breaksAt / DriverHome.pace);
-            endsAt = Math.max(breaksAt + 1, endsAt / DriverHome.pace);
-        }
+        swipe = DriverSwipe.of(ant.build(), DriverClips.at(ant, strike.down() ? DriverClips.Moment.DIG_DOWN_BREAK : DriverClips.Moment.DIG_BREAK)).hurried(DriverHome.pace);
+        endsAt = Math.max(takes / Math.max(1, DriverHome.pace), swipe.gives() + 1);
+        swapped = false;
         struck = false;
+        sound = level.getBlockState(strike.cubes().get(0).block()).getSoundType(level, strike.cubes().get(0).block(), ant);
         go(Do.STRIKE);
-        home.bites(level, place, strike, breaksAt * 2 / 3, breaksAt);
+        home.bites(level, place, strike, swipe);
     }
 
     private void crack(ServerLevel level, float loud, float high) {
-        SoundType sound = level.getBlockState(strike.cubes().get(0).block()).getSoundType(level, strike.cubes().get(0).block(), ant);
         level.playSound(null, strike.hit().x, strike.hit().y, strike.hit().z, sound.getHitSound(), SoundSource.BLOCKS, loud * 0.6F, high + 0.15F * level.random.nextFloat());
     }
 }

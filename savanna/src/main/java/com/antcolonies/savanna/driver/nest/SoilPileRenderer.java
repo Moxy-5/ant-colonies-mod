@@ -11,8 +11,6 @@ import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.ModelBakery;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
@@ -21,7 +19,7 @@ import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
-/** Draws a {@link SoilPile}: a mound of little lumps with the soil's own picture on them, the cracks, and what falls and flies. */
+/** Draws a {@link SoilPile}: a mound of little lumps with the soil's own picture on them, and what comes to it from the wall ({@link BitDrawer}). */
 public final class SoilPileRenderer extends EntityRenderer<SoilPile> {
     /** Lumps in a whole mound, its half width and its height (blocks). */
     private static final int LUMPS = 96;
@@ -48,6 +46,8 @@ public final class SoilPileRenderer extends EntityRenderer<SoilPile> {
         }
         return to / (LUMPS + 1.0F);
     }
+
+    private static final BitDrawer LOOSE = new BitDrawer();
 
     public SoilPileRenderer(EntityRendererProvider.Context context) {
         super(context);
@@ -86,58 +86,9 @@ public final class SoilPileRenderer extends EntityRenderer<SoilPile> {
                 poses.popPose();
             }
         }
-        if (!pile.flying().isEmpty()) {
-            TextureAtlasSprite sprite = sprite(pile.thrown());
-            int tint = tint(pile, pile.thrown());
-            for (SoilPile.Flying f : pile.flying()) {
-                float u = (now - f.starts()) / (f.lands() - f.starts());
-                float shrunk = 1.0F;
-                if (u < 0) {
-                    continue;                   // (what has not set off yet is still part of what fell)
-                }
-                if (u > 1) {
-                    shrunk = f.falls() ? 1.0F : 1.0F - (now - f.lands()) / 4.0F;
-                    u = 1;
-                    if (shrunk <= 0 || f.falls() && now > f.gone()) {
-                        continue;
-                    }
-                }
-                double fallen = f.falls() ? u * u : u;
-                poses.pushPose();
-                poses.translate(Mth.lerp(u, f.from().x, f.to().x) - at.x, Mth.lerp(fallen, f.from().y, f.to().y) + f.arch() * 4 * u * (1 - u) + f.size() * 0.4 - at.y,
-                        Mth.lerp(u, f.from().z, f.to().z) - at.z);
-                if (u < 1) {
-                    poses.mulPose(Axis.XP.rotationDegrees(f.spin() * u * 6));
-                }
-                poses.mulPose(Axis.YP.rotationDegrees(f.spin() * 7));
-                lump(solid, poses, f.size() * shrunk, sprite, f.tile(), light, tint);
-                poses.popPose();
-            }
-        }
-        SoilPile.Cracks cracks = pile.cracks();
-        if (cracks != null && now >= cracks.starts()) {
-            int stage = Mth.clamp((int) (10 * (now - cracks.starts()) / Math.max(1, cracks.ends() - cracks.starts())), 0, 9);
-            VertexConsumer into = buffers.getBuffer(ModelBakery.DESTROY_TYPES.get(stage));
-            for (Vec3 cube : cracks.cubes()) {
-                poses.pushPose();
-                poses.translate(cube.x - at.x, cube.y - at.y, cube.z - at.z);
-                cracked(into, poses, pile, cube, light);
-                poses.popPose();
-            }
-        }
-    }
-
-    /** The cracks on those sides of a cube that one can see, a hair before it. */
-    private static void cracked(VertexConsumer into, PoseStack poses, SoilPile pile, Vec3 cube, int light) {
-        for (Direction side : Direction.values()) {
-            BlockPos by = BlockPos.containing(cube.x + 0.125 + side.getStepX() * 0.25, cube.y + 0.125 + side.getStepY() * 0.25, cube.z + 0.125 + side.getStepZ() * 0.25);
-            long left = com.antcolonies.cubes.CutSoils.remaining(pile.level(), by);
-            int x = Mth.floor((cube.x + 0.125 + side.getStepX() * 0.25 - by.getX()) * 4), y = Mth.floor((cube.y + 0.125 + side.getStepY() * 0.25 - by.getY()) * 4),
-                    z = Mth.floor((cube.z + 0.125 + side.getStepZ() * 0.25 - by.getZ()) * 4);
-            if (com.antcolonies.cubes.CubeMask.has(left, x & 3, y & 3, z & 3)) {
-                continue;
-            }
-            quad(into, poses.last(), side, -0.001F, 0.251F, 0, 0, 1, 1, light, 0xFFFFFFFF);
+        SwipeBits bits = pile.bits(part);
+        if (bits != null) {
+            LOOSE.draw(pile, bits, now, at, poses, buffers, light);
         }
     }
 

@@ -102,6 +102,8 @@ public final class DriverHome {
         long until;
         /** The side she struck last. */
         int side = -1;
+        /** Cubes of hers have gone, and what comes of it for the whole piece ({@link #settles}) is still to be done. */
+        boolean unsettled;
 
         Place(int job, int half, UUID digger, long until) {
             this.job = job;
@@ -248,7 +250,7 @@ public final class DriverHome {
         long now = level.getGameTime();
         for (Place place : List.copyOf(places)) {
             if (place.until < now) {
-                leave(place);
+                leave(level, place);
             }
         }
         askAfterCarriers(level, false);
@@ -293,6 +295,11 @@ public final class DriverHome {
             }
             if ((states[i] == State.DONE || states[i] == State.BLOCKED) && colony != null) {
                 DriverSoil.stopUp(level, jobs.get(i));
+            }
+            int job = i;
+            if (states[i] == State.OPEN && jobs.get(i).high() != null && places.stream().noneMatch(p -> p.job == job && p.unsettled)) { // (saved and loaded in the middle of its last swipe)
+                smooths(level, jobs.get(i));
+                states[i] = DriverSoil.state(level, jobs.get(i));
             }
             if (states[i] == State.BLOCKED && DriverSoil.mend(level, jobs.get(i))) {
                 states[i] = DriverSoil.state(level, jobs.get(i));
@@ -463,7 +470,8 @@ public final class DriverHome {
         noWayTo.put(place.digger, level.getGameTime() + 200);
     }
 
-    void leave(Place place) {
+    void leave(ServerLevel level, Place place) {
+        settles(level, place);
         places.remove(place);
         Pile pile = pileAt(place.job, place.half);
         if (pile != null && pile.cubes <= 0) {
@@ -504,48 +512,88 @@ public final class DriverHome {
                 plan, jobs.get(job), half, cubesAStrike(ant.build()) * pace, reach(ant, false), reach(ant, true), side);
     }
 
-    /** The cubes break: they leave the wall and lie on her pile as crumbs. How many went. */
+    /**
+     * The cubes leave the wall, those that lose their hold with them too, and count as lying on her pile. To the eye they are all
+     * still there and come loose stroke by stroke ({@link SwipeBits}). How many went.
+     */
     int breaks(ServerLevel level, DriverAntEntity ant, Place place, DriverFace.Strike strike) {
         Job job = jobs.get(place.job);
-        int cubes = 0;
-        BlockState soil = null;
+        BlockState[] soil = {null};
+        List<Part> gone = new ArrayList<>(takes(level, ant, strike.cubes(), soil));
+        place.side = strike.side();
+        states[place.job] = DriverSoil.state(level, job);
+        if (gone.isEmpty()) {
+            return 0;
+        }
+        gone.addAll(takes(level, null, crumbles(level, job, gone), soil));
+        place.unsettled = true;
+        Pile pile = pileBehind(level, place, strike);
+        int cubes = lands(level, pile, gone, soil[0]);
+        if (pile.shown != null) {
+            pile.shown.breaks(gone);
+        }
+        return cubes;
+    }
+
+    /** Digs these cubes for the colony, or for nobody in particular ({@code ant} null). Those that really went; {@code soil}: of what, the first told. */
+    private List<Part> takes(ServerLevel level, @Nullable DriverAntEntity ant, List<Part> cubes, BlockState[] soil) {
         List<Part> gone = new ArrayList<>();
-        for (Part part : strike.cubes()) {
-            CubeDig.Result result = CubeDig.dig(level, colony, part.block(), part.cubes(), null, ant, CubeDig.NO_VERSION);
-            if (result.cubes() > 0) {
-                cubes += result.cubes();
-                soil = result.soil();
+        for (Part part : cubes) {
+            CubeDig.Result result = DriverSite.isSoil(level.getBlockState(part.block())) ? CubeDig.dig(level, ant == null ? null : colony, part.block(), part.cubes(), null, ant, CubeDig.NO_VERSION) : null;
+            if (result != null && result.cubes() > 0) {
+                soil[0] = soil[0] == null ? result.soil() : soil[0];
                 gone.add(new Part(part.block(), result.removed()));
             }
         }
-        place.side = strike.side();
-        if (cubes == 0) {
-            states[place.job] = DriverSoil.state(level, job);
-            return 0;
-        }
-        cubes += crumbles(level, job, gone);
-        if (job.high() != null && (CutSoils.remaining(level, job.parts().get(0).block()) & job.parts().get(0).cubes()) == 0
-                && (CutSoils.remaining(level, job.parts().get(1).block()) & job.parts().get(1).cubes()) == 0) {
-            cubes += DriverSoil.carve(level, job);
-        }
-        states[place.job] = DriverSoil.state(level, job);
-        if (states[place.job] == State.DONE) {
-            ready |= roomDone();
-            cubes += DriverSoil.crumble(level, job.edges());
-            tellNest(level);
-        }
+        return gone;
+    }
+
+    private int lands(ServerLevel level, Pile pile, List<Part> gone, BlockState soil) {
+        int cubes = gone.stream().mapToInt(p -> CubeMask.count(p.cubes())).sum();
         dug += cubes;
-        Pile pile = pileBehind(level, place, strike);
         if (pile.cubes == 0) {
             pile.soil = DriverSoil.loose(soil);
         }
         pile.cubes += cubes;
         show(level, pile);
-        if (pile.shown != null) {
-            pile.shown.breaks(gone, soil, strike.hit(), strike.stand(), floorUnder(level, strike.stand()));
-        }
         changed(level);
         return cubes;
+    }
+
+    /** The soil has given: if that was the last of the piece, its slope is trodden smooth and its ragged edges come down. Also when she is called away before. */
+    void settles(ServerLevel level, Place place) {
+        if (!place.unsettled) {
+            return;
+        }
+        place.unsettled = false;
+        Job job = jobs.get(place.job);
+        smooths(level, job);
+        states[place.job] = DriverSoil.state(level, job);
+        if (states[place.job] == State.DONE) {
+            ready |= roomDone();
+            BlockState[] soil = {null};
+            List<Part> gone = takes(level, null, job.edges(), soil);
+            Pile pile = pileAt(place.job, place.half);
+            if (!gone.isEmpty() && pile != null) {
+                lands(level, pile, gone, soil[0]);
+                if (pile.shown != null) {
+                    pile.shown.comesDown(gone);
+                }
+            } else if (!gone.isEmpty()) {
+                int cubes = gone.stream().mapToInt(p -> CubeMask.count(p.cubes())).sum();
+                dug += cubes;
+                leaves(level, soil[0], cubes);
+            }
+            tellNest(level);
+        }
+        changed(level);
+    }
+
+    /** All the steps of a slope are dug: it becomes a ramp. */
+    private static void smooths(ServerLevel level, Job job) {
+        if (job.high() != null && job.parts().stream().allMatch(p -> (CutSoils.remaining(level, p.block()) & p.cubes()) == 0)) {
+            DriverSoil.carve(level, job);
+        }
     }
 
     /** The pile that belongs to a digger's place, behind her. It moves on with the wall; a big one lies where it lies until it is carried off. */
@@ -573,12 +621,30 @@ public final class DriverHome {
         return pile;
     }
 
-    /** She begins a bite: cracks grow in the cubes that will go, until they break {@code in} so many ticks. */
-    void bites(ServerLevel level, Place place, DriverFace.Strike strike, int first, int in) {
+    /** She begins a swipe: the players' games are told what will go and when, so that they can take its look before. */
+    void bites(ServerLevel level, Place place, DriverFace.Strike strike, DriverSwipe swipe) {
         Pile pile = pileBehind(level, place, strike);
         show(level, pile);
         if (pile.shown != null) {
-            pile.shown.cracks(strike.cubes(), first, in);
+            Job job = jobs.get(place.job);
+            List<Part> along = crumbles(level, job, strike.cubes());
+            Set<BlockPos> blocks = new LinkedHashSet<>();
+            strike.cubes().forEach(p -> blocks.add(p.block()));
+            along.forEach(p -> blocks.add(p.block()));
+            job.edges().forEach(p -> blocks.add(p.block()));
+            pile.shown.bites(strike.cubes(), along, blocks, swipe, strike.stand(), floorUnder(level, strike.stand()), strike.yaw(), strike.down());
+        }
+    }
+
+    /** She is at it still; {@code over}: that swipe has come to its end. */
+    void strikes(Place place, boolean over) {
+        Pile pile = pileAt(place.job, place.half);
+        if (pile != null && pile.shown != null) {
+            if (over) {
+                pile.shown.done();
+            } else {
+                pile.shown.atWork();
+            }
         }
     }
 
@@ -586,9 +652,9 @@ public final class DriverHome {
         return SoilPile.groundUnder(level, at);
     }
 
-    /** What of the wall's ragged edge loses its hold with these cubes comes down with them. */
-    private int crumbles(ServerLevel level, Job job, List<Part> gone) {
-        int cubes = 0;
+    /** What of the wall's ragged edge loses its hold with these cubes and comes down with them. */
+    private static List<Part> crumbles(ServerLevel level, Job job, List<Part> gone) {
+        List<Part> all = new ArrayList<>();
         for (Part edge : job.edges()) {
             long now = 0;
             for (long left = edge.cubes(); left != 0; left &= left - 1) {
@@ -604,11 +670,11 @@ public final class DriverHome {
                     }
                 }
             }
-            if (now != 0 && DriverSite.isSoil(level.getBlockState(edge.block()))) {
-                cubes += DriverSoil.take(level, new Part(edge.block(), now));
+            if (now != 0 && DriverSite.isSoil(level.getBlockState(edge.block())) && (now &= CutSoils.remaining(level, edge.block())) != 0) {
+                all.add(new Part(edge.block(), now));
             }
         }
-        return cubes;
+        return all;
     }
 
     // ---------------------------------------------------------------- piles and loads
@@ -813,7 +879,7 @@ public final class DriverHome {
 
     private static void hide(Pile pile) {
         if (pile.shown != null) {
-            pile.shown.discard();
+            pile.shown.goes();
             pile.shown = null;
         }
     }
