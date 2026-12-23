@@ -1,6 +1,5 @@
 package com.antcolonies.entity.goal;
 
-import com.antcolonies.colony.LandReady;
 import java.util.EnumSet;
 import java.util.Set;
 
@@ -9,6 +8,7 @@ import org.jetbrains.annotations.Nullable;
 import com.antcolonies.colony.Colony;
 import com.antcolonies.colony.ColonyManager;
 import com.antcolonies.colony.ColonyRole;
+import com.antcolonies.colony.LandReady;
 import com.antcolonies.entity.AbstractAntEntity;
 
 import net.minecraft.core.BlockPos;
@@ -62,7 +62,7 @@ public class ScoutGoal extends Goal {
             return false;
         }
         colony = ColonyManager.get(level).getColony(ant.getColonyId());
-        if (colony == null || !colony.foodMap().findsByLooking() || !colony.isForagingTime(level) || colony.isAlarmed(level, ant.blockPosition())
+        if (colony == null || colony.foodMap().needsToReport(ant) || !colony.foodMap().findsByLooking() || !colony.isForagingTime(level) || colony.isAlarmed(level, ant.blockPosition())
                 || !colony.food().wantsSeeds(level)) {
             return false;
         }
@@ -71,7 +71,7 @@ public class ScoutGoal extends Goal {
             return false;
         }
         spot = pickSpot(level, colony);
-        return spot != null;
+        return spot != null && !colony.food().blocksScout(level, ant.blockPosition(), spot);
     }
 
     /**
@@ -83,6 +83,25 @@ public class ScoutGoal extends Goal {
      */
     @Nullable
     private BlockPos pickSpot(ServerLevel level, Colony colony) {
+        int plot = colony.foodMap().surveyRadius();
+        if (plot > 0) {
+            // A marked defense plot may offer stands in its actual covered banks. This only
+            // supplies a walkable choice; a scout still has to move there and discover the crop.
+            var covered = colony.nest().foodWays().trialCoveredScoutCells(level);
+            if (!covered.isEmpty()) return covered.get(ant.getRandom().nextInt(covered.size()));
+            // Sample the floor, not the map's surface above its glass. No destinations or plants
+            // are supplied by the scene. Obstructions, danger and failed routes still apply.
+            int span = 2 * plot + 1;
+            for (int tries = 0; tries < 48; tries++) {
+                BlockPos at = colony.getCenter().offset(ant.getRandom().nextInt(span) - plot, 0,
+                        ant.getRandom().nextInt(span) - plot);
+                if (LandReady.at(level, at) && level.isEmptyBlock(at)
+                        && level.getBlockState(at.below()).isFaceSturdy(level, at.below(), Direction.UP)
+                        && !colony.nest().isInside(level, at) && colony.foodMap().mayScout(at)
+                        && colony.mayForageAt(level, at)) return at;
+            }
+            return null;
+        }
         com.antcolonies.colony.ColonyHooks.Underground web = colony.underground();
         if (web != null) {
             java.util.List<BlockPos> holes = web.holesInTurn(level);
@@ -157,9 +176,12 @@ public class ScoutGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
-        if (colony == null || spot == null || ant.hasFullMandibles() || !colony.isForagingTime(ant.level())) {
+        if (colony == null || spot == null || ant.hasFullMandibles() || !colony.isForagingTime(ant.level())
+                || colony.foodMap().needsToReport(ant)) {
             return false;
         }
+        // A scout already walking when the local alarm starts must yield to retreat.
+        if (colony.version() == 1 && colony.isAlarmed(ant.level(), ant.blockPosition())) return false;
         return ticks < GIVE_UP_TICKS && looking < LOOK_TICKS;
     }
 
@@ -168,6 +190,7 @@ public class ScoutGoal extends Goal {
         ticks = 0;
         looking = 0;
         if (spot != null && !ant.getNavigator().moveTo(spot, 1.0)) {
+            colony.food().missedScout(ant.level(), ant.blockPosition(), spot);
             spot = null; // no way there: another time, another spot
         }
     }

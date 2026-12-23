@@ -40,6 +40,14 @@ public abstract class MoundPieceBlock extends Block {
     }
 
     @Override
+    protected void onRemove(BlockState state, net.minecraft.world.level.Level level, BlockPos pos,
+                            BlockState next, boolean movedByPiston) {
+        if (!next.is(this) && level instanceof ServerLevel server)
+            com.antcolonies.savanna.sandbox.TermiteSandboxSession.moundRemoved(server, pos, state);
+        super.onRemove(state, level, pos, next, movedByPiston);
+    }
+
+    @Override
     protected boolean useShapeForLightOcclusion(BlockState state) {
         return true;
     }

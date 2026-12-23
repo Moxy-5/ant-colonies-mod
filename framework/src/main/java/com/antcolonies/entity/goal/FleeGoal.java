@@ -72,13 +72,15 @@ public class FleeGoal extends Goal {
         // feels, down the gallery into the nest, as real Macrotermes workers do while the soldiers hold the opening;
         // before, the nest's "inside" told it it was home already and it was taken where it stood. The alarm alone
         // (drumming, no hunter felt) still sends in only those outside.
-        boolean inside = colony.nest().isInside(level, ant.blockPosition());
+        boolean inside = colony.nest().isHomeDestination(level, ant.blockPosition());
         if (inside ? ant.isSheltered() || !feelsHunter(level, flee) : !feelsDanger(level, flee)) {
             return false;
         }
         // Startled first: it stands a moment, antennae up, before it bolts (real insects take a beat to react).
         long now = level.getGameTime();
-        if (now - lastFelt > FORGET_TICKS) {
+        // Subtracting the unset timestamp overflows on first contact. Keep legacy timing in the control.
+        boolean firstContact = lastFelt == Long.MIN_VALUE && colony.version() == 1;
+        if (firstContact || now - lastFelt > FORGET_TICKS) {
             feltAt = now;
             startle = STARTLE_LEAST + ant.getRandom().nextInt(STARTLE_MOST - STARTLE_LEAST + 1);
         }
@@ -111,9 +113,10 @@ public class FleeGoal extends Goal {
             // cell inside with no doorway and no feeding way, which may still lie a step from an opening, where the hunters
             // take it); with no way there, under any roof.
             double speed = flee == null ? 1.0 : flee.speed();
-            if (!errand.setOff(at -> !home.foragingHoles().isDoorway(level, at.cell()) && AbstractAntEntity.shelteredAt(level, home, at.cell()),
+            if (!errand.setOff(at -> !home.foragingHoles().isDoorway(level, at.cell())
+                    && home.nest().isHomeDestination(level, at.cell()) && AbstractAntEntity.shelteredAt(level, home, at.cell()),
                     towards, speed)) {
-                errand.setOff(at -> home.nest().isInside(level, at.cell()) && !home.foragingHoles().isDoorway(level, at.cell()),
+                errand.setOff(at -> home.nest().isHomeDestination(level, at.cell()) && !home.foragingHoles().isDoorway(level, at.cell()),
                         towards, speed);
             }
         }

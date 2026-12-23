@@ -4,6 +4,7 @@ import com.antcolonies.colony.LandReady;
 import com.antcolonies.colony.Colony;
 import com.antcolonies.colony.ColonyManager;
 import com.antcolonies.colony.ForagingHoles;
+import com.antcolonies.colony.NestPlan;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -118,6 +119,11 @@ public class Alarm {
          * from inside. Against anything else (a chicken, a player) they also stand out in the open round it, as before.
          */
         boolean insects;
+        /** The saved plug key belongs to RaidDefence; this is only its fading local signal. */
+        @Nullable
+        BlockPos branch;
+        final Map<UUID, Long> retryPost = new HashMap<>();
+        final Map<UUID, Integer> nextPost = new HashMap<>();
 
         Trouble(Kind kind, BlockPos at, double base, long now) {
             this.kind = kind;
@@ -215,7 +221,22 @@ public class Alarm {
         double merge = numbers.mergeWithin();
         // (the worst trouble within the merge distance takes it, then the nearest: a foe seen by a breach is the breach's)
         Trouble near = null;
+        if (kind == Kind.FOE && Phase7Trial.active(colony)) {
+            RaidDefence defence = colony.part(SavannaParts.RAID_DEFENCE).orElse(null);
+            if (defence != null) {
+                for (Trouble trouble : live(world)) {
+                    if (trouble.branch != null && defence.affects(world, trouble.branch, at)
+                            && (near == null || trouble.at.distSqr(at) < near.at.distSqr(at))) near = trouble;
+                }
+                if (near != null) {
+                    near.base = Math.max(strength(near, now), strength);
+                    near.fedAt = now;
+                    return;
+                }
+            }
+        }
         for (Trouble trouble : live(world)) {
+            if (trouble.branch != null) continue;
             if (trouble.at.distSqr(at) <= merge * merge && (near == null || trouble.kind.ordinal() > near.kind.ordinal()
                     || trouble.kind == near.kind && trouble.at.distSqr(at) < near.at.distSqr(at))) {
                 near = trouble;
@@ -225,9 +246,7 @@ public class Alarm {
             Trouble made = new Trouble(kind, at.immutable(), strength, now);
             made.insects = insects;
             troubles.add(made);
-            while (troubles.size() > MOST) {
-                troubles.remove(troubles.stream().min(Comparator.comparingDouble(trouble -> strength(trouble, now))).orElseThrow());
-            }
+            prune(now);
             tasksAt = Long.MIN_VALUE;
             return;
         }
@@ -249,6 +268,59 @@ public class Alarm {
             // feeding place it jumped each second to whichever one was looked at last, and every soldier got a new place.)
             near.at = at.immutable();
             foldInto(near, merge, now);
+        }
+    }
+
+    /** Called only by RaidDefence, after a real breach has registered its own work face. */
+    public void phase7Breach(ServerLevel world, BlockPos anchor, BlockPos at, @Nullable Entity by) {
+        if (!Phase7Trial.active(colony) || numbers() == null) return;
+        long now = world.getGameTime();
+        double strength = numbers().strength(Kind.BREACH);
+        for (Trouble trouble : live(world)) {
+            if (anchor.equals(trouble.branch)) {
+                trouble.base = Math.max(strength(trouble, now), strength);
+                trouble.fedAt = now;
+                return;
+            }
+        }
+        Trouble made = new Trouble(Kind.BREACH, at.immutable(), strength, now);
+        made.branch = anchor.immutable();
+        made.insects = by instanceof AbstractAntEntity;
+        troubles.removeIf(t -> t.branch == null && t.at.equals(at) && t.kind != Kind.FELT);
+        troubles.add(made);
+        prune(now);
+        tasksAt = Long.MIN_VALUE;
+    }
+
+    record Signal(long started, long fed, double base, boolean insects) {}
+
+    @Nullable
+    Signal signal(BlockPos anchor) {
+        for (Trouble t : troubles) {
+            if (anchor.equals(t.branch)) return new Signal(t.startedAt, t.fedAt, t.base, t.insects);
+        }
+        return null;
+    }
+
+    void restoreSignal(BlockPos anchor, BlockPos at, Signal signal, long savedAt) {
+        Trouble t = new Trouble(Kind.BREACH, at, signal.base(), signal.fed());
+        t.branch = anchor;
+        t.startedAt = signal.started();
+        t.insects = signal.insects();
+        // Keep the original fade clock. live() also checks the actual world time on first use.
+        if (strength(t, savedAt) > 0) troubles.add(t);
+    }
+
+    /** Releasing one branch never clears the trouble on a nearby branch. */
+    public void phase7Clear(BlockPos anchor) {
+        if (troubles.removeIf(trouble -> anchor.equals(trouble.branch))) tasksAt = Long.MIN_VALUE;
+    }
+
+    private void prune(long now) {
+        while (troubles.size() > MOST) {
+            troubles.remove(troubles.stream().min(Comparator
+                    .comparing((Trouble trouble) -> trouble.branch != null)
+                    .thenComparingDouble(trouble -> strength(trouble, now))).orElseThrow());
         }
     }
 
@@ -278,7 +350,7 @@ public class Alarm {
     private void foldInto(Trouble into, double merge, long now) {
         for (java.util.Iterator<Trouble> others = troubles.iterator(); others.hasNext();) {
             Trouble other = others.next();
-            if (other != into && other.kind.ordinal() <= into.kind.ordinal() && other.at.distSqr(into.at) <= merge * merge) {
+            if (other != into && other.branch == null && other.kind.ordinal() <= into.kind.ordinal() && other.at.distSqr(into.at) <= merge * merge) {
                 into.base = Math.max(strength(into, now), strength(other, now));
                 into.fedAt = now;
                 other.heard.forEach(into.heard::putIfAbsent);
@@ -453,11 +525,15 @@ public class Alarm {
             return null;
         }
         long now = world.getGameTime();
+        RaidDefence defence = null;
         for (Trouble trouble : live(world)) {
             double felt = strength(trouble, now);
-            if (trouble.kind != Kind.FELT && trouble.at.distSqr(pos) <= felt * felt) {
-                return trouble;
+            if (trouble.kind == Kind.FELT || trouble.at.distSqr(pos) > felt * felt) continue;
+            if (trouble.branch != null) {
+                if (defence == null) defence = colony.part(SavannaParts.RAID_DEFENCE).orElse(null);
+                if (defence == null || !defence.affects(world, trouble.branch, pos)) continue;
             }
+            return trouble;
         }
         return null;
     }
@@ -510,18 +586,48 @@ public class Alarm {
      * that in turn) and answers that trouble until it is over.
      */
     public void listen(ServerLevel world, TermiteSoldierEntity soldier) {
-        if (troubles.isEmpty() || hasHeard(soldier.getUUID())) {
-            return;
-        }
+        if (troubles.isEmpty()) return;
         long now = world.getGameTime();
-        for (Trouble trouble : live(world)) {
-            if (reached(trouble, Math.sqrt(soldier.blockPosition().distSqr(trouble.at)), now)) {
-                trouble.heard.put(soldier.getUUID(), now);
-                soldier.drum(DRUM_ON_HEARING);
-                tasksAt = Long.MIN_VALUE;
+        if (Phase7Trial.active(colony)) {
+            live(world);
+            Trouble already = response(soldier.getUUID());
+            if (already != null && already.branch != null) return;
+            Trouble keyed = troubles.stream().filter(trouble -> trouble.branch != null
+                    && reached(trouble, Math.sqrt(soldier.blockPosition().distSqr(trouble.at)), now))
+                    .min(Comparator.comparingInt((Trouble trouble) -> trouble.heard.size())
+                            .thenComparingDouble(trouble -> soldier.blockPosition().distSqr(trouble.at))
+                            .thenComparingLong(trouble -> trouble.branch.asLong())).orElse(null);
+            if (keyed != null) {
+                answer(soldier, keyed, now);
                 return;
             }
         }
+        if (hasHeard(soldier.getUUID())) return;
+        for (Trouble trouble : live(world)) {
+            if (reached(trouble, Math.sqrt(soldier.blockPosition().distSqr(trouble.at)), now)) {
+                answer(soldier, trouble, now);
+                return;
+            }
+        }
+    }
+
+    @Nullable
+    private Trouble response(UUID soldier) {
+        for (Trouble trouble : troubles) if (trouble.heard.containsKey(soldier)) return trouble;
+        return null;
+    }
+
+    private void answer(TermiteSoldierEntity soldier, Trouble trouble, long now) {
+        UUID id = soldier.getUUID();
+        for (Trouble other : troubles) {
+            if (other == trouble) continue;
+            other.heard.remove(id);
+            other.places.remove(id);
+        }
+        trouble.heard.put(id, now);
+        // Existing server action also updates the visible head-drum on clients.
+        soldier.drum(DRUM_ON_HEARING);
+        tasksAt = Long.MIN_VALUE;
     }
 
     /** Whether this soldier is answering a trouble now. */
@@ -555,8 +661,8 @@ public class Alarm {
         }
         long now = world.getGameTime();
         if (tasksAt == Long.MIN_VALUE || now - tasksAt >= 10 || now < tasksAt) {
-            tasksAt = now;
             tasks = workOutTasks(world);
+            tasksAt = now;
         }
         return tasks.get(soldier.getUUID());
     }
@@ -572,10 +678,25 @@ public class Alarm {
             return out;
         }
         List<TermiteSoldierEntity> soldiers = colony.part(SavannaParts.SOLDIERS).map(part -> part.getSoldiers(world)).orElse(List.of());
-        for (Trouble trouble : troubles) {
+        boolean trial = Phase7Trial.active(colony);
+        Map<BlockPos, Trouble> takenCells = new HashMap<>();
+        List<Trouble> ordered = troubles;
+        if (trial) {
+            ordered = new ArrayList<>(troubles);
+            ordered.sort(Comparator.comparing((Trouble t) -> t.branch == null)
+                    .thenComparingLong(t -> t.branch == null ? 0L : t.branch.asLong()));
+            staffNewBranches(world, ordered, soldiers);
+            Set<UUID> loaded = new HashSet<>();
+            soldiers.stream().filter(Alarm::usable).forEach(soldier -> loaded.add(soldier.getUUID()));
+            for (var branch : ordered) if (branch.branch != null) {
+                branch.places.keySet().retainAll(loaded);
+                for (Place old : branch.places.values()) takenCells.putIfAbsent(old.cell(), branch);
+            }
+        }
+        for (Trouble trouble : ordered) {
             List<TermiteSoldierEntity> answering = new ArrayList<>();
             for (TermiteSoldierEntity soldier : soldiers) {
-                if (trouble.heard.containsKey(soldier.getUUID())) {
+                if (trouble.heard.containsKey(soldier.getUUID()) && (!trial || usable(soldier))) {
                     answering.add(soldier);
                 }
             }
@@ -591,10 +712,128 @@ public class Alarm {
                     }
                 }
             } else {
-                places(world, trouble, answering, out);
+                if (trouble.branch != null) phase7Places(world, trouble, answering, out, takenCells);
+                else places(world, trouble, answering, out);
             }
         }
         return out;
+    }
+
+    private static boolean usable(TermiteSoldierEntity soldier) {
+        return soldier.isAlive() && !soldier.isDowned() && !soldier.isPinned() && !soldier.isPassenger();
+    }
+
+    /**
+     * A later branch can receive a guard when everyone already heard the first one. Keep the first staffed;
+     * move only a redundant guard and never keep two simultaneous assignments for the same body.
+     */
+    private void staffNewBranches(ServerLevel world, List<Trouble> ordered, List<TermiteSoldierEntity> soldiers) {
+        long now = world.getGameTime();
+        Map<Trouble, Integer> staffing = new HashMap<>();
+        for (var soldier : soldiers) {
+            if (!usable(soldier)) continue;
+            Trouble current = response(soldier.getUUID());
+            if (current != null) staffing.merge(current, 1, Integer::sum);
+        }
+        for (Trouble branch : ordered) {
+            if (branch.branch == null || staffing.getOrDefault(branch, 0) > 0) continue;
+            TermiteSoldierEntity best = null;
+            double nearest = Double.POSITIVE_INFINITY;
+            for (var soldier : soldiers) {
+                double distance = soldier.blockPosition().distSqr(branch.at);
+                if (!usable(soldier) || !reached(branch, Math.sqrt(distance), now)) continue;
+                Trouble current = response(soldier.getUUID());
+                if (current != null && current.branch != null && staffing.getOrDefault(current, 0) <= 1) continue;
+                if (distance < nearest || (distance == nearest && best != null
+                        && soldier.getUUID().compareTo(best.getUUID()) < 0)) {
+                    best = soldier;
+                    nearest = distance;
+                }
+            }
+            if (best == null) continue;
+            Trouble old = response(best.getUUID());
+            if (old != null) staffing.computeIfPresent(old, (ignored, count) -> count - 1);
+            staffing.put(branch, 1);
+            answer(best, branch, now);
+        }
+    }
+
+    private void phase7Places(ServerLevel world, Trouble trouble, List<TermiteSoldierEntity> answering,
+            Map<UUID, Task> out, Map<BlockPos, Trouble> takenCells) {
+        if (answering.isEmpty()) {
+            trouble.places.clear();
+            trouble.retryPost.clear();
+            return;
+        }
+        RaidDefence defence = colony.part(SavannaParts.RAID_DEFENCE).orElse(null);
+        if (defence == null) return;
+        long now = world.getGameTime();
+        trouble.badPlaces.values().removeIf(until -> until <= now || until > now + BAD_PLACE_TICKS);
+        BlockPos work = defence.workStand(trouble.branch);
+        var nest = colony.nest();
+        var home = nest.getHomeChamber(world);
+        List<NestPlan.Chamber> gardens = nest.getGardens(world);
+        Set<BlockPos> reserved = new HashSet<>();
+        if (home != null && !home.wayIn().isEmpty()) reserved.add(home.tunnelEnd());
+        if (!gardens.isEmpty() && !gardens.getFirst().wayIn().isEmpty()) reserved.add(gardens.getFirst().tunnelEnd());
+        List<Trouble> otherBranches = new ArrayList<>();
+        // Don't occupy any incident's work face simply because geometries overlap.
+        for (Trouble other : troubles) {
+            if (other.branch == null) continue;
+            reserved.add(other.branch);
+            BlockPos otherWork = defence.workStand(other.branch);
+            if (otherWork != null) reserved.add(otherWork);
+            if (other != trouble) otherBranches.add(other);
+        }
+        Set<BlockPos> cells = new HashSet<>();
+        Set<BlockPos> seenCells = new HashSet<>();
+        for (Place candidate : trouble.slots) {
+            BlockPos cell = candidate.cell();
+            if (!seenCells.add(cell) || reserved.contains(cell)
+                    || takenCells.getOrDefault(cell, trouble) != trouble) continue;
+            if (otherBranches.stream().noneMatch(other -> defence.affects(world, other.branch, cell))) cells.add(cell);
+        }
+        Set<UUID> active = new HashSet<>();
+        answering.forEach(soldier -> active.add(soldier.getUUID()));
+        trouble.retryPost.keySet().retainAll(active);
+        trouble.nextPost.keySet().retainAll(active);
+        trouble.places.keySet().retainAll(active);
+        trouble.places.values().removeIf(place -> !cells.contains(place.cell()));
+        Set<BlockPos> owned = new HashSet<>();
+        for (Place old : trouble.places.values()) owned.add(old.cell());
+        // A major covers a reachable protected approach, a minor nearer the actual work/traffic.
+        answering.sort(Comparator.comparing((TermiteSoldierEntity soldier) -> soldier.getRank() != Rank.MAJOR)
+                .thenComparing(TermiteSoldierEntity::getUUID));
+        for (var soldier : answering) {
+            UUID id = soldier.getUUID();
+            Place place = trouble.places.get(id);
+            if (place == null && now >= trouble.retryPost.getOrDefault(id, Long.MIN_VALUE)) {
+                var preferred = soldier.getRank() == Rank.MAJOR && work != null ? work : trouble.at;
+                var choices = cells.stream().filter(cell -> !owned.contains(cell)
+                                && !trouble.badPlaces.containsKey(cell))
+                        .sorted(Comparator.comparingDouble((BlockPos cell) -> cell.distSqr(preferred))
+                                .thenComparingDouble(cell -> cell.distSqr(soldier.blockPosition()))
+                                .thenComparingLong(BlockPos::asLong)).toList();
+                int start = trouble.nextPost.getOrDefault(id, 0);
+                if (start >= choices.size()) start = 0;
+                int end = Math.min(start + 5, choices.size());
+                BlockPos cell = Phase7SealWork.reachableGuardCell(world, soldier, choices.subList(start, end));
+                if (cell == null) {
+                    trouble.nextPost.put(id, end);
+                    trouble.retryPost.put(id, now + BAD_PLACE_TICKS);
+                } else {
+                    place = new Place(cell, 4);
+                    owned.add(cell);
+                    trouble.places.put(id, place);
+                    trouble.retryPost.remove(id);
+                    trouble.nextPost.remove(id);
+                }
+            }
+            if (place != null) {
+                takenCells.put(place.cell(), trouble);
+                out.put(id, new Task(place.cell(), trouble.at, false, trouble.at, place.spot()));
+            }
+        }
     }
 
     /**
@@ -744,7 +983,9 @@ public class Alarm {
             Place place = trouble.places.get(soldier.getUUID());
             if (place != null && cell.equals(place.cell())) {
                 trouble.places.remove(soldier.getUUID());
-                trouble.badPlaces.put(cell.immutable(), soldier.level().getGameTime() + BAD_PLACE_TICKS);
+                long now = soldier.level().getGameTime();
+                trouble.badPlaces.put(cell.immutable(), now + BAD_PLACE_TICKS);
+                if (trouble.branch != null) trouble.retryPost.put(soldier.getUUID(), now + 20L);
                 tasksAt = Long.MIN_VALUE;
             }
         }

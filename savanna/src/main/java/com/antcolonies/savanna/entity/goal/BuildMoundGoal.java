@@ -14,6 +14,7 @@ import com.antcolonies.savanna.colony.Mound;
 import com.antcolonies.savanna.colony.MoundReach;
 import com.antcolonies.entity.AbstractAntEntity;
 import com.antcolonies.nav.Foothold;
+import com.antcolonies.nav.Route;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -75,6 +76,10 @@ public class BuildMoundGoal extends Goal {
     @Nullable
     private Direction windowSide;
     private int windowTicks;
+    /** Trial-only jaw work before touching the block; reset when interrupted. */
+    private int pressTicks;
+    @Nullable
+    private BlockPos withdrawingFrom;
 
     public BuildMoundGoal(AbstractAntEntity ant) {
         this.ant = ant;
@@ -139,13 +144,17 @@ public class BuildMoundGoal extends Goal {
         if (soil != null) {
             level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, soil), ant.getX(), ant.getY() + 0.1, ant.getZ(), 4, 0.1, 0.05, 0.1, 0.02);
         }
-        ant.setCarriedBlock(null);
+        if (soil != null && mound != null && mound.phase6Cathedral()) {
+            com.antcolonies.colony.AwayLife.releasePhase6Pellet(level, colony, ant, "no-available-claim");
+        } else {
+            ant.setCarriedBlock(null);
+        }
         looksWithoutSpot = 0;
     }
 
     @Override
     public boolean canContinueToUse() {
-        return colony != null && mound != null && spot != null && ant.isCarrying();
+        return colony != null && mound != null && (withdrawingFrom != null || spot != null && ant.isCarrying());
     }
 
     @Override
@@ -160,6 +169,7 @@ public class BuildMoundGoal extends Goal {
     public void stop() {
         ant.getNavigator().stop();
         closeWindow();
+        withdrawingFrom = null;
         if (mound != null) {
             mound.releaseBuildSpot(ant.getUUID());
         }
@@ -170,7 +180,32 @@ public class BuildMoundGoal extends Goal {
 
     @Override
     public void tick() {
-        if (spot == null || colony == null || mound == null || !(ant.level() instanceof ServerLevel level)) {
+        if (colony == null || mound == null || !(ant.level() instanceof ServerLevel level)) return;
+        if (withdrawingFrom != null) {
+            if (windowIn != null && !withdrawingFrom.equals(ant.blockPosition())) closeWindow();
+            if (ant.getNavigator().isDone() || ++ticks >= GIVE_UP_TICKS) {
+                if (!withdrawingFrom.equals(ant.blockPosition())) {
+                    mound.tracePhase6(level, ant.getUUID(), "withdraw", withdrawingFrom, "to=" + ant.blockPosition().toShortString());
+                }
+                withdrawingFrom = null;
+                closeWindow();
+            }
+            return;
+        }
+        if (spot == null) return;
+        // Claims use world time. Goal updates can run only every other tick, so the
+        // next builder may already own this spot long before our local timeout.
+        if (mound.phase6Cathedral() && !mound.hasBuildClaim(level, ant.getUUID(), spot)) {
+            var at = ant.getNavigator().getFoothold();
+            Route home = at != null && at.isChannel() && ant.getNavigator().isDone()
+                    ? mound.phase6Withdraw(level, ant, at, spot, at.cell().equals(windowIn) ? windowSide : null)
+                    : null;
+            closeWindow();
+            spot = null;
+            if (home != null && home.size() > 1 && ant.getNavigator().follow(home, 1.0)) {
+                withdrawingFrom = at.cell();
+                ticks = 0;
+            }
             return;
         }
         if (++ticks >= GIVE_UP_TICKS) {
@@ -250,31 +285,54 @@ public class BuildMoundGoal extends Goal {
     }
 
     private void place(ServerLevel level) {
+        boolean trial = mound.phase6Cathedral();
+        Foothold at = ant.getNavigator().getFoothold();
         // From a tunnel's channel, the soil goes out through a window: bite it open first, then build.
         if (reach == Reach.INSIDE && windowSide == null) {
-            Foothold at = ant.getNavigator().getFoothold();
             Direction side = at == null ? null : MoundReach.windowFor(level, colony, at, spot);
-            if (side != null && level.getBlockState(at.cell()).getBlock() instanceof TermiteTunnelBlock
-                    && TermiteTunnelBlock.setWindow(level, at.cell(), side, true)) {
-                windowIn = at.cell();
-                windowSide = side;
-                windowTicks = 0;
-                mound.windowHeld(level, windowIn, GIVE_UP_TICKS + 20);
-                level.playSound(null, windowIn, SoundEvents.MUD_BREAK, SoundSource.BLOCKS, 0.3F, 1.4F);
+            if (side != null && level.getBlockState(at.cell()).getBlock() instanceof TermiteTunnelBlock) {
+                boolean open = trial ? mound.phase6OpenWindow(level, ant, at.cell(), side, GIVE_UP_TICKS + 20)
+                        : TermiteTunnelBlock.setWindow(level, at.cell(), side, true);
+                if (trial && !open) {
+                    return; // a narrow channel already has a holder, or the aperture was obstructed
+                }
+                if (open) {
+                    windowIn = at.cell();
+                    windowSide = side;
+                    windowTicks = 0;
+                    if (!trial) mound.windowHeld(level, windowIn, GIVE_UP_TICKS + 20);
+                    level.playSound(null, windowIn, SoundEvents.MUD_BREAK, SoundSource.BLOCKS, 0.3F, 1.4F);
+                }
             }
         }
-        if (windowSide != null && ++windowTicks < WINDOW_TICKS) {
-            return;
+        if (windowSide != null && ++windowTicks < WINDOW_TICKS) return;
+        Route home = null;
+        if (trial) {
+            ant.setActivity(AbstractAntEntity.ACTIVITY_DIG);
+            // A waiting worker does not repeat a bounded return-path search every single tick.
+            if (++pressTicks < WINDOW_TICKS || (pressTicks - WINDOW_TICKS) % 5 != 0) return;
+            if (reach == Reach.INSIDE) home = mound.phase6Press(level, ant, spot, windowIn, windowSide);
         }
-        if (mound.addLayer(level, spot)) {
+        if (trial ? home != null : mound.addLayer(level, spot)) {
             BlockState now = level.getBlockState(spot);
             level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, now),
                     spot.getX() + 0.5, spot.getY() + 0.5, spot.getZ() + 0.5, 6, 0.2, 0.2, 0.2, 0.05);
             level.playSound(null, spot, now.getSoundType().getPlaceSound(), SoundSource.BLOCKS, 0.4F, 1.2F);
-            ant.setCarriedBlock(null);
+            if (!trial) {
+                ant.setCarriedBlock(null);
+            }
             ColonyManager.get(level).markChanged();
-            closeWindow();
             spot = null;
+            if (trial && at != null && at.isChannel() && home.size() > 1) {
+                ant.setActivity(AbstractAntEntity.ACTIVITY_NONE);
+                pressTicks = 0;
+                withdrawingFrom = at.cell();
+                ticks = 0;
+                mound.releaseBuildSpot(ant.getUUID());
+                ant.getNavigator().follow(home, 1.0);
+            } else {
+                closeWindow();
+            }
             return;
         }
         if (!mound.isBuildSpot(level, spot)) {
@@ -290,17 +348,23 @@ public class BuildMoundGoal extends Goal {
     private void closeWindow() {
         if (windowIn != null && windowSide != null) {
             Level level = ant.level();
-            if (mound != null) {
-                mound.windowLetGo(windowIn);
-            }
-            if (level.getBlockState(windowIn).getBlock() instanceof TermiteTunnelBlock
-                    && level.getBlockState(windowIn).getValue(TermiteTunnelBlock.OPEN.get(windowSide))) {
-                TermiteTunnelBlock.setWindow(level, windowIn, windowSide, false);
-                level.playSound(null, windowIn, SoundEvents.MUD_PLACE, SoundSource.BLOCKS, 0.3F, 1.2F);
+            if (mound != null && mound.phase6Cathedral()) {
+                mound.phase6ReleaseWindow(level, ant, windowIn, windowSide);
+            } else {
+                if (mound != null) mound.windowLetGo(windowIn);
+                if (level.getBlockState(windowIn).getBlock() instanceof TermiteTunnelBlock
+                        && level.getBlockState(windowIn).getValue(TermiteTunnelBlock.OPEN.get(windowSide))) {
+                    TermiteTunnelBlock.setWindow(level, windowIn, windowSide, false);
+                    level.playSound(null, windowIn, SoundEvents.MUD_PLACE, SoundSource.BLOCKS, 0.3F, 1.2F);
+                }
             }
         }
         windowIn = null;
         windowSide = null;
         windowTicks = 0;
+        if (pressTicks > 0) {
+            ant.setActivity(AbstractAntEntity.ACTIVITY_NONE);
+            pressTicks = 0;
+        }
     }
 }

@@ -50,6 +50,7 @@ import net.minecraft.world.phys.AABB;
  * into the numbers with what they carry, as any insect left at the edge of the loaded land ({@link AwayLife}); if the
  * far end is not loaded when they arrive, they wait there for a minute, then the same. Saved with the colony: the
  * insect as it was when it went under (a game loaded again puts it back without its job, as after any load).
+ * Trial finders and carriers instead retain their trip and check loaded breaches during absence.
  *
  * <p>Species-neutral: any colony with galleries switched on; who travels is any insect the colony may count
  * ({@link AbstractAntEntity#nestCaste}). Nothing here decides where an insect goes: the mind chose its goal, the legs its
@@ -201,6 +202,16 @@ public class HiddenTrips implements HiddenWays {
 
     /** Once a second while the nest is loaded (from {@link Colony#tick}): break-ins, arrivals. */
     void tick(ServerLevel level) {
+        checkTrips(level, false);
+    }
+
+    // A roof can open while the loaded nest is unwatched. A closed trip still
+    // waits for the usual near update before it can arrive and resume its job.
+    void checkInterruptions(ServerLevel level) {
+        if (!trips.isEmpty()) checkTrips(level, true);
+    }
+
+    private void checkTrips(ServerLevel level, boolean interruptionsOnly) {
         if (trips.isEmpty() && met.isEmpty()) {
             return;
         }
@@ -210,6 +221,7 @@ public class HiddenTrips implements HiddenWays {
         boolean metChanged = met.removeIf(stretch -> creatureIn(level, stretch) == null);
         for (Iterator<Trip> it = trips.iterator(); it.hasNext(); ) {
             Trip trip = it.next();
+            if (interruptionsOnly && !pending(trip)) continue;
             String broken = brokenInto(level, trip);
             if (broken != null) {
                 if (creatureIn(level, trip.cells) != null && !met.contains(trip.cells)) {
@@ -217,26 +229,34 @@ public class HiddenTrips implements HiddenWays {
                     metChanged = true;
                 }
                 int index = trip.reached(now);
+                if (pending(trip)) {
+                    index = safeExit(level, trip, index);
+                    if (index < 0) continue;
+                }
                 if (level.isPositionEntityTicking(trip.run.get(index).cell()) && comeOut(level, trip, index)) {
                     brokenInto++;
                     SavannaMod.LOGGER.debug("[hidden] {} back at {} ({} of {} steps): {}", trip.caste, trip.run.get(index).cell().toShortString(),
                             index, trip.run.size() - 1, broken);
+                } else if (pending(trip)) {
+                    continue;
                 } else {
                     foldIn(level, trip);
                 }
                 it.remove();
                 changed = true;
-            } else if (now >= trip.arrive) {
+            } else if (!interruptionsOnly && now >= trip.arrive) {
                 Foothold end = trip.run.get(trip.run.size() - 1);
                 if (level.isPositionEntityTicking(end.cell())) {
                     if (comeOut(level, trip, trip.run.size() - 1)) {
                         arrived++;
+                    } else if (pending(trip)) {
+                        continue;
                     } else {
                         foldIn(level, trip);
                     }
                     it.remove();
                     changed = true;
-                } else if (now - trip.arrive > WAIT_UNLOADED) {
+                } else if (now - trip.arrive > WAIT_UNLOADED && !pending(trip)) {
                     foldIn(level, trip);
                     it.remove();
                     changed = true;
@@ -288,11 +308,34 @@ public class HiddenTrips implements HiddenWays {
         if (trips.isEmpty()) {
             return;
         }
-        for (Trip trip : trips) {
+        if (trips.removeIf(trip -> {
+            if (pending(trip)) {
+                return false;
+            }
             foldIn(level, trip);
+            return true;
+        })) {
+            ColonyManager.get(level).markChanged();
         }
-        trips.clear();
-        ColonyManager.get(level).markChanged();
+    }
+
+    // If the breach filled the worker's own cell, use the previous intact floor.
+    // An unloaded cell is not evidence that it collapsed. Keep the trip in that case.
+    private int safeExit(ServerLevel level, Trip trip, int reached) {
+        for (int i = reached; i >= 0; i--) {
+            Foothold hold = trip.run.get(i);
+            if (!hold.isFloor()) continue;
+            BlockPos cell = hold.cell();
+            if (!level.isPositionEntityTicking(cell) || !LandReady.at(level, cell)) return -1;
+            if (isOpen(level, cell) && level.getFluidState(cell).isEmpty()
+                    && level.getBlockState(cell.below()).isFaceSturdy(level, cell.below(), Direction.UP)) return i;
+        }
+        return -1;
+    }
+
+    private boolean pending(Trip trip) {
+        return colony.version() == 1 && colony.foodMap().pendingReturn(trip.id,
+                trip.insect != null ? trip.insect.isCarryingSeed() : trip.body != null && trip.body.contains("CarriedSeed"));
     }
 
     /** Why this trip's stretch is broken into now, or null if it is closed as it was. */

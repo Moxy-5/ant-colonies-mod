@@ -136,9 +136,11 @@ public class CarryEggGoal extends Goal {
         Errand.At at = errand.at(egg, REACH);
         if (at == Errand.At.THERE) {
             colony.brood().releaseEgg(egg);
-            egg.discard();
+            if (!colony.brood().pickUpEgg(level, ant, egg)) {
+                done = true;
+                return;
+            }
             egg = null;
-            ant.setCarryingEgg(true);
             level.playSound(null, ant.blockPosition(), SoundEvents.ITEM_PICKUP, SoundSource.NEUTRAL, 0.15F, 1.6F);
             walkToSpot(); // (no room in the nursery after all: stop() puts the egg down)
         } else if (at == Errand.At.STEPPING) {
@@ -155,8 +157,7 @@ public class CarryEggGoal extends Goal {
             return; // (real sizes: the last little bit, its head over the spot)
         }
         if (at == Errand.At.THERE) {
-            if (colony.brood().placeEgg(level, spot)) {
-                ant.setCarryingEgg(false);
+            if (colony.brood().placeEgg(level, spot, ant)) {
                 done = true;
             } else {
                 errand.notThere(spot); // another egg lies there now
@@ -181,9 +182,7 @@ public class CarryEggGoal extends Goal {
 
     /** The ant puts the egg down where it stands, so another ant can take it from there. */
     private void putDown(ServerLevel level) {
-        ant.setCarryingEgg(false);
-        if (colony != null) {
-            colony.brood().spawnEgg(level, ant.getX(), ant.getY(), ant.getZ());
-        }
+        if (colony != null) colony.brood().dropEgg(level, ant);
+        else ant.setCarryingEgg(false);
     }
 }

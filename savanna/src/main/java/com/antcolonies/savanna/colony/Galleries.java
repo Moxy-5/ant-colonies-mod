@@ -109,6 +109,9 @@ public class Galleries implements ColonyHooks.Underground {
     /** Whether the switch is on for this colony (the species file's {@code nest.galleries.enabled}). */
     @Override
     public boolean isOn() {
+        // A survey plot has a fixed pair of exits. Do not grow a 16-block web off its raised floor
+        // or rotate away the only two ways out. The persisted opt-in survives a restart.
+        if (colony.foodMap().surveyRadius() > 0) return false;
         if (switchForTests != null) {
             return switchForTests;
         }
@@ -263,6 +266,12 @@ public class Galleries implements ColonyHooks.Underground {
     @Override
     public boolean isInTurn(BlockPos hole) {
         return turns.isInTurn(hole);
+    }
+
+    @Override
+    public boolean flightOwnsOutlet(ServerLevel level, BlockPos hole) {
+        return Phase8FlankTrial.isCandidateCover(colony.getCenter(), hole) && Phase8Trial.active(colony)
+                && com.antcolonies.savanna.sandbox.TermiteSandboxSession.currentFlightOutlet(level, colony, hole);
     }
 
     /** The holes whose turn it is (for the tests and the colony list). */

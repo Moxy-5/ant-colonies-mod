@@ -10,6 +10,7 @@ import com.antcolonies.colony.Colony;
 import com.antcolonies.colony.ColonyManager;
 import com.antcolonies.colony.ColonyHooks;
 import com.antcolonies.colony.ColonyRole;
+import com.antcolonies.colony.NurseFood;
 import com.antcolonies.entity.AbstractAntEntity;
 import com.antcolonies.entity.AntLarvaEntity;
 import com.antcolonies.entity.FedByNurses;
@@ -61,6 +62,8 @@ public class FeedLarvaGoal extends Goal {
     /** The heap to take bread from, or to put it back on. */
     @Nullable
     private BlockPos pile;
+    /** If a long walk outlives the feeder claim, a second nurse can be serving the same portion. */
+    private int fedAtClaim;
     private int ticks;
     /** Ticks into eating the nodule, or into passing it head to head (mouth to mouth). */
     private int moment;
@@ -129,6 +132,7 @@ public class FeedLarvaGoal extends Goal {
             return null;
         }
         Entity chosen = hungry.get(colony.random().nextInt(hungry.size()));
+        fedAtClaim = chosen instanceof AntLarvaEntity young ? young.getFed() : -1;
         ((FedByNurses) chosen).claimFeeder(ant.getUUID(), now + Brood.LARVA_CLAIM_TICKS);
         return chosen;
     }
@@ -164,6 +168,11 @@ public class FeedLarvaGoal extends Goal {
     @Override
     public void tick() {
         if (colony == null || !(ant.level() instanceof ServerLevel level)) {
+            return;
+        }
+        // An interrupted carrier may already have dropped its load. Do not pass or put back a phantom piece.
+        if (leg != Leg.TO_PILE && !ant.isCarryingBread() && NurseFood.care(colony) != null) {
+            done = true;
             return;
         }
         ticks++;
@@ -220,14 +229,15 @@ public class FeedLarvaGoal extends Goal {
 
     /** Mouth to mouth: head to head for a moment, then the food is passed. If it walked off, the nurse follows. */
     private void passOn(ServerLevel level) {
-        if (larva == null || !larva.isAlive() || !fed().wantsFood()) {
+        if (noLongerNeeded()) {
             putBack(level);
             return;
         }
         double dx = ant.getX() - larva.getX();
         double dz = ant.getZ() - larva.getZ();
         double away = reach() + 0.6;
-        if (dx * dx + dz * dz > away * away) {
+        if (dx * dx + dz * dz > away * away
+                || Math.abs(ant.getY() - larva.getY()) >= 1.5 && NurseFood.care(colony) != null) {
             leg = Leg.TO_LARVA;
             walkToLarva();
             return;
@@ -235,7 +245,11 @@ public class FeedLarvaGoal extends Goal {
         MouthToMouth.faceEachOther(ant, larva);
         MouthToMouth.passing(level, ant, larva, ant.getCarriedSeed(), moment);
         if (++moment >= MouthToMouth.FEED_TICKS) {
-            fed().takeFood();
+            if (!mayServe(level)) {
+                putBack(level);
+                return;
+            }
+            serve(level);
             ant.setCarriedSeed(ItemStack.EMPTY);
             ColonyManager.get(level).markChanged();
             done = true;
@@ -244,7 +258,7 @@ public class FeedLarvaGoal extends Goal {
 
     /** Second leg: to the larva, which eats the bread (mouth to mouth: to its head). */
     private void walkToLarva(ServerLevel level) {
-        if (larva == null || !larva.isAlive() || !fed().wantsFood()) {
+        if (noLongerNeeded()) {
             putBack(level);
             return;
         }
@@ -264,7 +278,11 @@ public class FeedLarvaGoal extends Goal {
         }
         ant.getLookControl().setLookAt(larva);
         if (errand.within(larva, reach())) {
-            fed().takeFood();
+            if (!mayServe(level)) {
+                putBack(level);
+                return;
+            }
+            serve(level);
             level.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, ant.getCarriedSeed().copy()), larva.getX(),
                     larva.getY() + 0.1, larva.getZ(), 3, 0.05, 0.03, 0.05, 0.02);
             level.playSound(null, ant.blockPosition(), SoundEvents.GENERIC_EAT, SoundSource.NEUTRAL, 0.15F, 1.8F);
@@ -274,6 +292,36 @@ public class FeedLarvaGoal extends Goal {
         } else if ((!errand.isWalking() || !larva.blockPosition().equals(larvaCell) && ticks % 20 == 0)
                 && !walkToLarva()) {
             putBack(level);
+        }
+    }
+
+    private boolean noLongerNeeded() {
+        return larva == null || !larva.isAlive() || !fed().wantsFood()
+                || larva instanceof AntLarvaEntity young && young.getFed() != fedAtClaim && NurseFood.care(colony) != null;
+    }
+
+    /** A wall or a replacement feeder can intervene while the nurse is on her way. */
+    private boolean mayServe(ServerLevel level) {
+        if (NurseFood.care(colony) == null) return true;
+        if (!ant.hasLineOfSight(larva)) return false;
+        // Release only our own claim. If any live claim remains, it belongs to a different nurse.
+        // No other goal can claim between this check and takeFood on the same server tick.
+        fed().releaseFeeder(ant.getUUID());
+        return !fed().hasFeeder(level.getGameTime());
+    }
+
+    /** Runs on the server thread after the final hunger, claim-progress and contact checks. */
+    private void serve(ServerLevel level) {
+        var care = NurseFood.care(colony);
+        fed().takeFood();
+        if (care == null) return;
+        boolean harvested = NurseFood.harvested(ant.getCarriedSeed());
+        if (larva instanceof AntLarvaEntity young) {
+            var id = young.commitment() == null ? young.getUUID() : young.commitment().id();
+            care.served(level, NurseFood.Recipient.BROOD, id, harvested, false, fedAtClaim, young.getFed());
+        } else if (!fed().wantsFood()) {
+            var role = larva == colony.getKing(level) ? NurseFood.Recipient.KING : NurseFood.Recipient.SOLDIER;
+            care.served(level, role, null, harvested, false, 1, 0);
         }
     }
 
@@ -298,7 +346,7 @@ public class FeedLarvaGoal extends Goal {
     /** Third leg, only if the larva did not need the bread: back to a bread heap. */
     private void walkBack(ServerLevel level) {
         if (errand.within(pile, REACH)) {
-            if (!colony.nurseFood().putBack(level, pile, ant.isCarryingRichBread())) {
+            if (!colony.nurseFood().putBack(level, pile, ant.isCarryingRichBread(), ant.getCarriedSeed())) {
                 pile = colony.nurseFood().pickReturnSpot(level, ant.getRandom());
                 if (!errand.setOff(pile, 1.0)) {
                     colony.nurseFood().putDownWhereItStands(level, ant);

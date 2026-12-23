@@ -3,10 +3,16 @@ package com.antcolonies.savanna.entity;
 import com.antcolonies.entity.AbstractAntEntity;
 import com.antcolonies.entity.ColonyBorn;
 import com.antcolonies.entity.WorkerHunger;
+import com.antcolonies.colony.AwayLife;
 import com.antcolonies.colony.Caste;
 import com.antcolonies.colony.Colony;
 import com.antcolonies.colony.ColonyManager;
 import com.antcolonies.colony.ColonyRole;
+import com.antcolonies.savanna.entity.goal.FoundingCareGoal;
+import com.antcolonies.colony.Population;
+import com.antcolonies.nav.AntPathFinder;
+import com.antcolonies.savanna.colony.Alarm;
+import com.antcolonies.savanna.colony.SavannaParts;
 import com.antcolonies.entity.goal.AllogroomGoal;
 import com.antcolonies.entity.goal.GroomGoal;
 import com.antcolonies.entity.goal.AntWanderGoal;
@@ -29,6 +35,7 @@ import com.antcolonies.entity.goal.StoreFoodGoal;
 import com.antcolonies.entity.goal.DigGoal;
 import com.antcolonies.entity.goal.EatGoal;
 import com.antcolonies.savanna.SavannaSpecies;
+import com.antcolonies.savanna.colony.Phase7Trial;
 
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
@@ -39,6 +46,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * A termite worker (Macrotermes): pale, soft and blind. It digs (the first workers open the entrance the royal pair
@@ -51,7 +59,35 @@ import net.minecraft.world.level.Level;
  * inside the nest and the mound, out of the sun. It joins the nearest termite colony when put down with a spawn egg,
  * and is born into its colony when a nymph grows up.
  */
-public class TermiteWorkerEntity extends AbstractAntEntity implements ColonyBorn {
+public class TermiteWorkerEntity extends AbstractAntEntity implements ColonyBorn, AwayLife.Returning, Population.WorkerForms {
+    public enum Form { MINOR, MAJOR }
+
+    // Older trial workers and unspecialized adults use the original worker group.
+    private Form form;
+
+    public Form workerForm() {
+        return form == null ? Form.MINOR : form;
+    }
+
+    @Override
+    public boolean secondWorkerForm() {
+        return form == Form.MAJOR;
+    }
+
+    @Override
+    public void restoreWorkerForm(Colony colony, boolean second) {
+        if (colony.version() != SavannaParts.TERMITE_TRIAL || form != null)
+            throw new IllegalStateException("Worker form already set or outside trial");
+        form = second ? Form.MAJOR : Form.MINOR;
+    }
+
+    private final ReturnWalk returnWalk = new ReturnWalk();
+
+    @Override
+    public void resumeReturn(ServerLevel level, Colony colony, long elapsed) {
+        returnWalk.resume(level, colony, this, elapsed);
+    }
+
     /** Counted under the same caste name as ant workers (each colony has its own counts). */
     public static final String CASTE = Caste.WORKER;
     /** How close (in blocks) a termite colony must be for a new worker to join it. */
@@ -74,6 +110,7 @@ public class TermiteWorkerEntity extends AbstractAntEntity implements ColonyBorn
 
     public TermiteWorkerEntity(EntityType<? extends TermiteWorkerEntity> type, Level level) {
         super(type, level);
+        this.moveControl = new TermiteMoveControl(this);
     }
 
     @Override
@@ -112,6 +149,7 @@ public class TermiteWorkerEntity extends AbstractAntEntity implements ColonyBorn
         this.goalSelector.addGoal(3, new DigGoal(this, () -> true, () -> mayDo(ColonyRole.BUILDER)));
         this.goalSelector.addGoal(3, new GatherFoodGoal(this));
         this.goalSelector.addGoal(3, new CarryCorpseGoal(this));
+        this.goalSelector.addGoal(4, new FoundingCareGoal(this));
         this.goalSelector.addGoal(4, new ClipGrassGoal(this));
         this.goalSelector.addGoal(4, new ScoutGoal(this));
         // Outside when it is time to stay in: back inside.
@@ -145,9 +183,36 @@ public class TermiteWorkerEntity extends AbstractAntEntity implements ColonyBorn
     /** A worker that grew up from a nymph of this colony belongs to it from the start (and is counted). */
     @Override
     public void joinColony(Colony colony) {
+        if (colony.version() == SavannaParts.TERMITE_TRIAL && form == null) form = Form.MINOR;
         setColonyId(colony.getId());
+        com.antcolonies.colony.LineageIssue.mark(colony, this);
         colonyChecked = true;
         colony.setCount(CASTE, colony.getCount(CASTE) + 1);
+    }
+
+    private static final double ALARM_STEP_COST = 4.0;
+
+    // Trial workers prefer a shorter exposure to a local alarm. Charge for danger
+    // instead of forbidding it: a trapped carrier still needs its only way home.
+    @Override
+    public AntPathFinder.StepCosts walkHabits() {
+        var usual = super.walkHabits();
+        var colony = getColony();
+        if (colony == null || colony.version() != SavannaParts.TERMITE_TRIAL
+                || !colony.isAlarmed(level(), blockPosition())) return usual;
+        var alarm = colony.part(SavannaParts.ALARM).orElse(null);
+        if (alarm == null) return usual;
+        // Snapshot only incidents this worker can feel when the walk begins.
+        var here = blockPosition();
+        var local = alarm.felt(level()).stream().filter(f -> f.kind() != Alarm.Kind.FELT
+                && here.distSqr(f.at()) <= f.strength() * f.strength()).toList();
+        if (local.isEmpty()) return usual;
+        return usual.and((from, to, kind) -> {
+            for (var danger : local) {
+                if (to.cell().distSqr(danger.at()) <= danger.strength() * danger.strength()) return ALARM_STEP_COST;
+            }
+            return 0.0;
+        });
     }
 
     /** Whether this worker has gone a day without a meal. */
@@ -183,12 +248,18 @@ public class TermiteWorkerEntity extends AbstractAntEntity implements ColonyBorn
     public void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         hunger().save(tag);
+        returnWalk.save(this, tag);
+        if (form != null) tag.putString("WorkerForm", form.name());
     }
 
     @Override
     public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         hunger().load(tag);
+        returnWalk.load(tag);
+        form = tag.contains("WorkerForm") ? Form.valueOf(tag.getString("WorkerForm")) : null;
+        // Restore the scaled hitbox before the first wall check beside a plant or in a tunnel.
+        if (form != null) refreshDimensions();
     }
 
     @Override
@@ -197,6 +268,7 @@ public class TermiteWorkerEntity extends AbstractAntEntity implements ColonyBorn
         if (isRemoved()) {
             return; // back from being frozen, it went into its colony's numbers (see colony.AwayLife)
         }
+        returnWalk.afterTick(this);
         // Once, on the first tick: a worker put down with a spawn egg joins the nearest termite colony.
         if (!colonyChecked && level() instanceof ServerLevel serverLevel) {
             colonyChecked = true;
@@ -213,18 +285,58 @@ public class TermiteWorkerEntity extends AbstractAntEntity implements ColonyBorn
     }
 
     // A dead worker leaves the colony's headcount, and what it carried is left for another worker to pick up.
+    private boolean lineageDeathCounted;
+
     @Override
     public void die(DamageSource source) {
+        var priorOwner = getColony();
+        boolean wasDead = dead;
         super.die(source);
         if (getColonyId() != null && level() instanceof ServerLevel serverLevel) {
             ColonyManager manager = ColonyManager.get(serverLevel);
             Colony colony = manager.getColony(getColonyId());
             if (colony != null) {
+                // Native death is cancellable. Only one confirmed loss of this registered
+                // Phase 8 member can release its obligations and change the household census.
+                if (colony.royalLineage().isPresent()) {
+                    if (wasDead || !dead || isAlive() || lineageDeathCounted || priorOwner != colony
+                            || serverLevel.getEntity(getUUID()) != this) return;
+                    lineageDeathCounted = true;
+                }
+                colony.part(SavannaParts.RAID_DEFENCE).ifPresent(raid -> raid.memberLost(serverLevel, this, false));
+                colony.foodMap().lostFinder(getUUID());
+                if (colony.nest().phase6Cathedral()) {
+                    colony.part(SavannaParts.MOUND).ifPresent(mound -> mound.phase6BuilderDeparted(serverLevel, this));
+                    AwayLife.releasePhase6Pellet(serverLevel, colony, this, "death");
+                }
                 dropLoadOnDeath(serverLevel, colony);
                 colony.setCount(CASTE, colony.getCount(CASTE) - 1);
                 manager.markChanged();
             }
         }
+    }
+
+    @Override
+    protected void onFallParalysed() {
+        if (!(level() instanceof ServerLevel level) || !isCarryingSeed()) return;
+        Colony colony = getColony();
+        if (!Phase7Trial.active(colony)) return;
+        // The inherited item drop clears the jaw, strips harvested credit and keeps disposable-plot ownership.
+        ItemStack load = getCarriedSeed();
+        dropLoadOnDeath(level, colony);
+        colony.foodMap().lostFinder(getUUID());
+        colony.food().releaseStorePlace(getUUID());
+        ColonyManager.get(level).markChanged();
+        com.antcolonies.savanna.SavannaMod.LOGGER.info("[p7-defense] tick={} colony={} subject={} event=paralysed-cargo-released count={} cell={}",
+                level.getGameTime(), colony.getId(), getUUID(), load.getCount(), blockPosition());
+    }
+
+    @Override
+    public void carriedOff(ServerLevel level, boolean captured) {
+        Colony colony = getColonyId() == null ? null : ColonyManager.get(level).getColony(getColonyId());
+        if (colony != null)
+            colony.part(SavannaParts.RAID_DEFENCE).ifPresent(raid -> raid.memberCollected(level, this, captured));
+        super.carriedOff(level, captured);
     }
 
     // A dead worker leaves a body behind where it died (see AbstractAntEntity.remove).

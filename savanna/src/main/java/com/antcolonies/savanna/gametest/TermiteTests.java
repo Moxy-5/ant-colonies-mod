@@ -5,7 +5,10 @@ import com.antcolonies.gametest.TestScenes;
 import com.antcolonies.gametest.TestAnts;
 import com.antcolonies.gametest.TestClock;
 import com.antcolonies.savanna.SavannaMod;
+import com.antcolonies.colony.Brood;
+import com.antcolonies.colony.Caste;
 import com.antcolonies.colony.Colony;
+import net.minecraft.nbt.CompoundTag;
 import com.antcolonies.colony.ColonyManager;
 import com.antcolonies.savanna.entity.TermiteKingEntity;
 import com.antcolonies.savanna.entity.TermiteQueenEntity;
@@ -111,8 +114,82 @@ public class TermiteTests {
      */
     @GameTest(template = "arena", timeoutTicks = 45000, skyAccess = true)
     public static void theFoundingBatchGrowsIntoWorkersWhoOpenTheEntrance(GameTestHelper helper) {
+        firstFive(helper, false);
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 45000, skyAccess = true)
+    public static void trialFirstFiveOpenTheEntrance(GameTestHelper helper) {
+        firstFive(helper, true);
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 45000, skyAccess = true)
+    public static void trialFirstFiveRecoveryOnlyOnce(GameTestHelper helper) {
         TestClock.moving(helper, 18.5);
-        foundColony(helper, true);
+        foundColony(helper, true, true);
+        ServerLevel level = helper.getLevel();
+        int[] batch = {1};
+        helper.onEachTick(() -> {
+            Colony colony = colony(helper);
+            if (colony == null || batch[0] > 2) return;
+            var brood = colony.brood();
+            if (batch[0] == 1 && colony.queenCare().getEggsLaid() == 5) {
+                helper.assertTrue(brood.countBrood(level) == 5, "lost brood before the interruption");
+                brood.getEggs(level).forEach(egg -> egg.discard());
+                brood.getLarvae(level).forEach(larva -> larva.discard());
+                batch[0]++;
+            } else if (batch[0] == 2 && colony.queenCare().getEggsLaid() == 7) {
+                var eggs = brood.getEggs(level);
+                helper.assertTrue(eggs.size() == 2 && eggs.stream().map(e -> e.commitment().path()).distinct().count() == 2,
+                        "recovery should have one egg of each form");
+                eggs.forEach(egg -> egg.discard());
+                batch[0]++;
+                helper.runAfterDelay(1400, () -> {
+                    helper.assertTrue(colony.queenCare().isSpent(level) && colony.queenCare().getEggsLaid() == 7
+                            && brood.countBrood(level) == 0, "the founders laid a third batch");
+                    helper.succeed();
+                });
+            }
+        });
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 200, skyAccess = true)
+    public static void trialFirstFiveWaitAtWorkerCap(GameTestHelper helper) {
+        ground(helper);
+        trialQueen(helper);
+        ServerLevel level = helper.getLevel();
+        Colony colony = colony(helper);
+        var queen = colony.getQueen(level);
+        var brood = colony.brood();
+        colony.queenCare().layFoundingEgg(level, queen.getX(), queen.getY(), queen.getZ());
+        var egg = brood.getEggs(level).getFirst();
+        var commitment = egg.commitment();
+        CompoundTag saved = egg.saveWithoutId(new CompoundTag());
+        egg.setCommitment(null);
+        egg.load(saved);
+        helper.assertTrue(commitment.path() == Brood.WorkerPath.FEMALE_FIRST && commitment.equals(egg.commitment()),
+                "first egg changed on reload");
+        int cap = colony.profile().colony().maxWorkers();
+        colony.setCount(Caste.WORKER, cap);
+        helper.assertTrue(brood.soldierWanted(level) != null, "test needs a soldier shortage");
+        brood.hatchEgg(level, egg);
+        var larva = brood.getLarvae(level).getFirst();
+        larva.setFed(colony.profile().brood().larvaMeal());
+        saved = larva.saveWithoutId(new CompoundTag());
+        larva.setCommitment(null);
+        larva.setFed(0);
+        larva.load(saved);
+        helper.assertTrue(commitment.equals(larva.commitment()) && larva.isFull(), "lost path or meals through hatch or reload");
+        helper.assertTrue(!brood.hatchLarva(level, larva) && larva.getGrowsInto(colony) == null,
+                "a committed worker switched to soldier at the cap");
+        colony.setCount(Caste.WORKER, cap - 1);
+        helper.assertTrue(brood.hatchLarva(level, larva) && colony.getCount(Caste.WORKER) == cap,
+                "the waiting worker did not use the free place");
+        helper.succeed();
+    }
+
+    private static void firstFive(GameTestHelper helper, boolean trial) {
+        TestClock.moving(helper, 18.5);
+        foundColony(helper, true, trial);
         boolean[] sealed = {false};
         helper.onEachTick(() -> {
             if (!sealed[0] && helper.getBlockState(new BlockPos(MIDDLE, SURFACE, MIDDLE)).is(SavannaBlocks.TERMITE_MOUND.get())) {
@@ -135,6 +212,8 @@ public class TermiteTests {
             var workers = TestIsolation.insectsOf(helper, TermiteWorkerEntity.class);
             helper.assertTrue(workers.size() == 5 && colony.getCount(TermiteWorkerEntity.CASTE) == 5,
                     workers.size() + " termite workers, the colony counts " + colony.getCount(TermiteWorkerEntity.CASTE) + ", expected 5");
+            long majors = workers.stream().filter(TermiteWorkerEntity::secondWorkerForm).count();
+            helper.assertTrue(majors == (trial ? 2 : 0), "unexpected major count " + majors);
             helper.assertTrue(workers.stream().allMatch(w -> colony.getId().equals(w.getColonyId())), "a worker is not in the colony");
             helper.assertTrue(colony.nest().isEntranceOpen(level), "the entrance is still closed");
         });
@@ -170,10 +249,22 @@ public class TermiteTests {
         }
     }
 
+    static void trialQueen(GameTestHelper helper) {
+        var queen = helper.spawn(SavannaEntities.TERMITE_QUEEN.get(), MIDDLE, SURFACE, MIDDLE);
+        queen.becomeQueenOf(ColonyManager.get(helper.getLevel()).createTrial(SavannaSpecies.MACROTERMES,
+                java.util.UUID.randomUUID(), queen.getUUID(), queen.blockPosition(),
+                com.antcolonies.savanna.colony.SavannaParts.TERMITE_TRIAL));
+    }
+
     private static void foundColony(GameTestHelper helper, boolean withKing) {
+        foundColony(helper, withKing, false);
+    }
+
+    private static void foundColony(GameTestHelper helper, boolean withKing, boolean trial) {
         helper.getLevel().getServer().tickRateManager().setTickRate(2000.0F);
         ground(helper);
-        helper.spawn(SavannaEntities.TERMITE_QUEEN.get(), MIDDLE, SURFACE, MIDDLE);
+        if (trial) trialQueen(helper);
+        else helper.spawn(SavannaEntities.TERMITE_QUEEN.get(), MIDDLE, SURFACE, MIDDLE);
         if (withKing) {
             helper.runAfterDelay(5, () -> helper.spawn(SavannaEntities.TERMITE_KING.get(), MIDDLE + 2, SURFACE, MIDDLE + 1));
         }

@@ -77,6 +77,12 @@ public class SavannaEntities {
                     .sized(0.45F, 0.3F)
                     .build("termite_major_soldier"));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.entity.TermiteAlateEntity>> TERMITE_ALATE =
+            ENTITY_TYPES.register("termite_alate", () -> EntityType.Builder
+                    .of(com.antcolonies.savanna.entity.TermiteAlateEntity::new, MobCategory.MISC)
+                    .sized(0.19F, 0.15F).clientTrackingRange(6)
+                    .build("termite_alate"));
+
     // A termite nymph: what a termite egg hatches into (the same kind of young as an ant larva, drawn as a small pale termite).
     public static final DeferredHolder<EntityType<?>, EntityType<AntLarvaEntity>> TERMITE_NYMPH =
             ENTITY_TYPES.register("termite_nymph", () -> EntityType.Builder
@@ -642,6 +648,8 @@ public class SavannaEntities {
     // caste's mob); the split, S3: with the looks of its young and its dead (the dead: pale and dull, drawn by
     // tools/corpse_textures.py).
     static {
+        // Visual estimate for a mature egg, one fifth of the reference worker length.
+        SpeciesBodies.registerEggLength(SavannaSpecies.MACROTERMES, 0.9F * InsectSizes.BLOCKS_PER_MM);
         SpeciesBodies.register(SavannaSpecies.MACROTERMES, new SpeciesBodies(TERMITE_NYMPH, TERMITE_CORPSE,
                 Map.of(TermiteWorkerEntity.CASTE, TERMITE_WORKER, TermiteSoldierEntity.Rank.MINOR.caste(), TERMITE_MINOR_SOLDIER,
                         TermiteSoldierEntity.Rank.MAJOR.caste(), TERMITE_MAJOR_SOLDIER),

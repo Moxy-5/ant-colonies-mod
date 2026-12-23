@@ -17,6 +17,7 @@ import com.antcolonies.species.SpeciesProfiles;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
@@ -40,7 +41,23 @@ public class Colony {
 
     private final UUID id;
     private final ResourceLocation species;
-    private final UUID queenId;
+    // Zero is the original untagged format. Only a species that opts in can read tagged colonies.
+    public static final String VERSION_KEY = "colonyVersion";
+    public static final String PHASE7_DEFENSE_KEY = "phase7Defense";
+    private static final String FOOD_CYCLE_TRIAL_KEY = "foodCycleTrial";
+    private static final String LINEAGE_DEVELOPMENT_KEY = "lineageDevelopment";
+    /** Reserved daughter starter namespace within the food-cycle companion, including future variants. */
+    public static final String LINEAGE_FIRST_COMB_KEY = "firstComb";
+    private static final Map<ResourceLocation, Integer> trialVersions = new java.util.concurrent.ConcurrentHashMap<>();
+    private final int version;
+    private static final Map<ResourceLocation, java.util.function.Predicate<Colony>> lineageTrials =
+            new java.util.concurrent.ConcurrentHashMap<>();
+    @Nullable private RoyalLineage royalLineage;
+    private static final Map<ResourceLocation, java.util.function.BiPredicate<ServerLevel, RoyalLineage.BirthOrigin>>
+            royalBirthWitnesses = new java.util.concurrent.ConcurrentHashMap<>();
+
+    // Only installRoyalPromotion assigns a replacement, for a validated lineage trial.
+    private UUID queenId;
     private final BlockPos center;
     private final Map<String, Integer> casteCounts = new LinkedHashMap<>();
 
@@ -115,7 +132,181 @@ public class Colony {
     /** Species and parts whose data in an old save was skipped (logged once each). */
     private static final java.util.Set<String> skippedLogged = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
+    public static void registerTrialVersion(ResourceLocation species, int version) {
+        if (version <= 0 || trialVersions.putIfAbsent(species, version) != null) {
+            throw new IllegalArgumentException("Invalid or duplicate colony version for " + species);
+        }
+    }
+
+    /** Register the narrow species prerequisites for a separately opted-in lineage record. */
+    public static void registerRoyalLineageTrial(ResourceLocation species, java.util.function.Predicate<Colony> eligible) {
+        if (!trialVersions.containsKey(species) || lineageTrials.putIfAbsent(species, eligible) != null) {
+            throw new IllegalArgumentException("No registered trial or duplicate royal lineage gate for " + species);
+        }
+    }
+
+    /** A species owns its sealed site journal; framework only asks whether that exact immutable anchor still matches. */
+    public static void registerRoyalBirthWitness(ResourceLocation species,
+            java.util.function.BiPredicate<ServerLevel, RoyalLineage.BirthOrigin> witness) {
+        if (!lineageTrials.containsKey(species) || royalBirthWitnesses.putIfAbsent(species, witness) != null) {
+            throw new IllegalArgumentException("No lineage trial or duplicate birth witness for " + species);
+        }
+    }
+
+    private static final Map<ResourceLocation, java.util.function.BiPredicate<ServerLevel, Colony>> parentWitnesses =
+            new java.util.HashMap<>();
+
+    /** A sandbox owner index is independent of the manager and the entity chunks. Hold a skewed parent just
+     * like a daughter missing its birth witness: no brain, member ticks, freeze, care or loss callbacks. */
+    public static void registerRoyalParentWitness(ResourceLocation species,
+            java.util.function.BiPredicate<ServerLevel, Colony> witness) {
+        if (!lineageTrials.containsKey(species) || parentWitnesses.putIfAbsent(species, witness) != null)
+            throw new IllegalArgumentException("No lineage trial or duplicate parent witness for " + species);
+    }
+
+    public boolean lineageBirthAllowed(ServerLevel level) {
+        if (royalLineage == null) return true;
+        if (royalLineage.birth() == null) {
+            var parent = parentWitnesses.get(species);
+            return parent == null || parent.test(level, this);
+        }
+        var witness = royalBirthWitnesses.get(species);
+        return witness != null && witness.test(level, royalLineage.birth());
+    }
+
+    /** Used only on an unregistered staged child. C4's exact witness is checked again when publication is attempted. */
+    public void initializeSealedDaughter(RoyalLineage.BirthOrigin birth) {
+        var founder = hooks().first(ColonyHooks.CO_FOUNDERS);
+        if (!permitsRoyalLineage() || royalLineage != null || isQueenless() || founder == null || getMemberCount() != 0
+                || !id.equals(birth.daughter()) || center.asLong() != birth.site() || !queenId.equals(birth.queenBody())) {
+            throw new IllegalStateException("Cannot initialize sealed daughter for " + id);
+        }
+        royalLineage = RoyalLineage.bornFrom(birth);
+        setCount(founder.caste(), 1);
+    }
+
+    private boolean permitsRoyalLineage() {
+        var eligible = lineageTrials.get(species);
+        return version != 0 && Integer.valueOf(version).equals(trialVersions.get(species))
+                && eligible != null && eligible.test(this);
+    }
+
+    public Optional<RoyalLineage> royalLineage() {
+        return Optional.ofNullable(royalLineage);
+    }
+
+    /** Nominal isolated cycle: existing hatch time plus normal larval portions at the founding care interval. */
+    public long lineageBroodCycleTicks() {
+        var brood = profile().brood();
+        return (long) brood.hatchTicks() + (long) brood.larvaMeal() * profile().founding().orElseThrow().feedIntervalTicks();
+    }
+
+    public long lineageAttemptTicks() {
+        return Math.max(lineageBroodCycleTicks(), profile().brood().larvaStarveTicks());
+    }
+
+    public boolean lineageClockValid(long now) {
+        return royalLineage == null || now >= royalLineage.clockAt();
+    }
+
+    public boolean isCurrentRoyal(RoyalLineage.Role role, UUID occupant) {
+        if (royalLineage == null) return true;
+        return role == RoyalLineage.Role.QUEEN ? royalLineage.queen().equals(occupant) && !isQueenless()
+                : royalLineage.king().equals(occupant) && royalLineage.kingDiedAt() == RoyalLineage.NO_TIME;
+    }
+
+    /** Confirm at the exact loaded death or authoritative away starvation, never a failed entity search. */
+    public boolean confirmRoyalLoss(ServerLevel level, RoyalLineage.Role role, UUID occupant, long expectedGeneration) {
+        if (royalLineage == null || !lineageBirthAllowed(level)) return false;
+        long now = level.getGameTime();
+        var next = royalLineage.confirmLoss(role, occupant, expectedGeneration, now, lineageBroodCycleTicks());
+        if (next == royalLineage) return false;
+        if (role == RoyalLineage.Role.QUEEN) {
+            queenDiedAt = now;
+        } else {
+            var founder = hooks().first(ColonyHooks.CO_FOUNDERS);
+            if (founder == null) return false;
+            setCount(founder.caste(), 0);
+        }
+        royalLineage = next.openAttempt(lineageAttemptTicks());
+        ColonyManager.get(level).markChanged();
+        return true;
+    }
+
+    public boolean reserveLineageCandidates(ServerLevel level, UUID female, UUID male) {
+        return royalLineage != null && updateRoyalLineage(level, royalLineage.reserve(level.getGameTime(), female, male));
+    }
+
+    public boolean failLineageAttempt(ServerLevel level) {
+        return royalLineage != null && updateRoyalLineage(level, royalLineage.fail(level.getGameTime()));
+    }
+
+    public boolean lineageMayLay(long now) {
+        return royalLineage == null || royalLineage.canLayViable(now);
+    }
+
+    public boolean hasSuccessorRoyals() {
+        return royalLineage != null && royalLineage.generation() > 1;
+    }
+
+    void notePaidLineageEgg(ServerLevel level, @Nullable Brood.Commitment brood) {
+        if (royalLineage != null && brood != null) {
+            updateRoyalLineage(level, royalLineage.notePaidEgg(brood.id(), level.getGameTime()));
+        }
+    }
+
+    private boolean updateRoyalLineage(ServerLevel level, RoyalLineage next) {
+        if (next == royalLineage) return false;
+        royalLineage = next;
+        ColonyManager.get(level).markChanged();
+        return true;
+    }
+
+    public boolean canInstallRoyalPromotion(ServerLevel level, UUID queen, UUID king, RoyalLineage expected) {
+        return expected != null && royalLineage == expected && hooks().first(ColonyHooks.CO_FOUNDERS) != null
+                && expected.restored(level.getGameTime(), queen, king) != expected;
+    }
+
+    /** Caller has staged both live replacement bodies and retired the exclusive C2 waiting owners in this tick. */
+    public boolean installRoyalPromotion(ServerLevel level, UUID queen, UUID king, RoyalLineage expected) {
+        if (!canInstallRoyalPromotion(level, queen, king, expected)) return false;
+        var next = expected.restored(level.getGameTime(), queen, king);
+        queenDiedAt = NOT_SET;
+        queenSeen();
+        queenId = next.queen();
+        queenCare.resetForSuccessor();
+        setCount(hooks().first(ColonyHooks.CO_FOUNDERS).caste(), 1);
+        return updateRoyalLineage(level, next);
+    }
+
+    /** Disposable new scene setup only; never regenerate an existing record. */
+    public void enableRoyalLineage(UUID king) {
+        var founder = hooks().first(ColonyHooks.CO_FOUNDERS);
+        if (!permitsRoyalLineage() || royalLineage != null || !queenCare.isAlive()
+                || founder == null || founder.count() != 1 || getCount(founder.caste()) != 1) {
+            throw new IllegalStateException("Cannot enable royal lineage for " + id);
+        }
+        royalLineage = RoyalLineage.newPair(queenId, king);
+    }
+
+    /** New trial only; do not turn a live colony into another version by replacing its state. */
+    static Colony newTrial(UUID id, ResourceLocation species, UUID queenId, BlockPos center, int version) {
+        if (!Integer.valueOf(version).equals(trialVersions.get(species))) {
+            throw new IllegalArgumentException("Unsupported trial version for " + species + ": " + version);
+        }
+        return new Colony(id, species, queenId, center, version);
+    }
+
+    public int version() {
+        return version;
+    }
+
     public Colony(UUID id, ResourceLocation species, UUID queenId, BlockPos center) {
+        this(id, species, queenId, center, 0);
+    }
+
+    private Colony(UUID id, ResourceLocation species, UUID queenId, BlockPos center, int version) {
+        this.version = version;
         this.id = id;
         this.species = species;
         this.queenId = queenId;
@@ -432,6 +623,11 @@ public class Colony {
      */
     public boolean isForagingTime(net.minecraft.world.level.Level level) {
         Optional<SpeciesProfile.DayClock> clock = profile().food().dayClock();
+        var sky = food.privateForagingSky(level);
+        if (sky != null) {
+            return clock.isPresent() ? clock.get().outAt(sky.dayTime(), heat(level), sky.raining())
+                    : profile().food().foragesNow(isSunUp(level, sky.dayTime()) || isBeforeDawn(sky.dayTime()), sky.raining());
+        }
         boolean wet = rainsNow(level); // (review R5-60: the one judge, as the night's holes and the raids ask it)
         if (clock.isPresent()) {
             return clock.get().outAt(timeOfDay(level), heat(level), wet);
@@ -610,10 +806,12 @@ public class Colony {
     /** The queen (of whatever species), if she is loaded and alive. */
     @Nullable
     public AbstractAntEntity getQueen(ServerLevel level) {
-        if (isQueenless()) {
+        if (isQueenless() || !lineageClockValid(level.getGameTime()) || !lineageBirthAllowed(level)) {
             return null;
         }
-        return level.getEntity(queenId) instanceof AbstractAntEntity queen && queen.isAlive() ? queen : null;
+        return level.getEntity(queenId) instanceof AbstractAntEntity queen && queen.isAlive()
+                && (royalLineage == null || id.equals(queen.getColonyId()))
+                && servesRoyalHousehold(queen, RoyalLineage.Role.QUEEN) ? queen : null;
     }
 
     /**
@@ -623,6 +821,13 @@ public class Colony {
     @Nullable
     public AbstractAntEntity getKing(ServerLevel level) {
         ColonyHooks.CoFounders founder = hooks().first(ColonyHooks.CO_FOUNDERS);
+        if (royalLineage != null) {
+            if (founder == null || royalLineage.kingDiedAt() != RoyalLineage.NO_TIME
+                    || !lineageClockValid(level.getGameTime()) || !lineageBirthAllowed(level)) return null;
+            return level.getEntity(royalLineage.king()) instanceof AbstractAntEntity king
+                    && founder.isOne(king) && king.isAlive() && id.equals(king.getColonyId())
+                    && servesRoyalHousehold(king, RoyalLineage.Role.KING) ? king : null;
+        }
         if (founder == null || getCount(founder.caste()) <= 0) {
             return null;
         }
@@ -630,8 +835,14 @@ public class Colony {
         net.minecraft.world.phys.AABB around = queen != null ? queen.getBoundingBox().inflate(16)
                 : new net.minecraft.world.phys.AABB(center).inflate(32);
         return level.getEntitiesOfClass(AbstractAntEntity.class, around,
-                        king -> founder.isOne(king) && king.isAlive() && id.equals(king.getColonyId()))
+                        king -> founder.isOne(king) && king.isAlive() && id.equals(king.getColonyId())
+                                && servesRoyalHousehold(king, RoyalLineage.Role.KING))
                 .stream().findFirst().orElse(null);
+    }
+
+    private boolean servesRoyalHousehold(AbstractAntEntity body, RoyalLineage.Role role) {
+        if (royalLineage != null && (!species.equals(body.species()) || !(body instanceof RoyalLineage.Body))) return false;
+        return !(body instanceof RoyalLineage.Body stamped) || stamped.servesRoyalHousehold(this, role);
     }
 
     /** Step 9c: whether this caste is one of the species' own castes beyond the worker (the termite soldiers, {@link ColonyHooks#CASTES}). */
@@ -746,8 +957,10 @@ public class Colony {
 
     /** Nobody left: no workers or soldiers, no eggs or young. */
     private boolean isEmpty(ServerLevel level) {
-        return getMemberCount() - coFounderCount() <= 0 && brood().getEggs(level).isEmpty()
-                && brood().getLarvae(level).isEmpty() && brood().insideCount() == 0;
+        if (royalLineage != null && (royalLineage.kingDiedAt() == RoyalLineage.NO_TIME
+                || royalLineage.attempt() != null && royalLineage.attempt().pending())) return false;
+        return getMemberCount() - coFounderCount() <= 0 && !brood.hasLivingLineageDependents()
+                && brood().getEggs(level).isEmpty() && brood().getLarvae(level).isEmpty() && brood().insideCount() == 0;
     }
 
     /**
@@ -827,7 +1040,7 @@ public class Colony {
 
     /** Whether the colony is still being founded: nobody yet but the queen (and her king, for termites). */
     public boolean isFounding() {
-        return !isQueenless() && getMemberCount() - coFounderCount() == 0;
+        return !hasSuccessorRoyals() && !isQueenless() && getMemberCount() - coFounderCount() == 0;
     }
 
     public boolean isHungerOn() {
@@ -855,6 +1068,11 @@ public class Colony {
             workOutRoles(level, now);
         }
         return roles.getOrDefault(ant.getUUID(), ColonyRole.BUILDER);
+    }
+
+    /** Last assigned role, without registering a worker or rebalancing jobs just to inspect it. */
+    public Optional<ColonyRole> assignedRole(UUID worker) {
+        return Optional.ofNullable(roles.get(worker));
     }
 
     /** The role of the worker with this id (for tests and the colony list); a builder if it is not loaded. */
@@ -904,6 +1122,14 @@ public class Colony {
         return forager ? numbers.builderUntilTicks() + builderYears / 2 : numbers.nurseUntilTicks() + builderYears / 2;
     }
 
+    /** Optional species policy for the cached real-worker assignments. Do not register or start work here. */
+    @FunctionalInterface
+    public interface JobPreferences {
+        void adjust(ServerLevel level, Map<UUID, ColonyRole> assignments);
+    }
+
+    public static final ColonyHooks.Kind<JobPreferences> JOB_PREFERENCES = ColonyHooks.Kind.of("job_preferences");
+
     private void workOutRoles(ServerLevel level, long now) {
         rolesWorkedOutAt = now;
         grownUp.keySet().removeIf(id -> !(level.getEntity(id) instanceof AbstractAntEntity worker && worker.isAlive()
@@ -927,6 +1153,8 @@ public class Colony {
                 roles.put(workers.get(index++).getKey(), role);
             }
         }
+        var preferences = hooks.first(JOB_PREFERENCES);
+        if (preferences != null) preferences.adjust(level, roles);
     }
 
     /**
@@ -978,6 +1206,9 @@ public class Colony {
     public CompoundTag save() {
         CompoundTag tag = new CompoundTag();
         tag.putUUID("id", id);
+        if (version != 0) {
+            tag.putInt(VERSION_KEY, version);
+        }
         tag.putString("species", species.toString());
         tag.putUUID("queen", queenId);
         tag.putLong("center", center.asLong());
@@ -991,15 +1222,84 @@ public class Colony {
         for (ColonyPart<?> part : parts) {
             part.save(tag);
         }
+        if (royalLineage != null) tag.put(RoyalLineage.KEY, royalLineage.save(id, center.asLong()));
         return tag;
     }
 
+    /** The saved Phase 6 mound companion keys must never be interpreted by an unmarked legacy nest. */
+    static boolean hasPhase6MoundState(CompoundTag tag) {
+        return tag.getAllKeys().stream().anyMatch(key -> key.startsWith("phase6Mound"));
+    }
+
+    static boolean hasRoyalLineageState(CompoundTag tag) {
+        return tag.getAllKeys().stream().anyMatch(key -> key.startsWith("phase8")
+                || key.startsWith(LineageArrivals.KEY) || key.startsWith(Brood.DAUGHTER_CLUTCH_MOLT_KEY))
+                || tag.getCompound(FOOD_CYCLE_TRIAL_KEY).getAllKeys().stream()
+                    .anyMatch(key -> key.startsWith(LINEAGE_DEVELOPMENT_KEY) || key.startsWith(LINEAGE_FIRST_COMB_KEY));
+    }
+
+    /** Check the saved developmental epoch against the reopened level clock before activating its parts. */
+    private static void validateBirthClock(CompoundTag tag, long now) {
+        var raw = tag.getCompound(FOOD_CYCLE_TRIAL_KEY).get(LINEAGE_DEVELOPMENT_KEY);
+        if (raw == null) return; // the species codec validates presence and association
+        if (!(raw instanceof CompoundTag data) || !data.contains("clock", Tag.TAG_LONG)
+                || data.getLong("clock") < 0 || data.getLong("clock") == Long.MAX_VALUE || data.getLong("clock") > now) {
+            throw new IllegalArgumentException("Unsupported lineage development clock");
+        }
+    }
+
+    /** No contradictory copy may make a different gameplay subsystem see a different pair. */
+    private void validateRoyalLineageIncumbents(CompoundTag tag, RoyalLineage lineage) {
+        boolean queenSame = lineage.queenDiedAt() == RoyalLineage.NO_TIME
+                ? !tag.contains("queenDiedAt") && queenCare.isAlive()
+                : tag.contains("queenDiedAt", Tag.TAG_LONG) && tag.getLong("queenDiedAt") == lineage.queenDiedAt();
+        var founder = hooks().first(ColonyHooks.CO_FOUNDERS);
+        int expectedKing = lineage.kingDiedAt() == RoyalLineage.NO_TIME ? 1 : 0;
+        boolean kingSame = founder != null && tag.get("castes") instanceof CompoundTag castes
+                && castes.contains(founder.caste(), Tag.TAG_INT) && castes.getInt(founder.caste()) == expectedKing
+                && founder.count() == expectedKing;
+        boolean matchesAttempt = !lineage.bothLost() || lineage.attempt() != null && lineage.attempt().generation() == lineage.generation();
+        boolean fertilitySame = lineage.kingDiedAt() == RoyalLineage.NO_TIME
+                || lineage.fertilityEndsAt() - lineage.kingDiedAt() == lineageBroodCycleTicks();
+        boolean deadlineSame = lineage.attempt() == null
+                || lineage.attempt().dueAt() - lineage.attempt().startedAt() == lineageAttemptTicks();
+        // The load flag is a mirror, never an extra egg or proof of a living incumbent.
+        boolean cargoSame = tag.contains("kingWithEgg")
+                ? expectedKing == 1 && tag.hasUUID("kingWithEgg") && lineage.king().equals(tag.getUUID("kingWithEgg"))
+                        && brood.holdsEgg(lineage.king())
+                : !brood.holdsEgg(lineage.king());
+        if (!queenSame || !kingSame || !matchesAttempt || !fertilitySame || !deadlineSame || !cargoSame) {
+            throw new IllegalArgumentException("Contradictory royal lineage record for " + id);
+        }
+    }
+
     public static Colony load(CompoundTag tag) {
-        Colony colony = new Colony(
-                tag.getUUID("id"),
-                ResourceLocation.parse(tag.getString("species")),
-                tag.getUUID("queen"),
-                BlockPos.of(tag.getLong("center")));
+        return load(tag, Long.MAX_VALUE);
+    }
+
+    /** Actual level clocks are available in ColonyManager; fixtures may use the structural-only overload. */
+    static Colony load(CompoundTag tag, long now) {
+        validateBirthClock(tag, now);
+        ResourceLocation species = ResourceLocation.parse(tag.getString("species"));
+        if (!Nest.canReadPhase6(tag) || !Nest.hasPhase6Record(tag) && hasPhase6MoundState(tag)) {
+            // Reject before parts can apply legacy writes. The manager keeps this entire compound verbatim.
+            throw new IllegalArgumentException("Unsupported Phase 6 nest record for " + species);
+        }
+        int version = 0;
+        if (tag.contains(VERSION_KEY)) {
+            // Reject before even constructing the parts. ColonyManager preserves the complete unread tag.
+            if (!tag.contains(VERSION_KEY, net.minecraft.nbt.Tag.TAG_INT)
+                    || !Integer.valueOf(tag.getInt(VERSION_KEY)).equals(trialVersions.get(species))) {
+                throw new IllegalArgumentException("Unsupported colony version for " + species + ": " + tag.get(VERSION_KEY));
+            }
+            version = tag.getInt(VERSION_KEY);
+        }
+        Colony colony = new Colony(tag.getUUID("id"), species, tag.getUUID("queen"),
+                BlockPos.of(tag.getLong("center")), version);
+        // Preserve an unread defense record on a species without the part that validates it.
+        if (tag.contains(PHASE7_DEFENSE_KEY) && !colony.profile().parts().contains("food_cycle")) {
+            throw new IllegalArgumentException("Unsupported Phase 7 defense record for " + species);
+        }
         CompoundTag castes = tag.getCompound("castes");
         for (String key : castes.getAllKeys()) {
             colony.casteCounts.put(key, castes.getInt(key));
@@ -1011,6 +1311,20 @@ public class Colony {
         for (ColonyPart<?> part : colony.parts) {
             part.load(tag); // (in the order they are made: see the constructor)
         }
+        if (hasRoyalLineageState(tag)) {
+            if (!colony.permitsRoyalLineage() || tag.getAllKeys().stream()
+                    .anyMatch(key -> key.startsWith("phase8") && !key.equals(RoyalLineage.KEY))) {
+                throw new IllegalArgumentException("Unsupported royal lineage record for " + species);
+            }
+            var lineage = RoyalLineage.load(tag.get(RoyalLineage.KEY), colony.id, colony.center.asLong(), colony.queenId);
+            colony.validateRoyalLineageIncumbents(tag, lineage);
+            if (lineage.clockAt() > now) throw new IllegalArgumentException("Future royal lineage clock for " + colony.id);
+            colony.royalLineage = lineage;
+            colony.queenCare().validateDaughterClutch(tag, lineage, now);
+        }
+        // New major brood is validated only after its opt-in part has finished loading.
+        colony.brood.validateLoadedTrialCommitments(tag);
+        colony.away.validateLoadedTrialCommitments(tag, now);
         colony.skipUnused(tag);
         return colony;
     }

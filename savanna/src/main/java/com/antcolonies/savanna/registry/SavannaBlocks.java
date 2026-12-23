@@ -1,6 +1,7 @@
 package com.antcolonies.savanna.registry;
 
 import com.antcolonies.savanna.SavannaMod;
+import com.antcolonies.savanna.block.CompactTermiteMouthBlock;
 import com.antcolonies.savanna.block.DeadWoodBlock;
 import com.antcolonies.savanna.block.DryGrassBlock;
 import com.antcolonies.savanna.block.FallenBranchBlock;
@@ -90,6 +91,11 @@ public class SavannaBlocks {
 
     /** The chimney mouth at a spire's tip: solid for everyone but termites (see TermiteMouthBlock). */
     public static final DeferredBlock<TermiteMouthBlock> TERMITE_MOUTH = BLOCKS.registerBlock("termite_mouth", TermiteMouthBlock::new,
+            pieceProperties().isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos) -> false));
+
+    /** Variant 6 chimney: the whole rendered tip and its connection fit in a single cell. */
+    public static final DeferredBlock<CompactTermiteMouthBlock> TERMITE_COMPACT_MOUTH = BLOCKS.registerBlock("termite_compact_mouth",
+            CompactTermiteMouthBlock::new,
             pieceProperties().isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos) -> false));
 
     /** A ramp that hides the steps of the mound's sides, joining into corners like stairs (see TermiteRampBlock). */

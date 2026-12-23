@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.gametest;
 
+import com.antcolonies.nav.Foothold;
 import com.antcolonies.gametest.TestIsolation;
 import com.antcolonies.gametest.AwayKit;
 import com.antcolonies.gametest.TestClock;
@@ -55,6 +56,618 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(SavannaMod.MODID)
 @PrefixGameTestTemplate(false)
 public class TermiteAwayTests {
+    @GameTest(template = "arena", timeoutTicks = 1800, skyAccess = true)
+    public static void trialFinderKeepsGrassUntilReturning(GameTestHelper helper) {
+        interruptedReturn(helper, false);
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 1800, skyAccess = true)
+    public static void trialHiddenCarrierKeepsGrassUntilReturning(GameTestHelper helper) {
+        interruptedReturn(helper, true);
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 500, skyAccess = true)
+    public static void trialTwoBreachesLeaveTheThirdTunnelClosed(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        TermiteScenes.colony(helper, TermiteScenes.spots(5, i -> new BlockPos(MIDDLE - 2 + i, SURFACE, MIDDLE - 2)), original -> {
+            TestClock.still(helper, 12.0);
+            TermiteScenes.digNestAtOnce(level, original);
+            CompoundTag tag = original.save();
+            tag.putInt(Colony.VERSION_KEY, SavannaParts.TERMITE_TRIAL);
+            // The starter nest has two foraging tunnels. Add a parallel, sealed control
+            // to the disposable plan so an unrelated trip can be observed in the same colony.
+            var fitted = tag.getList("fittedTunnels", net.minecraft.nbt.Tag.TAG_COMPOUND);
+            helper.assertTrue(fitted.size() == 2, "expected two starter tunnels");
+            var control = fitted.getCompound(0).copy();
+            var side = original.foragingHoles().tunnels(level).getFirst().side().getClockWise();
+            long[] cells = control.getLongArray("cells");
+            for (int i = 0; i < cells.length; i++) {
+                var p = BlockPos.of(cells[i]).relative(side, 10);
+                level.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
+                cells[i] = p.asLong();
+            }
+            control.putLongArray("cells", cells);
+            control.putLong("hole", BlockPos.of(control.getLong("hole")).relative(side, 10).asLong());
+            fitted.add(control);
+            Colony trial = Colony.load(tag);
+            ColonyManager.get(level).replaceForTests(trial);
+            var trips = trial.part(SavannaParts.HIDDEN_TRIPS).orElseThrow();
+            trips.setOnForTests(true);
+            trips.ways(level);
+            List<List<BlockPos>> runs = new ArrayList<>();
+            for (var tunnel : trial.foragingHoles().tunnels(level)) {
+                List<BlockPos> run = new ArrayList<>();
+                for (BlockPos p : tunnel.tunnel()) {
+                    if (!trips.isHidden(p) || !level.getBlockState(p).isAir()
+                            || !level.getBlockState(p.below()).isSolidRender(level, p.below())) {
+                        run.clear();
+                        continue;
+                    }
+                    run.add(p);
+                    if (run.size() == 4) {
+                        runs.add(run);
+                        break;
+                    }
+                }
+                if (runs.size() == 3) break;
+            }
+            helper.assertTrue(runs.size() == 3 && runs.stream().flatMap(List::stream).distinct().count() == 12,
+                    "need three separate closed runs, got " + runs);
+            List<UUID> ids = new ArrayList<>();
+            for (var run : runs) {
+                var worker = SavannaEntities.TERMITE_WORKER.get().create(level);
+                BlockPos start = run.getFirst();
+                worker.moveTo(start.getX() + 0.5, start.getY(), start.getZ() + 0.5, 0, 0);
+                worker.joinColony(trial);
+                worker.setNoAi(true);
+                worker.setCarriedSeed(new net.minecraft.world.item.ItemStack(com.antcolonies.savanna.registry.SavannaItems.FORAGE.get()));
+                helper.assertTrue(level.addFreshEntity(worker), "worker spawn failed");
+                ids.add(worker.getUUID());
+                helper.assertTrue(trips.goUnder(worker, run.stream().map(Foothold::floor).toList(),
+                        ids.size() == 2 ? 600 : 300), "hidden trip refused");
+            }
+            Colony copy = Colony.load(trial.save());
+            ColonyManager.get(level).replaceForTests(copy);
+            copy.population().setOnForTests(false);
+            copy.away().setOnForTests(true);
+            copy.away().setGraceForTests(40L);
+            copy.away().setAwayForTests(true);
+            int count = copy.getCount(Caste.WORKER);
+            var saved = copy.part(SavannaParts.HIDDEN_TRIPS).orElseThrow();
+            helper.runAfterDelay(220, () -> {
+                helper.assertTrue(copy.away().isAway(level) && saved.brokenInto() == 0, "early breach");
+                for (UUID id : ids) helper.assertTrue(saved.isTravelling(id) && level.getEntity(id) == null, "lost trip");
+                for (int i = 0; i < 2; i++) {
+                    helper.assertTrue(level.setBlock(runs.get(i).getLast().above(), Blocks.AIR.defaultBlockState(), 3),
+                            "failed to open roof");
+                }
+            });
+            // Three steps in 300 or 600 ticks. The two workers should have advanced two and one.
+            for (int delay : List.of(241, 280)) helper.runAfterDelay(delay, () -> {
+                helper.assertTrue(copy.away().isAway(level) && saved.brokenInto() == 2 && saved.arrived() == 0
+                        && saved.isTravelling(ids.get(2)) && level.getEntity(ids.get(2)) == null, "wrong trips interrupted");
+                for (int i = 0; i < 2; i++) {
+                    UUID id = ids.get(i);
+                    helper.assertTrue(!saved.isTravelling(id) && level.getEntity(id) instanceof AbstractAntEntity worker
+                            && worker.isCarryingSeed() && copy.getId().equals(worker.getColonyId())
+                            && worker.blockPosition().equals(runs.get(i).get(2 - i)), "incorrect return for " + id);
+                }
+                helper.assertTrue(copy.getCount(Caste.WORKER) == count && copy.food().getFood() == 0
+                        && copy.ledger().store() == 0, "population or store changed");
+                if (delay == 280) helper.succeed();
+            });
+        });
+    }
+
+    private static void interruptedReturn(GameTestHelper helper, boolean hidden) {
+        ServerLevel level = helper.getLevel();
+        CompoundTag[] body = new CompoundTag[1];
+        BlockPos[] hay = new BlockPos[1];
+        UUID[] finder = new UUID[1];
+        int[] before = new int[2];
+        TermiteScenes.colony(helper, TermiteScenes.spots(5, i -> new BlockPos(MIDDLE - 2 + i, SURFACE, MIDDLE - 2)), original -> {
+            TestClock.still(helper, 12.0);
+            TermiteScenes.digNestAtOnce(level, original);
+            CompoundTag tag = original.save();
+            tag.putInt(Colony.VERSION_KEY, 1);
+            Colony trial = Colony.load(tag);
+            ColonyManager.get(level).replaceForTests(trial);
+            trial.population().setOnForTests(false);
+            BlockPos plant = helper.absolutePos(new BlockPos(MIDDLE + 13, SURFACE, MIDDLE + 3));
+            hay[0] = plant;
+            if (!hidden) {
+                level.setBlock(plant, Blocks.HAY_BLOCK.defaultBlockState(), 3);
+                trial.food().rescanPlantsSoon();
+            }
+            var worker = SavannaEntities.TERMITE_WORKER.get().create(level);
+            worker.moveTo(plant.getX() - 0.5, plant.getY(), plant.getZ() + 0.5, 0, 0);
+            worker.joinColony(trial);
+            level.addFreshEntity(worker);
+            finder[0] = worker.getUUID();
+            trial.foodMap().tick(level);
+            if (!hidden) {
+                helper.assertTrue(trial.foodMap().isFoundButUntold(plant), "finder never saw hay");
+            }
+            worker.setCarriedSeed(new net.minecraft.world.item.ItemStack(com.antcolonies.savanna.registry.SavannaItems.FORAGE.get()));
+            trial.away().setOnForTests(true);
+            if (hidden) {
+                // The open roof must expose this worker during grace, before the observer returns.
+                worker.setNoAi(true);
+                var trips = trial.part(SavannaParts.HIDDEN_TRIPS).orElseThrow();
+                helper.assertTrue(trips.goUnder(worker, List.of(Foothold.floor(plant.west()),
+                        Foothold.floor(plant.west(2))), 80), "failed to start hidden trip");
+            } else {
+                body[0] = freezeAndUnload(trial, level, worker);
+            }
+            Colony copy = Colony.load(trial.save());
+            ColonyManager.get(level).replaceForTests(copy);
+            copy.population().setOnForTests(false);
+            copy.away().setOnForTests(true);
+            copy.away().setGraceForTests(40L);
+            copy.away().setAwayForTests(true);
+            before[0] = copy.food().getFood();
+            before[1] = copy.getCount(Caste.WORKER);
+        });
+        if (hidden) helper.runAfterDelay(44, () -> {
+            Colony c = TermiteMoundTests.colony(helper);
+            helper.assertTrue(!c.away().isAway(level) && c.away().isComingBack()
+                    && level.getEntity(finder[0]) != null, "missed breach during grace");
+        });
+        helper.runAfterDelay(120, () -> {
+            Colony copy = TermiteMoundTests.colony(helper);
+            helper.assertTrue(copy.away().isAway(level), "never entered away simulation");
+            if (hidden) {
+                var trips = copy.part(SavannaParts.HIDDEN_TRIPS).orElseThrow();
+                helper.assertTrue(!trips.isTravelling(finder[0]) && trips.brokenInto() == 1
+                        && level.getEntity(finder[0]) instanceof AbstractAntEntity worker && worker.isCarryingSeed(),
+                        "open roof did not reveal the carrier during absence");
+                ((AbstractAntEntity) level.getEntity(finder[0])).setNoAi(false);
+            } else {
+                helper.assertTrue(copy.away().isFrozen(finder[0]) && !copy.away().isFoldedIn(finder[0]), "lost frozen trip");
+                copy.foodMap().tick(level);
+                helper.assertTrue(copy.foodMap().knows(hay[0], finder[0]) && !copy.foodMap().knows(hay[0], null),
+                        "private find lost or published early");
+            }
+            helper.assertTrue(copy.food().getFood() == before[0] && copy.away().getFoodOwed() == 0, "early grass credit");
+            copy.away().setAwayForTests(false);
+            if (!hidden) {
+                loadAgain(level, body[0]);
+            }
+        });
+        helper.runAfterDelay(145, () -> {
+            AbstractAntEntity worker = (AbstractAntEntity) level.getEntity(finder[0]);
+            helper.assertTrue(worker != null && worker.isCarryingSeed(), "original carrier or cargo missing");
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(helper.getTick() > 150, "waiting for return");
+            Colony copy = TermiteMoundTests.colony(helper);
+            if (!hidden) {
+                helper.assertTrue(copy.foodMap().isKnown(hay[0]) && !copy.foodMap().isFoundButUntold(hay[0]), "no report");
+            }
+            helper.assertTrue(level.getEntity(finder[0]) instanceof AbstractAntEntity worker && !worker.isCarryingSeed(),
+                    "original worker still carrying or absent");
+            helper.assertTrue(copy.food().getFood() == before[0] + 1 && copy.away().getFoodOwed() == 0, "expected one deposit");
+            helper.assertTrue(copy.getCount(Caste.WORKER) == before[1] && copy.population().inside(Caste.WORKER) == 0,
+                    "worker counted twice");
+        });
+    }
+
+    private enum Ground { UP, DOWN, SHORT, BROKEN, RAMP, RAMP_DOWN, REVERSED, WALL_LOSS, RAMP_LOSS, REOPEN, WALL_SURVIVE }
+
+    @GameTest(template = "arena", timeoutTicks = 350, skyAccess = true)
+    public static void trialTerrainClimbsWall(GameTestHelper h) {
+        acrossTerrain(h, Ground.UP);
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 350, skyAccess = true)
+    public static void trialTerrainDescendsWall(GameTestHelper h) {
+        acrossTerrain(h, Ground.DOWN);
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 350, skyAccess = true)
+    public static void trialTerrainWaitsBeforePartialClimb(GameTestHelper h) {
+        acrossTerrain(h, Ground.SHORT);
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 350, skyAccess = true)
+    public static void trialTerrainStopsAtMissingHold(GameTestHelper h) {
+        acrossTerrain(h, Ground.BROKEN);
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 350, skyAccess = true)
+    public static void trialTerrainCrossesRamp(GameTestHelper h) {
+        acrossTerrain(h, Ground.RAMP);
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 350, skyAccess = true)
+    public static void trialTerrainDescendsRamp(GameTestHelper h) {
+        acrossTerrain(h, Ground.RAMP_DOWN);
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 350, skyAccess = true)
+    public static void trialTerrainRejectsReversedRamp(GameTestHelper h) {
+        acrossTerrain(h, Ground.REVERSED);
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 350, skyAccess = true)
+    public static void trialTerrainDropsBeforeExposedDescent(GameTestHelper h) {
+        acrossTerrain(h, Ground.WALL_LOSS);
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 350, skyAccess = true)
+    public static void trialTerrainDropsBeforeExposedRamp(GameTestHelper h) {
+        acrossTerrain(h, Ground.RAMP_LOSS);
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 350, skyAccess = true)
+    public static void trialTerrainSurvivesExposedDescent(GameTestHelper h) {
+        acrossTerrain(h, Ground.WALL_SURVIVE);
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 350, skyAccess = true)
+    public static void trialTerrainPaysRiskOnlyAfterRampReopens(GameTestHelper h) {
+        acrossTerrain(h, Ground.REOPEN);
+    }
+
+    private static void acrossTerrain(GameTestHelper h, Ground mode) {
+        var level = h.getLevel();
+        var origin = h.absolutePos(new BlockPos(MIDDLE + 11, SURFACE, MIDDLE + 6));
+        boolean wallRisk = mode == Ground.WALL_LOSS || mode == Ground.WALL_SURVIVE;
+        boolean rampRisk = mode == Ground.RAMP_LOSS || mode == Ground.REOPEN;
+        boolean ramp = mode == Ground.RAMP || mode == Ground.RAMP_DOWN || mode == Ground.REVERSED || rampRisk;
+        boolean down = mode == Ground.DOWN || mode == Ground.RAMP_DOWN || wallRisk;
+        var start = down ? origin.above(ramp ? 1 : 2) : origin;
+        var end = origin.west(6).above(down ? 0 : ramp ? 1 : 2);
+        var state = new Object() { Colony colony; CompoundTag body; UUID id; };
+        TermiteScenes.colony(h, List.of(), original -> {
+            TestClock.still(h, 12.0);
+            var tag = original.save();
+            tag.putInt(Colony.VERSION_KEY, SavannaParts.TERMITE_TRIAL);
+            var c = state.colony = pressure(level, tag);
+            for (int x = 0; x <= 7; x++) for (int z = -3; z <= 3; z++) {
+                BlockPos p = origin.offset(-x, 0, z);
+                if (down ? x < 3 : x >= 3) {
+                    level.setBlock(p, Blocks.STONE.defaultBlockState(), 3);
+                    if (!ramp) level.setBlock(p.above(), Blocks.STONE.defaultBlockState(), 3);
+                }
+                if (ramp && x == (down ? 3 : 2))
+                    level.setBlock(p, rampFacing(down ? net.minecraft.core.Direction.EAST : net.minecraft.core.Direction.WEST), 3);
+            }
+            var worker = SavannaEntities.TERMITE_WORKER.get().create(level);
+            worker.moveTo(start.getX() + 0.5, start.getY(), start.getZ() + 0.5, 0, 0);
+            worker.joinColony(c);
+            level.addFreshEntity(worker);
+            state.id = worker.getUUID();
+            worker.setCarriedSeed(new net.minecraft.world.item.ItemStack(com.antcolonies.savanna.registry.SavannaItems.FORAGE.get()));
+            h.assertTrue(worker.getNavigator().moveTo(end, 1.0), "no route for " + mode);
+            var route = worker.getNavigator().getPlannedRoute();
+            state.body = freezeAndUnload(c, level, worker);
+            long[] cells = state.body.getLongArray("ReturnWalk");
+            h.assertTrue(cells.length > 1 && cells[cells.length - 1] == end.asLong()
+                    && state.body.contains("ReturnFaces") != ramp, "unexpected saved route " + route.steps());
+            state.colony = pressure(level, c.save());
+            state.colony.away().setAwayForTests(true);
+        });
+        h.runAfterDelay(mode == Ground.SHORT ? 58 : 150, () -> {
+            Colony c = state.colony;
+            if (mode == Ground.BROKEN) level.setBlock(origin.west(3).above(), Blocks.AIR.defaultBlockState(), 3);
+            if (mode == Ground.REVERSED || mode == Ground.REOPEN)
+                level.setBlock(origin.west(2), rampFacing(net.minecraft.core.Direction.EAST), 3);
+            if (wallRisk || rampRisk) {
+                // The six-block danger radius starts on the wall face or ramp, never on the approach.
+                int edge = wallRisk ? 3 : 2;
+                BlockPos hazard = origin.west(edge + 4).south(4);
+                var husk = h.spawn(EntityType.HUSK, MIDDLE + 11 - edge - 4, SURFACE, MIDDLE + 10);
+                husk.setNoAi(true);
+                for (int i = 0; i < 6; i++) c.danger().seen(level, hazard, UUID.randomUUID(), "husk");
+                h.assertTrue(c.danger().lossChance(level, start.west(edge - 1), null) == 0
+                        && c.danger().lossChance(level, start.west(edge), null) == 0.5, "misplaced danger home=" + c.getCenter() + " hazard=" + hazard + " husk=" + husk.blockPosition()
+                        + " before=" + c.danger().lossChance(level, start.west(edge - 1), null)
+                        + " at=" + c.danger().lossChance(level, start.west(edge), null));
+            }
+            loadAgain(level, state.body);
+            var worker = (AbstractAntEntity) level.getEntity(state.id);
+            h.assertTrue(worker != null && c.away().isFrozen(state.id), "missing frozen worker");
+            if (wallRisk || rampRisk) c.random().setSeed(mode == Ground.WALL_SURVIVE ? 0L : 4096L);
+            com.antcolonies.colony.AwayLife.backFromFrozen(level, worker, c.getId());
+            if (mode == Ground.REOPEN) {
+                h.assertTrue(worker.isAlive() && worker.isCarryingSeed() && worker.blockPosition().equals(origin.west())
+                        && c.food().getFood() == 0 && c.ledger().store() == 0, "crossed the reversed ramp");
+                level.setBlock(origin.west(2), rampFacing(net.minecraft.core.Direction.WEST), 3);
+                h.assertTrue(worker.getNavigator().moveTo(end, 1.0), "no route after repair");
+                state.body = freezeAndUnload(c, level, worker);
+                h.assertTrue(!state.body.getBoolean("ReturnRiskChecked") && state.body.contains("ReturnWalk"),
+                        "blocked approach spent risk or lost the new walk");
+                state.colony = pressure(level, c.save());
+                state.colony.away().setAwayForTests(true);
+                return;
+            }
+            if (mode == Ground.WALL_LOSS || mode == Ground.RAMP_LOSS) {
+                checkTerrainLoss(h, c, worker, start.west(wallRisk ? 2 : 1));
+                return;
+            }
+            if (mode == Ground.WALL_SURVIVE)
+                h.assertTrue(worker.isAlive() && worker.saveWithoutId(new CompoundTag()).getBoolean("ReturnRiskChecked"),
+                        "missing survival decision");
+            BlockPos expected = switch (mode) {
+                case SHORT, BROKEN -> origin.west(2);
+                case REVERSED -> origin.west();
+                default -> end;
+            };
+            h.assertTrue(worker.blockPosition().equals(expected), mode + " expected " + expected + " got " + worker.blockPosition());
+            h.assertTrue(worker.isCarryingSeed() && c.food().getFood() == 0 && c.ledger().store() == 0
+                    && c.getCount(Caste.WORKER) == 1 && c.population().inside(Caste.WORKER) == 0,
+                    "cargo or worker duplicated on " + mode);
+            h.succeed();
+        });
+        if (mode == Ground.REOPEN) h.runAfterDelay(270, () -> {
+            Colony c = state.colony;
+            loadAgain(level, state.body);
+            var worker = (AbstractAntEntity) level.getEntity(state.id);
+            h.assertTrue(worker != null && c.away().isFrozen(state.id)
+                    && c.danger().lossChance(level, origin.west(2), null) == 0.5, "lost second exposure");
+            c.random().setSeed(4096L);
+            com.antcolonies.colony.AwayLife.backFromFrozen(level, worker, c.getId());
+            checkTerrainLoss(h, c, worker, origin.west());
+        });
+    }
+
+    private static void checkTerrainLoss(GameTestHelper h, Colony c, AbstractAntEntity worker, BlockPos floor) {
+        var items = h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                new AABB(floor).inflate(8), item -> item.getItem().is(com.antcolonies.savanna.registry.SavannaItems.FORAGE.get()));
+        h.assertTrue(!worker.isAlive() && !worker.isCarryingSeed() && items.size() == 1
+                && items.getFirst().getItem().getCount() == 1 && items.getFirst().blockPosition().equals(floor)
+                && c.getCount(Caste.WORKER) == 0 && c.food().getFood() == 0 && c.ledger().store() == 0,
+                "expected one drop at " + floor + " got " + items + " worker at " + worker.blockPosition());
+        h.succeed();
+    }
+
+    private static net.minecraft.world.level.block.state.BlockState rampFacing(net.minecraft.core.Direction direction) {
+        return com.antcolonies.savanna.registry.SavannaBlocks.TERMITE_RAMP.get().defaultBlockState()
+                .setValue(com.antcolonies.savanna.block.TermiteRampBlock.FACING, direction)
+                .setValue(com.antcolonies.savanna.block.MoundSoil.AGE, 2);
+    }
+
+    private enum Walk { CLEAR, BLOCKED, LOSS, SURVIVE }
+
+    @GameTest(template = "arena", timeoutTicks = 1500, skyAccess = true)
+    public static void trialWalkPaysForElapsedSteps(GameTestHelper h) {
+        timedWalk(h, Walk.CLEAR);
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 1500, skyAccess = true)
+    public static void trialWalkStopsBeforeNewWall(GameTestHelper h) {
+        timedWalk(h, Walk.BLOCKED);
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 1500, skyAccess = true)
+    public static void trialWalkLosesOnlyTheExposedWorker(GameTestHelper h) {
+        timedWalk(h, Walk.LOSS);
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 1500, skyAccess = true)
+    public static void trialWalkDoesNotRerollRisk(GameTestHelper h) {
+        timedWalk(h, Walk.SURVIVE);
+    }
+
+    private static void timedWalk(GameTestHelper h, Walk mode) {
+        ServerLevel level = h.getLevel();
+        BlockPos start = h.absolutePos(new BlockPos(MIDDLE + 14, SURFACE, MIDDLE + 3));
+        var state = new Object() { Colony c; UUID id; CompoundTag body; long froze; };
+        TermiteScenes.colony(h, TermiteScenes.spots(5, i -> new BlockPos(MIDDLE - 2 + i, SURFACE, MIDDLE - 2)), original -> {
+            TestClock.still(h, 12.0);
+            TermiteScenes.digNestAtOnce(level, original);
+            CompoundTag tag = original.save();
+            tag.putInt(Colony.VERSION_KEY, SavannaParts.TERMITE_TRIAL);
+            Colony trial = Colony.load(tag);
+            ColonyManager.get(level).replaceForTests(trial);
+            trial.away().setOnForTests(true);
+            for (int x = 13; x <= 16; x++) for (int z = 2; z <= 5; z++)
+                h.setBlock(MIDDLE + x, SURFACE - 1, MIDDLE + z, Blocks.GRASS_BLOCK);
+            var worker = SavannaEntities.TERMITE_WORKER.get().create(level);
+            worker.moveTo(start.getX() + 0.5, start.getY(), start.getZ() + 0.5, 0, 0);
+            worker.joinColony(trial);
+            level.addFreshEntity(worker);
+            state.id = worker.getUUID();
+            level.setBlock(start.east(), Blocks.HAY_BLOCK.defaultBlockState(), 3);
+            trial.food().rescanPlantsSoon();
+            trial.foodMap().tick(level);
+            h.assertTrue(trial.foodMap().isFoundButUntold(start.east()), "no private discovery");
+            worker.setCarriedSeed(new net.minecraft.world.item.ItemStack(com.antcolonies.savanna.registry.SavannaItems.FORAGE.get()));
+            h.assertTrue(worker.getNavigator().moveTo(start.west(6), 1.0), "no return route");
+            state.froze = level.getGameTime();
+            state.body = freezeAndUnload(trial, level, worker);
+            h.assertTrue(state.body.getLongArray("ReturnWalk").length == 7, "expected six planned steps");
+            state.c = pressure(level, trial.save());
+            state.c.away().setGraceForTests(null);
+            state.c.away().setAwayForTests(true);
+        });
+        h.runAfterDelay(1236, () -> {
+            Colony c = state.c;
+            h.assertTrue(c.away().isAway(level) && c.away().isFrozen(state.id) && !c.away().isFoldedIn(state.id),
+                    "trip did not survive normal grace");
+            h.assertTrue(level.getGameTime() - state.froze == 1226, "expected grace plus 26 ticks");
+            if (mode == Walk.BLOCKED) level.setBlock(start.west(2), Blocks.STONE.defaultBlockState(), 3);
+            for (int i = 0; i < 6; i++) c.danger().seen(level, start, UUID.randomUUID(), "husk");
+            h.assertTrue(c.danger().lossChance(level, start, null) == 0, "memory alone killed a worker in loaded land");
+            if (mode == Walk.LOSS || mode == Walk.SURVIVE) {
+                var husk = h.spawn(EntityType.HUSK, MIDDLE + 15, SURFACE, MIDDLE + 4);
+                husk.setNoAi(true);
+                husk.setPersistenceRequired();
+                h.assertTrue(c.danger().lossChance(level, start, null) == 0.5, "expected capped danger");
+            }
+            loadAgain(level, state.body);
+            var worker = (AbstractAntEntity) level.getEntity(state.id);
+            h.assertTrue(worker != null, "missing reloaded worker");
+            // Java's first draws for these seeds fall below and above the profile's 0.5 cap.
+            c.random().setSeed(mode == Walk.SURVIVE ? 0L : 4096L);
+            com.antcolonies.colony.AwayLife.backFromFrozen(level, worker, c.getId());
+            h.assertTrue(c.food().getFood() == 0 && c.ledger().store() == 0 && !c.foodMap().isKnown(start.east()),
+                    "travel settled a deposit or report");
+            if (mode == Walk.LOSS) {
+                int dropped = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                        new AABB(start).inflate(5)).stream()
+                        .filter(item -> item.getItem().is(com.antcolonies.savanna.registry.SavannaItems.FORAGE.get()))
+                        .mapToInt(item -> item.getItem().getCount()).sum();
+                h.assertTrue(!worker.isAlive() && !worker.isCarryingSeed() && dropped == 1
+                        && c.getCount(Caste.WORKER) == 5 && !c.foodMap().isFoundButUntold(start.east()), "unbalanced loss");
+            } else {
+                int steps = mode == Walk.BLOCKED ? 1 : 3;
+                h.assertTrue(worker.isAlive() && worker.isCarryingSeed() && worker.blockPosition().equals(start.west(steps))
+                        && c.getCount(Caste.WORKER) == 6 && c.foodMap().isFoundButUntold(start.east()),
+                        "wrong return position or cargo " + worker.blockPosition() + " from " + start);
+                if (mode == Walk.SURVIVE) {
+                    h.assertTrue(worker.getNavigator().moveTo(start.west(6), 1.0), "no second leg");
+                    state.body = freezeAndUnload(c, level, worker);
+                    h.assertTrue(state.body.getBoolean("ReturnRiskChecked"), "risk decision lost");
+                    state.c = pressure(level, c.save());
+                    state.c.away().setAwayForTests(true);
+                    return;
+                }
+            }
+            h.succeed();
+        });
+        if (mode == Walk.SURVIVE) h.runAfterDelay(1286, () -> {
+            Colony c = state.c;
+            loadAgain(level, state.body);
+            var worker = (AbstractAntEntity) level.getEntity(state.id);
+            h.assertTrue(c.danger().lossChance(level, start.west(3), null) == 0.5, "second leg no longer exposed");
+            c.random().setSeed(4096L);
+            com.antcolonies.colony.AwayLife.backFromFrozen(level, worker, c.getId());
+            h.assertTrue(worker.isAlive() && worker.isCarryingSeed() && worker.blockPosition().equals(start.west(6))
+                    && c.getCount(Caste.WORKER) == 6 && c.food().getFood() == 0, "risk repeated or cargo settled");
+            h.succeed();
+        });
+    }
+
+    private enum FinderOutcome { RETURN, DEATH, CAPTURE, DEPLETION }
+
+    @GameTest(template = "arena", timeoutTicks = 600, skyAccess = true)
+    public static void trialEmptyFinderSurvivesRepeatedSwaps(GameTestHelper helper) {
+        finderUnderPressure(helper, FinderOutcome.RETURN);
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 600, skyAccess = true)
+    public static void trialDeadFinderLeavesNoReport(GameTestHelper helper) {
+        finderUnderPressure(helper, FinderOutcome.DEATH);
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 600, skyAccess = true)
+    public static void trialCapturedFinderLeavesNoReport(GameTestHelper helper) {
+        finderUnderPressure(helper, FinderOutcome.CAPTURE);
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 600, skyAccess = true)
+    public static void trialFinderForgetsDepletedSource(GameTestHelper helper) {
+        finderUnderPressure(helper, FinderOutcome.DEPLETION);
+    }
+
+    private static Colony pressure(ServerLevel level, CompoundTag tag) {
+        Colony c = Colony.load(tag);
+        ColonyManager.get(level).replaceForTests(c);
+        c.population().setOnForTests(true);
+        c.population().setViewersForTests(List.of());
+        c.population().setCrewForTests(0);
+        c.away().setOnForTests(true);
+        c.away().setGraceForTests(20L);
+        c.away().setAwayForTests(false);
+        return c;
+    }
+
+    private static void finderUnderPressure(GameTestHelper h, FinderOutcome outcome) {
+        ServerLevel level = h.getLevel();
+        BlockPos hay = h.absolutePos(new BlockPos(MIDDLE + 13, SURFACE, MIDDLE + 3));
+        var state = new Object() { Colony c; UUID finder; CompoundTag body; int total; };
+        TermiteScenes.colony(h, TermiteScenes.spots(5, i -> new BlockPos(MIDDLE - 2 + i, SURFACE, MIDDLE - 2)), original -> {
+            TestClock.still(h, 12.0);
+            TermiteScenes.digNestAtOnce(level, original);
+            CompoundTag tag = original.save();
+            tag.putInt(Colony.VERSION_KEY, SavannaParts.TERMITE_TRIAL);
+            Colony c = state.c = pressure(level, tag);
+            level.setBlock(hay, Blocks.HAY_BLOCK.defaultBlockState(), 3);
+            c.food().rescanPlantsSoon();
+            var worker = SavannaEntities.TERMITE_WORKER.get().create(level);
+            worker.moveTo(hay.getX() - 0.5, hay.getY(), hay.getZ() + 0.5, 0, 0);
+            worker.joinColony(c);
+            worker.setNoAi(true);
+            level.addFreshEntity(worker);
+            state.finder = worker.getUUID();
+            state.total = c.getCount(Caste.WORKER);
+            c.foodMap().tick(level);
+            h.assertTrue(state.total == 6 && c.foodMap().knows(hay, state.finder) && !c.foodMap().isKnown(hay),
+                    "expected six workers and a private discovery");
+        });
+        for (int i = 0; i < 3; i++) {
+            int start = 90 + i * 100;
+            h.runAfterDelay(start, () -> {
+                Colony c = state.c;
+                var worker = (AbstractAntEntity) level.getEntity(state.finder);
+                h.assertTrue(worker != null && worker.mayGoIntoNest() && !worker.isCarryingSeed(),
+                        "empty finder missing or otherwise ineligible for swap");
+                h.assertTrue(c.population().inside(Caste.WORKER) == state.total - 1, "other workers did not convert");
+                state.body = freezeAndUnload(c, level, worker);
+                state.c = pressure(level, c.save());
+                state.c.away().setAwayForTests(true);
+            });
+            h.runAfterDelay(start + 60, () -> {
+                Colony c = state.c;
+                h.assertTrue(c.away().isAway(level) && c.away().isFrozen(state.finder)
+                        && !c.away().isFoldedIn(state.finder), "missing unresolved frozen finder");
+                c.foodMap().tick(level);
+                var rows = c.save().getList("pendingFinds", net.minecraft.nbt.Tag.TAG_COMPOUND);
+                h.assertTrue(rows.size() == 1 && rows.getCompound(0).getUUID("finder").equals(state.finder)
+                        && rows.getCompound(0).getLongArray("plants").length == 1, "private records lost or multiplied");
+                h.assertTrue(!c.foodMap().isKnown(hay) && c.foodMap().knows(hay, state.finder), "premature or lost report");
+                c.away().setAwayForTests(false);
+                loadAgain(level, state.body);
+            });
+        }
+        h.runAfterDelay(390, () -> {
+            Colony c = state.c;
+            var worker = (AbstractAntEntity) level.getEntity(state.finder);
+            h.assertTrue(worker != null && c.foodMap().knows(hay, state.finder) && !c.foodMap().isKnown(hay),
+                    "finder lost private report on return to view");
+            switch (outcome) {
+                case RETURN -> {
+                    BlockPos room = c.nest().getFinishedRoomCenter(level);
+                    h.assertTrue(room != null && c.nest().isInside(level, room), "missing connected room");
+                    worker.teleportTo(room.getX() + 0.5, room.getY(), room.getZ() + 0.5);
+                }
+                case DEATH -> worker.kill();
+                case CAPTURE -> {
+                    worker.paralyseForTests();
+                    worker.carriedOff(level);
+                }
+                case DEPLETION -> {
+                    level.setBlock(hay, Blocks.AIR.defaultBlockState(), 3);
+                    // The cached scan still lists the hay. The worker is out of detection range.
+                    level.setBlock(hay.east(8).below(), Blocks.GRASS_BLOCK.defaultBlockState(), 3);
+                    worker.teleportTo(hay.getX() + 8.5, hay.getY(), hay.getZ() + 0.5);
+                }
+            }
+        });
+        h.runAfterDelay(425, () -> {
+            if (outcome != FinderOutcome.DEPLETION) return;
+            Colony c = state.c;
+            var worker = (AbstractAntEntity) level.getEntity(state.finder);
+            h.assertTrue(worker != null && c.foodMap().knows(hay, state.finder) && !c.foodMap().isKnown(hay),
+                    "worker learned of depletion at a distance");
+            worker.teleportTo(hay.getX() - 0.5, hay.getY(), hay.getZ() + 0.5);
+        });
+        h.runAfterDelay(495, () -> {
+            Colony c = state.c;
+            h.assertTrue(!c.save().contains("pendingFinds"), "stale finder after " + outcome);
+            Colony copy = Colony.load(c.save());
+            h.assertTrue(copy.foodMap().isKnown(hay) == (outcome == FinderOutcome.RETURN), "wrong report after " + outcome);
+            int lost = outcome == FinderOutcome.DEATH || outcome == FinderOutcome.CAPTURE ? 1 : 0;
+            h.assertTrue(copy.population().inside(Caste.WORKER) == copy.getCount(Caste.WORKER)
+                    && copy.getCount(Caste.WORKER) == state.total - lost && level.getEntity(state.finder) == null,
+                    "unbalanced workers after " + outcome);
+            h.assertTrue(copy.food().getFood() == 0 && copy.ledger().store() == 0, "empty finder generated food");
+            h.succeed();
+        });
+    }
+
     private static double flat(BlockPos a, BlockPos b) {
         return Math.hypot(a.getX() - b.getX(), a.getZ() - b.getZ());
     }
@@ -673,6 +1286,20 @@ public class TermiteAwayTests {
                     "the colony should carry on without them: kings " + colony.getCount(com.antcolonies.savanna.entity.TermiteKingEntity.CASTE));
             helper.succeed();
         });
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 60000, skyAccess = true)
+    public static void trialFirstFiveReturnFromAway(GameTestHelper helper) {
+        foundsWhileAway(helper, new AwayKit.Founders(com.antcolonies.savanna.SavannaSpecies.MACROTERMES, h -> {
+            TermiteTests.trialQueen(h);
+            h.runAfterDelay(5, () -> h.spawn(SavannaEntities.TERMITE_KING.get(), MIDDLE + 2, SURFACE, MIDDLE + 1));
+        }, com.antcolonies.savanna.entity.TermiteKingEntity.class, com.antcolonies.savanna.entity.TermiteKingEntity.CASTE, true),
+                colony -> {
+                    var workers = com.antcolonies.gametest.TestIsolation.insectsOf(helper.getLevel(), colony,
+                            com.antcolonies.savanna.entity.TermiteWorkerEntity.class);
+                    helper.assertTrue(workers.size() == 5 && workers.stream().filter(w -> w.secondWorkerForm()).count() == 2,
+                            "expected three minors and two majors on return");
+                });
     }
 
     /** Brain part 3: a termite royal pair raise their first workers while away (see {@link #foundsWhileAway}). */

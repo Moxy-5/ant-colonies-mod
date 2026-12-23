@@ -89,6 +89,36 @@ public final class ColonyHooks {
 
     /** What castes a young one grows into besides a worker (soldiers): its meal, and the caste wanted for a new one. */
     public interface Castes {
+        @Nullable
+        default Brood.LineageCare lineageCare() {
+            return null;
+        }
+
+        /** A fixed worker path for this trial founding egg, or ordinary development. */
+        default Brood.WorkerPath foundingWorker(Colony colony, int ordinal, boolean recovery) {
+            return null;
+        }
+
+        /** Optional experimental nursery rules, off for all existing and other species. */
+        default boolean firstSoldierTrial() {
+            return false;
+        }
+
+        /** Optional stable path chosen at continued laying, before the egg leaves the queen. */
+        default Brood.WorkerPath streamEggPath(int ordinal) {
+            return null;
+        }
+
+        /** Stable path for a female trial egg that commits to an eligible soldier caste. */
+        default Brood.WorkerPath trialSoldierPath(String caste) {
+            return Brood.WorkerPath.FEMALE_MINOR_SOLDIER;
+        }
+
+        /** Opt-in experiment only: observed adults emerge when a real population slot is available. */
+        default boolean strictTrialBodyCap() {
+            return false;
+        }
+
         /** Step 9c: these castes' names (the soldiers' "minor_soldier", "major_soldier"). */
         List<String> castes();
 
@@ -145,6 +175,9 @@ public final class ColonyHooks {
 
     /** Insects out of the world for a while on hidden trips (they are real ones, coming back). */
     public interface HiddenAway {
+        /** Inspect a loaded route even during the grace period before distant simulation. */
+        default void checkInterruptions(ServerLevel level) {}
+
         /** How many of this caste are away on a hidden trip. */
         int travelling(String caste);
 
@@ -157,6 +190,15 @@ public final class ColonyHooks {
 
     /** The structure built over the nest (the termite mound): its blocks, its tunnels and its next block to dig. */
     public interface Structure {
+        default boolean placeGardenBed(Level level, BlockPos bed, BlockState heap) {
+            return level.setBlock(bed, heap, 3);
+        }
+
+        /** Daytime closure is a real construction write too, not an ordinary layer press. */
+        default boolean placeForagingPlug(Level level, BlockPos hole, BlockState soil) {
+            return level.setBlockAndUpdate(hole, soil);
+        }
+
         /** Its blocks and what each is (to the species; shared code only asks which cells are in it). */
         Map<BlockPos, ?> parts(Level level);
 
@@ -285,6 +327,14 @@ public final class ColonyHooks {
         /** Whether this hole may be opened this foraging time (its turn, a runway's hole, a tunnel out to food). */
         boolean isInTurn(BlockPos hole);
 
+        /**
+         * An independently owned exact aperture that this web must not open or close.
+         * Observing the actual open route stays legal. Species without this ownership always answer false.
+         */
+        default boolean flightOwnsOutlet(ServerLevel level, BlockPos hole) {
+            return false;
+        }
+
         /** The holes open to the foragers this foraging time (the numbers graze only round these). */
         List<BlockPos> holesInTurn(Level level);
 
@@ -364,6 +414,8 @@ public final class ColonyHooks {
     public static final Kind<CoFounders> CO_FOUNDERS = Kind.of("co_founders");
     /** Step 8b: the nurses' food, bread or fungus nodules (the first plugged in is the colony's, {@link Colony#nurseFood}). */
     public static final Kind<NurseFood> NURSE_FOOD = Kind.of("nurse_food");
+    /** Accepted meals only, separate from withdrawing a portion or carrying it. */
+    public static final Kind<NurseFood.Care> NURSE_CARE = Kind.of("nurse_care");
     /** Step 8b: the castes the young grow into besides workers (the termite soldiers). */
     public static final Kind<Castes> CASTES = Kind.of("castes");
     /** Step 8b: insects away on hidden trips (the termites' galleries). */

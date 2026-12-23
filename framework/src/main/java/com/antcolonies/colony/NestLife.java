@@ -205,7 +205,11 @@ public class NestLife {
                 changed |= work.work(level); // (the fungus garden)
             }
         } else {
-            nurseWork = 0;
+            // With a watcher preventing young from coming out, one hidden nurse needs 30 seconds
+            // to finish a job. Keep that fraction only while the trial has both a nurse and a dependent.
+            if (colony.brood().insideCount() == 0 || NurseFood.care(colony) == null || nursesInside(level) == 0) {
+                nurseWork = 0;
+            }
             changed |= feedYoungInside(level);
         }
         return changed;
@@ -230,41 +234,62 @@ public class NestLife {
         boolean changed = false;
         for (int i = 0; i < young.size(); i++) {
             Brood.Young one = young.get(i);
+            if (!colony.brood().uniqueLineageYoung(level, one.commitment())) continue;
             if (one.isEgg()) {
                 long left = one.left() < 0 ? numbers.hatchTicks() : one.left() - 20;
                 if (left <= 0) {
-                    young.set(i, Brood.Young.larva(0, 0, colony.brood().soldierWanted(level)));
+                    young.set(i, colony.brood().hatched(level, one.commitment()));
                     colony.away().note(level, AwayReport.What.HATCHED, 1);
                 } else {
-                    young.set(i, Brood.Young.egg(left));
+                    young.set(i, Brood.Young.egg(left).withCommitment(one.commitment()));
                 }
                 changed = true;
                 continue;
             }
             String growsInto = one.growsInto();
-            if (one.fed() < colony.brood().mealFor(growsInto)) {
+            if (one.fed() < colony.brood().mealFor(growsInto, one.commitment())) {
                 long hungry = colony.isHungerOn() ? one.left() + 20 : 0;
                 if (hungry >= numbers.larvaStarveTicks()) {
                     young.remove(i--);
+                    colony.brood().lineageLost(level, one.commitment());
                     colony.ledger().addBodies(1);
                     colony.away().note(level, AwayReport.What.YOUNG_STARVED, 1);
                     ColonyFrameworkMod.LOGGER.info("[nest] colony {}: a young one that is a number starved", colony.getId());
                 } else {
-                    young.set(i, Brood.Young.larva(one.fed(), hungry, growsInto));
+                    young.set(i, Brood.Young.larva(one.fed(), hungry, growsInto).withCommitment(one.commitment()));
                 }
                 changed = true;
                 continue;
             }
-            if (growsInto == null && colony.getCount(Caste.WORKER) >= colony.profile().colony().maxWorkers()) {
-                String wanted = colony.brood().soldierWanted(level);
-                if (wanted != null) {
-                    young.set(i, Brood.Young.larva(one.fed(), 0, wanted)); // it eats the soldier's bigger meal first
+            // Original/rescue daughter ordinals wait for actual native publication and its saved receipt.
+            if (colony.brood().requiresNativeDaughterClutchMolt(one.commitment())) continue;
+            if (LineageBrood.isProtected(one.commitment())) {
+                if (one.left() < Brood.HARDEN_TICKS) {
+                    young.set(i, Brood.Young.larva(one.fed(), one.left() + 20, null).withCommitment(one.commitment()));
+                    changed = true;
+                } else if (colony.brood().matureLineage(level, one.commitment(), null)) {
+                    young.remove(i--);
+                    colony.away().note(level, AwayReport.What.GREW_UP, 1);
                     changed = true;
                 }
                 continue;
             }
+            if (growsInto == null && colony.getCount(Caste.WORKER) >= colony.profile().colony().maxWorkers()) {
+                if (Brood.committedWorker(one.commitment()) || colony.brood().firstSoldierTrial()) continue;
+                String wanted = colony.brood().soldierWanted(level);
+                if (wanted != null) {
+                    young.set(i, Brood.Young.larva(one.fed(), 0, wanted).withCommitment(one.commitment())); // it eats the soldier's bigger meal first
+                    changed = true;
+                }
+                continue;
+            }
+            if (Brood.trialSoldier(one.commitment()) && one.left() < Brood.HARDEN_TICKS) {
+                young.set(i, Brood.Young.larva(one.fed(), one.left() + 20, growsInto).withCommitment(one.commitment()));
+                changed = true;
+                continue;
+            }
             young.remove(i--);
-            colony.population().addNewMembers(growsInto == null ? Caste.WORKER : growsInto, now, 1);
+            colony.brood().addAdult(growsInto == null ? Caste.WORKER : growsInto, now, one.commitment());
             colony.away().note(level, AwayReport.What.GREW_UP, 1);
             changed = true;
         }
@@ -282,15 +307,30 @@ public class NestLife {
         boolean changed = false;
         nurseWork = Math.min(nurseWork + nursesInside(level) * 20.0 / NURSE_JOB_TICKS, Math.max(1, nursesInside(level)));
         while (nurseWork >= 1) {
-            int larva = colony.brood().hungriestInside();
-            if (larva < 0 || !takeNurseFood(level)) {
+            int larva = colony.brood().hungriestInside(level, false);
+            if (larva < 0 || nurseFoodLeft(level) <= 0) {
                 break;
             }
-            colony.brood().feedInside(larva);
+            serveYoung(level, larva);
             nurseWork--;
             changed = true;
         }
         return changed;
+    }
+
+    /** The selected young and the source are sampled before a single debit and a single transfer. */
+    private void serveYoung(ServerLevel level, int index) {
+        var young = colony.brood().chooseAtFirstServing(level, colony.brood().young().get(index));
+        colony.brood().young().set(index, young);
+        var care = NurseFood.care(colony);
+        boolean harvested = care != null && colony.nurseFood().nextHarvested(level);
+        takePiece(level, false);
+        colony.brood().feedInside(index);
+        if (care != null) {
+            var id = young.commitment() == null ? null : young.commitment().id();
+            care.served(level, NurseFood.Recipient.BROOD, id, harvested, true, young.fed(),
+                    colony.brood().young().get(index).fed());
+        }
     }
 
     // --- the nurses, while away ---------------------------------------------------------------------------------
@@ -319,14 +359,17 @@ public class NestLife {
         List<ColonyHooks.NurseJob> feeds = colony.hooks().all(ColonyHooks.NURSE_FEEDS);
         while (nurseWork >= 1) {
             if (queen.wantsFoodAway(level, queenHome) && nurseFoodLeft(level) > 0) {
-                queen.feedQueen(level, takePiece(true));
+                int before = queen.getQueenBread();
+                if (queen.feedQueen(level, takePiece(level, true))) {
+                    var care = NurseFood.care(colony);
+                    if (care != null) care.served(level, NurseFood.Recipient.QUEEN, null, false, true, before, queen.getQueenBread());
+                }
                 colony.away().note(level, AwayReport.What.QUEEN_FED, 1);
             } else if (anyJob(level, feeds)) {
                 // (another member fed: the termite king)
-            } else if (colony.brood().hungriestInside() >= 0 && nurseFoodLeft(level) > 0) {
-                int larva = colony.brood().hungriestInside();
-                takePiece(false);
-                colony.brood().feedInside(larva);
+            } else if (colony.brood().hungriestInside(level, false) >= 0 && nurseFoodLeft(level) > 0) {
+                int larva = colony.brood().hungriestInside(level, false);
+                serveYoung(level, larva);
                 colony.away().note(level, AwayReport.What.YOUNG_FED, 1);
             } else {
                 break;
@@ -366,14 +409,14 @@ public class NestLife {
         if (nurseFoodLeft(level) <= 0) {
             return false;
         }
-        takePiece(false);
+        takePiece(level, false);
         return true;
     }
 
     /** Takes a piece the brain knows is there; returns whether it was rich bread ({@code wantRich}: rich first, for the queen). */
-    private boolean takePiece(boolean wantRich) {
+    private boolean takePiece(ServerLevel level, boolean wantRich) {
         NurseFood food = colony.nurseFood();
-        boolean rich = food != null && food.takeCounted(wantRich); // (food the ledger counts alone, the garden's nodules, keeps no count of its own)
+        boolean rich = food != null && food.takeCounted(level, wantRich); // (food the ledger counts alone, the garden's nodules, keeps no count of its own)
         colony.ledger().addNurseFood(-1);
         return rich;
     }

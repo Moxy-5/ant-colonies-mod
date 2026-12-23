@@ -7,6 +7,7 @@ import org.jetbrains.annotations.Nullable;
 import com.antcolonies.colony.Colony;
 import com.antcolonies.colony.ColonyManager;
 import com.antcolonies.colony.ColonyRole;
+import com.antcolonies.colony.NurseFood;
 import com.antcolonies.entity.AbstractAntEntity;
 
 import net.minecraft.core.BlockPos;
@@ -111,6 +112,11 @@ public class FeedQueenGoal extends Goal {
         if (colony == null || !(ant.level() instanceof ServerLevel level)) {
             return;
         }
+        // An interrupted carrier may already have dropped its load. Do not pass or put back a phantom piece.
+        if (leg != Leg.TO_PILE && !ant.isCarryingBread() && NurseFood.care(colony) != null) {
+            done = true;
+            return;
+        }
         ticks++;
         switch (leg) {
             case TO_PILE -> walkToPile(level);
@@ -193,6 +199,11 @@ public class FeedQueenGoal extends Goal {
             giveBack(level);
             return;
         }
+        if (NurseFood.care(colony) != null && (!queen.isAlive() || Math.abs(ant.getY() - queen.getY()) >= 1.5
+                || ant.distanceToSqr(queen) > Math.pow(REACH + queen.getBbWidth() / 2.0 + 0.6, 2))) {
+            leg = Leg.TO_QUEEN;
+            return;
+        }
         MouthToMouth.faceEachOther(ant, queen);
         MouthToMouth.passing(level, ant, queen, ant.getCarriedSeed(), moment);
         if (++moment >= MouthToMouth.FEED_TICKS) {
@@ -202,7 +213,20 @@ public class FeedQueenGoal extends Goal {
 
     /** The queen takes the food; if she wants no more right now, it goes back on a heap. */
     private void handOver(ServerLevel level) {
+        if (NurseFood.care(colony) != null) {
+            var queen = colony.getQueen(level);
+            if (queen == null || !queen.isAlive() || !ant.hasLineOfSight(queen)) {
+                giveBack(level);
+                return;
+            }
+        }
+        int before = colony.queenCare().getQueenBread();
         if (colony.queenCare().feedQueen(level, ant.isCarryingRichBread())) {
+            var care = NurseFood.care(colony);
+            if (care != null) {
+                care.served(level, NurseFood.Recipient.QUEEN, null, NurseFood.harvested(ant.getCarriedSeed()),
+                        false, before, colony.queenCare().getQueenBread());
+            }
             ant.setCarriedSeed(ItemStack.EMPTY);
             ColonyManager.get(level).markChanged();
             done = true;
@@ -229,7 +253,7 @@ public class FeedQueenGoal extends Goal {
     /** Third leg, only if the queen did not want the bread: back to a bread heap. */
     private void walkBack(ServerLevel level) {
         if (errand.within(pile, REACH)) {
-            if (!colony.nurseFood().putBack(level, pile, ant.isCarryingRichBread())) {
+            if (!colony.nurseFood().putBack(level, pile, ant.isCarryingRichBread(), ant.getCarriedSeed())) {
                 pile = colony.nurseFood().pickReturnSpot(level, ant.getRandom());
                 if (!errand.setOff(pile, 1.0)) {
                     colony.nurseFood().putDownWhereItStands(level, ant);

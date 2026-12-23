@@ -2,6 +2,11 @@ package com.antcolonies.savanna.colony;
 
 import com.antcolonies.colony.Colony;
 import com.antcolonies.colony.ColonyHooks;
+import com.antcolonies.colony.ColonyManager;
+import com.antcolonies.colony.LandReady;
+import com.antcolonies.savanna.sandbox.TermiteSandboxSession;
+import java.util.UUID;
+import com.antcolonies.colony.FoodStore;
 import com.antcolonies.colony.NestLedger;
 import com.antcolonies.colony.NurseFood;
 import com.antcolonies.colony.Population;
@@ -20,6 +25,8 @@ import com.antcolonies.savanna.registry.SavannaItems;
 import com.antcolonies.savanna.species.SavannaNumbers;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
@@ -39,7 +46,165 @@ import net.minecraft.world.level.block.state.BlockState;
  * forage feeds twice: a nodule, then old comb. Nothing is counted here: the comb and the nodules are looked up in the
  * world (what the brain last saw is kept for while the colony is away).
  */
-public class FungusGarden implements NurseFood {
+public class FungusGarden implements NurseFood, FoodStore.Processing {
+    private final HarvestBeds harvest = new HarvestBeds();
+    private boolean allSeenVerified;
+    // If even the thinnest bed survives every pending debit, no tip can lose support.
+    private int minimumLayers;
+
+    @Override
+    public boolean active() { return FoodCycle.active(colony); }
+
+    @Override
+    public boolean processing() { return FoodCycle.processing(colony); }
+
+    @Override
+    public boolean processor(AbstractAntEntity worker, boolean youngOnly) {
+        return worker instanceof com.antcolonies.savanna.entity.TermiteWorkerEntity termite && termite.secondWorkerForm()
+                && (!youngOnly || worker.getAgeTicks() < colony.profile().worker().nurseUntilTicks());
+    }
+
+    @Override
+    public @Nullable FoodStore.ForagingSky privateForagingSky(ServerLevel level) {
+        return Phase8Trial.active(colony) ? TermiteSandboxSession.currentFlightForagingSky(level, colony) : null;
+    }
+
+    @Override
+    public boolean needsPhysicalFirstLayer(ServerLevel level) {
+        var state = Phase8StarterGarden.status(level, colony);
+        return state == Phase8StarterGarden.Status.DORMANT || state == Phase8StarterGarden.Status.HELD;
+    }
+
+    private boolean awaitingFirst(Level level) {
+        return level instanceof ServerLevel server && needsPhysicalFirstLayer(server);
+    }
+
+    private boolean exactWorker(ServerLevel level, AbstractAntEntity worker) {
+        return worker instanceof com.antcolonies.savanna.entity.TermiteWorkerEntity && worker.isAlive()
+                && worker.level() == level && level.getEntity(worker.getUUID()) == worker
+                && level.isPositionEntityTicking(worker.blockPosition()) && colony.getId().equals(worker.getColonyId());
+    }
+
+    @Override
+    public boolean witnessedFirstCut(ServerLevel level, BlockPos plant, AbstractAntEntity cutter, UUID fragment) {
+        var birth = Phase8StarterGarden.exactBirth(level, colony);
+        var at = colony.getCenter();
+        if (birth == null || colony.food().hasHadFood() || !exactWorker(level, cutter)
+                || !LandReady.at(level, plant) || !colony.food().isFoodPlant(level.getBlockState(plant))
+                || plant.distSqr(cutter.blockPosition()) > 4
+                || Math.abs((long) plant.getX() - at.getX()) > 10 || Math.abs((long) plant.getZ() - at.getZ()) > 10
+                || !TermiteSandboxSession.get(level).flightBoundsFor(birth.arena()).test(new net.minecraft.world.phys.AABB(plant))) return false;
+        boolean accepted = FoodCycle.startGarden(colony, birth).sawCut(birth, fragment, cutter.getUUID(), plant, level.getGameTime());
+        if (accepted) ColonyManager.get(level).markChanged();
+        return accepted;
+    }
+
+    @Override
+    public void transferFirstCut(ServerLevel level, UUID fragment, UUID from, UUID to) {
+        var birth = Phase8StarterGarden.exactBirth(level, colony);
+        var garden = FoodCycle.starterGarden(colony);
+        if (birth != null && garden != null && garden.transferred(birth, fragment, from, to, level.getGameTime()))
+            ColonyManager.get(level).markChanged();
+    }
+
+    @Override
+    public boolean positivelyInvalidFirstCut(ServerLevel level, @Nullable UUID fragment, AbstractAntEntity holder) {
+        var birth = Phase8StarterGarden.exactBirth(level, colony);
+        if (birth == null || !exactWorker(level, holder)
+                || Phase8StarterGarden.status(level, colony) != Phase8StarterGarden.Status.DORMANT) return false;
+        var garden = FoodCycle.starterGarden(colony);
+        return fragment == null || garden == null || garden.positivelyInvalidCut(birth, fragment, holder.getUUID(), level.getGameTime());
+    }
+
+    @Override
+    public boolean consumedFirstCut(ServerLevel level, UUID fragment) {
+        var birth = Phase8StarterGarden.exactBirth(level, colony);
+        var garden = FoodCycle.starterGarden(colony);
+        return birth != null && garden != null && garden.wasPacked(birth, fragment, level.getGameTime());
+    }
+
+    @Override
+    public @Nullable FoodStore.FirstLayer beginFirstLayer(ServerLevel level, BlockPos bed, AbstractAntEntity packer,
+                                                         UUID fragment, long chewedFor) {
+        var birth = Phase8StarterGarden.exactBirth(level, colony);
+        var garden = FoodCycle.starterGarden(colony);
+        if (birth == null || garden == null || colony.food().hasHadFood() || colony.ledger().store() != 0
+                || chewedFor < 20 || !exactWorker(level, packer) || !processor(packer, false)
+                || bed.distSqr(packer.blockPosition()) > 2
+                || !LandReady.at(level, bed) || !level.isPositionEntityTicking(bed)
+                || !level.isEmptyBlock(bed) || !accessibleToNurse(level, bed)
+                || !TermiteSandboxSession.get(level).flightBoundsFor(birth.arena()).test(new net.minecraft.world.phys.AABB(bed))) return null;
+        var sites = colony.nest().getFoodStoreCells(level);
+        if (!sites.contains(bed) || sites.stream().anyMatch(p -> !LandReady.at(level, p)
+                || level.getBlockState(p).is(SavannaBlocks.FUNGUS_COMB.get()))) return null;
+        long now = level.getGameTime();
+        var permit = garden.launchPacking(birth, fragment, packer.getUUID(), bed, now);
+        if (permit == null) return null;
+        return (before, after) -> {
+            if (!before.isAir() || !after.is(SavannaBlocks.FUNGUS_COMB.get())
+                    || FungusCombBlock.layers(after) != 1 || level.getBlockState(bed) != after
+                    || !exactWorker(level, packer) || !birth.equals(Phase8StarterGarden.exactBirth(level, colony))
+                    || !garden.packed(birth, permit, level.getGameTime(), 0,
+                        FungusCombBlock.fresh(after), after.getValue(FungusCombBlock.NODULES))) return false;
+            ColonyManager.get(level).markChanged();
+            var first = garden.firstComb(birth, now);
+            SavannaMod.LOGGER.info("[p8-first-comb] t={} daughter={} starter={} fragment={} cut={} cutter={} major={} bed={} actual=0->1 edible=0",
+                    now, colony.getId(), birth.starter(), fragment, first.plant(), first.cutter(), first.processor(), bed);
+            return true;
+        };
+    }
+
+    @Override
+    public void layerChanged(BlockPos at, BlockState before, BlockState after, boolean cut) {
+        allSeenVerified = false;
+        harvest.layerChanged(at, before, after, cut);
+        var first = FoodCycle.starterGarden(colony);
+        if (first != null) first.changedStack(at, freshDepth(before), freshDepth(after), cut && before.isAir());
+    }
+
+    private static int freshDepth(BlockState state) {
+        return state.is(SavannaBlocks.FUNGUS_COMB.get()) && FungusCombBlock.layers(state) == FungusCombBlock.fresh(state)
+                && state.getValue(FungusCombBlock.NODULES) == 0 ? FungusCombBlock.layers(state) : 0;
+    }
+
+    /** Genuine cut receipts since this experiment began, never starter comb, corpses or loose forage. */
+    public int harvestLayers() { return active() ? harvest.accepted() : 0; }
+
+    /** Currently proved physical tips only; not an additional food balance. */
+    public int harvestTips() { return active() ? harvest.verified() : 0; }
+
+    /** A counted serving has no position. Certify it only if every available tip has the same proved origin. */
+    @Override
+    public boolean nextHarvested(ServerLevel level) {
+        if (!active() || colony.ledger().nurseFood() > 0 || counted(level) == 0) return false;
+        if (!colony.away().isHere(level)) {
+            return allSeenVerified && seenNodules > 0 && seenNodules == harvest.verified() && !noSupportAway();
+        }
+        int total = 0;
+        for (var bed : getCombs(level)) {
+            var state = level.getBlockState(bed);
+            int tips = state.getValue(FungusCombBlock.NODULES);
+            if (tips != harvest.verifiedAt(bed, state)) return false;
+            total += tips;
+        }
+        return total + colony.ledger().nurseFood() > 0;
+    }
+
+    @Override
+    public void countedIn(boolean rich) {
+        // An anonymous return may cancel a pending withdrawal without touching a block.
+        if (active() && colony.ledger().nurseFood() < 0) harvest.countedWithdrawal();
+        allSeenVerified = false;
+    }
+
+    @Override
+    public boolean takeCounted(ServerLevel level, boolean wantRich) {
+        // In a homogeneous pool the ledger reserves quantity and removeTip retires the mark
+        // on settlement. A mixed pool cannot identify which tip was consumed.
+        if (active() && !nextHarvested(level)) harvest.countedWithdrawal();
+        return false; // no rich bread
+    }
+
     private final Colony colony;
     /** How many nodules have grown since the colony was loaded (each used up a piece of comb). Not saved: for tests. */
     private int nodulesGrown;
@@ -118,7 +283,10 @@ public class FungusGarden implements NurseFood {
                 aged = combs.stream().anyMatch(pos -> level.getBlockState(pos).getBlock() instanceof FungusCombBlock && FungusCombBlock.ripe(level.getBlockState(pos)) > 0) ? aged : 0;
                 break;
             }
-            level.setBlock(spot, FungusCombBlock.ageOne(level.getBlockState(spot)), 3);
+            var before = level.getBlockState(spot);
+            var after = FungusCombBlock.ageOne(before);
+            level.setBlock(spot, after, 3);
+            if (active()) harvest.age(spot, before, after, 1, false);
             aged--;
             changed = true;
         }
@@ -140,11 +308,26 @@ public class FungusGarden implements NurseFood {
         return fits.isEmpty() ? null : fits.get(colony.random().nextInt(fits.size()));
     }
 
+    private List<BlockPos> gardenFloor(Level level) {
+        return colony.nest().phase6Cathedral() ? colony.nest().phase6StructuralGardenCells(level)
+                : colony.nest().getGardenCells(level);
+    }
+
+    /** Phase 8B starter provenance. A proof reads one established owned bed; no food is used or created. */
+    boolean hasLineageStarterSource(ServerLevel level, BlockPos bed) {
+        if (!Phase8Trial.active(colony) || !active() || !level.isPositionEntityTicking(bed)
+                || !gardenFloor(level).contains(bed) || !accessibleToNurse(level, bed)) return false;
+        var state = level.getBlockState(bed);
+        return state.is(SavannaBlocks.FUNGUS_COMB.get()) && state.getFluidState().isEmpty()
+                && state.getValue(FungusCombBlock.NODULES) > 0 && harvest.verifiedAt(bed, state) > 0;
+    }
+
     /** The fungus comb blocks in the dug-out garden rooms. */
     public List<BlockPos> getCombs(Level level) {
         List<BlockPos> combs = new ArrayList<>();
-        for (BlockPos pos : colony.nest().getGardenCells(level)) {
-            if (level.getBlockState(pos).is(SavannaBlocks.FUNGUS_COMB.get())) {
+        for (BlockPos pos : gardenFloor(level)) {
+            if ((!colony.nest().phase6Cathedral() || com.antcolonies.colony.LandReady.at(level, pos))
+                    && level.getBlockState(pos).is(SavannaBlocks.FUNGUS_COMB.get())) {
                 combs.add(pos);
             }
         }
@@ -157,7 +340,7 @@ public class FungusGarden implements NurseFood {
      */
     public List<BlockPos> combsAtEnd(Level level) {
         List<BlockPos> combs = new ArrayList<>();
-        for (BlockPos pos : colony.nest().getGardenCells(level)) {
+        for (BlockPos pos : gardenFloor(level)) {
             if (!com.antcolonies.colony.LandReady.at(level, pos) || level.getBlockState(pos).is(SavannaBlocks.FUNGUS_COMB.get())) {
                 combs.add(pos);
             }
@@ -185,10 +368,14 @@ public class FungusGarden implements NurseFood {
      * anything changed.
      */
     public boolean grow(ServerLevel level) {
+        if (awaitingFirst(level)) return false;
         SavannaNumbers.GardenNumbers numbers = colony.profile().section(SavannaNumbers.GARDEN).orElse(null);
         if (numbers == null) {
             return false;
         }
+        boolean tracking = active();
+        boolean pendingRemoval = supportUnsettled();
+        if (tracking) harvest.checkSupports(level);
         RandomSource random = colony.random();
         float chance = chancePerSecond(numbers);
         float ripen = Math.min(1.0F, ageingSpeedForTests * 20.0F / Math.max(20, numbers.ripenTicks()));
@@ -200,7 +387,9 @@ public class FungusGarden implements NurseFood {
         int fresh = 0;
         int ripe = 0;
         int old = 0;
+        int shallowest = FungusCombBlock.MAX_COMB_LAYERS;
         int allNodules = 0;
+        int verified = 0;
         for (BlockPos pos : getCombs(level)) {
             BlockState state = level.getBlockState(pos);
             if (!state.is(SavannaBlocks.FUNGUS_COMB.get())) {
@@ -229,8 +418,9 @@ public class FungusGarden implements NurseFood {
                     state = FungusCombBlock.ageOne(state);
                 }
             }
+            int aged = FungusCombBlock.old(state) - oldBefore;
             nodules = state.getValue(FungusCombBlock.NODULES);
-            for (int i = oldBefore; i > 0 && !young.contains(pos); i--) {
+            for (int i = oldBefore; i > 0 && !pendingRemoval && !young.contains(pos); i--) {
                 if (random.nextFloat() < crumble) {
                     BlockState less = FungusCombBlock.withoutBottomLayer(state);
                     colony.food().used(1);
@@ -246,6 +436,20 @@ public class FungusGarden implements NurseFood {
             }
             if (state != was) {
                 level.setBlock(pos, state, 3);
+                var first = FoodCycle.starterGarden(colony);
+                if (first != null && state.is(SavannaBlocks.FUNGUS_COMB.get()) && level.getBlockState(pos) == state) {
+                    var birth = Phase8StarterGarden.exactBirth(level, colony);
+                    if (birth != null && tracking && harvest.bottomFromCut(pos, was) && freshDepth(was) > 0
+                            && FungusCombBlock.old(state) == 0 && state.getValue(FungusCombBlock.NODULES) == 0
+                            && first.sawThreads(birth, pos, level.getGameTime(), FungusCombBlock.fresh(was),
+                            FungusCombBlock.ripe(state), FungusCombBlock.layers(state))) {
+                        ColonyManager.get(level).markChanged();
+                        SavannaMod.LOGGER.info("[p8-first-threads] t={} daughter={} starter={} actual first-bed pale threads at {} depth={} ripe={} bottomFromCut=true",
+                                level.getGameTime(), colony.getId(), birth.starter(), pos, FungusCombBlock.layers(was),
+                                FungusCombBlock.ripe(state));
+                    }
+                }
+                if (tracking) harvest.age(pos, was, state, aged, nodules > was.getValue(FungusCombBlock.NODULES));
                 if (state.isAir()) {
                     loseNodules(nodules);
                 }
@@ -257,13 +461,17 @@ public class FungusGarden implements NurseFood {
                 ripe += FungusCombBlock.ripe(state);
                 old += FungusCombBlock.old(state);
                 allNodules += state.getValue(FungusCombBlock.NODULES);
+                shallowest = Math.min(shallowest, FungusCombBlock.layers(state));
+                if (tracking) verified += harvest.verifiedAt(pos, state);
             }
         }
+        minimumLayers = combs == 0 ? 0 : shallowest;
         seenCombs = combs;
         seenFresh = fresh;
         seenRipe = ripe;
         seenOld = old;
         seenNodules = allNodules;
+        allSeenVerified = verified > 0 && verified == allNodules;
         return changed;
     }
 
@@ -288,6 +496,9 @@ public class FungusGarden implements NurseFood {
 
     /** A nodule grew while the colony was away ({@link NestLife}): counted with the ones grown here (for tests). */
     void grewAway() {
+        // GardenAway posts the new, unattributed tip before calling us.
+        if (active() && colony.ledger().nurseFood() <= 0) harvest.countedWithdrawal();
+        allSeenVerified = false;
         nodulesGrown++;
     }
 
@@ -301,11 +512,15 @@ public class FungusGarden implements NurseFood {
      * away far before it was ever here, as a colony new land put in far from every player does (docs/BUGS.md 146).
      */
     boolean look(ServerLevel level) {
+        boolean tracking = active();
+        if (tracking) harvest.checkSupports(level);
         int combs = 0;
         int fresh = 0;
         int ripe = 0;
         int old = 0;
+        int shallowest = FungusCombBlock.MAX_COMB_LAYERS;
         int allNodules = 0;
+        int verified = 0;
         for (BlockPos pos : getCombs(level)) {
             BlockState state = level.getBlockState(pos);
             if (state.is(SavannaBlocks.FUNGUS_COMB.get())) {
@@ -314,13 +529,17 @@ public class FungusGarden implements NurseFood {
                 ripe += FungusCombBlock.ripe(state);
                 old += FungusCombBlock.old(state);
                 allNodules += state.getValue(FungusCombBlock.NODULES);
+                shallowest = Math.min(shallowest, FungusCombBlock.layers(state));
+                if (tracking) verified += harvest.verifiedAt(pos, state);
             }
         }
+        minimumLayers = combs == 0 ? 0 : shallowest;
         seenCombs = combs;
         seenFresh = fresh;
         seenRipe = ripe;
         seenOld = old;
         seenNodules = allNodules;
+        allSeenVerified = verified > 0 && verified == allNodules;
         return false;
     }
 
@@ -363,8 +582,43 @@ public class FungusGarden implements NurseFood {
     /** The nodules on the comb as far as the brain knows: in the world while the nest is loaded, as last seen while away, with what the ledger still owes the world. */
     @Override
     public int counted(ServerLevel level) {
-        int nodules = colony.away().isHere(level) ? available(level) : seenNodules();
+        if (awaitingFirst(level)) return 0;
+        boolean here = colony.away().isHere(level);
+        if (colony.nest().phase6Cathedral() && (!here || colony.nest().phase6HasStrandedComb(level))) {
+            // No address in the counted meal ledger: do not let abstract care spend an isolated bed's tips.
+            return 0;
+        }
+        if (unsafeSupport(level, here) || !here && noSupportAway()) return 0;
+        int nodules = here ? available(level) : seenNodules();
         return Math.max(0, nodules + colony.ledger().nurseFood());
+    }
+
+    /** A pending bottom removal has no bed address until reconciliation. Hold, do not discard, disputed tips. */
+    private boolean unsafeSupport(Level level, boolean here) {
+        if (!supportUnsettled()) return false;
+        int owed = colony.ledger().storeTakenOff();
+        if (!here) return minimumLayers <= owed;
+        var beds = getCombs(level);
+        return beds.isEmpty() || beds.stream().anyMatch(p -> FungusCombBlock.layers(level.getBlockState(p)) <= owed);
+    }
+
+    private boolean supportUnsettled() {
+        return active() && colony.ledger().storeTakenOff() > 0;
+    }
+
+    /** No per-bed information while away: only the loss of the very last layer proves every tip is gone. */
+    private boolean noSupportAway() {
+        return active() && colony.food().getFood() == 0 && freshKnown() == 0 && ripeKnown() == 0 && oldKnown() == 0;
+    }
+
+    boolean clearUnsupportedAway() {
+        if (!noSupportAway()) return false;
+        int left = seenNodules + colony.ledger().nurseFood();
+        if (left <= 0) return false;
+        colony.ledger().addNurseFood(-left);
+        harvest.countedWithdrawal();
+        loseNodules(left);
+        return true;
     }
 
     @Override
@@ -393,6 +647,11 @@ public class FungusGarden implements NurseFood {
         seen.putInt("ripe", seenRipe);
         seen.putInt("old", seenOld);
         seen.putInt("nodules", seenNodules);
+        if (active()) {
+            seen.putInt("minimumLayers", minimumLayers);
+            harvest.save(seen);
+            if (allSeenVerified) seen.putBoolean("allTipsVerified", true);
+        }
         tag.put("gardenSeen", seen);
     }
 
@@ -403,6 +662,10 @@ public class FungusGarden implements NurseFood {
         seenRipe = seen.contains("ripe") ? seen.getInt("ripe") : seen.getInt("spare"); // (older saves: the layers over the beds)
         seenOld = seen.getInt("old");
         seenNodules = seen.getInt("nodules");
+        minimumLayers = seen.contains("minimumLayers") ? seen.getInt("minimumLayers")
+                : seenCombs == 1 ? seenFresh + seenRipe + seenOld : 0;
+        harvest.load(seen, tag.contains("foodCycleTrial"));
+        allSeenVerified = seen.getBoolean("allTipsVerified");
     }
 
     /** How many old layers have crumbled away since the colony was loaded (for tests). */
@@ -424,6 +687,7 @@ public class FungusGarden implements NurseFood {
 
     @Override
     public int available(Level level) {
+        if (awaitingFirst(level)) return 0;
         int nodules = 0;
         for (BlockPos pos : getCombs(level)) {
             nodules += level.getBlockState(pos).getValue(FungusCombBlock.NODULES);
@@ -431,12 +695,17 @@ public class FungusGarden implements NurseFood {
         return nodules;
     }
 
+    private boolean accessibleToNurse(Level level, BlockPos spot) {
+        return !colony.nest().phase6Cathedral() || colony.nest().phase6ReachableFloor(level).contains(spot);
+    }
+
     @Override
     @Nullable
     public BlockPos findFood(Level level, RandomSource random) {
+        if (awaitingFirst(level)) return null;
         List<BlockPos> withNodules = new ArrayList<>();
         for (BlockPos pos : getCombs(level)) {
-            if (level.getBlockState(pos).getValue(FungusCombBlock.NODULES) > 0) {
+            if (accessibleToNurse(level, pos) && level.getBlockState(pos).getValue(FungusCombBlock.NODULES) > 0) {
                 withNodules.add(pos);
             }
         }
@@ -445,12 +714,28 @@ public class FungusGarden implements NurseFood {
 
     @Override
     public ItemStack takeFoodAt(Level level, BlockPos spot, boolean wantRich) {
+        if (colony.nest().phase6Cathedral() && !colony.nest().phase6RouteStillClear(level, spot)) return ItemStack.EMPTY;
+        // The count pays first, its block follows out of sight. Do not sell that visible tip twice.
+        int debt = colony.ledger().nurseFood();
+        if (debt < 0 && colony.nest().phase6HasStrandedComb(level)) return ItemStack.EMPTY;
+        if (unsafeSupport(level, true) || active() && debt < 0 && available(level) + debt <= 0) return ItemStack.EMPTY;
+        return removeTip(level, spot);
+    }
+
+    private ItemStack removeTip(Level level, BlockPos spot) {
+        if (awaitingFirst(level)) return ItemStack.EMPTY;
         BlockState state = level.getBlockState(spot);
         if (!state.is(SavannaBlocks.FUNGUS_COMB.get()) || state.getValue(FungusCombBlock.NODULES) == 0) {
             return ItemStack.EMPTY;
         }
-        level.setBlock(spot, state.setValue(FungusCombBlock.NODULES, state.getValue(FungusCombBlock.NODULES) - 1), 3);
-        return new ItemStack(SavannaItems.FUNGUS_NODULE.get());
+        var after = state.setValue(FungusCombBlock.NODULES, state.getValue(FungusCombBlock.NODULES) - 1);
+        if (!level.setBlock(spot, after, 3)) return ItemStack.EMPTY;
+        allSeenVerified = false;
+        ItemStack piece = piece();
+        if (active() && harvest.withdraw(spot, state, after)) {
+            CustomData.update(DataComponents.CUSTOM_DATA, piece, tag -> tag.putBoolean("antcolonies:harvested_tip", true));
+        }
+        return piece;
     }
 
     @Override
@@ -458,7 +743,7 @@ public class FungusGarden implements NurseFood {
     public BlockPos pickReturnSpot(Level level, RandomSource random) {
         List<BlockPos> room = new ArrayList<>();
         for (BlockPos pos : getCombs(level)) {
-            if (level.getBlockState(pos).getValue(FungusCombBlock.NODULES) < FungusCombBlock.MAX_NODULES) {
+            if (accessibleToNurse(level, pos) && level.getBlockState(pos).getValue(FungusCombBlock.NODULES) < FungusCombBlock.MAX_NODULES) {
                 room.add(pos);
             }
         }
@@ -467,11 +752,25 @@ public class FungusGarden implements NurseFood {
 
     @Override
     public boolean putBack(Level level, BlockPos spot, boolean rich) {
+        return putBack(level, spot, rich, ItemStack.EMPTY);
+    }
+
+    @Override
+    public boolean putBack(Level level, BlockPos spot, boolean rich, ItemStack piece) {
+        if (colony.nest().phase6Cathedral() && !colony.nest().phase6RouteStillClear(level, spot)) return false;
+        return restoreTip(level, spot, piece);
+    }
+
+    private boolean restoreTip(Level level, BlockPos spot, ItemStack piece) {
+        if (awaitingFirst(level)) return false;
         BlockState state = level.getBlockState(spot);
         if (!state.is(SavannaBlocks.FUNGUS_COMB.get()) || state.getValue(FungusCombBlock.NODULES) >= FungusCombBlock.MAX_NODULES) {
             return false;
         }
-        level.setBlock(spot, state.setValue(FungusCombBlock.NODULES, state.getValue(FungusCombBlock.NODULES) + 1), 3);
+        var after = state.setValue(FungusCombBlock.NODULES, state.getValue(FungusCombBlock.NODULES) + 1);
+        if (!level.setBlock(spot, after, 3)) return false;
+        allSeenVerified = false;
+        if (active()) harvest.returned(spot, state, after, piece.is(SavannaItems.FUNGUS_NODULE.get()) && NurseFood.harvested(piece));
         return true;
     }
 
@@ -482,7 +781,8 @@ public class FungusGarden implements NurseFood {
 
     @Override
     public boolean removePieceAt(Level level, BlockPos spot) {
-        return !takeFoodAt(level, spot, false).isEmpty();
+        // Reconcile a purchase already made by the numbers, not a second purchase.
+        return !removeTip(level, spot).isEmpty();
     }
 
     @Override
@@ -493,7 +793,18 @@ public class FungusGarden implements NurseFood {
     @Override
     public boolean putDownWhereItStands(Level level, AbstractAntEntity ant) {
         // Onto the comb it stands on, if that has room; otherwise the nodule is lost (it is only a little fungus).
-        if (putBack(level, ant.blockPosition(), false)) {
+        BlockPos here = ant.blockPosition();
+        ItemStack piece = ant.getCarriedSeed();
+        if (colony.nest().phase6Cathedral()) {
+            // No journey is implied: this insect physically stands in the blocked room with its nodule.
+            if (ant.level() == level && colony.getId().equals(ant.getColonyId())
+                    && piece.is(SavannaItems.FUNGUS_NODULE.get()) && piece.getCount() == 1
+                    && com.antcolonies.colony.LandReady.at(level, here)
+                    && colony.nest().phase6StructuralGardenCells(level).contains(here) && restoreTip(level, here, piece)) {
+                if (level instanceof ServerLevel server) com.antcolonies.colony.ColonyManager.get(server).markChanged();
+                return true;
+            }
+        } else if (putBack(level, here, false, piece)) {
             return true;
         }
         SavannaMod.LOGGER.info("[garden] termite {} could take its nodule nowhere and lost it at {}", ant.getId(), ant.blockPosition().toShortString());

@@ -48,7 +48,7 @@ class Meals {
     /** What this caste eats, or null if it does not eat (workers whose profile says {@code eats: false}). */
     @Nullable
     Diet dietOf(String caste) {
-        if (Caste.WORKER.equals(caste)) {
+        if (Caste.WORKER.equals(Population.casteOf(caste))) {
             var worker = colony.profile().worker();
             return worker.eats() && worker.mealIntervalTicks() > 0 ? new Diet(worker.mealIntervalTicks(), worker.starveAfterTicks(), true) : null;
         }
@@ -105,6 +105,13 @@ class Meals {
         }
     }
 
+    void trimTo(String group, int remaining) {
+        var times = lastAte.get(group);
+        for (int extra = total(times) - remaining; extra > 0; extra--) {
+            remove(times, pick(times, colony.random()), 1);
+        }
+    }
+
     private static int total(@Nullable TreeMap<Long, Integer> times) {
         return times == null ? 0 : times.values().stream().mapToInt(Integer::intValue).sum();
     }
@@ -119,24 +126,22 @@ class Meals {
     void keepUp(ServerLevel level, Population population) {
         long now = level.getGameTime();
         lastAte.keySet().removeIf(caste -> dietOf(caste) == null);
-        for (String caste : population.castesInside()) {
+        for (String caste : population.groupsInside()) {
             if (dietOf(caste) == null) {
                 continue;
             }
             TreeMap<Long, Integer> times = lastAte.computeIfAbsent(caste, c -> new TreeMap<>());
             int have = total(times);
-            int want = population.inside(caste);
+            int want = population.groupSize(caste);
             int joined = want - have;
             long interval = dietOf(caste).interval();
             for (int i = 0; i < joined; i++) {
                 times.merge(minute(now - interval * i / joined), 1, Integer::sum);
             }
-            for (int extra = have - want; extra > 0 && !times.isEmpty(); extra--) {
-                remove(times, pick(times, colony.random()), 1);
-            }
+            if (have > want) trimTo(caste, want);
         }
         lastAte.forEach((caste, times) -> {
-            if (population.inside(caste) == 0) {
+            if (population.groupSize(caste) == 0) {
                 times.clear();
             }
         });

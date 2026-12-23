@@ -141,6 +141,22 @@ def checkEngineTools = tasks.register('checkEngineTools', Exec) {
 }
 tasks.named('check') { dependsOn checkEngineTools }
 
+def sandboxSmoke = project.hasProperty('sandboxSmoke')
+def defenseSandbox = project.hasProperty('defenseSandbox') && !sandboxSmoke
+def sandboxDir = file(sandboxSmoke ? 'build/sandbox-smoke' :
+        defenseSandbox ? 'run-termite-sandbox/defense/run-termite-sandbox' : 'run-termite-sandbox')
+tasks.matching { it.name == 'runTermiteSandbox' }.configureEach {
+    doFirst {
+        def options = new File(sandboxDir, 'options.txt')
+        sandboxDir.mkdirs()
+        if (options.createNewFile()) {
+            def defaults = ['onboardAccessibility:false', 'tutorialStep:none', 'renderDistance:8', 'simulationDistance:5']
+            if (sandboxSmoke) defaults.addAll(['pauseOnLostFocus:false', 'soundCategory_master:0.0'])
+            options.text = defaults.join(System.lineSeparator()) + System.lineSeparator()
+        }
+    }
+}
+
 neoForge {
     version = project.neo_version
 
@@ -160,6 +176,17 @@ neoForge {
     // Default run configurations.
     // These can be tweaked, removed, or duplicated as needed.
     runs {
+        if (withSavanna) {
+            termiteSandbox {
+                client()
+                gameDirectory = sandboxDir
+                systemProperty 'antcolonies.sandbox', sandboxSmoke ? 'smoke' : 'play'
+                if (defenseSandbox) systemProperty 'antcolonies.defenseSandbox', 'true'
+                programArgument '--username'
+                programArgument 'TermiteKeeper'
+            }
+        }
+
         client {
             client()
             // Smooth frames (2026-11-12, the user's "constant stuttering"): Java's usual memory cleaner (G1) stops the

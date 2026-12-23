@@ -1367,6 +1367,19 @@ public class AntNavigator {
         hold(map);
     }
 
+    // A final short reach down a valid wall. Expires between goal updates and is never saved.
+    private int reachTick = Integer.MIN_VALUE;
+    private double reachHeight;
+    private Foothold reachWall;
+
+    public boolean lowerOnWall(Foothold wall, double height) {
+        if (route != null || !wall.equals(at) || !wall.surface().getAxis().isHorizontal()) return false;
+        reachTick = ant.tickCount;
+        reachWall = wall;
+        reachHeight = wall.cell().getY() + height;
+        return true;
+    }
+
     /**
      * Nothing to walk. An insect on a wall (in a shaft, say) or a ceiling keeps holding on to it where it is, so it never
      * falls to the bottom and has to climb all the way up again; on a floor it just stands.
@@ -1383,7 +1396,9 @@ public class AntNavigator {
         if (at != null && !at.isFloor() && !at.isChannel() && at.isValid(map)
                 && ant.position().distanceToSqr(Vec3.atCenterOf(at.cell())) < HOLD_REACH * HOLD_REACH) {
             surface = at.surface();
-            moveAttached(at.isCeiling() ? ceilingPoint(at) : wallPoint(at, clampY(at.cell(), ant.getY())));
+            double y = ant.getY();
+            if (reachTick >= ant.tickCount - 1 && at.equals(reachWall)) y = Math.min(y, reachHeight);
+            moveAttached(at.isCeiling() ? ceilingPoint(at) : wallPoint(at, clampY(at.cell(), y)));
             faceTheWayItGoes();
             return;
         }

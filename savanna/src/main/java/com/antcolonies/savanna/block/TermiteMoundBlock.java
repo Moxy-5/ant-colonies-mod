@@ -133,22 +133,29 @@ public class TermiteMoundBlock extends Block implements PlugBlock {
     }
 
     public boolean addLayer(Level level, BlockPos pos) {
+        var layer = nextLayer(level, pos);
+        return layer != null && level.setBlockAndUpdate(pos, layer);
+    }
+
+    /** Compute the intended soil write before neighbors can react to placement. */
+    public @Nullable BlockState nextLayer(Level level, BlockPos pos) {
         BlockState here = level.getBlockState(pos);
-        if (here.is(this)) {
-            if (isFinished(here)) {
-                return false;
-            }
-            return level.setBlockAndUpdate(pos, here.setValue(LAYERS, here.getValue(LAYERS) + 1));
-        }
-        if (!isRoomForSoil(here) || !canStartAt(level, pos)) {
-            return false;
-        }
-        return level.setBlockAndUpdate(pos, defaultBlockState());
+        if (here.is(this))
+            return isFinished(here) ? null : here.setValue(LAYERS, here.getValue(LAYERS) + 1);
+        return isRoomForSoil(here) && canStartAt(level, pos) ? defaultBlockState() : null;
     }
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPES[state.getValue(LAYERS)];
+    }
+
+    @Override
+    protected void onRemove(BlockState state, net.minecraft.world.level.Level level, BlockPos pos,
+                            BlockState next, boolean movedByPiston) {
+        if (!next.is(this) && level instanceof ServerLevel server)
+            com.antcolonies.savanna.sandbox.TermiteSandboxSession.moundRemoved(server, pos, state);
+        super.onRemove(state, level, pos, next, movedByPiston);
     }
 
     @Override

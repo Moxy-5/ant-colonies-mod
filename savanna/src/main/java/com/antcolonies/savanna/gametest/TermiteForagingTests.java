@@ -29,6 +29,56 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(SavannaMod.MODID)
 @PrefixGameTestTemplate(false)
 public class TermiteForagingTests {
+    @GameTest(template = "arena", timeoutTicks = 3400, skyAccess = true)
+    public static void trialFoundingMixStandardMinorFirst(GameTestHelper h) {
+        FoundingComparison.run(h, "mMmMm", FoundingComparison.Case.GROUP);
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 3400, skyAccess = true)
+    public static void trialFoundingMixStandardMajorFirst(GameTestHelper h) {
+        FoundingComparison.run(h, "MmmMm", FoundingComparison.Case.GROUP);
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 3400, skyAccess = true)
+    public static void trialFoundingMixReverseMinorFirst(GameTestHelper h) {
+        FoundingComparison.run(h, "mMMMm", FoundingComparison.Case.GROUP);
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 3400, skyAccess = true)
+    public static void trialFoundingMixReverseMajorFirst(GameTestHelper h) {
+        FoundingComparison.run(h, "MmMMm", FoundingComparison.Case.GROUP);
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 3400, skyAccess = true)
+    public static void trialFoundingMixAllMajor(GameTestHelper h) {
+        FoundingComparison.run(h, "MMMMM", FoundingComparison.Case.GROUP);
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 3400, skyAccess = true)
+    public static void trialFoundingMixRecoveryMajorFirst(GameTestHelper h) {
+        FoundingComparison.run(h, "Mm", FoundingComparison.Case.RECOVERY);
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 3400, skyAccess = true)
+    public static void trialFoundingMixRecoveryMinorFirst(GameTestHelper h) {
+        FoundingComparison.run(h, "mM", FoundingComparison.Case.RECOVERY);
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 3400, skyAccess = true)
+    public static void trialFoundingMixLossBeforeCut(GameTestHelper h) {
+        FoundingComparison.run(h, "Mm", FoundingComparison.Case.BEFORE);
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 3400, skyAccess = true)
+    public static void trialFoundingMixLossWhileCarrying(GameTestHelper h) {
+        FoundingComparison.run(h, "Mm", FoundingComparison.Case.CARRYING);
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 3400, skyAccess = true)
+    public static void trialFoundingMixLooseOnly(GameTestHelper h) {
+        FoundingComparison.run(h, "mm", FoundingComparison.Case.LOOSE);
+    }
+
     /**
      * A termite colony digs its two foraging tunnels and, at foraging time (night), opens a hole at the end of each (with
      * holes taking turns, termites underground step 1: every hole whose turn it is; the arms and the holes along them
