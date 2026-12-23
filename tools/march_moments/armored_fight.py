@@ -162,7 +162,8 @@ class Cricket:
         both = T(t, (.74, (-8, 0, 6)), (STIFF, (24, 6, -14)), (HUNKER, (40, 16, -14)), (3.4, (36, 22, -10)), (SQUIRT, (30, 30, 0)), (SQUIRT + .1, (52, 30, -24)), (6.4, (40, 26, -10)), (PROUD + .3, (12, 6, 0)), (SEES - .05, (6, 4, 2)), (SEES + .06, (30, 8, -14)), (SEES + .35, (42, 16, -16)), (15.8, (38, 26, -6)),
                  (BITE - .02, (34, 30, -4)), (BITE + .06, (56, 24, -26)), (18.6, (44, 30, -16)), (TUG2[2], (20, 40, 6)), (QUIET, (-16, 46, 20)))
         fl, fr = ((both[0] + 9 * free * sweep(n, b) + 9 * whip * sweep(2.4 + .3 * n, b), both[1] + 8 * free * sweep(n * .8, b + 1) + 8 * whip * sweep(1.9, b), both[2] + 6 * free * sweep(n, b - 1) - 8 * whip * sweep(2.4, b - .7)) for n, b in ((.55, 0.0), (.62, 2.0)))
-        fr = mix(fr, (52, 74, 10), ask)
+        away = ease(t, 11.95, 12.2) * (1 - ease(t, 13.35, 13.85))            # she goes by close: it draws the feeler on her side out of her way
+        fr = mix(mix(fr, (52, 74, 10), ask), (10, -14, 2), away)
         fl = mix(fl, (50, 58, 0), .6 * ask)
         fl = (fl[0] - 12 * ease(t, 20.6, 21.2) * (1 - dead), *fl[1:])
         wash = ease(t, WASH, WASH + .3) * (1 - ease(t, SEES + .02, SEES + .16))
@@ -237,7 +238,7 @@ class Scene:
         # the first of all: straight up to its face
         a0 = SQUIRT + .16
         a2, a3 = (6.4, 16.2), (-10.6, 13.4)
-        self.A = Fighter('small', 'small_a', [(None, .84, [(.8, 40), (1.2, 20), (1.0, 13.8)], looks((1.0, 13.8), (0, 0))), (SNAP1 + .01, SNAP1 + .26, (1.2, 17.6), 1.5), (2.5, HELD_A - .03, [(-6.5, 16.6), (-10.8, 11.8), by('small', 'r1', HELD_A, wA)], face(wA)),
+        self.A = Fighter('small', 'small_a', [(None, .84, [(.8, 40), (1.2, 20), (1.0, 13.8)], looks((1.0, 13.8), (0, 0))), (SNAP1 + .01, SNAP1 + .26, (1.2, 17.6), 1.5), (2.0, HELD_A - .03, [(-6.5, 16.6), (-10.8, 11.8), by('small', 'r1', HELD_A, wA)], face(wA)),
                                               (4.32, 4.46, by('small', 'r1', TUG1[0], wA, .5), .5), (a0, a0 + .5, a3, 2.5), (a0 + .54, a0 + 1.3, [(-16, 17.4), (-23.0, 17.6)], looks((-23.0, 17.6), (-4, 4))), (18.1, B_A - .03, [(-14.5, 13.6), by('small', 'r1', B_A, (-.7, .7))], face((-.7, .7))),
                                               (TUG2[0] + .04, TUG2[0] + .2, by('small', 'r1', TUG2[0] + .1, (-.7, .7), .5), .5), (TUG2[1] + .04, TUG2[1] + .2, by('small', 'r1', TUG2[1] + .1, (-.7, .7), .5), .5)],
                          [(HELD_A, a0, tip('r1')), (B_A, 99, tip('r1'))], tugs=TUG1 + TUG2,
@@ -250,7 +251,7 @@ class Scene:
         self.B = Fighter('medium', 'medium_b', [(None, 1.98, [(5, 46), (9.5, 20), b0], looks(b0, (1, 5))), (SNAP2 + .02, SNAP2 + .30, (12.0, 12.6), 1), (2.50, 2.86, [(11.6, 9.0), (9.7, 6.6)], looks((9.7, 6.6), (2.6, 2.4))),
                                                 (PRICK + .02, PRICK + .32, (12.9, 9.0), 1), (3.6, 4.0, (14.0, 10.2), 1), (7.2, 7.62, [(12.6, 9.4), (10.6, 8.6)], looks((10.6, 8.6), (1, 5))), (DARE + .02, DARE + .34, b2, 1.5),
                                                 (17.98, B_B - .03, [(15.2, 7.0), by('medium', 'l2', B_B, (.99, .13))], face((.99, .13))),
-                                                (TUG2[0] + .04, TUG2[0] + .22, by('medium', 'l2', TUG2[0] + .1, (.99, .13), .6), .5), (TUG2[1] + .04, TUG2[1] + .22, by('medium', 'l2', TUG2[1] + .1, (.99, .13), .6), .5), (TUG2[2] + .04, TUG2[2] + .24, by('medium', 'l2', TUG2[2] + .1, (.72, -.69), .5), .5)],
+                                                (TUG2[0] + .04, TUG2[0] + .22, by('medium', 'l2', TUG2[0] + .1, (.99, .13), .6), .5), (TUG2[1] + .04, TUG2[1] + .22, by('medium', 'l2', TUG2[1] + .1, (.99, .13), .6), .5), (TUG2[2] + .04, TUG2[2] + .24, by('medium', 'l2', TUG2[2] + .1, (.99, .13), .5), .5)],
                          [(B_B, 99, tip('l2'))], tugs=TUG2,
                          words=dict(head=[(1.9, ZERO), (SNAP2, (4, 0, 0)), (SNAP2 + .08, (18, 0, 0)), (2.5, ZERO), (2.86, (14, 0, 0)), (PRICK - .02, (13, 0, 0)), (PRICK + .06, (26, 8, 10)), (PRICK + .26, (-4, -20, -12)), (PRICK + .38, (-4, 18, 10)), (PRICK + .5, (-4, -14, -8)), (PRICK + .75, ZERO),
                                           (DARE, ZERO), (DARE + .07, (16, 0, 0)), (DARE + .4, ZERO)],
@@ -260,11 +261,11 @@ class Scene:
                          touch=[(2.72, .12, 'r', spine), (2.86, .12, 'l', spine)])
         # another medium one, who stands before it, makes room for the soldier, and takes the front leg at last
         d0, d1 = (3.6, 19.8), (8.8, 17.6)
-        self.D = Fighter('medium', 'medium_d', [(None, 2.9, [(-3, 60), (0, 34), d0], looks(d0, (0, 4))), (9.02, 9.45, d1, 1.5), (18.12, B_D - .03, [(8.9, 13.6), by('medium', 'l1', B_D, (.62, .78))], face((.62, .78))),
+        self.D = Fighter('medium', 'medium_d', [(None, 3.3, [(-3, 60), (0, 34), d0], looks(d0, (0, 4))), (9.02, 9.45, d1, 1.5), (18.12, B_D - .03, [(8.9, 13.6), by('medium', 'l1', B_D, (.62, .78))], face((.62, .78))),
                                                 (TUG2[0] + .04, TUG2[0] + .22, by('medium', 'l1', TUG2[0] + .1, (.62, .78), .6), .5), (TUG2[1] + .04, TUG2[1] + .22, by('medium', 'l1', TUG2[1] + .1, (.62, .78), .6), .5)],
                          [(B_D, 99, tip('l1'))], tugs=TUG2, words=dict(head=[(8.8, ZERO), (9.0, (6, -12, 0)), (9.4, ZERO)]),
                          fee=[(3.0, 8.8, ((24, 12, 6, 6), (22, 16, 4, 10))), (8.85, 9.6, ((40, 30, 24, 22), (44, 26, 26, 20))), (10.3, 18.0, ((18, 10, 4, 6), (24, 16, 6, 10)))])
-        f0, f1 = SQUIRT + .10, (-23.4, 3.4)
+        f0, f1 = SQUIRT + .10, (-24.8, 3.4)
         self.F = Fighter('small', 'small_f', [(None, 3.35, [(-10, 50), (-17, 24), (-17.4, 8.0)], looks((-17.4, 8), (-6, 2))), (3.62, HELD_F - .03, [(-13.6, 3.4), by('small', 'r2', HELD_F, wF)], face(wF)), (4.70, 4.84, by('small', 'r2', TUG1[1], wF, .5), .5), (f0, f0 + .6, f1, 3),
                                               (18.4, B_F - .03, [(-14, 2.6), by('small', 'r2', B_F, wF)], face(wF)), (TUG2[0] + .04, TUG2[0] + .2, by('small', 'r2', TUG2[0] + .1, wF, .5), .5), (TUG2[1] + .04, TUG2[1] + .2, by('small', 'r2', TUG2[1] + .1, wF, .5), .5)],
                          [(HELD_F, f0, tip('r2')), (B_F, 99, tip('r2'))], tugs=TUG1 + TUG2, words=dict(head=[(f0, ZERO), (f0 + .06, (14, 8, 8)), (f0 + .3, (-6, -14, -8)), (f0 + .6, ZERO)]),
@@ -322,8 +323,9 @@ class Scene:
             breath = math.sin(W2 * t / 1.7)
             tall = T(t, (t0, .5), (t0 + .4, 2.0), (t0 + .75, 3.4), (t0 + 1.3, 5.3), (e, 5.1), (e + 2.2, 4.2))
             flick = 12 * pulse(t, SHORT + .22, .06, .2)
-            return dict(up=tall + .8 * buck + 1.2 * rear, pitch=T(t, (t0, 0), (t0 + .4, 15), (t0 + .9, 19), (t0 + 1.35, 10), (99, 10)) + 5 * buck + 8 * rear - 7 * bite, roll=T(t, (BUCK - .1, 0), (BUCK + .1, -6), (BUCK + .3, 7), (BUCK + .55, 0)) + 1.2 * saw,
-                        chest=(T(t, (t0, 0), (t0 + .5, -4), (t0 + 1.3, -6)) + 5 * rear - 3 * bite, 1.5 * saw, 0), head=(T(t, (t0, 4), (t0 + .4, -6), (t0 + 1.3, -12)) + 8 * rear - 15 * bite + 2 * buck, 4 * saw + 10 * T(t, (t0 + 1.3, 0), (t0 + 1.5, 1), (t0 + 1.75, -1), (BUCK + .5, 0)), 3 * saw),
+            lift = T(t, (SHORT - .30, 0), (SHORT - .12, 1), (SHORT + .34, 1), (SHORT + .60, 0))           # out of its reach; she looks down at it
+            return dict(up=tall + .8 * buck + 1.2 * rear + 1.5 * lift, pitch=5 * lift + T(t, (t0, 0), (t0 + .4, 15), (t0 + .9, 19), (t0 + 1.35, 10), (99, 10)) + 5 * buck + 8 * rear - 7 * bite, roll=T(t, (BUCK - .1, 0), (BUCK + .1, -6), (BUCK + .3, 7), (BUCK + .55, 0)) + 1.2 * saw,
+                        chest=(T(t, (t0, 0), (t0 + .5, -4), (t0 + 1.3, -6)) + 5 * rear - 3 * bite, 1.5 * saw, 0), head=(T(t, (t0, 4), (t0 + .4, -6), (t0 + 1.3, -12)) + 8 * rear - 15 * bite + 2 * buck + 9 * lift, 4 * saw + 10 * T(t, (t0 + 1.3, 0), (t0 + 1.5, 1), (t0 + 1.75, -1), (BUCK + .5, 0)), 3 * saw),
                         jaws=T(t, (BITE - .6, 6), (BITE - .2, 27), (BITE - .06, 27), (BITE + .02, 2), (BITE + .12, -3)), waist=(T(t, (t0, 0), (t0 + .5, -10), (t0 + 1.35, -16), (99, -14)) - 5 * rear + 4 * bite, -1.5 * saw, 0),
                         belly=(T(t, (t0, 0), (t0 + 1.3, 8), (99, 8)) + 6 * rear + 1.6 * breath * ride + 4 * bite - 3 * down, -2 * saw, 0),
                         fe=((22 + 3 * breath + 24 * rear + flick, 24, 10, 16), (22 - 3 * breath + 24 * rear + flick, 24, 10, 16)))
@@ -345,7 +347,7 @@ class Scene:
             for i, (bone, pt) in enumerate(spots if name == 'wiper' else spots[:4] if name != 'small_f' else spots[:3]):
                 if pt is None:
                     pt = who.m.tip['l' if bone[8] == 'r' else 'r'][1]
-                off = {'wiper': (7.7, 8.4, 9.3, 12.2, 15.8, 14.4, 19.9)}.get(name, (7.0, 7.5, 8.2, 9.0))[i]
+                off = {'wiper': (7.7, 8.4, 9.3, 12.2, 15.8, 14.4, 1e9)}.get(name, (7.0, 7.5, 8.2, 9.0))[i]
                 fly = .13 + .02 * i
                 B.add(t + .02 * i, p0, None, fly, .5 + .2 * i, (.52, .44, .56, .4, .4, .46, .5)[i] * (1 if name == 'wiper' else .85), (who, bone, pt), off)
         for k, (p0, d) in joints.items():
@@ -362,13 +364,13 @@ class Scene:
                 far = R.uniform(1.8, 4.6)
                 a = math.atan2(d[2], d[0]) + R.uniform(-.7, .7)
                 to = (p0[0] + far * math.cos(a), 0, p0[2] + far * math.sin(a))
-                B.add(t + .10 + R.uniform(0, .22), p0, to, R.uniform(.32, .44), R.uniform(2.4, 4.0), R.uniform(.36, .7))
+                B.add(t + .10 + R.uniform(0, .22), p0, to, R.uniform(.30, .40), R.uniform(1.2, 2.3), R.uniform(.36, .7))
 
         back = type('Back', (), {'a': c.a, 'label': 'armored'})
         for i in range(14):
             x, far = R.uniform(-3.4, 3.4), R.uniform(1.5, 8.5)
             start = c.a.world('shield', (.6 * x, 11.6, 3.4), cp)
-            B.add(t + .06 + R.uniform(0, .26), start, None, R.uniform(.30, .40), R.uniform(2.0, 3.2), R.uniform(.34, .6), (back, 'abdomen', (x, 12.6 - .14 * x * x, 3.4 + far)), 19.6 + 2 * R.random())
+            B.add(t + .06 + R.uniform(0, .26), start, None, R.uniform(.26, .34), R.uniform(.7, 1.5), R.uniform(.34, .6), (back, 'abdomen', (x, 12.6 - .14 * x * x, 3.4 + far)), 19.6 + 2 * R.random())
 
     # --- a moment ------------------------------------------------------------------------------------------------------------
     def __call__(self, t):

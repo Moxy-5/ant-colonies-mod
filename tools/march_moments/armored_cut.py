@@ -12,7 +12,7 @@ import cricket_caught as cc
 import driver_ants as da
 import driver_ants_walks as ws
 from _armored_ants import LOC, Climb, Fighter, Spray, ease, looks, mix, pulse, track
-from armored_fight import REACH, Cricket as Living
+from armored_fight import REACH, Cricket as Living, Scene as Fight
 
 REASON = 'the prey is still; its shield is a lid, and a lid can be lifted'
 TRUE = ('Seen on driver ants: big prey is cut into pieces that can be carried (Gotwald 1974); the soldiers have the long shearing jaws. Invented: that the shield of an armored cricket comes off '
@@ -119,8 +119,10 @@ class Scene:
     def put_leg(self, t):
         """Held by its thin end, its knee up, the thick end trails on the ground before her."""
         q = self.leg
-        if t < OFF1:
+        if t < OFF1 - .07:
             return ar.put(q, {'at': (0, 0), 'lift': -90})
+        if t < OFF1:                                # (there already, in the whole one: the film knows only what is between two pictures)
+            return ar.put(q, ar.where('armored_hind_l', self.c, self.at(t)))
         point = self.held(t)
         bones = dict(self.s_leg['bones'])
         flat = dict(turn=[[1, 0, 0], [0, 1, 0], [0, 0, 1]], bones=bones)
@@ -273,6 +275,12 @@ class Scene:
 
     def drops(self):
         R, B = random.Random(9), self.blood
+        for d, at, p0, p1, fly, high, size, stuck, gone, speck in Fight().blood.drops:      # what was spilt in the fight lies there still
+            if p1 and speck:
+                B.lie(p1, size)
+        me = type('W', (), {'a': self.W.a, 'label': 'wiper'})                              # and the one who got most of it has some of it left
+        for size, bone, p in ((.46, 'forebody', (.5, 4.2, -2.6)), (.46, 'head', (-1.2, 2.9, -6.9)), (.40, 'head', (.9, 3.4, -6.6))):
+            B.add(-9.0, ZERO, None, .1, 0, size, (me, bone, p))
         q = self.c.world('chest', (3.9, 6.2, .3), self.at(OFF1 - 1e-4))
         w = LOC(*self.way, 0)
         for i in range(9):
@@ -296,7 +304,7 @@ class Scene:
             out['armored_shield'] = ar.put(self.shield, self.lid(t))
             rim = self.shield.world('shield', self.on_lid(self.RIM), out['armored_shield'])
         else:
-            out['armored_shield'] = ar.put(self.shield, {'at': (0, 0), 'lift': -90})
+            out['armored_shield'] = ar.put(self.shield, ar.where('armored_shield', self.c, cp) if t > CREAK - .07 else {'at': (0, 0), 'lift': -90})
             rim = mix(self.c.world('shield', (0, 12.05, 3.0), cp), self.c.world('shield', self.RIM, cp), ease(t, 1.5, 1.7))
         hold = (1 - ease(t, 1.42, 1.5)) + ease(t, GRAB - .10, GRAB) * (1 - ease(t, POP, POP + .05))
         self.at(t)

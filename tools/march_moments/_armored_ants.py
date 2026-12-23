@@ -55,6 +55,9 @@ class Fighter:
         self.kind, self.label, self.size = kind, label, da.SIZE[kind]
         self.m = cc.Raider(kind, label, runs, steps, (*LOC(*start[:2]), start[2]) if start else None)
         self.a = self.m.a
+        h = self.m.L['head']                        # her heading never jumps by a whole turn (she would look round for it)
+        for i in range(1, len(h)):
+            h[i] += 360 * round((h[i - 1] - h[i]) / 360)
         self.holds, self.words, self.fee, self.clips, self.touch, self.tugs = holds, words or {}, fee, clips, touch, tugs
 
     def held(self, t):
@@ -166,7 +169,15 @@ class Spray:
     """Drops that fly from a place to a place, and what becomes of them: on the ground they lie as a flat speck, on an ant they stick (bone, point) until `gone`."""
 
     def __init__(self):
-        self.drops = []
+        self.drops, self.left = [], {}
+
+    def lie(self, at, size):
+        """One that lies on the ground from the beginning, at the stage point `at`."""
+        self.add(-9.0, at, at, .1, 0, size)
+
+    def falls(self, at):
+        """The drop added last does not vanish when it is wiped off: it falls from the stage point `at` (where she had it at `gone`) and stays lying there."""
+        self.left[len(self.drops) - 1] = at
 
     def add(self, at, start, to, fly, high, size, stuck=None, gone=1e9, speck=True):
         """start: a stage point; to: a stage point, or stuck=(who, bone, point): where it hits her at at + fly, and stays. speck: it is seen lying on the ground."""
@@ -177,6 +188,11 @@ class Spray:
         out = {}
         for i, (d, at, p0, p1, fly, high, size, stuck, gone, speck) in enumerate(self.drops):
             u = (t - at) / fly
+            if stuck and t > gone and i in self.left:
+                p1, e = self.left[i], t - gone
+                y = p1[1] - 60 * e * e
+                out[d.label] = ar.place(d, (p1[0], max(-.28 * size, y), p1[2]), (300 * e if y > 0 else 0, 40 * i % 90, 0))
+                continue
             if u < 0 or t > gone + .35 or (u >= 1 and not stuck and not speck):
                 out[d.label] = ar.away(d)
                 continue
