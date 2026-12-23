@@ -71,6 +71,14 @@ public class LivingCurtain extends Entity {
         builder.define(DATA_STATE, new CompoundTag());
     }
 
+    /** The colony whose queen it hangs over: gone with it, whoever ended it and wherever the players were. Null: nobody's. */
+    @org.jetbrains.annotations.Nullable
+    private java.util.UUID colony;
+
+    public void belongTo(java.util.UUID colony) {
+        this.colony = colony;
+    }
+
     // ---------------------------------------------------------------- what it is told
 
     public int ants() {
@@ -193,6 +201,10 @@ public class LivingCurtain extends Entity {
     public void tick() {
         super.tick();
         if (!(level() instanceof ServerLevel server)) {
+            return;
+        }
+        if (colony != null && tickCount % 100 == 50 && com.antcolonies.colony.ColonyManager.get(server).getColony(colony) == null) {
+            discard();
             return;
         }
         if (tickCount % 5 == 1) {
@@ -414,11 +426,15 @@ public class LivingCurtain extends Entity {
         if (tag.contains("Curtain")) {
             read(tag.getCompound("Curtain"));
         }
+        colony = tag.hasUUID("Colony") ? tag.getUUID("Colony") : null;
     }
 
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
         tag.put("Curtain", write());
+        if (colony != null) {
+            tag.putUUID("Colony", colony);
+        }
     }
 
     // ---------------------------------------------------------------- nothing touches the mass itself

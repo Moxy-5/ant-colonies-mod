@@ -10,6 +10,7 @@ import org.jetbrains.annotations.Nullable;
 
 import com.antcolonies.colony.Caste;
 import com.antcolonies.colony.Colony;
+import com.antcolonies.colony.ColonyManager;
 import com.antcolonies.colony.LandReady;
 import com.antcolonies.savanna.colony.SavannaParts;
 import com.antcolonies.savanna.curtain.CurtainPlan;
@@ -38,11 +39,13 @@ public final class DriverLife {
     /** The share of its places taken at 20 ants (at 150: all). */
     private static final float FEWEST = 0.15F;
     /** Beside her line: how far the young lie, and where along her (blocks from her entity's place, ahead). */
-    private static final double YOUNG_SIDE = 0.42;
+    private static final double YOUNG_SIDE = 0.35;
     private static final double[] YOUNG_ALONG = {-0.45, -0.2, -0.7, 0.05};
     /** Where they press to her: ahead of her place, and to her left. */
     private static final double[][] PRESS = {{0.12, 0.24}, {-0.38, -0.29}, {-0.38, 0.29}, {0.12, -0.24}, {-0.72, 0.28}, {-0.72, -0.28}};
     private static final int PRESS_KEPT = 40;
+    /** A queen with nobody left lives this long (seconds: one day of the game; my pick). */
+    private static final int ALONE = 1200;
 
     private final Colony colony;
     @Nullable
@@ -52,7 +55,7 @@ public final class DriverLife {
     @Nullable
     private Integer real;
     private boolean realTold;
-    private int seconds;
+    private int seconds, alone;
     private final Map<UUID, Integer> places = new HashMap<>();
     private final Map<UUID, long[]> pressing = new HashMap<>();
 
@@ -82,7 +85,7 @@ public final class DriverLife {
             return;
         }
         beside(level);
-        if (home.roomReady() && colony.getQueen(level) instanceof DriverAntQueenEntity queen && DriverQueenGoal.liesAt(queen, plan)) {
+        if (curtain != null || home.roomReady() && colony.getQueen(level) instanceof DriverAntQueenEntity queen && DriverQueenGoal.liesAt(queen, plan)) {
             hang(level, plan);
         }
     }
@@ -115,8 +118,12 @@ public final class DriverLife {
             hangs.setAnts(0); // (before it is in the world: it starts at a thousand)
             level.addFreshEntity(hangs);
         }
-        curtain = hangs.getUUID();
-        filled = Math.min(1.0F, filled + 1.0F / FILLS);
+        hangs.belongTo(colony.getId());
+        if (!hangs.getUUID().equals(curtain) || filled < 1.0F) {
+            curtain = hangs.getUUID();
+            filled = Math.min(1.0F, filled + 1.0F / FILLS);
+            ColonyManager.get(level).markChanged();
+        }
         boolean out = DriverHunt.of(colony).map(DriverHunt::isOn).orElse(false);
         if (hangs.isNight() != out) {
             hangs.setNight(out);
@@ -150,6 +157,12 @@ public final class DriverLife {
         }
     }
 
+    /** Once a second by the queen: true when she has long been left with nobody at all, no worker and no young. */
+    public boolean leftAlone(ServerLevel level) {
+        alone = colony.getMemberCount() > 0 || colony.brood().countEggs(level) > 0 || colony.brood().countLarvae(level) > 0 ? 0 : alone + 1;
+        return alone > ALONE;
+    }
+
     // --- the young at her sides ---
 
     /** Every egg and grub lying in the room is put to a place of its own at her side (the shared code leaves them in a block's middle: inside her). */
@@ -158,8 +171,9 @@ public final class DriverLife {
         young.addAll(colony.brood().getLarvae(level));
         places.keySet().removeIf(id -> young.stream().noneMatch(one -> one.getUUID().equals(id)));
         Vec3 ahead = Vec3.directionFromRotation(0.0F, plan.queenYaw());
+        List<BlockPos> floor = colony.nest().getAllRoomCells(level);
         for (Entity one : young) {
-            if (Math.abs(one.getY() - plan.queenPlace().y) > 0.6) {
+            if (!floor.contains(one.blockPosition())) {
                 continue;
             }
             int place = places.computeIfAbsent(one.getUUID(), id -> free());

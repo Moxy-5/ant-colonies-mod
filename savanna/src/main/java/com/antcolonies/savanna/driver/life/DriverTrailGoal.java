@@ -5,6 +5,7 @@ import java.util.EnumSet;
 import org.jetbrains.annotations.Nullable;
 
 import com.antcolonies.colony.Colony;
+import com.antcolonies.colony.ColonyManager;
 import com.antcolonies.nav.Route;
 import com.antcolonies.savanna.driver.DriverClips;
 import com.antcolonies.savanna.driver.nest.DriverHome;
@@ -60,7 +61,7 @@ public class DriverTrailGoal extends Goal {
                 || !colony.nest().isInside(level, ant.blockPosition())) {
             return false;
         }
-        hole = hunt.setOut(level, ant);
+        hole = hunt.setOut(level, ant, DriverHome.of(colony).orElseThrow());
         return hole >= 0;
     }
 
@@ -74,6 +75,7 @@ public class DriverTrailGoal extends Goal {
     private void go(Leg next) {
         leg = next;
         ticks = 0;
+        fails = 0;
         walking = false;
         clip = 0;
     }
@@ -94,7 +96,15 @@ public class DriverTrailGoal extends Goal {
         ant.getNavigator().stop();
         if (ant.isCarryingBread() && done && colony != null) { // (given up inside or on the way: it is not lost)
             ant.setCarriedSeed(ItemStack.EMPTY);
-            DriverFood.of(colony).ifPresent(food -> food.add(1));
+            brought();
+        }
+    }
+
+    private void brought() {
+        hunt.brought();
+        DriverFood.of(colony).ifPresent(food -> food.add(1));
+        if (ant.level() instanceof ServerLevel level) {
+            ColonyManager.get(level).markChanged();
         }
     }
 
@@ -146,12 +156,10 @@ public class DriverTrailGoal extends Goal {
             case TO_YOUNG -> toYoung(level);
             case DROP -> {
                 if (played("drop", DriverClips.at(ant, DriverClips.Moment.DROP_GO))) {
-                    if (hunt.goesOut() && ant.getRandom().nextInt(4) != 0) {
-                        hunt.brought();
+                    hole = hunt.nextHole();
+                    if (hunt.goesOut() && hole >= 0 && ant.getRandom().nextInt(4) != 0) {
                         go(Leg.OUT);
-                        hunt.heard(ant);
                     } else {
-                        hunt.brought();
                         done = true;
                     }
                 }
@@ -263,6 +271,6 @@ public class DriverTrailGoal extends Goal {
         ant.setCarriedSeed(ItemStack.EMPTY);
         Vec3 ahead = Vec3.directionFromRotation(0.0F, ant.getYRot()).scale(ant.bodyLength() * 0.6);
         SoilPile.put(level, ant.position().add(ahead.x, 0.0, ahead.z), Blocks.MUD.defaultBlockState(), 0.25F, LIES);
-        DriverFood.of(colony).ifPresent(food -> food.add(1));
+        brought();
     }
 }

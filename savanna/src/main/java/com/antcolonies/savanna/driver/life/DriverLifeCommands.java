@@ -75,7 +75,9 @@ public final class DriverLifeCommands {
 
     @Nullable
     private static Colony nearest(CommandSourceStack source) {
-        return ColonyManager.get(source.getLevel()).findNearest(BlockPos.containing(source.getPosition()), REACH, SavannaSpecies.DORYLUS);
+        BlockPos at = BlockPos.containing(source.getPosition()); // (a colony without a queen too)
+        return ColonyManager.get(source.getLevel()).getColonies().stream().filter(colony -> colony.getSpecies().equals(SavannaSpecies.DORYLUS) && colony.getCenter().closerThan(at, REACH))
+                .min(java.util.Comparator.comparingDouble(colony -> colony.getCenter().distSqr(at))).orElse(null);
     }
 
     private static int tell(CommandSourceStack source, Consumer<Colony> what) {

@@ -40,7 +40,7 @@ public class DriverAntQueenEntity extends DriverAnt {
         setPersistenceRequired();
     }
 
-    /** Once a second in a colony: unfed for days she dies; an egg that is due comes out as her clip lays it. */
+    /** Once a second in a colony: unfed for days, or left with nobody, she dies; an egg that is due comes out as her clip lays it. */
     private void care(ServerLevel server) {
         Colony colony = getColony();
         if (colony == null) {
@@ -56,7 +56,7 @@ public class DriverAntQueenEntity extends DriverAnt {
         if (tickCount % 20 != 0 || layIn >= 0) {
             return;
         }
-        if (colony.queenCare().queenStarves(server)) {
+        if (colony.queenCare().queenStarves(server) || DriverLife.of(colony).map(life -> life.leftAlone(server)).orElse(false)) {
             hurt(damageSources().starve(), 1000.0F);
         } else if (!isActing() && colony.queenCare().layInStream(server, 0.0F)) {
             act("lay");

@@ -28,7 +28,7 @@ public class DriverQueenGoal extends Goal {
     private static final int RETRY = 60;
 
     private final DriverAntQueenEntity queen;
-    private int askAgain;
+    private int askAgain, noWay;
 
     public DriverQueenGoal(DriverAntQueenEntity queen) {
         this.queen = queen;
@@ -70,10 +70,13 @@ public class DriverQueenGoal extends Goal {
         }
         Vec3 place = plan.queenPlace();
         Vec3 way = place.subtract(queen.position());
-        if (Math.abs(way.y) < 0.3 && way.horizontalDistance() < LAST && !queen.isClimbing()) {
+        boolean here = queen.blockPosition().equals(BlockPos.containing(place.add(0.0, 0.1, 0.0)));
+        if (here || Math.abs(way.y) < 0.3 && way.horizontalDistance() < LAST && !queen.isClimbing()) {
             lieDown(place, way.horizontalDistance(), plan.queenYaw());
+            noWay = 0;
         } else {
-            walk(BlockPos.containing(place.add(0.0, 0.1, 0.0)));
+            // (her place blocked: to the nearest finished floor, every other try)
+            walk(BlockPos.containing((noWay % 2 == 0 ? place : home.nearestFloor(place)).add(0.0, 0.1, 0.0)));
         }
     }
 
@@ -84,7 +87,7 @@ public class DriverQueenGoal extends Goal {
         if (queen.blockPosition().distManhattan(cell) == 0) {
             return;
         }
-        queen.getNavigator().moveTo(cell, 1.0);
+        noWay = queen.getNavigator().moveTo(cell, 1.0) && noWay % 2 == 0 ? 0 : noWay + 1;
         askAgain = RETRY;
     }
 
@@ -92,6 +95,7 @@ public class DriverQueenGoal extends Goal {
         if (!queen.getNavigator().isDone()) {
             queen.getNavigator().stop();
         }
+        queen.getNavigator().stepToward(queen.position(), 1.0); // (as one closed in: she is never shuffled aside)
         if (left > 0.001) {
             Vec3 way = place.subtract(queen.position());
             double part = Math.min(1.0, STEP / left);

@@ -127,25 +127,32 @@ public final class DriverHunt {
         if ((ways.isEmpty() || open != holesOpen) && now >= planAgain) {
             holesOpen = open;
             planAgain = now + LOOK_AGAIN * 20L;
+            ways.clear(); // (no way any more: everybody heads home, and they look again a little later)
             lay(level, home, plan);
         }
         on = !ways.isEmpty();
     }
 
     /** One ant asks to set out: the hole she takes, -1 if not now. */
-    int setOut(ServerLevel level, DriverAntEntity ant) {
+    int setOut(ServerLevel level, DriverAntEntity ant, DriverHome home) {
         long now = level.getGameTime();
         if (!on || now < nextOut || isOut(ant.getUUID())) {
             return -1;
         }
-        int real = colony.population().realMembers(level).size();
-        if (real - out.size() <= (real <= 25 ? STAY_SMALL : STAY)) {
+        List<AbstractAntEntity> members = colony.population().realMembers(level);
+        int real = members.size(), digging = (int) members.stream().filter(member -> home.isWorking(member.getUUID())).count();
+        if (real - digging - out.size() <= (real <= 25 ? STAY_SMALL : STAY)) {
             return -1;
         }
         nextOut = now + EVERY;
         out.put(ant.getUUID(), now);
+        return nextHole();
+    }
+
+    /** The holes in turn. */
+    int nextHole() {
         List<Integer> holes = new ArrayList<>(ways.keySet());
-        return holes.get(turn++ % holes.size());
+        return holes.isEmpty() ? -1 : holes.get(turn++ % holes.size());
     }
 
     void heard(DriverAntEntity ant) {
@@ -180,7 +187,6 @@ public final class DriverHunt {
             }
             Map<Integer, Ways> found = ways(level, home, plan, to);
             if (!found.isEmpty()) {
-                ways.clear();
                 ways.putAll(found);
                 search = to;
                 SavannaMod.LOGGER.debug("[driver-hunt] {} holes, the trail goes to {}", found.size(), to.toShortString());
