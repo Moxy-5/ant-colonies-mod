@@ -5,6 +5,7 @@ import java.util.function.Consumer;
 
 import org.joml.Vector3f;
 
+import com.antcolonies.colony.LandReady;
 import com.antcolonies.savanna.curtain.CurtainPlan.Slot;
 import com.antcolonies.savanna.entity.DriverAntEntity;
 import com.antcolonies.savanna.registry.SavannaEntities;
@@ -38,6 +39,8 @@ public class LivingCurtain extends Entity {
     public static final int MOST = 5000, MOST_REAL = 150;
     /** Real ants put in a tick, so a big number does not stall one. */
     private static final int A_TICK = 10;
+    /** Ticks until all are back up under a mended roof block. */
+    private static final int MENDING = 300;
 
     private static final EntityDataAccessor<CompoundTag> DATA_STATE = SynchedEntityData.defineId(LivingCurtain.class, EntityDataSerializers.COMPOUND_TAG);
 
@@ -103,6 +106,14 @@ public class LivingCurtain extends Entity {
         change();
     }
 
+    /** So many ants and real ones, there at once, for measuring. */
+    public void setAtOnce(int count, int realOnes) {
+        ants = Mth.clamp(count, 0, Math.min(MOST, CurtainPlan.current().slots.size()));
+        real = Mth.clamp(realOnes, 0, Math.min(MOST_REAL, ants));
+        gone.clear();
+        publish(CurtainState.still(ants));
+    }
+
     /** How many of them are real ants. Lost ones are replaced. */
     public void setReal(int count) {
         real = Mth.clamp(count, 0, Math.min(MOST_REAL, ants));
@@ -125,14 +136,14 @@ public class LivingCurtain extends Entity {
         }
         int now = state.to();
         long time = level().getGameTime();
-        if (wanted() != now) {
-            publish(new CurtainState(hangingNow(), wanted(), time, CurtainState.NEVER, new Vector3f(), state.missing(), 0, 0));
+        if (wanted() != now && motion().settled(time)) {    // (else when all are where they were going: tick())
+            publish(new CurtainState(now, wanted(), time, CurtainState.NEVER, new Vector3f(), state.missing(), 0, 0, 0, state.passingFrom()));
         } else {
             publish(state);
         }
     }
 
-    /** How many hang or are on their way at this moment (a change can be turned round half way). */
+    /** How many hang or are on their way at this moment . */
     public int hangingNow() {
         if (state.from() == state.to()) {
             return state.to();
@@ -147,7 +158,8 @@ public class LivingCurtain extends Entity {
             return;
         }
         Vector3f point = toRoom(from);
-        publish(new CurtainState(state.from(), state.to(), state.changeAt(), level().getGameTime(), point, state.missing(), state.mended(), state.mendedAt()));
+        publish(new CurtainState(state.from(), state.to(), state.changeAt(), level().getGameTime(), point, state.missing(), state.fell(), state.mended(), state.mendedAt(),
+                state.passingFrom()));
     }
 
     // ---------------------------------------------------------------- the room's own directions
@@ -189,7 +201,9 @@ public class LivingCurtain extends Entity {
         long time = level().getGameTime();
         if (state.dropping() && time - state.dropAt() > CurtainMotion.DROP_OVER * 20.0F) {
             int home = state.to();
-            publish(new CurtainState(home, home, time, CurtainState.NEVER, new Vector3f(), state.missing(), 0, 0));
+            publish(new CurtainState(home, home, time, CurtainState.NEVER, new Vector3f(), state.missing(), 0, 0, 0, time));
+            change();
+        } else if (tickCount % 10 == 2 && wanted() != state.to()) {
             change();
         }
         keepReal(server);
@@ -201,7 +215,7 @@ public class LivingCurtain extends Entity {
         BlockPos first = null;
         for (int i = 0; i < 20; i++) {
             BlockPos pos = watched(i);
-            if (!com.antcolonies.colony.LandReady.at(server, pos)) {
+            if (!LandReady.at(server, pos)) {
                 return;
             }
             if (!server.getBlockState(pos).getCollisionShape(server, pos).isEmpty()) {
@@ -214,9 +228,13 @@ public class LivingCurtain extends Entity {
         boolean broken = first != null;
         stood = now;
         if (missing != state.missing()) {
+            long time = level().getGameTime();
             int mended = state.missing() & ~missing;
+            if (state.mended() != 0 && time - state.mendedAt() < MENDING) {
+                mended |= state.mended() & ~missing;    // those still climbing in under an earlier one
+            }
             publish(new CurtainState(state.from(), state.to(), state.changeAt(), state.dropAt(), state.dropPoint(), missing,
-                    state.dropping() ? 0 : mended, level().getGameTime()));
+                    state.dropping() ? 0 : missing & ~state.missing(), state.dropping() ? 0 : mended, time, state.passingFrom()));
         }
         if (broken) {
             frighten(Vec3.atCenterOf(first));
@@ -304,7 +322,7 @@ public class LivingCurtain extends Entity {
     }
 
     @Override
-    public void remove(RemovalReason reason) {
+    public void remove(RemovalReason reason) {      // (not called when its land is unloaded: see DriverAntEntity.tick)
         if (!level().isClientSide) {
             held.values().forEach(ant -> {
                 if (!ant.isRemoved() && ant.curtain() == getId()) {
@@ -343,6 +361,8 @@ public class LivingCurtain extends Entity {
             tag.putFloat("DropZ", state.dropPoint().z);
         }
         tag.putInt("Missing", state.missing());
+        tag.putInt("Fell", state.fell());
+        tag.putLong("PassingFrom", state.passingFrom());
         tag.putInt("Mended", state.mended());
         tag.putLong("MendedAt", state.mendedAt());
         tag.putLongArray("Gone", gone.toLongArray());
@@ -357,8 +377,8 @@ public class LivingCurtain extends Entity {
         stateId = tag.getInt("StateId");
         state = new CurtainState(Mth.clamp(tag.getInt("From"), 0, MOST), Mth.clamp(tag.getInt("To"), 0, MOST), tag.getLong("ChangeAt"),
                 tag.contains("DropAt") ? tag.getLong("DropAt") : CurtainState.NEVER,
-                new Vector3f(tag.getFloat("DropX"), tag.getFloat("DropY"), tag.getFloat("DropZ")), tag.getInt("Missing"), tag.getInt("Mended"),
-                tag.getLong("MendedAt"));
+                new Vector3f(tag.getFloat("DropX"), tag.getFloat("DropY"), tag.getFloat("DropZ")), tag.getInt("Missing"), tag.getInt("Fell"), tag.getInt("Mended"),
+                tag.getLong("MendedAt"), tag.contains("PassingFrom") ? tag.getLong("PassingFrom") : CurtainState.NEVER);
         gone = BitSet.valueOf(tag.getLongArray("Gone"));
         realSlots = most == 0 ? new BitSet() : CurtainPlan.current().real(ants, real);
     }

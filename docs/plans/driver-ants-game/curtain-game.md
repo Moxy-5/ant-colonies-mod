@@ -1,0 +1,35 @@
+# The living curtain in the game
+
+How it looks and moves is `curtain.md` (the look session's); this is how the game draws it, and the room to see it in.
+
+## To try it
+In a creative world, on flat ground with about 20 blocks free ahead (the room clears an oval of about 30 by 28 blocks, 18 high):
+
+| Command | What it does |
+|---|---|
+| `/antcolonies curtain room` | a tree on a bank of red soil in front of you, and in it, behind glass, the hollow with queen, brood and curtain |
+| `/antcolonies curtain ants <n>` | how many ants it has (at most as many as `curtain.json` has places); they climb in or out |
+| `/antcolonies curtain real <n>` | how many of those are real driver ants (0 to 150) |
+| `/antcolonies curtain night` / `day` | about a third stays, the others climb out and leave; in the morning they come home |
+| `/antcolonies curtain fright` | as if the window were broken |
+| `/antcolonies curtain info`, `off` | what it is doing; the curtain taken away, the room stays |
+
+Walk up close: a shiver runs over it. Break the glass or the roof: they let go, fall, run about, and hang up again after about half a minute.
+
+## How it is built
+- **One entity, `curtain/LivingCurtain`**, in the middle of the room's floor. It knows how many ants hang, since when, and what frightened them (`CurtainState`, about ten numbers). Only those are saved and sent.
+- **`CurtainPlan`** reads `curtain.json` from the mod's jar. A missing or broken file: a curtain without ants, the reason in the log and in `curtain info`.
+- **`CurtainMotion`** works out where every ant is at any moment from the plan, the state and the time alone. The server and every player's game do the same sums, so nothing about an ant's way is sent.
+- **Real ants** are ordinary driver ants that the curtain puts in their places by the same sums. They do not think while they hang, are drawn with the others, are never saved, and are made anew. Struck, one lets go and is an ant like any other; her place stays empty until `real` or `ants` is given again.
+- **Drawing (`client/curtain`)**: every pose of every size lies ready on the graphics card (`AntMesh`). A frame tells the card only which pose, where, and how light, once an ant; the card works out what lies between two pictures of a pose. Left out: a curtain behind you, behind solid blocks or past 64 blocks; ants off the screen; parts thinner than about a pixel. From 3.5 blocks (medium) and 5.5 (soldier) the simpler models.
+- **Light**: the world's own at each ant's place, times the look session's `open` (how much light gets in to her), plus the shine of the armour, in our own small shader (`shaders/core/curtain_ant`). Without the shine the ants read as black hair. With a shader pack on, the ants go through Minecraft's creature shader so the pack lights them; that is slower (each ant is set up in full).
+- **The room (`CurtainRoom`)** is built block by block in code. The window is our own **clear glass**: Minecraft's glass has a white frame that ran right across the queen.
+
+## Choices (Claude's; the user was asleep)
+- 1,000 ants to begin with, none of them real.
+- Night leaves 35 in 100. The change takes up to about 25 seconds; a new wish during it waits until it is done.
+- One in 18 more is always on her way through, out of a hole, over the curtain and off again.
+- Fright: down in about a second, home from 12 seconds on, all hanging after 40. The queen's court of 14 stays with her.
+- Young ones (grubs) in the mass are carried by a medium one when they move. They are never real.
+- The queen under a curtain is drawn by the curtain, so she has the same light; struck, she is drawn the usual way again.
+- Nobody hangs under a roof block that is gone; mended, they come back.
