@@ -14,13 +14,15 @@ import com.google.gson.reflect.TypeToken;
  * the water in it, and how hard it blows. Made for the bull; {@link TrunkPlay} fits it to each elephant's own body.
  */
 final class TrunkScene {
-    /** The columns of a key: the tip's place, its curl (degrees), its lean, the way out of the face, how long, how slack, whether the scene holds the trunk, on the head or in the world, at the water. */
-    static final int TIME = 0, PLACE = 1, CURL = 4, SIDE = 5, LEAVE = 6, STRETCH = 9, BELLY = 10, HOLD = 11, ON_HEAD = 12, AT_WATER = 13;
+    /** The columns of a key: the tip's place, its curl (degrees), its lean, the way out of the face, how long, how slack, whether the scene holds the trunk, on the head or in the world, at the water, which of its marks (from 1; 0: none) the place is counted from. */
+    static final int TIME = 0, PLACE = 1, CURL = 4, SIDE = 5, LEAVE = 6, STRETCH = 9, BELLY = 10, HOLD = 11, ON_HEAD = 12, AT_WATER = 13, MARK = 14;
 
     double length, speed, tight;
     /** Where on the head the water goes in, or none. */
     double[] mouth;
     double[][] keys, swell;
+    /** The live places its tip goes to, by name ({@link TrunkMarks}). */
+    String[] marks;
     double[] hard;
 
     static final Map<String, TrunkScene> ALL = read();

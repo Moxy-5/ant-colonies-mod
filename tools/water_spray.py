@@ -3,6 +3,12 @@ it bursts from the two nostrils as a cone; thick ropes lead, tear into drops and
 a swinging trunk leaves a curtain that falls apart; where it lands it splashes. WaterJet does the same in the game.
 
     python tools/water_spray.py shower <folder> [--stills]
+    python tools/water_spray.py bake             # what the game plays: the drink, the shower and every tools/elephant_scenes_*.py's
+
+A scene file of its own, tools/elephant_scenes_<name>.py, says GAME = {'clip name': SceneClass}: a class as Drink or Shower, with
+length, aim and head(t), and if it wants them hard, swell, speed, tight, MOUTH. FORM = 'african_elephant_calf': a calf's scene.
+A key of aim may end in a mark's name (a 13th thing after its time): its place is then counted from that live place, in this one's own frame
+(client/trunk/TrunkMarks.java: another elephant's mouth, a player's hand...); the film says where it is with mark(el, name, t).
 """
 import base64
 import io
@@ -229,31 +235,55 @@ class Shower:
         return Water(self.length, trunk_nozzle(el, self, self.hard), back_height(el), speed=self.speed, tight=self.tight).actors()
 
 
+def game_scenes():
+    """{form: {clip: scene}} of everybody's."""
+    import importlib
+    out = {'african_elephant': {'drink': ets.Drink(), 'shower': Shower()}}
+    for f in sorted(Path(__file__).resolve().parent.glob('elephant_scenes_*.py')):
+        for name, scene in importlib.import_module(f.stem).GAME.items():
+            one = scene() if isinstance(scene, type) else scene
+            mine = out.setdefault(getattr(one, 'FORM', 'african_elephant'), {})
+            if any(name in s for s in out.values()):
+                raise SystemExit(f'two scenes are called {name}')
+            mine[name] = one
+    return out
+
+
 def bake():
     """What the game plays. The clips hold the body only (their trunk idles); TrunkScene.java lays the trunk over them, live."""
     import json
-    el, assets = ets.Elephant(), ets.GEO.parent.parent
-    file = assets / 'animations/entity/african_elephant.animation.json'
-    clips, out = json.load(open(file, encoding='utf-8')), {}
-    for name, scene in (('drink', ets.Drink()), ('shower', Shower())):
-        n = round(scene.length * 20)
-        poses, bones = [el.body(scene, i / 20) for i in range(n + 1)], {}
-        for bone in clips['animations']['idle']['bones']:
-            for c, channel in ((0, 'rotation'), (1, 'position')):
-                vals = [[round(v, 3) + 0.0 for v in p.get(bone, ((0, 0, 0), (0, 0, 0)))[c]] for p in poses]
-                keep, last = [0], 0                        # only the keys a straight line between the others would miss
-                for i in range(2, n + 1):
-                    if any(abs(vals[last][j] + (vals[i][j] - vals[last][j]) * (m - last) / (i - last) - vals[m][j]) > .03 for m in range(last + 1, i) for j in range(3)):
-                        last = i - 1
-                        keep.append(last)
-                if channel == 'rotation' or any(any(v) for v in vals):
-                    bones.setdefault(bone, {})[channel] = {f'{i / 20:g}': vals[i] for i in keep + [n]}
-        clips['animations'][name] = {'animation_length': n / 20, 'bones': bones}
-        out[name] = {'length': n / 20, 'speed': getattr(scene, 'speed', 112.0), 'tight': getattr(scene, 'tight', .55),
-                     'mouth': getattr(scene, 'MOUTH', None), 'keys': [[round(t, 3), *v, 1 if v[1] < 10 and v[10] else 0] for t, v in scene.aim],
-                     'hard': [round(scene.hard(i / 20), 3) for i in range(n + 1)],
-                     'swell': [[round(scene.swell(i / 20, b), 3) for b in range(7)] for i in range(n + 1)]}
-    file.write_text(json.dumps(clips, indent=1), encoding='utf-8', newline='\r\n')      # (as the file is kept)
+    assets, out = ets.GEO.parent.parent, {}
+    for form, scenes in game_scenes().items():
+        el = ets.Elephant(form)
+        file = assets / f'animations/entity/{form}.animation.json'
+        clips = json.load(open(file, encoding='utf-8'))
+        for name, scene in scenes.items():
+            n = round(scene.length * 20)
+            poses, bones = [el.body(scene, i / 20) for i in range(n + 1)], {}
+            for bone in clips['animations']['idle']['bones'].keys() | {b for p in poses for b in p}:
+                for c, channel in ((0, 'rotation'), (1, 'position')):
+                    vals = [[round(v, 3) + 0.0 for v in p.get(bone, ((0, 0, 0), (0, 0, 0)))[c]] for p in poses]
+                    keep, last = [0], 0                    # only the keys a straight line between the others would miss
+                    for i in range(2, n + 1):
+                        if any(abs(vals[last][j] + (vals[i][j] - vals[last][j]) * (m - last) / (i - last) - vals[m][j]) > .03 for m in range(last + 1, i) for j in range(3)):
+                            last = i - 1
+                            keep.append(last)
+                    if channel == 'rotation' or any(any(v) for v in vals):
+                        bones.setdefault(bone, {})[channel] = {f'{i / 20:g}': vals[i] for i in keep + [n]}
+            order = list(clips['animations']['idle']['bones'])
+            bones = dict(sorted(bones.items(), key=lambda kv: (order.index(kv[0]) if kv[0] in order else 999, kv[0])))
+            clips['animations'][name] = {'animation_length': n / 20, 'bones': bones}
+            marks = sorted({v[12] for _, v in scene.aim if len(v) > 12 and v[12]})
+            out[name] = {'length': n / 20, 'speed': getattr(scene, 'speed', 112.0), 'tight': getattr(scene, 'tight', .55),
+                         'mouth': getattr(scene, 'MOUTH', None),
+                         'keys': [[round(t, 3), *v[:12], 1 if hasattr(scene, 'hard') and v[1] < 10 and v[10] else 0]
+                                  + ([marks.index(v[12]) + 1] if len(v) > 12 and v[12] else []) for t, v in scene.aim],
+                         'hard': [round(scene.hard(i / 20), 3) if hasattr(scene, 'hard') else 0 for i in range(n + 1)],
+                         'swell': [[round(scene.swell(i / 20, b), 3) if hasattr(scene, 'swell') else 0 for b in range(7)] for i in range(n + 1)]}
+            if marks:
+                out[name]['marks'] = marks
+        file.write_text(json.dumps(clips, indent=1), encoding='utf-8', newline='\r\n')  # (as the file is kept)
+        print('wrote', file.name, {k: len(json.dumps(clips['animations'][k])) // 1024 for k in scenes}, 'KB')
     (assets / 'trunk').mkdir(exist_ok=True)
     (assets / 'trunk/african_elephant.json').write_text('{' + ',\n'.join(f'"{k}": {json.dumps(v)}' for k, v in out.items()) + '}\n', encoding='utf-8', newline='\n')
     r, gold = random.Random(3), []                         # the same sums in Java are held to these (TrunkReachTest)
@@ -267,7 +297,7 @@ def bake():
             gold.append({'form': form, 'ask': ask, 'pose': [c for b in ets.BONES for ch in ('rotation', 'position') for c in pose[b][ch]], 'tip': trunk.tip(pose)})
     test = ets.GEO.parents[5] / 'test/resources/trunk_reach.json'
     test.write_text(json.dumps(gold), encoding='utf-8', newline='\n')
-    print('wrote', file.name, {k: len(json.dumps(clips['animations'][k])) // 1024 for k in out}, 'KB;', test)
+    print('wrote', test)
 
 
 ets.SCENES['shower'] = Shower
