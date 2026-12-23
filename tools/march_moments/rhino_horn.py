@@ -76,7 +76,7 @@ class Soldier(ra.Loose):
         out = [(-1, -.9, at(START), 0), (.44 + late, .72 + late, at(NEAR), 1.5)]
         # she digs in: one after another a little further forward and wider
         d = {'r1': 0, 'l3': .05, 'l2': .10, 'l1': .15, 'r3': .20, 'r2': .25}[k]
-        out.append((1.32 + d, 1.46 + d, at(-8.1, .4, -.4 if k[1] == '1' else 0), 1.0))
+        out.append((1.18 + d, 1.34 + d, at(-8.1, .4, -.4 if k[1] == '1' else 0), 1.0))
         # the breath: two feet find a better place; then the four that will carry it step up under her
         e = {'r2': 2.98, 'l3': 3.10, 'l2': 3.22, 'r3': 3.32}.get(k)
         if e:
@@ -195,7 +195,7 @@ class Soldier(ra.Loose):
             F = track(t, [(.32, START), (.92, NEAR), (1.12, NEAR - .5)])
             y = 3.55 + .55 * ease(t, .1, .9) + .1 * math.sin(2 * math.pi * (t - .4) / .27) * pulse(t, .42, .1, .5)
             free = put(0, F, y)
-            k = ease(t, BITE - .10, BITE)
+            k = ease(t, BITE - .30, BITE)
             return mix(free, self._pin(t, p), k) if k else free
         if t < OFF:
             return self._pin(t, p)

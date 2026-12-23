@@ -167,7 +167,7 @@ def biter():
         rub = ease(t, PEEL + .55, PEEL + .7) * (1 - ease(t, PEEL + 1.0, PEEL + 1.2))
         jaws = track(t, [(.05, 3), (.36, 38), (BITE - .05, 40), (BITE + .02, -4), (CROUCH, -3), (CROUCH + .35, 44), (BONK - .03, 46), (BONK + .03, 30), (PEEL, 30), (PEEL + .3, 6), (PEEL + .5, -3)])
         lunge = pulse(t, BITE - .14, .13, .30)
-        more = dict(jaws=max(-4, jaws), slide=(0, 2.0 * lunge - 2.2 * wind + 1.9 * flat), up=.55 * slip - .8 * wind + .25 * flat, pitch=9 * slip - 5 * wind + 7 * flat, chest=(6 * slip - 4 * flat, 0, 0),
+        more = dict(jaws=max(-4, jaws), slide=(0, 2.0 * lunge - 2.2 * wind + 1.9 * flat), up=.55 * slip - .45 * wind + .25 * flat, pitch=9 * slip - 5 * wind + 7 * flat, chest=(6 * slip - 4 * flat, 0, 0),
                     head=(9 * lunge + 24 * slip - 5 * wind + 26 * flat, 18 * look - 34 * gaze, 22 * look + 8 * rub * math.sin(q * 3)), belly=(-8 * wind + 4 * flat + 1.5 * wind * math.sin(q * 11), 0, 0), waist=(5 * wind, 0, 0))
         f = ((26 + 16 * flat - 18 * rub * max(0, math.sin(q * 3)), 26 + 26 * flat, 8 + 26 * flat, 20 + 10 * flat), (26 + 16 * flat - 18 * rub * max(0, -math.sin(q * 3)), 26 + 26 * flat, 8 + 26 * flat, 20 + 10 * flat))
         return dict(more=more, feelers=f, feel=max(ease(t, .1, .35) * (1 - ease(t, PEEL + 1.2, PEEL + 1.6)), .7 * gaze))

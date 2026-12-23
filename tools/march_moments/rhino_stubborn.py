@@ -20,6 +20,8 @@ GRIP = (-1.7, 1.30 - rk.SIT, 10.3)
 class Stroller:
     def __init__(self):
         self.b = rk.Rhino()
+        x, y, z = self.b.toe['l3']                  # its far hind foot a little further ahead: behind her back it looked like a plank stuck to her
+        self.b.toe['l3'] = (x, y, z - 5.0)
         self.w = rk.Trundle(self.b, [(-2, 9.2, Y - 6), (1.0, 9.6, Y), (STOP - .5, 9.2, Y), (STOP, 0, Y), (GO, 0, Y), (GO + .45, 9.6, Y + 1), (99, 9.6, Y + 14)], SECONDS, (0, 0), STOP)
         self.memo = {}
 

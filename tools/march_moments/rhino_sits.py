@@ -88,7 +88,7 @@ def cast():
         tap = max(pulse(t, 5.62, .10, .13), pulse(t, 5.96, .08, .12), pulse(t, 6.9, .1, .2))
         jaws = track(t, [(RUSH - .05, 0), (RUSH + .1, 40), (SNAP - .3, 40), (SNAP - .2, -4)])
         lean = ease(t, 5.2, 5.5)
-        return dict(more=dict(jaws=jaws, pitch=9 * pulse(t, RUSH - .1, .15, .7) + 9 * fl - 2 * lean, slide=(0, -1.2 * hit - 1.2 * fl + 1.6 * lean), head=(12 * hit + 12 * fl + 6 * lean, 0, 0), chest=(5 * fl, 0, 0), belly=(8 * fl, 0, 0)),
+        return dict(more=dict(jaws=jaws, pitch=9 * pulse(t, RUSH - .1, .15, .7) + 9 * fl - 2 * lean, slide=(0, -1.2 * hit - 1.2 * fl + 1.6 * lean), head=(12 * hit + 12 * fl + 6 * lean, 0, 0), chest=(5 * fl, 0, 0), belly=(-4 * fl, 0, 0)),
                     feelers=F['small'], feel=max(ease(t, 1.5, 1.8) * (1 - ease(t, 4.9, 5.2)), lean),
                     pat={'r': (nose if t < 4 else low, max(on, tap)), 'l': (LOC(-1.0, 9.2, 3.6) if t < 4 else LOC(-.6, 9.3, 2.4), pulse(t, 2.50, .11, .16))})
     L['first'] = ra.Goer('small', 'first', [('in', MEET, [(7.5, 34.0), c], y0), ('step', PLOP + .12, PLOP + .42, (*hop, y0)), ('step', 5.1, 5.45, (*ra.ahead(c, y0, -.6), y0))], SECONDS, first)

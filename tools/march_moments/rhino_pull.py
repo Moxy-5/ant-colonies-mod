@@ -17,11 +17,16 @@ marks = {'heave': HEAVE, 'nothing': REST, 'again': AGAIN, 'it turns': GIVE, 'it 
 track, ease, pulse = ra.track, ra.ease, ra.pulse
 
 
-def yaw_at(t):
-    """A small jerk, a doubt, then round it goes; it rolls on a little after they have stopped."""
+def turn_at(t):
+    """Round it goes, slowly."""
     k = max(0.0, min(1.0, (t - GIVE) / (STOP - GIVE)))
     e = k * k * (3 - 2 * k) if k < 1 else 1.0
-    return rk.YAW + (rk.TURNED - rk.YAW) * e - 1.2 * ease(t, GIVE - .28, GIVE - .22) * (1 - k)
+    return rk.YAW + (rk.TURNED - rk.YAW) * e
+
+
+def yaw_at(t):
+    """A small jerk and a doubt before it. The ants stand by the turn, not by the jerk: only their jaws feel that."""
+    return turn_at(t) - 1.2 * ease(t, GIVE - .28, GIVE - .20) * (1 - ease(t, GIVE, GIVE + .8))
 
 
 # who, where she holds it (n, f), how high, which way she pulls (n, f)
@@ -36,7 +41,7 @@ def puller(label, b, acts_more=lambda t, w: w, end=None):
     side = math.degrees(math.atan2(*rk.LOC(-u[0], -u[1], yaw=0))) + 180     # her heading, told from its own
 
     def place(t):
-        y = yaw_at(t)
+        y = turn_at(t)
         return (*rk.LOC(*c, yaw=y), side + y)
     lag = {'left': 0, 'far': .10, 'stubborn': -.12}[label]
     F = ((28, 30, 14, 24), (28, 30, 14, 24)) if kind == 'medium' else ((28, 28, 14, 20),) * 2
@@ -76,6 +81,14 @@ def lets_go(t, w):
     return w
 
 
+def nosy():
+    """A small one comes to see what they have got; the next scene finds her nibbling at it."""
+    c = rk.LOC(9.6, -4.4, yaw=rk.TURNED)
+    yaw = ra.facing(c, rk.LOC(4, -4, yaw=rk.TURNED))
+    F = ((26, 26, 10, 18),) * 2
+    return ra.Goer('small', 'first', [('in', 5.0, [(c[0] + 34, c[1] - 6), (c[0] + 14, c[1] - 3), c], yaw)], SECONDS, lambda t: dict(more=dict(jaws=0), feelers=F, feel=ease(t, 4.7, 4.95)))
+
+
 def onlooker():
     """The soldier has had her turn. She stands by, and the horn comes round to her."""
     c = rk.LOC(1.5, 25.0, yaw=rk.TURNED)
@@ -92,7 +105,7 @@ def scene():
     b = rk.Rhino()
     b.at = (0.0, 0.0)
     L = {'left': puller('left', b), 'stubborn': puller('stubborn', b),
-         'far': puller('far', b, lets_go, lambda p: [('step', OFF + .10, OFF + .50, (*ra.ahead(p, p[2], -2.6), p[2]))]), 'soldier': onlooker()}
+         'far': puller('far', b, lets_go, lambda p: [('step', OFF + .10, OFF + .50, (*ra.ahead(p, p[2], -2.6), p[2]))]), 'soldier': onlooker(), 'first': nosy()}
 
     def beetle(t):
         b.yaw = yaw_at(t)
