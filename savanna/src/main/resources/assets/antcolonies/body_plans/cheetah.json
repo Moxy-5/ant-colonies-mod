@@ -180,7 +180,8 @@
    "duet_hunt_sprint_a",
    "duet_hunt_canter_a",
    "duet_hunt_stalk_a",
-   "duet_cheetah_hare_a"
+   "duet_cheetah_hare_a",
+   "duet_cheetah_hare_chase_a"
   ],
   "tuck_ok": [
    "stalk",
@@ -209,7 +210,8 @@
    "duet_hunt_sprint_a",
    "duet_hunt_canter_a",
    "duet_hunt_stalk_a",
-   "duet_cheetah_hare_a"
+   "duet_cheetah_hare_a",
+   "duet_cheetah_hare_chase_a"
   ],
   "feet_up_ok": {
    "death": "*",
@@ -455,7 +457,7 @@
   }
  },
  "duets": {
-  "about": "Speed-adaptable Cheetah vs. Impala claws-forward hunting leap, hooked-dewclaw trip, tumble & throat-pin duets (3 pursuit speeds: sprint, canter/trot, stalk ambush). Cheetah and scrub hare (cheetah_hare_catch, tools/cheetah_hare_duet.py, docs/plans/cheetah.md): it doubles back under her chin, jumps over her and hides behind her tail; the second time it jumps she sits and waits for it, hooks its hind foot, holds its nape, carries it, lays it down and keeps a paw on it.",
+  "about": "Speed-adaptable Cheetah vs. Impala claws-forward hunting leap, hooked-dewclaw trip, tumble & throat-pin duets (3 pursuit speeds: sprint, canter/trot, stalk ambush). Cheetah and scrub hare (cheetah_hare_catch, tools/cheetah_hare_duet.py, docs/plans/cheetah.md): it doubles back under her chin, jumps over her and hides behind her tail; the second time it jumps she sits and waits for it, hooks its hind foot, holds its nape, carries it, lays it down and keeps a paw on it. Cheetah and scrub hare, the chase (cheetah_hare_chase, tools/cheetah_hare_chase.py, docs/plans/cheetah.md): the hunt as it normally goes, two jinks, the paw that sweeps its hind feet away, one bite, and she stands over it and blows.",
   "cheetah_hunt_sprint": {
    "about": "Full 70 mph rotary-sprint pursuit -> angled two-paw claws-forward leap, dewclaw trip, tumble & 5-second fangs-locked neck suffocation hold through impala struggle.",
    "partner": "impala",
@@ -803,6 +805,92 @@
      "bone_a": "leg_fr_paw",
      "bone_b": "chest",
      "max_gap": 1.0
+    }
+   ]
+  },
+  "cheetah_hare_chase": {
+   "about": "The hunt as it normally goes: a jink that makes her slide wide, a jink she goes round with, the paw that sweeps its hind feet away, the bite, and she stands over it and blows.",
+   "partner": "scrub_hare",
+   "clip_a": "duet_cheetah_hare_chase_a",
+   "clip_b": "duet_cheetah_hare_chase_b",
+   "size_a": 0.9,
+   "size_b": 1.0,
+   "arena_radius": 90.0,
+   "ground": "bodies",
+   "water_ok": false,
+   "entry_clip_a": "sprint",
+   "entry_clip_b": "run",
+   "exit_clip_a": "idle",
+   "exit_clip_b": "dead",
+   "soft_bones": [
+    "head",
+    "jaw",
+    "tongue",
+    "claws_fl",
+    "claws_fr",
+    "leg_fl_paw",
+    "leg_fr_paw",
+    "ear_left",
+    "ear_right",
+    "ear_left_tip",
+    "ear_right_tip"
+   ],
+   "beats": [
+    {
+     "t": 0.84,
+     "name": "paw_misses",
+     "kind": "event"
+    },
+    {
+     "t": 0.98,
+     "name": "cat_slide",
+     "kind": "event"
+    },
+    {
+     "t": 2.24,
+     "name": "cat_slide_again",
+     "kind": "event"
+    },
+    {
+     "t": 3.48,
+     "name": "paw_sweep",
+     "kind": "contact",
+     "bone_a": "leg_fr_paw",
+     "bone_b": "foot_right",
+     "max_gap": 1.5
+    },
+    {
+     "t": 3.88,
+     "name": "hare_down",
+     "kind": "event"
+    },
+    {
+     "t": 3.74,
+     "name": "cat_stops",
+     "kind": "event"
+    },
+    {
+     "t": 4.28,
+     "name": "nape_bite",
+     "kind": "contact",
+     "bone_a": "jaw",
+     "bone_b": "neck",
+     "max_gap": 1.2
+    },
+    {
+     "t": 5.3,
+     "name": "hare_still",
+     "kind": "event"
+    },
+    {
+     "t": 5.88,
+     "name": "hare_let_go",
+     "kind": "event"
+    },
+    {
+     "t": 6.26,
+     "name": "cat_blows",
+     "kind": "event"
     }
    ]
   }

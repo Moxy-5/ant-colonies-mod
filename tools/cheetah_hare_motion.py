@@ -133,7 +133,8 @@ class Run:
 
 
 class Part:
-    def __init__(self, actor, length, keys, runs=(), feet=None, tail=None, lag=None, layers=(), path=None, tail_from=None, whip=0.035):
+    def __init__(self, actor, length, keys, runs=(), feet=None, tail=None, lag=None, layers=(), path=None, tail_from=None, whip=0.035, pick=0.0):
+        self.pick = pick                                          # how high a running foot is picked up as it leaves its spot and comes to the next
         self.a, self.length, self.runs, self.layers = actor, length, list(runs), list(layers)
         self.score = hk.Score(actor, keys, path or {t: k[1] for t, k in keys.items()}, lag) if keys else None
         self.tail_line, self.whip = hk.track(tail) if tail else None, whip
@@ -194,6 +195,12 @@ class Part:
             fn(t, p, pl)
         if self.tail_line:
             self.lash(t, p, pl)
+        if self.pick and w > 0.0:                                 # leaning into a turn, a swinging foot still clears the ground as it does upright
+            flat = self.a.run(pl, run.phase(t) % 1.0, low=run.low(t))
+            for tag, seg in self.a.seg.items():
+                y, q = self.a.point(flat, pl, seg[-1])[1], self.a.point(p, pl, seg[-1])
+                if q[1] < y - 0.05:
+                    self.a.steer(p, pl, tag, [q[0], q[1] + (y - q[1]) * w, q[2]], rounds=8)
         self.stand(t, p, pl)
         return p, pl
 
@@ -249,6 +256,8 @@ class Part:
         free = a.point(p, pl, a.seg[tag][-1])
         if w < 1.0:
             want = [x + (y - x) * w for x, y in zip(free, at)]
+            if o.get("run"):
+                want[1] += self.pick * 4.0 * w * (1.0 - w)
         if o.get("run"):
             m = a.steer(p, pl, tag, want, rounds=8)
         else:

@@ -28,8 +28,8 @@ from hunt_kit import ss  # noqa: E402
 from model_parts import vsub  # noqa: E402
 
 LEN = 8.6
-T = dict(reach=0.84, sit=0.98, slide=1.20, dig=1.40, sit2=2.24, slide2=2.52, dig2=2.88, sweep=3.48, brake=3.72, gather=3.98, fold=4.28, sunk=4.50, held=5.30,
-         lower=5.70, laid=5.88, up=6.30, look=6.95, look2=7.65, end=LEN)
+T = dict(reach=0.84, sit=0.98, slide=1.20, dig=1.40, sit2=2.24, slide2=2.52, dig2=2.88, sweep=3.48, brake=3.74, gather=4.05, fold=4.28, sunk=4.50, held=5.30,
+         lower=5.70, laid=5.88, up=6.26, look=6.98, look2=7.58, end=LEN)
 HT = dict(trip=3.50, over=3.67, back=3.88, roll=4.06, lies=4.20, held=4.28)
 END = (-33.0, -55.0)                                          # where it ends: the rare scene's last places, moved here
 
@@ -118,16 +118,19 @@ def c_sweep():
 
 
 def c_brake():
-    """Everything in front has stopped, her rump comes down."""
-    return d.c_brake()[0], (-32.0, -36.5, -2.0)
+    """Everything in front has stopped and her rump slides on under her: sat down in her own dust, her eyes on it."""
+    c = (-32.0, -38.5, -2.0)
+    f = spot(c)
+    return C.pose(c, way(-2, 19), at=f(0, 0, 7.6), bend={"waist": (12, 0, 0), "chest": (-2, 0, 0), "hips": (-16, 0, 0)},
+                  legs={"fl": f(17, 4.2), "fr": f(14.5, -3.8), "bl": f(1.5, 4.6), "br": f(-1, -4.6)}, face=way(-2, -16), ears=0.4, claws=1, jaw=10), c
 
 
 def c_gather():
-    """Low over her hind feet, her eyes on it: one more stride."""
-    c = (-32.6, -43.0, 0.0)
+    """Up out of it, both forefeet off the ground and over it, all her weight behind them."""
+    c = (-32.8, -46.0, 0.0)
     f = spot(c)
-    return C.pose(c, way(0, -6), at=f(0, 0, 9.2), bend={"waist": (6, 0, 0), "chest": (4, 0, 0), "hips": (-18, 0, 0)},
-                  legs={"fl": {"to": f(11, 4, 2.0), "toe": 20}, "fr": f(8.5, -4), "bl": f(-4.5, 3.4), "br": f(-6.5, -3.4)}, face=way(0, -40), ears=0.35, claws=1, jaw=14), c
+    return C.pose(c, way(0, 9), at=f(0, 0, 9.8), bend={"waist": (4, 0, 0), "chest": (10, 0, 0), "hips": (-20, 0, 0)},
+                  legs={"fl": {"to": f(14.5, 4.6, 5.0), "toe": 25}, "fr": {"to": f(12, -4.4, 6.4), "toe": 30}, "bl": f(-3.0, 3.4), "br": f(-5.0, -3.4)}, face=way(0, -44), ears=0.35, claws=1, jaw=16), c
 
 
 def c_over(yaw=0.0, pitch=-24.0, h=11.0, tip=-2.0, jaw=22.0, side=0.0):
@@ -140,8 +143,8 @@ def c_over(yaw=0.0, pitch=-24.0, h=11.0, tip=-2.0, jaw=22.0, side=0.0):
 def cat_keys():
     return {T["reach"]: c_reach(), T["sit"]: c_sit(), T["slide"]: c_slide(), T["dig"]: c_dig(), T["sit2"]: c_sit2(), T["slide2"]: c_slide2(), T["dig2"]: c_dig2(), T["sweep"]: c_sweep(),
             T["brake"]: c_brake(), T["gather"]: c_gather(), T["fold"]: moved(d.c_fold()), T["sunk"]: moved(d.c_fold(1.0)), T["held"]: moved(d.c_fold(1.0)), T["lower"]: moved(d.c_lower()),
-            T["laid"]: moved(d.c_lower(24.0)), T["up"]: c_over(), T["look"]: c_over(-34, -4, 11.3, 1, 19, 3), T["look"] + 0.3: c_over(-34, -4, 11.3, 1, 19, 3),
-            T["look2"]: c_over(6, -20, 11.0, -2, 20, -2), 8.1: c_over(4, -10, 11.2, 0, 14, -1), LEN: moved(d.c_end())}
+            T["laid"]: moved(d.c_lower(24.0)), T["up"]: c_over(3, -34, 10.4, -5), 6.62: c_over(1, -32, 10.5, -5, 24), T["look"]: c_over(-48, 2, 11.5, 2, 17, 3), T["look"] + 0.28: c_over(-50, 2, 11.5, 2, 17, 3),
+            T["look2"]: c_over(40, 0, 11.4, 1, 18, -3), T["look2"] + 0.22: c_over(42, 0, 11.4, 1, 17, -3), 8.2: c_over(6, -8, 11.4, 0, 13, 0), LEN: moved(d.c_end())}
 
 
 # === the hare's key poses ===================================================================================================
@@ -184,6 +187,7 @@ def tail_line():
             T["look"]: (-8, -4, -30, 14), T["look2"]: (8, 4, -32, 13), LEN: (0, 0, -40, 6)}
 
 
+PICK = 3.0                                                     # the hare's running feet lift clear of the ground at once, in the leaning turns too
 KICKS = ((4.46, 0.9), (4.68, 0.7), (4.92, 0.4), (5.12, 0.2))
 
 
@@ -201,7 +205,7 @@ class Film:
                                               run(T["dig2"], T["sweep"], CAT3, ln3, fade_in=0.10, fade_out=0.12, u0=0.30)],
                          feet=self.cat_feet(), tail=tail_line(), lag=d.LAG_C, layers=[self.cat_life])
         lh = hk.track({0.0: 0, 0.70: 0, 0.82: -26, 0.94: -36, 1.08: -26, 1.28: -8, 1.5: 0, 2.06: 0, 2.18: 26, 2.32: 36, 2.46: 34, 2.62: 24, 2.80: 10, 3.0: 0, 3.36: 0, HT["trip"]: -14})
-        self.h = cm.Part(H, LEN, hare_keys(), [cm.Run(H, 0.0, HT["trip"], cm.Way(HARE, HARE_TURN), lean=lh, curve=lambda t: 1.3 * lh(t), fade_out=0.05)], lag=d.LAG_H, layers=[self.hare_life])
+        self.h = cm.Part(H, LEN, hare_keys(), [cm.Run(H, 0.0, HT["trip"], cm.Way(HARE, HARE_TURN), lean=lh, curve=lambda t: 1.3 * lh(t), fade_out=0.05)], lag=d.LAG_H, layers=[self.hare_life], pick=PICK)
 
     def cat_feet(self):
         def put(pl, feet):
@@ -224,13 +228,13 @@ class Film:
             C.aim_head(q, pl, vsub(H.point(h, hp, "chest"), C.point(p, pl, "head")), share=0.5, most=95.0)
             for b in ("neck_base", "neck_upper", "head"):
                 p[b] = hk.mix({b: p.get(b, {})}, {b: q[b]}, w)[b]
-        breath = hk.track({0.0: 0, T["fold"]: 0, T["sunk"]: 0.6, T["held"]: 0.8, T["laid"]: 0.7, T["up"]: 1.0, 7.6: 0.95, 8.2: 0.6, LEN: 0})(t)
+        breath = hk.track({0.0: 0, T["fold"]: 0, T["sunk"]: 0.6, T["held"]: 0.8, T["laid"]: 0.7, T["up"]: 1.0, 7.6: 0.9, 8.2: 0.6, LEN: 0})(t)
         b = breath * math.sin(t * 2 * math.pi * 2.6)
-        p["ribs"] = {"scale": [1 + 0.085 * b, 1 + 0.05 * b, 1.0]}
+        p["ribs"] = {"scale": [1 + 0.10 * b, 1 + 0.06 * b, 1.0]}
         p["belly"] = {"scale": [1 + 0.06 * b, 1 + 0.045 * b, 1.0]}
         if t > T["laid"]:
-            hk.add(p, "chest", rotation=[1.2 * b, 0, 0])
-            hk.add(p, "neck_base", rotation=[-2.0 * breath * math.sin(t * 2 * math.pi * 2.6 - 0.7), 0, 0])
+            hk.add(p, "chest", rotation=[1.6 * b, 0, 0])
+            hk.add(p, "neck_base", rotation=[-3.0 * breath * math.sin(t * 2 * math.pi * 2.6 - 0.7), 0, 0])
         k = kicks(t - 0.02)
         if k:
             hk.add(p, "neck_base", rotation=[-5.0 * k, 3.0 * k, 0])
@@ -238,6 +242,9 @@ class Film:
 
     def hare_life(self, t, p, pl):
         a, top, b = HT["trip"], HT["over"], HT["back"]
+        if t < a:                                                # the inside thigh skims the ground in the hardest lean, no lower
+            y = H.low(p, pl, ["thigh_left", "thigh_right", "shin_left", "shin_right"])[0]
+            hk.add(p, "hips", position=[0.0, max(0.0, -0.1 - y), 0.0])
         if a < t < b:                                            # nothing holds it: up and down as a thrown stone goes
             y0, y1, y2 = (H.point(*hare_at(k), "hips")[1] for k in (a, top, b))
             y = y1 - ((y1 - y0) * ((t - top) / (a - top)) ** 2 if t < top else (y1 - y2) * ((t - top) / (b - top)) ** 2)
@@ -261,7 +268,7 @@ class Film:
         w = ss(T["fold"] - 0.06, T["fold"] + 0.04, t) * (1.0 - ss(T["laid"], T["laid"] + 0.10, t))
         if w > 0:
             d.Film.hold(self, t, c, cp, h, hp, w)
-        g = ss(T["sweep"] - 0.08, T["sweep"], t) * (1.0 - ss(T["sweep"] + 0.06, T["sweep"] + 0.14, t))
+        g = ss(T["sweep"] - 0.08, T["sweep"], t) * (1.0 - ss(T["sweep"] + 0.015, T["sweep"] + 0.075, t))
         if g > 0:
             C.steer(c, cp, "fr", d.ankle(h, hp), blend=g, rounds=8)
         d.Film.clear(C, c, cp)
