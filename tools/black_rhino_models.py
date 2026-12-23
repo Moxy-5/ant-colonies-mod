@@ -227,58 +227,83 @@ def spike(foot, length, lean, wide, deep, part, pieces=9, start=0.0, end=1.0, fl
     return out
 
 
-def loft_slab(near, far, z0, z1, thick, part):
-    """A slab on the +x side lying from the edge near (its lower and upper (x, y)) at z0 to the edge far at z1."""
-    a, b = [(*p, z0) for p in near], [(*p, z1) for p in far]
-    mean = lambda *ps: [sum(v) / len(ps) for v in zip(*ps)]
-    along = unit([q - p for p, q in zip(mean(*a), mean(*b))])
-    rise = [q - p for p, q in zip(mean(a[0], b[0]), mean(a[1], b[1]))]
-    k = sum(p * q for p, q in zip(rise, along))
-    up = unit([r - k * v for r, v in zip(rise, along)])
-    out = tuple(cross(up, along))
-    if out[0] < 0:
-        out = tuple(-v for v in out)
-    mid = [c - o * thick / 2 for c, o in zip(mean(*a, *b), out)]
-    return Box(mid, [thick / 2, min(math.dist(*near), math.dist(*far)) / 2, math.dist(mean(*a), mean(*b)) / 2], part,
-               (out, tuple(up), tuple(cross(out, up))))
+def ring(outline, z, back, belly, drawn):
+    """The half outline at z with each of its edges moved straight inward by its own amount (drawn), and cut off level at
+    the belly's and the back's height. Every edge keeps its direction, so two such rings are joined by truly flat panels."""
+    lines = []
+    for (p, q), by in zip(zip(outline, outline[1:]), drawn):
+        n = math.dist(p, q)
+        way = ((q[0] - p[0]) / n, (q[1] - p[1]) / n)
+        lines.append(((p[0] - way[1] * by, p[1] + way[0] * by), way))
+
+    def level(line, y):
+        (px, py), (wx, wy) = line
+        return (px + wx * (y - py) / wy, y, z)
+
+    out = [level(lines[0], belly)]
+    for ((px, py), (wx, wy)), ((qx, qy), (vx, vy)) in zip(lines, lines[1:]):
+        k = ((qx - px) * vy - (qy - py) * vx) / (wx * vy - wy * vx)
+        out.append((px + wx * k, py + wy * k, z))
+    out.append(level(lines[-1], back))
+    assert all(p[1] < q[1] for p, q in zip(out, out[1:])), f"the ring at z {z} crosses itself: {out}"
+    return out
 
 
-def muscle(outline, z0, z1, ahead, behind, part, thick=5.0):
-    """A big smooth muscle on both sides of the body: its half outline (low to high) from z0 to z1, and before and after it
-    one large slanting face per side easing back into the body. ahead, behind: how far along z and how far inward.
-    Few and large on purpose: many small facets look like an armadillo's plates."""
-    edges = list(zip(outline, outline[1:]))
-    ways = [math.atan2(q[1] - p[1], q[0] - p[0]) for p, q in edges]
-    bend = lambda i: math.tan((ways[i + 1] - ways[i]) / 2) if 0 <= i < len(edges) - 1 else 0.0
+def panel(a, b, c, d, part, thick, inside):
+    """A flat panel filling the four corners a, b (one ring) and c, d (the next ring, c beyond a): one big box as wide as
+    the narrower end, and along an edge that slants a strip that follows it, so it meets the next panel exactly."""
+    sub = lambda p, q: [v - w for v, w in zip(p, q)]
+    up = unit([v + w for v, w in zip(unit(sub(b, a)), unit(sub(d, c)))])
+    line = sub(mean(c, d), mean(a, b))
+    along = unit([v - dot(line, up) * w for v, w in zip(line, up)])
+    face = tuple(cross(up, along))
+    if dot(face, sub(mean(a, b, c, d), inside)) < 0:
+        face = tuple(-v for v in face)
+    at = mean(a, b, c, d)
+    u = [dot(sub(p, at), up) for p in (a, b, c, d)]
+    v = [dot(sub(p, at), along) for p in (a, b, c, d)]
+
+    def lay(low, high, start, end, lean, sunk):
+        """A box over low..high up the panel and start..end along it, turned by lean about (low or high, middle)."""
+        long = unit([p + lean * q for p, q in zip(along, up)])
+        wide = unit([q - lean * p for p, q in zip(along, up)])
+        mid = [m + (low + high) / 2 * w + (start + end) / 2 * l - f * (thick / 2 + sunk) for m, w, l, f in zip(at, wide, long, face)]
+        return Box(mid, [thick / 2, (high - low) / 2, (end - start) / 2], part, (face, tuple(wide), tuple(cross(face, wide))))
+
+    start, end = (v[0] + v[1]) / 2, (v[2] + v[3]) / 2
+    out = [lay(max(u[0], u[2]), min(u[1], u[3]), start - 0.06, end + 0.06, 0.0, 0.0)]
+    for near, far, way in ((u[0], u[2], 1), (u[1], u[3], -1)):
+        if abs(near - far) < 0.06:
+            continue
+        # the three-cornered rest beside the big box: boxes in stairs, and one narrow strip over them along the slant
+        lean = (far - near) / (end - start)
+        k = math.hypot(1.0, lean)
+        steps = min(8, max(1, math.ceil(abs(near - far) * abs(lean) / 0.1)))
+        wide_first = (far - near) * way > 0                                 # the panel is wide at its start, not its end
+        wide, narrow = (near, far) if wide_first else (far, near)
+        for i in range(1, steps):
+            y0, y1 = (wide + (narrow - wide) * t / steps for t in (i, i + 1))
+            meet = start + (y0 - near) / lean                               # where the slant crosses this stair
+            lo, hi = (start - 0.06, meet) if wide_first else (meet, end + 0.06)
+            out.append(lay(min(y0, y1), max(y0, y1), lo, hi, 0.0, 0.0))
+        edge = (near - lean * start) / k                                    # how far the slant passes from the middle
+        s0, s1 = (start + lean * near) / k, (end + lean * far) / k          # where along it the panel starts and ends
+        w = abs(near - far) / steps + (0.4 if steps == 1 else 0.12)
+        low, high = sorted((edge, edge + way * w))
+        out.append(lay(low, high, s0, s1, lean, 0.03 if way > 0 else 0.045))
+    return out
+
+
+def flow(ring0, ring1, part, thick=4.5):
+    """One stretch of a smooth body between two rings (half outlines of (x, y, z) points, belly to back)."""
+    inside = (0.0, *mean(*ring0, *ring1)[1:])
+    flip = lambda p: (-p[0], p[1], p[2])
     out = []
-    for i, (p, q) in enumerate(edges):
-        e = 0.02 * i
-        out.append(side_slab(p, q, z0 + e, z1 - e, thick, part))
-        tall = math.dist(p, q)
-        up = ((q[0] - p[0]) / tall, (q[1] - p[1]) / tall, 0.0)
-        side = (up[1], -up[0], 0.0)                                         # straight out of this face
-        for (run, sink), z, way in ((ahead, z0, -1.0), (behind, z1, 1.0)):
-            slope = math.hypot(run, sink)
-            along = (-side[0] * sink / slope, -side[1] * sink / slope, way * run / slope)
-            face = (side[0] * run / slope, side[1] * run / slope, way * sink / slope)
-            foot_at = [*p, z]
-
-            def lay(low, high, tilted, sunk):
-                """A piece of the slanting face from low to high up it (at its near end), leaning by tilted along it."""
-                a = unit([v + tilted * u for v, u in zip(along, up)])
-                u = tuple(cross(a, face)) if dot(cross(a, face), up) > 0 else tuple(cross(face, a))
-                long = slope * math.hypot(1.0, tilted)
-                mid = [f + u0 * (low + high) / 2 + v * long / 2 - n * (thick / 2 + sunk)
-                       for f, u0, v, n in zip(foot_at, up, a, face)]
-                out.append(Box(mid, [thick / 2, (high - low) / 2, long / 2], part, (face, u, tuple(cross(face, u)))))
-
-            low, high = sink * bend(i - 1), sink * bend(i)                  # the far end is this much shorter
-            lay(low, tall - high, 0.0, 0.0)
-            if low:                                                         # and a strip along each seam closes the corner
-                lay(0.0, 1.3, low / slope, 0.012)
-            if high:
-                lay(tall - 1.3, tall, -high / slope, 0.012)
-    return both(out)
+    for a, b, c, d in zip(ring0, ring0[1:], ring1, ring1[1:]):
+        out += both(panel(a, b, c, d, part, thick, inside))
+    for k in (0, -1):
+        out += panel(flip(ring0[k]), ring0[k], flip(ring1[k]), ring1[k], part, thick, inside)
+    return out
 
 
 def bone(name, parent, pivot, boxes=()):
@@ -406,32 +431,46 @@ def foot(x0, x1, z0, z1, leg_z0):
 
 
 def build():
-    hump = 37.6 + 2.6 * HUMP
-    # the barrel, a step lower and slimmer than the shoulders; the rump lower again and narrowing
-    hips = section([(10.0, 13.1), (13.5, 16.8), (13.9, 24.6), (12.4, 34.4), (9.8, 37.4)], -9.5, 17.0, "hide")
-    hips += [box(-9.0, 9.0, 11.8, 15.0, -9.0, 7.5, "belly")]
-    hips += taper((0, 23.6, 15.0), (11.3, 7.7), (0, 23.4, 24.3), (9.7, 7.4), "hide", deep=(0.0, 1.0, 0.0))
-    hips += taper((0, 29.0, 15.1), (8.6, 6.4), (0, 28.4, 24.2), (7.7, 6.1), "hide", deep=(0.0, 1.0, 0.0))
-    # the haunch: one big round muscle, fading into the flank before it and the rump behind it
-    hips += muscle([(12.4, 13.4), (14.6, 18.4), (14.1, 29.0), (9.8, 35.4)], 11.5, 18.0, (5.0, 1.6), (6.0, 2.9), "plate")
-
-    # shoulders: the hump over all, the big shoulder plates outside it
-    chest = section([(8.5, 12.9), (12.0, 16.0), (12.6, 27.0), (11.5, 33.4), (9.2, 37.4), (6.2, hump)], -21.2, -9.1, "hide")
-    chest += [box(-8.2, 8.2, 15.5, 36.0, -10.0, -5.0, "hide")]              # inside the ribs: no gap when the back bends
-    # the shoulder: a big muscle over the blade, widest in its middle, narrowing down toward the leg and leaning back
-    blade = muscle([(12.0, 13.8), (14.8, 18.4), (14.3, 28.4), (10.5, 36.0)], -21.2, -12.6, (2.6, 1.8), (5.2, 1.7), "plate")
-    chest += [b.turned(tilt(-3), (0.0, 25.0, -16.0)) for b in blade]
-    # the hump runs down into the back
-    fall = math.degrees(math.atan2(hump - 37.5, 8.2))
-    chest += [box(-6.1, 6.1, hump - 4.03, hump - 0.03, -9.2, -0.5, "hide").turned(tilt(-fall), (0.0, hump, -9.2))]
+    # The body is one flowing surface, stretched between these rings from the neck to the tail: each stretch starts at
+    # exactly the height and width where the one before it ended, so there is no wall, peak or cut anywhere (the user).
+    # Every ring is the one outline drawn in or let out all round, so each panel between two rings is truly flat.
+    outline = [(9.2, 12.6), (14.4, 17.0), (14.7, 26.5), (11.2, 35.0), (5.9, 39.8)]
+    hump = 1.6 * (HUMP - 1.0)                                               # the hump's own height
+    rings = [ring(outline, *r) for r in (
+        # z, the back's height, the belly's, and how far the belly's edge, the lower side, the upper side and the back's
+        # edge are drawn in: small where a muscle swells, larger between them
+        (-22.8, 37.6, 14.8, (2.7, 2.7, 2.1, 0.9)),                          # over the neck's end, one soft fold
+        (-18.4, 39.7 + hump, 12.9, (0.3, 0.0, 0.1, 0.1)),                   # the shoulder and the hump
+        (-12.5, 39.8 + hump, 12.6, (0.0, -0.4, -0.2, 0.0)),
+        (-6.5, 38.4, 12.5, (0.4, 2.2, 2.1, 1.0)),                           # the ribs, and the dip of the back
+        (4.0, 37.3, 12.4, (0.4, 1.9, 2.1, 1.3)),
+        (12.0, 37.4, 12.9, (0.3, -0.3, 0.0, 0.8)),                           # the haunch and the hips
+        (17.5, 36.7, 13.6, (0.6, 0.0, 0.3, 1.0)),
+        (21.8, 34.9, 15.0, (2.6, 2.4, 2.7, 2.6)),                           # the rump, rounding in to the tail
+        (24.4, 32.8, 17.0, (5.4, 5.2, 5.4, 5.4)),
+        (25.4, 31.0, 18.8, (8.0, 8.0, 8.0, 8.0)))]
+    body = [flow(a, b, "hide") for a, b in zip(rings, rings[1:])]
+    end = [((-x, y, z), (x, y, z)) for x, y, z in rings[-1]]                # the rump's flat end, behind the tail
+    body += [panel(*a, *b, "hide", 4.5, (0.0, 25.0, 0.0)) for a, b in zip(end, end[1:])]
+    chest, hips = sum(body[:3], []), sum(body[3:], [])
+    # When the back bends, the seam behind the shoulders must not open into a cut: each half goes on a little way under
+    # the other's skin, just inside it.
+    under = lambda z, back, belly, *drawn: ring(outline, z, back - 0.3, belly + 0.3, [d + 0.3 for d in drawn])
+    seam = under(-6.5, 38.4, 12.5, 0.4, 2.2, 2.1, 1.0)
+    chest += flow(seam, under(-2.0, 37.9, 12.5, 0.4, 2.1, 2.1, 1.2), "hide", 3.0)
+    hips += flow(under(-10.5, 39.1, 12.6, 0.3, 1.1, 1.1, 0.7), seam, "hide", 3.0)
+    chest += [box(-8.4, 8.4, 15.5, 35.0, -21.0, -2.5, "hide")]
+    hips += [box(-8.8, 8.8, 15.3, 33.0, -9.0, 19.0, "hide")]
 
     # the neck: one solid block widening from the head into the shoulders, with no slits in it (strips with dark gaps
     # between looked like gills to the user). Its half outline inside the head and inside the shoulders; each edge of the
     # one runs the same way as the other's, so every side of the neck is truly flat and the corners meet cleanly.
     by_head = [(4.2, 16.2, -32.0), (6.8, 18.6, -32.0), (6.8, 28.6, -32.0), (4.6, 34.0, -32.0)]
-    by_chest = [(6.6, 14.1, -21.0), (11.0, 18.2, -21.0), (11.0, 28.6, -21.0), (6.8, 38.9, -21.0)]
+    by_chest = [(6.6, 14.1, -21.0), (11.0, 18.2, -21.0), (11.0, 28.6, -21.0), (7.2, 37.9, -21.0)]
     neck = skin(by_head, by_chest, "hide", 4.0, cap="both", near=0.0)
     neck += [box(-4.0, 4.0, 18.0, 32.5, -31.0, -21.4, "hide")]
+    # and on under the hump, so that no gap opens over the shoulders when it goes down
+    neck += flow([(11.0, 22.0, -21.0), *by_chest[2:]], [(9.2, 22.0, -15.0), (9.2, 28.0, -15.0), (6.3, 35.1, -15.0)], "hide", 3.0)
     # the nape, hidden in the head and the hump at rest: it fills the gap that opens when the head goes down to graze
     neck += [box(-4.6, 4.6, 21.0, 31.8, -34.2, -27.0, "hide"), box(-3.7, 3.7, 24.0, 33.5, -33.4, -25.8, "hide")]
     chest += [box(-5.0, 5.0, 24.0, 36.0, -24.6, -19.8, "hide")]
@@ -478,7 +517,7 @@ def build():
         "foot": ((8.0, 3.6, -14.7), foot(3.4, 12.6, -21.9, -10.0, -19.4)),
     }
     hind_leg = {
-        1: ((8.0, 22.0, 14.5), taper((8.0, 8.6, 15.2), (4.05, 4.5), (8.0, 19.5, 14.7), (4.7, 5.6), "hide")),
+        1: ((8.0, 22.0, 14.5), taper((8.0, 8.6, 15.2), (4.05, 4.5), (8.0, 19.0, 14.4), (4.6, 5.2), "hide")),
         2: ((8.0, 9.4, 15.6), [box(4.15, 11.85, 3.4, 10.0, 10.95, 19.5, "hide")]),
         "foot": ((8.0, 3.6, 15.4), foot(3.5, 12.5, 8.6, 20.2, 10.6)),
     }
