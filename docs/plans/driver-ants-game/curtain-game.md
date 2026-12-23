@@ -28,8 +28,13 @@ Walk up close: a shiver runs over it. Break the glass or the roof: they let go, 
 ## Choices (Claude's; the user was asleep)
 - 1,000 ants to begin with, none of them real.
 - Night leaves 35 in 100. The change takes up to about 25 seconds; a new wish during it waits until it is done.
-- One in 18 more is always on her way through, out of a hole, over the curtain and off again.
+- One in 18 more is always on her way through: two of three over the curtain, the third down a wall to the queen and back. On each of the
+  look session's climbing ways go two ants, half a round apart.
+- They go up and down only where `CurtainRoom` has a whole wall from floor to roof: the back's middle, the left side's front, the right side's front
+  (`CurtainMotion.climb`). Another room needs its own places here.
 - Fright: down in about a second, home from 12 seconds on, all hanging after 40. The queen's court of 14 stays with her.
 - Young ones (grubs) in the mass are carried by a medium one when they move. They are never real.
 - The queen under a curtain is drawn by the curtain, so she has the same light; struck, she is drawn the usual way again.
-- Nobody hangs under a roof block that is gone; mended, they come back.
+- Nobody hangs under a roof block that is gone; mended, they come back. A block broken or mended while they are climbing home after a fright counts
+  once all are home (up to 28 seconds later), so nobody vanishes on her way.
+- The clear glass has no picture at all: every glint on it lay over the ants as a grey square.

@@ -1,7 +1,9 @@
 package com.antcolonies.savanna.curtain;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.joml.Matrix3f;
 import org.joml.Quaternionf;
@@ -35,7 +37,7 @@ public final class CurtainMotion {
     }
 
     /** Where the ways out are ({@link CurtainRoom}'s two burrows): in the side walls, towards the back, just under the roof. */
-    static final float HOLE_Z = -0.5F;
+    static final float HOLE_Z = -0.9F;
     /** The hollow's side walls, a block out from the ants' roof (its niches), and what counts as on the roof (blocks). */
     private static final float WALL = 2.99F, UNDER = CurtainPlan.ROOF - 0.005F;
     /** The let-go and landing poses' own times (seconds). */
@@ -81,6 +83,17 @@ public final class CurtainMotion {
             return d[d.length - 1];
         }
 
+        /** On a long stretch she does not go dead straight: a slow bow to one side and the other, none at its ends. */
+        private void weave(int a, float span, float t, Vector3f place) {
+            if (span < 0.25F) {
+                return;
+            }
+            float off = Math.min(0.09F, span * 0.12F) * (float) (Math.sin(Math.PI * t) * Math.sin(5.0F * span * t + p[0] * 40.0F + p[2] * 90.0F));
+            int b = a + 3;
+            float dx = (p[b] - p[a]) / span, dy = (p[b + 1] - p[a + 1]) / span, dz = (p[b + 2] - p[a + 2]) / span;
+            place.add((dy * n[a + 2] - dz * n[a + 1]) * off, (dz * n[a] - dx * n[a + 2]) * off, (dx * n[a + 1] - dy * n[a]) * off);
+        }
+
         void at(float s, Vector3f place, Vector3f normal) {
             int i = 1;
             while (i < d.length - 1 && d[i] < s) {
@@ -89,6 +102,7 @@ public final class CurtainMotion {
             float span = d[i] - d[i - 1], t = span < 1.0E-6F ? 1.0F : Math.clamp((s - d[i - 1]) / span, 0.0F, 1.0F);
             int a = i * 3 - 3, b = i * 3;
             place.set(p[a] + (p[b] - p[a]) * t, p[a + 1] + (p[b + 1] - p[a + 1]) * t, p[a + 2] + (p[b + 2] - p[a + 2]) * t);
+            weave(a, span, t, place);
             if (normal != null) {
                 normal.set(n[a] + (n[b] - n[a]) * t, n[a + 1] + (n[b + 1] - n[a + 1]) * t, n[a + 2] + (n[b + 2] - n[a + 2]) * t);
             }
@@ -100,6 +114,9 @@ public final class CurtainMotion {
     /** Each ant's way home from a hole, made when first asked for. */
     private final Way[] fromHole;
     private final Way[] fromFloor;
+    /** The ways of those who were only passing when a fright came, out of the room; and of those who visit the queen. */
+    private final Map<Integer, Way> out = new HashMap<>();
+    private final Map<Long, Way> visits;
     /** Seconds after the fright at which each lets go. */
     private float[] lets;
     private final Vector3f a = new Vector3f(), b = new Vector3f(), up = new Vector3f(), ahead = new Vector3f();
@@ -115,6 +132,7 @@ public final class CurtainMotion {
         this.plan = plan;
         this.state = state;
         fromHole = before != null && before.plan == plan ? before.fromHole : new Way[plan.slots.size()];
+        visits = before != null && before.plan == plan ? before.visits : new HashMap<>();
         fromFloor = new Way[state.dropping() ? plan.slots.size() : 0];
     }
 
@@ -145,6 +163,11 @@ public final class CurtainMotion {
 
     /** Where ant {@code k} is at game time {@code now} (ticks, with the part of the tick). */
     public void place(int k, double now, Spot spot) {
+        placed(k, now, spot);
+        onGround(spot);
+    }
+
+    private void placed(int k, double now, Spot spot) {
         if (state.dropping() && now >= state.dropAt()) {
             dropped(k, (float) ((now - state.dropAt()) / 20.0), spot);
         } else {
@@ -232,6 +255,18 @@ public final class CurtainMotion {
             hang(slot, spot);
             return;
         }
+        along(way, d, home, spot);
+        float left = length - d;
+        if (left < SETTLE) {
+            float t = 1.0F - left / SETTLE;
+            t = t * t * (3.0F - 2.0F * t);
+            spot.turn.slerp(slot.turn(), t);
+            spot.at.lerp(slot.at(), t);
+        }
+    }
+
+    private void along(Way way, float d, boolean home, Spot spot) {
+        float length = way.length();
         way.at(d, spot.at, up);
         way.at(Math.min(length, d + 0.05F), b, null);
         way.at(Math.max(0.0F, d - 0.05F), a, null);
@@ -243,13 +278,6 @@ public final class CurtainMotion {
         spot.gait = Gait.WALK;
         spot.walked = home ? d : length - d;
         spot.onMass = Math.clamp((d - way.mass) / 0.15F, 0.0F, 1.0F);
-        float left = length - d;
-        if (left < SETTLE) {
-            float t = 1.0F - left / SETTLE;
-            t = t * t * (3.0F - 2.0F * t);
-            spot.turn.slerp(slot.turn(), t);
-            spot.at.lerp(slot.at(), t);
-        }
     }
 
     /** Head along {@code forward}, back along {@code back} (both any length, bent square to each other). */
@@ -276,14 +304,23 @@ public final class CurtainMotion {
     }
 
     /** Of every so many ants one more is on her way through: out of a hole, over the curtain and off again (Claude's pick). */
-    public static final int PASSING = 30;
+    public static final int PASSING = 18;
+    /** One in so many of them does not go to the curtain but down a wall to the queen and back. */
+    private static final int VISITS = 3;
 
     /** The {@code i}th of those who come and go all the time; places her at {@code now}. Returns whose size she has. */
     public Slot passing(int i, double now, Spot spot) {
+        Slot her = passes(i, now, spot);
+        onGround(spot);
+        return her;
+    }
+
+    private Slot passes(int i, double now, Spot spot) {
         spot.gait = Gait.GONE;
         boolean fled = state.dropping() && now >= state.dropAt();
         double then = fled ? state.dropAt() : now;
-        float round = 17.0F + 9.0F * hash(i, 101);
+        boolean visits = i % VISITS == 0;
+        float round = visits ? 40.0F + 16.0F * hash(i, 101) : 17.0F + 9.0F * hash(i, 101);
         double t = then / 20.0 + round * hash(i, 102);
         long turn = (long) Math.floor(t / round);
         double setOff = then - (t - turn * round) * 20.0;
@@ -292,10 +329,10 @@ public final class CurtainMotion {
             return null;
         }
         Slot slot = plan.slots.get((int) (hash((int) turn * 31 + i, 103) * plan.slots.size()));
-        if (slot.index() >= hanging || slot.layer() == CurtainPlan.Layer.CORE || rooflessAt(slot, setOff, fled)) {
+        if (slot.index() >= hanging || slot.size() == CurtainPlan.Size.GRUB && visits || !visits && (slot.layer() == CurtainPlan.Layer.CORE || rooflessAt(slot, setOff, fled))) {
             return slot;
         }
-        passing(slot, i, t - turn * round, spot);
+        passing(visits ? visit(i, turn) : wayFromHole(slot), slot, i, visits ? 3.0F + 5.0F * hash((int) turn, i) : 0.0F, t - turn * round, spot);
         if (fled && spot.gait != Gait.GONE) {
             flees(slot.size(), i, (float) ((now - state.dropAt()) / 20.0), spot);
         }
@@ -315,10 +352,10 @@ public final class CurtainMotion {
         boolean same = was == null ? will == null : will != null && was.getKey().equals(will.getKey());
         boolean old = !same && then < state.changeAt() + 80;
         var some = old ? was : will;
-        if (some == null || i >= some.getValue().size()) {
+        if (some == null || i >= 2 * some.getValue().size()) {
             return null;
         }
-        CurtainPlan.Climber her = some.getValue().get(i);
+        CurtainPlan.Climber her = some.getValue().get(i % some.getValue().size());        // (two on each way, half a round apart)
         float out = old ? 1.0F - (float) ((then - state.changeAt()) / 20.0) + 3.0F * hash(i, 401) : 1.0F;
         double from = same || old ? Double.NEGATIVE_INFINITY : done();
         for (long mended : state.mendedAt()) {
@@ -329,17 +366,20 @@ public final class CurtainMotion {
         if (out <= 0 || (fled ? state.before() : state.missing()) != 0) {
             return her;                             // (under a hole in the roof a part of the mass she climbs on may not be there)
         }
-        double round = climbed(her, i, then);
+        int ways = some.getValue().size();
+        double round = climbed(her, i % ways, then) + (i >= ways ? 0.5 : 0.0);
         her.at(round, spot.at, spot.turn);
         spot.out = Math.min(1.0F, out);
         if (spot.out < 1.0F) {
-            spot.at.sub(spot.turn.transform(up.set(0, 0.16F * (1.0F - spot.out), 0)));
+            float middle = Math.max(0.16F, (float) Math.sqrt(sq(spot.at.x) + sq(spot.at.z))), in = 0.16F * (1.0F - spot.out) / middle;
+            spot.at.mul(1.0F - in, 1.0F, 1.0F - in);        // towards the middle of the mass
         }
         spot.gait = Gait.WALK;
         spot.onMass = 1.0F;
         spot.walked = (float) (round % 64.0 * her.steps());
         if (fled) {
             flees(her.size(), 1000 + i, (float) ((now - state.dropAt()) / 20.0), spot);
+            onGround(spot);
         }
         return her;
     }
@@ -348,7 +388,7 @@ public final class CurtainMotion {
         return now / 20.0 / her.seconds() + i * 0.37;
     }
 
-    /** One who was only passing when the fright came: she drops where she is and runs straight out at her side. */
+    /** One who was only passing when the fright came: she drops where she is, runs to a wall, up it and out. */
     private void flees(CurtainPlan.Size size, int i, float t, Spot spot) {
         t -= 0.05F + 0.5F * hash(i, 105);
         if (t < 0) {
@@ -362,26 +402,60 @@ public final class CurtainMotion {
             spot.gait = Gait.FALL;
             return;
         }
+        Way way = out.get(i);
+        if (way == null) {
+            out.put(i, way = wayOut(spot.at.x, Math.clamp(spot.at.z, -1.38F, 1.38F), i));
+        }
         float ran = (t - fall) * size.pace * FRIGHT;
-        spot.at.set(spot.at.x + side * ran, 0, Math.clamp(spot.at.z, -1.38F, 1.38F));
-        spot.turn.rotationY(-side * (float) Math.PI / 2);
-        spot.walked = ran;
-        spot.gait = Math.abs(spot.at.x) > WALL ? Gait.GONE : Gait.WALK;
+        spot.gait = Gait.GONE;
+        if (ran < way.length()) {
+            float turns = Math.min(1.0F, (t - fall) / 0.25F);
+            along(way, ran, true, spot);
+            q.rotationY(-side * (float) Math.PI / 2).slerp(spot.turn, turns);
+            spot.turn.set(q);
+        }
     }
 
-    private void passing(Slot slot, int i, double since, Spot spot) {
-        Way way = wayFromHole(slot);
-        float d = (float) since * slot.size().pace * BRISK, end = way.length() - SETTLE - 0.02F, rest = 0.35F + 0.5F * hash(i, 104);
+    /** Along {@code way} to its end or, over the curtain, to the last ant before {@code slot}; there a while, and back. */
+    private void passing(Way way, Slot slot, int i, float stays, double since, Spot spot) {
+        float pace = slot.size().pace * BRISK, d = (float) since * pace, end = stays > 0 ? way.length() : way.d[way.d.length - 2];
+        float rest = 0.35F + 0.5F * hash(i, 104) + stays * pace;
         if (d < end) {
-            follow(way, slot, d, true, spot);
+            along(way, d, true, spot);
         } else if (d < end + rest) {            // she looks round and turns about
-            follow(way, slot, end, true, spot);
-            float u = Math.clamp((d - end) / rest * 1.6F - 0.3F, 0.0F, 1.0F);
+            along(way, end, true, spot);
+            float u = Math.clamp((d - end - rest) / 0.3F + 1.1F, 0.0F, 1.0F);
             spot.turn.rotateY((float) Math.PI * u * u * (3.0F - 2.0F * u));
             spot.gait = Gait.STAND;
         } else if (d < 2 * end + rest) {
-            follow(way, slot, 2 * end + rest - d, false, spot);
+            along(way, 2 * end + rest - d, false, spot);
         }
+    }
+
+    /** From a hole over the roof, down a wall and over the floor to the queen's side; another place each time. */
+    private Way visit(int i, long turn) {
+        if (visits.size() > 400) {
+            visits.clear();
+        }
+        return visits.computeIfAbsent(turn * 1000 + i, key -> {
+            int dice = (int) turn * 31 + i;
+            float side = hash(dice, 110) < 0.5F ? -1.0F : 1.0F;
+            // (from her side's wall she comes to the queen's front or end without crossing her)
+            float angle = (float) Math.toRadians(-15.0F + 80.0F * hash(dice, 111));
+            Vector3f goal = new Vector3f();
+            ring(angle, 0.10F + 0.10F * hash(dice, 112), goal);
+            List<float[]> up = new ArrayList<>();
+            climb(up, side * goal.x, goal.z, side, dice);
+            List<float[]> points = new ArrayList<>();
+            points.add(point(side * (WALL + 0.30F), UNDER, holeZ(dice), 0, -1, 0));
+            points.add(point(side * WALL, UNDER, holeZ(dice), 0, -1, 0));
+            for (int n = up.size() - 1; n >= 0; n--) {
+                points.add(up.get(n));
+            }
+            Way way = new Way(points);
+            way.mass = Float.MAX_VALUE;
+            return way;
+        });
     }
 
     /** One who tends the queen: her place on the floor and the point she looks at (blocks). */
@@ -401,8 +475,8 @@ public final class CurtainMotion {
     /** The {@code i}th of the queen's court: she tends, stands a while, steps back, and comes up again. A fright does not move them. */
     public void court(int i, double now, Spot spot) {
         Nurse nurse = COURT[i];
-        float round = 16.0F + 12.0F * hash(i, 301), t = (float) ((now / 20.0 + round * hash(i, 302)) % round);
-        float back = 0.16F + 0.12F * hash(i, 303), takes = back / (nurse.size().pace * 0.55F), away = round * 0.62F, stand = round * 0.18F;
+        float round = 9.0F + 6.0F * hash(i, 301), t = (float) ((now / 20.0 + round * hash(i, 302)) % round);
+        float back = 0.16F + 0.12F * hash(i, 303), takes = back / (nurse.size().pace * 0.55F), away = round * (0.35F + 0.2F * hash(i, 304)), stand = round * 0.10F;
         ahead.set(nurse.toX() - nurse.x(), 0, nurse.toZ() - nurse.z()).normalize();
         float off;
         spot.walked = 0.0F;
@@ -435,7 +509,7 @@ public final class CurtainMotion {
             List<float[]> points = new ArrayList<>();
             Slot top = top(slot);
             float side = top.at().x < 0 ? -1.0F : 1.0F;
-            float z = HOLE_Z + 0.24F * (hash(slot.index(), 1) - 0.5F);
+            float z = holeZ(slot.index());
             points.add(point(side * (WALL + 0.30F), UNDER, z, 0, -1, 0));
             points.add(point(side * WALL, UNDER, z, 0, -1, 0));
             way = fromHole[slot.index()] = down(points, slot, top);
@@ -444,27 +518,53 @@ public final class CurtainMotion {
     }
 
     /** From where she stands on the floor to the nearest wall on her side, up it, and home. */
-    private Way wayFromFloor(Slot slot, Vector3f floor) {
+    private Way wayFromFloor(Slot slot, Vector3f floor, boolean stays) {
         Way way = fromFloor[slot.index()];
-        if (way == null) {
+        if (way == null && !stays) {
+            way = fromFloor[slot.index()] = wayOut(floor.x, floor.z, slot.index());
+        } else if (way == null) {
             List<float[]> points = new ArrayList<>();
-            float side = floor.x < 0 ? -1.0F : 1.0F, wall = WALL, roof = UNDER;
-            boolean back = CurtainPlan.HALF_DEPTH + floor.z < WALL - Math.abs(floor.x);
-            points.add(point(floor.x, 0, floor.z, 0, 1, 0));
-            if (back) {
-                float z = -CurtainPlan.HALF_DEPTH + 0.01F;
-                points.add(point(floor.x, 0, z + 0.08F, 0, 1, 0));
-                points.add(point(floor.x, 0.06F, z, 0, 0, 1));
-                points.add(point(floor.x * 0.9F, roof - 0.06F, z, 0, 0, 1));
-                points.add(point(floor.x * 0.9F, roof, z + 0.08F, 0, -1, 0));
-            } else {
-                points.add(point(side * (wall - 0.08F), 0, floor.z, 0, 1, 0));
-                points.add(point(side * wall, 0.06F, floor.z, -side, 0, 0));
-                points.add(point(side * wall, roof - 0.06F, floor.z * 0.8F, -side, 0, 0));
-                points.add(point(side * (wall - 0.08F), roof, floor.z * 0.8F, 0, -1, 0));
-            }
+            climb(points, floor.x, floor.z, floor.x < 0 ? -1.0F : 1.0F, slot.index());
             way = fromFloor[slot.index()] = down(points, slot, top(slot));
         }
+        return way;
+    }
+
+    /** Where the burrows open: both sides' walls are open there, up to the roof. */
+    private static float holeZ(int dice) {
+        return HOLE_Z + 0.5F * (hash(dice, 1) - 0.5F);
+    }
+
+    /** From a place on the floor to a wall that goes up whole to the roof ({@link CurtainRoom}'s: the back's middle, the left's front, the right's front), and up it. */
+    private static void climb(List<float[]> points, float x, float z, float side, int dice) {
+        points.add(point(x, 0, z, 0, 1, 0));
+        float spread = hash(dice, 5);
+        if (z < -0.40F && Math.abs(x) < 1.9F) {
+            float to = Math.clamp(x + spread - 0.5F, -0.88F, 0.88F), wall = -CurtainPlan.HALF_DEPTH + 0.01F, top = Math.clamp(to + 0.4F * (hash(dice, 6) - 0.5F), -0.88F, 0.88F);
+            points.add(point(to, 0, wall + 0.08F, 0, 1, 0));
+            points.add(point(to, 0.06F, wall, 0, 0, 1));
+            points.add(point(top, UNDER - 0.06F, wall, 0, 0, 1));
+            points.add(point(top, UNDER, wall + 0.08F, 0, -1, 0));
+        } else {
+            float middle = side < 0 ? 0.0F : 1.0F, wide = 0.38F;
+            float to = Math.clamp(0.4F * z + 0.6F * (middle + (2.0F * spread - 1.0F) * wide), middle - wide, middle + wide);
+            float top = Math.clamp(to + 0.4F * (hash(dice, 6) - 0.5F), middle - wide, middle + wide);
+            points.add(point(side * (WALL - 0.08F), 0, to, 0, 1, 0));
+            points.add(point(side * WALL, 0.06F, to, -side, 0, 0));
+            points.add(point(side * WALL, UNDER - 0.06F, top, -side, 0, 0));
+            points.add(point(side * (WALL - 0.08F), UNDER, top, 0, -1, 0));
+        }
+    }
+
+    /** From the floor up a wall and out by the nearer hole. */
+    private static Way wayOut(float x, float z, int dice) {
+        List<float[]> points = new ArrayList<>();
+        float side = x < 0 ? -1.0F : 1.0F;
+        climb(points, x, z, side, dice);
+        points.add(point(side * (WALL - 0.02F), UNDER, holeZ(dice), 0, -1, 0));
+        points.add(point(side * (WALL + 0.30F), UNDER, holeZ(dice), 0, -1, 0));
+        Way way = new Way(points);
+        way.mass = Float.MAX_VALUE;
         return way;
     }
 
@@ -543,8 +643,8 @@ public final class CurtainMotion {
         Vector3f floor = b.set(spot.at.x + slot.out().x * (0.10F + 0.35F * hash(k, 14)), 0, spot.at.z + slot.out().z * (0.10F + 0.35F * hash(k, 14)));
         float in = (float) Math.sqrt(sq(floor.x / QUEEN_X) + sq(floor.z / QUEEN_Z));
         if (in < 1.0F) {
-            float grow = 1.0F / Math.max(in, 0.05F);
-            floor.mul(Math.min(grow, 20.0F));
+            float grow = (1.0F + 0.5F * sq(hash(k, 21))) / Math.max(in, 0.05F);
+            floor.mul(Math.min(grow, 24.0F));
         }
         floor.x = Math.clamp(floor.x, -2.80F, 2.80F);
         floor.z = Math.clamp(floor.z, -1.38F, 1.38F);
@@ -552,7 +652,8 @@ public final class CurtainMotion {
         float yaw = (float) (Math.PI * 2 * hash(k, 15));
         if (since < fall) {
             float u = since / fall;
-            spot.at.set(spot.at.x + (floor.x - spot.at.x) * u, y0 - fallen(since), spot.at.z + (floor.z - spot.at.z) * u);
+            float aside = u * (1.5F - 0.5F * u);     // (outwards first, so nobody falls through the queen)
+            spot.at.set(spot.at.x + (floor.x - spot.at.x) * aside, y0 - fallen(since), spot.at.z + (floor.z - spot.at.z) * aside);
             q.rotationY(yaw);
             spot.turn.slerp(q, u);
             q.rotationAxis((float) Math.sin(Math.PI * u) * 0.9F, hash(k, 16) - 0.5F, 0.2F, hash(k, 17) - 0.5F);
@@ -579,10 +680,10 @@ public final class CurtainMotion {
         }
         float heading = yaw;
         for (int hop = 0; hop < 12; hop++) {
-            float turnTo = angle + (hash(k, 20 + hop) < 0.5F ? -1 : 1) * (0.35F + 0.9F * hash(k, 40 + hop)), out = (float) Math.sqrt(hash(k, 60 + hop));
+            float turnTo = angle + (hash(k, 20 + hop) < 0.5F ? -1 : 1) * (0.10F + 1.0F * hash(k, 40 + hop)), out = evenly(hash(k, 60 + hop));
             ring(turnTo, out, a);
             float way = Math.max(0.05F, 1.08F * (float) Math.sqrt(sq(a.x - x) + sq(a.z - z)));
-            float takes = way / speed, rests = hop < 3 ? 0.15F * hash(k, 80 + hop) : 1.4F * hash(k, 80 + hop);
+            float takes = way / speed, rests = hop < 3 && hash(k, 90 + hop) < 0.75F ? 0.15F * hash(k, 80 + hop) : 1.4F * hash(k, 80 + hop);
             boolean last = busy + takes + rests > end || hop == 11;
             if (since < busy + takes) {
                 float u = (since - busy) / takes;
@@ -617,11 +718,11 @@ public final class CurtainMotion {
             busy += rests;
         }
         float d = (since - Math.max(end, busy)) * slot.size().pace * BRISK * 1.25F;
-        Way way = wayFromFloor(slot, a.set(x, 0, z));
+        Way way = wayFromFloor(slot, a.set(x, 0, z), stays);
         if (stays) {
             follow(way, slot, d, true, spot);
-        } else if (d < way.mass) {              // her roof is gone: up the wall and out
-            follow(way, slot, d, true, spot);
+        } else if (d < way.length()) {          // her roof is gone: up the wall and out
+            along(way, d, true, spot);
         } else {
             spot.gait = Gait.GONE;
         }
@@ -641,6 +742,16 @@ public final class CurtainMotion {
         return 1.0F + 0.16F * s * s;
     }
 
+    /** The outer edge is ragged, not a line (0 to 1 of the way out). */
+    private static float edge(float angle) {
+        return 0.84F + 0.10F * (float) Math.sin(3.0F * angle + 1.0F) + 0.06F * (float) Math.sin(7.0F * angle);
+    }
+
+    /** How far out, so that the floor round the queen is covered evenly and not only its rim. */
+    private static float evenly(float dice) {
+        return ((float) Math.sqrt(0.10F + 0.90F * dice) - 0.316F) / 0.684F;
+    }
+
     private static void ring(float angle, float far, Vector3f out) {
         out.set(ringX(angle, far), 0, ringZ(angle, far));
     }
@@ -654,11 +765,23 @@ public final class CurtainMotion {
     }
 
     private static float ringX(float angle, float far) {
-        return (RING_X + 1.95F * far) * bulge(angle) * (float) Math.cos(angle);
+        return (RING_X + 1.95F * far * edge(angle)) * bulge(angle) * (float) Math.cos(angle);
     }
 
     private static float ringZ(float angle, float far) {
-        return (RING_Z + 0.95F * far) * bulge(angle) * (float) Math.sin(angle);
+        return (RING_Z + 0.95F * far * edge(angle)) * bulge(angle) * (float) Math.sin(angle);
+    }
+
+    /** {@link CurtainRoom}'s drifts of loose earth before its side walls: how high the floor lies there. */
+    private static float ground(float x, float z) {
+        float in = Math.min(Math.abs(x) - 2.0F, 0.5F - Math.abs(z)) + 0.05F;
+        return in <= 0 ? 0.0F : (x < 0 ? 0.25F : 0.125F) * Math.min(1.0F, in / 0.10F);
+    }
+
+    private static void onGround(Spot spot) {
+        if (spot.at.y < 0.25F && spot.gait != Gait.GONE) {
+            spot.at.y = Math.max(spot.at.y, ground(spot.at.x, spot.at.z));
+        }
     }
 
     private static float fallen(float t) {

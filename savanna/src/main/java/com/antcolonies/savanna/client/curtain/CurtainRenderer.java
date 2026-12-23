@@ -237,9 +237,11 @@ public final class CurtainRenderer {
             }
             motion.place(k, now, SPOT);
             if (SPOT.gait != Gait.GONE) {
+                fine = SPOT.gait == Gait.HANG ? 1.0F : 0.5F;
                 ant(view, view.plan.slots.get(k), k, now, seconds, reach, zoom);
             }
         }
+        fine = 0.4F;
         int passing = Math.max(curtain.state().from(), curtain.state().to()) / CurtainMotion.PASSING;
         for (int i = 0; i < passing; i++) {
             Slot slot = motion.passing(i, now, SPOT);
@@ -344,6 +346,9 @@ public final class CurtainRenderer {
         add(size, at, SPOT.turn, pose, time, false, shade, away, reach, zoom, light);
     }
 
+    /** Of those who stand apart from the mass thinner parts are drawn too: against the floor a leg that is missing shows. */
+    private static float fine = 1.0F;
+
     /** {@code round}: {@code time} counts rounds of the pose, not seconds. */
     private static void add(Size size, Vector3f at, Quaternionf turn, String pose, double time, boolean round, float shade, float away, float reach, float zoom,
             int light) {
@@ -353,7 +358,7 @@ public final class CurtainRenderer {
         if (clip == null) {                     // a plan without this pose
             clip = mesh.clips.get(pose.equals("climb") || pose.equals("fall") ? CurtainMeshes.WALK : CurtainMeshes.STAND);
         }
-        GROUP[size.ordinal() + (far ? SIZES : 0)].add(at.x, at.y, at.z, turn, shade, clip.at(round ? time * clip.seconds() : time), mesh.facesFor(away / reach), light);
+        GROUP[size.ordinal() + (far ? SIZES : 0)].add(at.x, at.y, at.z, turn, shade, clip.at(round ? time * clip.seconds() : time), mesh.facesFor(away / reach * fine), light);
     }
 
     /**

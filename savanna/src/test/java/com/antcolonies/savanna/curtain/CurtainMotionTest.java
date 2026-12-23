@@ -96,7 +96,7 @@ class CurtainMotionTest {
         CurtainMotion motion = new CurtainMotion(PLAN, state);
         Spot spot = new Spot();
         int passing = motion.most(0) / CurtainMotion.PASSING;
-        for (int k = -1040; k < motion.most(0); k++) {          // (under 0: who comes and goes; under -1000: who climbs about)
+        for (int k = -1080; k < motion.most(0); k++) {          // (under 0: who comes and goes; under -1000: who climbs about)
             if (k < -passing && k >= -1000) {
                 continue;
             }

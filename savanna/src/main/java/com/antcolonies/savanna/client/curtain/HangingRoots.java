@@ -36,6 +36,9 @@ final class HangingRoots {
         CurtainPlan.Motion motion = view.plan.motion;
         for (int i = 0; i < roots.size(); i++) {
             CurtainPlan.Root root = roots.get(i);
+            if (root.from().y < 0.62F) {
+                continue;                       // the queen lies there
+            }
             float drawA = view.drawnIn(root.from(), now), drawB = view.drawnIn(root.to(), now);
             CurtainRenderer.sway(motion, a.set(root.from()), null, now / 20.0, 1.0F);
             CurtainRenderer.sway(motion, b.set(root.to()), null, now / 20.0, 1.0F);
