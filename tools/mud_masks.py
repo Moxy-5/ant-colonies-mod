@@ -483,7 +483,7 @@ def _thrown(part: str, bone: str, up: float, ny: float) -> float:
     if part == "ear":
         return 0.42 + 0.40 * (1.0 - up)
     if part == "leg":
-        return 0.12 + 0.95 * up if up < 0.6 else 0.74
+        return 0.40 + 0.55 * up if up < 0.6 else 0.74
     return 0.70
 
 

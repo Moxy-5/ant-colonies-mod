@@ -131,9 +131,9 @@ class Puzzle(Whole):
     length, zoom, look = 10.4, 1.0, ([0, 18, -8], [12, 21, 26])
     STEP, FREE = 5.55, 7.62
     ROUND = 1.02                                           # seconds a turn
-    FOOT = (1.6, 0.0, -8.9)                                # where the right forefoot comes down, off its own place
-    down = staticmethod(track((.25, 0), (.95, 1), (1.45, 1), (2.0, .25), (4.1, .25), (4.55, 1.0), (5.0, .75), (5.5, .8), (5.95, .95), (6.2, .6), (6.42, .78),
-                              (6.75, .85), (7.3, .5), (7.6, .46), (7.86, -.62), (8.35, .15), (9.1, .1), (9.7, 0)))
+    FOOT = (3.2, 0.0, -8.9)                                # where the right forefoot comes down, off its own place
+    down = staticmethod(track((.25, 0), (.95, 1), (1.45, 1), (2.0, .25), (4.1, .25), (4.55, 1.0), (5.0, .75), (5.5, .8), (5.95, .95), (6.2, .82), (6.42, .92),
+                              (6.75, 1.0), (7.3, .95), (7.6, .92), (7.86, -.62), (8.35, .15), (9.1, .1), (9.7, 0)))
     whirl = staticmethod(track((1.35, 0), (2.2, 1), (3.55, 1), (4.05, 0)))
     pull = staticmethod(track((5.95, 0), (6.18, .55), (6.45, .15), (6.75, .2), (7.3, 1), (7.62, 1.05), (7.95, 1.5), (8.5, 0)))
     tilt = staticmethod(track((.5, 0), (1.0, -7), (1.5, -7), (1.9, 0), (4.1, 0), (4.5, 11), (5.2, 11), (5.6, 0), (6.4, 0), (6.6, -8), (6.85, -8), (7.1, 0)))
@@ -144,11 +144,12 @@ class Puzzle(Whole):
         w, d, u, tilt, e = self.whirl(t), self.down(t), self.pull(t), self.tilt(t), self.ears(t)
         side, nod = w * math.sin(turn), w * math.cos(turn)
         shake = math.sin((t - 8.65) * 2 * math.pi * 2.8) * bump(t, 8.6, 9.75)
-        strain = math.sin(t * 38) * .5 * smooth((t - 6.95) / .3) * (1 - smooth((t - 7.55) / .08))
+        strain = math.sin(t * 38) * 1.1 * smooth((t - 6.95) / .3) * (1 - smooth((t - 7.55) / .08))
         shut = max(bump(t, 1.0, 1.25), bump(t, 4.7, 4.95), bump(t, 6.12, 6.4), smooth((t - 7.0) / .2) * (1 - smooth((t - 7.66) / .1)) * .75,
                    smooth((t - 8.55) / .12) * (1 - smooth((t - 9.6) / .2)) * .85)
+        loose = .1 + .9 * smooth((t - self.FREE) / .12)                          # caught, it pulls low and backward; free, it goes up
         flop = 5 * math.sin(turn - .9) * w
-        return {'body': ((-3.2 * u, 0, -2.2 * side + 1.2 * shake), (-.9 * side, 0, 0)), 'chest': ((2.2 * d - 2 * u, 1.5 * side, 0),),
+        return {'body': ((-3.2 * u * loose, 0, -2.2 * side + 1.2 * shake), (-.9 * side, 0, 0)), 'chest': ((2.2 * d - 2 * u * loose, 1.5 * side, 0),),
                 'neck': ((8 * d + 6 * nod - 5 * u, 11 * side + 7 * shake, 0),),
                 'head': ((15 * d + 10 * nod - 7 * u + strain, 15 * side + 11 * shake, 9 * side + tilt + 7 * shake),),
                 'jaw': ((5 * bump(t, 6.1, 6.6) + 12 * bump(t, 7.6, 8.3), 0, 0),),
@@ -157,7 +158,7 @@ class Puzzle(Whole):
 
     def hips(self, t):
         u = self.pull(t)
-        return 1.2 * u + .25 * abs(self.whirl(t)), 1.2 * u
+        return 1.5 * u + .25 * abs(self.whirl(t)), 1.7 * u
 
     def feet(self, t):
         out = {}
@@ -166,8 +167,11 @@ class Puzzle(Whole):
         if t > a:
             go, back = smooth((t - a) / (b - a)), smooth((t - self.FREE) / .42)
             f = go * (1 - back)
-            up = 3.6 * math.sin(math.pi * min(1, (t - a) / (b - a))) + 1.7 * go * (1 - back) + 4.5 * math.sin(math.pi * max(0, min(1, (t - self.FREE) / .42)))
+            up = 3.6 * math.sin(math.pi * min(1, (t - a) / (b - a))) + 2.3 * go * (1 - back) + 4.5 * math.sin(math.pi * max(0, min(1, (t - self.FREE) / .42)))
             out['fr'] = (x * f, up, z * f, 12 * math.sin(math.pi * min(1, (t - a) / (b - a))) - 5 * f)
+        slip = smooth((t - 7.12) / .12) * (1 - smooth((t - 7.42) / .2))                 # it pulls so hard that a hind foot slips
+        if slip:
+            out['bl'] = (0, .15 * slip, -2.6 * slip, 0)
         # thrown back, its hind feet and the other forefoot catch it with half a step, and come home while it shakes itself
         for tag, s, home in (('bl', 7.72, 9.05), ('fl', 7.9, 9.3), ('br', 8.02, 9.55)):
             go, back = smooth((t - s) / .3), smooth((t - home) / .4)
@@ -208,7 +212,8 @@ class Puzzle(Whole):
         now = [list(p) for p in idle[0]]
         was, out = [list(p) for p in now], [[list(p) for p in now]]
         foot0 = el.rig.legs['fr']['p2']
-        under = [foot0[0] + self.FOOT[0], 1.25, foot0[2] + self.FOOT[2] - 1.7]          # the tip, under its own foot
+        toes = [foot0[0] + self.FOOT[0], 0, foot0[2] + self.FOOT[2]]
+        pin6, under = vadd(toes, [-1.7, 1.3, -3.0]), vadd(toes, [-3.7, 1.4, -1.6])     # its end lies under the toes and sticks out beside them
         for k in range(1, n):
             t = k * self.DT
             hang = seen(k, rest)
@@ -225,23 +230,26 @@ class Puzzle(Whole):
                 f = .010 / i
                 now[i] = [a + (b - a) * f for a, b in zip(now[i], hang[i])]
             if come:
-                f = .035 * come
+                f = .10 * come
                 now[7] = [a + (b - a) * f for a, b in zip(now[7], under)]
-                now[6] = [a + (b - a) * f * .6 for a, b in zip(now[6], vadd(under, [0, 1.0, -3.4]))]
+                now[6] = [a + (b - a) * f * .6 for a, b in zip(now[6], pin6)]
             legs = seen(k, None)
             taut = 1 - .24 * smooth((t - 6.0) / 1.2) if held else 1.0          # caught, it pulls itself short
+            if not held:
+                caught = [list(now[6]), list(now[7])]
             for _ in range(14):
                 now[0], now[1] = list(hang[0]), [a + (b - a) * (.03 if held else .35) for a, b in zip(now[1], hang[1])]
                 if held:
-                    now[7] = list(under)
-                for i in range(7):
+                    press = smooth((t - self.STEP + .06) / .14)            # the foot presses it into its place, it does not snap there
+                    now[6], now[7] = ([a + (b - a) * press for a, b in zip(c, d)] for c, d in zip(caught, (pin6, under)))
+                for i in range(6 if held else 7):
                     d = vsub(now[i + 1], now[i])
                     far = vlen(d) or 1e-6
-                    a, b = (0, 1) if i == 0 else (1, 0) if i == 6 and held else (.5, .5)
+                    a, b = (0, 1) if i == 0 else (1, 0) if i == 5 and held else (.5, .5)
                     g = (far - L[i] * taut) / far
                     now[i] = vadd(now[i], [c * g * a for c in d])
                     now[i + 1] = vsub(now[i + 1], [c * g * b for c in d])
-                for i in range(1, 7):                      # it bends as a hose, never at one joint
+                for i in range(1, 6 if held else 7):       # it bends as a hose, never at one joint
                     m = [(a + b) / 2 for a, b in zip(now[i - 1], now[i + 1])]
                     off = vsub(now[i], m)
                     o, most = vlen(off), .24 * L[min(6, i)]
@@ -249,9 +257,9 @@ class Puzzle(Whole):
                         c = [(1 - most / o) * v for v in off]
                         now[i] = vsub(now[i], [v * .5 for v in c])
                         for j in (i - 1, i + 1):
-                            if j and not (held and j == 7):
+                            if j and not (held and j > 5):
                                 now[j] = vadd(now[j], [v * .25 for v in c])
-                for i in range(2, 8):
+                for i in range(2, 6 if held else 8):
                     now[i][1] = max(now[i][1], 1.9 if i < 7 else 1.2)
                     chin = vadd(hang[2], [0, 0, 0])
                     if now[i][1] > chin[1] - 5 and now[i][2] > chin[2] + 1.6:
@@ -284,17 +292,21 @@ class Puzzle(Whole):
 BANK, TOP = -12.5, -1.8                                    # where the ground ends and how far under it the water lies (calf pixels)
 
 
+EAR = 30                                                   # bowed, its ears swing off its forelegs
+
+
 class Kneel(Whole):
     """It tries as its mother does: the tip in the water, up it comes, and all that is in it dribbles out. So it goes down in
     front, one knee and then the other, its rump in the air, throws the trunk aside and puts its whole mouth in."""
     length, zoom, look = 11.2, 1.0, ([0, 14, -12], [12, 20, 26])
     LAP = (5.0, 8.7)
-    low = staticmethod(track((2.75, 0), (3.45, .45), (3.7, .5), (4.5, 1), (8.95, 1), (9.7, .42), (9.85, .38), (10.4, 0)))
+    low = staticmethod(track((2.75, 0), (3.45, .45), (3.7, .5), (4.5, 1), (6.35, 1), (6.75, .84), (7.2, .84), (7.6, 1), (8.95, 1), (9.7, .42), (9.85, .38), (10.4, 0)))
     knee_l = staticmethod(track((2.8, 0), (3.5, 1), (9.3, 1), (9.95, 0)))
     knee_r = staticmethod(track((3.55, 0), (4.3, 1), (8.95, 1), (9.55, 0)))
     dip = staticmethod(track((.15, 0), (.8, 1), (1.45, 1), (2.0, -.3), (2.5, -.15), (2.9, .3), (3.5, 0)))
-    mouth_in = staticmethod(track((3.9, 0), (4.95, 1), (8.55, 1), (9.2, -.12), (9.7, 0)))
-    GULPS = (5.3, 6.0, 6.75, 7.6)
+    mouth_in = staticmethod(track((3.9, 0), (4.95, 1), (6.35, 1), (6.75, -.05), (7.2, 0), (7.6, 1), (8.55, 1), (9.2, -.12), (9.7, 0)))
+    GULPS = (5.1, 5.7, 7.65, 8.15)
+    DROPS = ((6.5, 7.45, 45), (8.85, 9.7, 35), (9.95, 10.75, 90))       # it runs from its chin when it looks up, and flies as it shakes
     # where it holds the trunk while it drinks: out to its left and up off the water
     aim = [(0.00, [0, 14, -50, 17, 0, 0, -1, -.45, 1.0, .5, 0, 0]),
            (0.80, [0, -1.0, -61, -4, 0, 0, -1, -.2, .9, .35, 1, 0]),
@@ -310,17 +322,18 @@ class Kneel(Whole):
         k, d, m = self.low(t), self.dip(t), self.mouth_in(t)
         gulp = sum(bump(t, g, g + .5) for g in self.GULPS)
         look = keyed([(1.5, 0), (2.0, 1), (2.65, 1), (3.1, 0)], t)              # at the dribbling thing
-        shake = math.sin((t - 9.95) * 2 * math.pi * 3.2) * bump(t, 9.85, 10.85)
-        flap = bump(t, 5.6, 6.7) + bump(t, 7.3, 8.3)
+        shake = math.sin((t - 9.95) * 2 * math.pi * 3.2) * bump(t, 9.8, 10.95)
+        flap = bump(t, 5.3, 6.2) + bump(t, 6.5, 7.4) + bump(t, 7.8, 8.6)
         ear = 8 * d + 12 * look + 9 * flap + 4 * k
         shut = max(bump(t, .6, .85), bump(t, 2.3, 2.5), .7 * m if m > 0 else 0, .85 * bump(t, 9.9, 10.8))
         wag = math.sin(t * 5.2) * k
         rock = keyed([(3.1, 0), (3.55, 1), (4.1, -.6), (4.6, 0), (9.0, 0), (9.4, -.8), (9.95, 0)], t)
-        return {'body': ((34 * k, 0, 2.6 * rock), (-.8 * rock, 0, 0)), 'chest': ((6 * k, 0, 0),), 'hips': ((-14 * k, 0, 1.5 * wag),),
-                'neck': ((7 * d + 4 * m + 1.5 * gulp - 12 * (k - m if k > m else 0), 0, 0),),
-                'head': ((9 * d - 12 * m + 3 * gulp + 4 * look - 22 * (k - m if k > m else 0), 6 * look + 10 * shake, -8 * look - 7 * m + 6 * shake),),
-                'jaw': ((13 * m + 7 * gulp, 0, 0),), 'tongue': ((5 * m, 0, 0),),
-                'ear_l': ((0, ear + 15 * shake, 0),), 'ear_r': ((0, -ear + 15 * shake, 0),),
+        sway = math.sin(t * 3.1) * k                                            # its rump goes from side to side all the while
+        return {'body': ((34 * k + 1.4 * gulp, 0, 2.6 * rock + 1.8 * sway + 1.5 * shake), (-.8 * rock, 0, 0)), 'chest': ((6 * k, 0, 0),), 'hips': ((-14 * k, 0, 1.5 * wag),),
+                'neck': ((7 * d + 4 * m + 1.5 * gulp - 12 * (k - m if k > m else 0), 7 * shake, 0),),
+                'head': ((9 * d - 12 * m + 3 * gulp + 4 * look - 22 * (k - m if k > m else 0), 6 * look + 17 * shake, -8 * look - 7 * m + 11 * shake),),
+                'jaw': ((13 * max(m, .0) + 9 * gulp + 5 * bump(t, 6.6, 7.3), 0, 0),), 'tongue': ((5 * m, 0, 0),),
+                'ear_l': ((EAR * k, ear + 24 * shake, 0),), 'ear_r': ((EAR * k, -ear + 24 * shake, 0),),
                 'tail_1': ((-18 * k, 0, 10 * wag),), 'tail_2': ((-10 * k, 0, 13 * wag),), **lids(shut, CALF_LID)}
 
     def hips(self, t):
@@ -351,7 +364,7 @@ class Kneel(Whole):
             at = vadd(mat_vec(R, [0, 15.6, -21]), T)
             for i in range(3):                             # rings from its lips, and from the trunk's try
                 f = (t * .9 + i / 3) % 1
-                if self.LAP[0] < t < self.LAP[1]:
+                if self.LAP[0] < t < self.LAP[1] and not 6.5 < t < 7.4:
                     spot = [at[0], TOP + .05, at[2]]
                 elif .8 < t < 2.9:
                     spot = [0, TOP + .05, -26]
@@ -359,7 +372,28 @@ class Kneel(Whole):
                     spot = AWAY
                 out.append(box(spot, (2.2 + 7 * f, .05 + .01 * i, 2.2 + 7 * f)))
             return out
-        return [hf.Actor('prop:4f8fc0,b08d58,79b4da,6ba9d3,5f9fcb', pool)] + water.actors()
+        return [hf.Actor('prop:4f8fc0,b08d58,79b4da,6ba9d3,5f9fcb', pool)] + water.actors() + [chin_drops(el, self)]
+
+
+def chin_drops(el, scene):
+    """What runs and flies from its wet chin."""
+    import random
+    r, born = random.Random(3), []
+    lip = lambda t: (lambda f: vadd(mat_vec(f[0], [0, 15.6, -21]), f[1]))(el.frame(el.body(scene, t), 'jaw'))
+    for a, b, rate in scene.DROPS:
+        for i in range(int((b - a) * rate)):
+            t = a + (i + r.random()) / rate
+            p, q = lip(t), lip(t + 1 / 60)
+            born.append((t, vadd(p, [r.uniform(-1.6, 1.6), 0, r.uniform(-1, 1.5)]), [(d - c) * 60 * .8 + r.gauss(0, 7) for c, d in zip(p, q)], r.uniform(.22, .52)))
+
+    def at(t):
+        out = []
+        for t0, p, v, h in born:
+            f = t - t0
+            y = p[1] + v[1] * f - 118 * f * f
+            out.append(box([p[0] + v[0] * f, y, p[2] + v[2] * f], (h, h * 1.3, h)) if f > 0 and y > TOP else box(AWAY, 0))
+        return out
+    return hf.Actor('prop:' + ','.join(('8fd0ea', '79b4da', 'b5e3f3')[i % 3] for i in range(len(born))), at)      # (a colour for every box)
 
 
 # --- the mud bath ---------------------------------------------------------------------------------------------------------
@@ -414,9 +448,9 @@ class MudBath(Whole):
     """It kicks the mud loose with a forefoot, scoops a trunkful, and throws it over one shoulder; again, over the other; then
     it stands there muddy and thoroughly pleased."""
     FORM = 'african_elephant'
-    length, zoom, look = 11.4, 1.0, ([0, 48, -14], [12, 58, 66])
+    length, zoom, look = 11.4, .86, ([0, 48, -20], [12, 58, 66])
     STUFF, speed, tight = 'mud', 158.0, 1.0
-    COATS = ((0, None), (4.85, 1), (5.0, 3), (7.75, 4), (7.95, 6))   # it lands and stays
+    COATS = ((0, None), (4.7, 1), (4.95, 2), (5.25, 3), (7.6, 4), (7.85, 5), (8.15, 6))   # it lands and stays
     KICKS = ((.7, 1.35), (1.45, 2.1))
     FLING = ((4.22, 4.52), (7.12, 7.42))
     aim = [(0.00, [0, 14, -50, 17, 0, 0, -1, -.45, 1.0, .5, 0, 0]),
@@ -434,8 +468,10 @@ class MudBath(Whole):
            (6.73, [-1, 62, -96, -70, 0, 0, -1, .1, 1.0, .5, 1, 1]),
            (7.10, [-13, 83, -60, -226, -.25, -.1, -.2, -1, 1.1, .5, 1, 1]),
            (7.40, [-16, 82, -55, -250, -.3, -.1, -.2, -1, 1.1, .5, 1, 1]),
-           (8.50, [0, 22, -74, -50, 0, 0, -1, -.8, 1.0, .5, 1, 0]),
-           (9.50, [0, 14, -50, 17, 0, 0, -1, -.45, 1.0, .5, 0, 0])]
+           (8.45, [0, 24, -84, -50, 0, 0, -1, -.6, 1.0, .5, 1, 1]),
+           (9.40, [0, 17, -66, 55, 0, 0, -1, -.6, 1.0, .5, 1, 1]),              # a lazy curl in and out, between its tusks
+           (10.2, [0, 20, -78, -40, 0, 0, -1, -.6, 1.0, .5, 1, 1]),
+           (11.0, [0, 14, -50, 17, 0, 0, -1, -.45, 1.0, .5, 0, 0])]
     dip = staticmethod(track((.2, 0), (.9, .8), (2.0, .8), (2.8, 1.3), (3.45, 1.2), (4.0, 0), (4.6, 0), (5.5, 1.3), (6.3, 1.2), (6.9, 0), (7.6, 0)))
     up = staticmethod(track((3.5, 0), (4.05, 1), (4.45, 1), (5.2, 0), (6.4, 0), (6.95, 1), (7.4, 1), (8.4, 0)))
     side = staticmethod(track((3.4, 0), (4.1, 1), (4.5, 1), (5.2, 0), (6.3, 0), (7.0, -1), (7.4, -1), (8.2, 0)))
@@ -446,12 +482,13 @@ class MudBath(Whole):
         kick = sum(bump(t, *k) for k in self.KICKS)
         heave = bump(t, 3.55, 4.4) + bump(t, 6.45, 7.3)
         shake = math.sin((t - 8.6) * 2 * math.pi * 2.6) * bump(t, 8.5, 9.8)
-        flap = bump(t, 4.3, 5.2) + bump(t, 7.2, 8.1) + bump(t, 9.7, 10.7)
+        flap = bump(t, 4.3, 5.2) + bump(t, 7.2, 8.1) + bump(t, 9.0, 10.0) + bump(t, 10.1, 11.1)
+        sway = math.sin((t - 8.2) * 2 * math.pi / 1.7) * smooth((t - 8.2) / .5) * (1 - smooth((t - 10.6) / .7))
         bliss = smooth((t - 7.3) / .4) * (1 - smooth((t - 10.6) / .5))
         shut = max(bump(t, 2.5, 2.8), smooth((t - 3.95) / .1) * (1 - smooth((t - 4.7) / .2)) * .85, .75 * bliss)
         ear = 14 * d + 8 * u + 15 * flap
-        return {'body': ((-1.2 * heave, 0, -2.0 * l), (1.6 * l, 0, 0)), 'chest': ((1.2 * d - 2.2 * heave, 0, 0),),
-                'neck': ((6 * d - 6 * u, 4 * s, 0),), 'head': ((7 * d - 9 * u - 1.5 * kick, 5 * s + 5 * shake, 4 * s + 4 * shake),),
+        return {'body': ((-1.2 * heave, 0, -2.0 * l + 2.2 * sway), (1.6 * l + 1.3 * sway, 0, 0)), 'chest': ((1.2 * d - 2.2 * heave, 0, 0),),
+                'neck': ((6 * d - 6 * u, 4 * s, 0),), 'head': ((7 * d - 9 * u - 1.5 * kick, 5 * s + 5 * shake - 3 * sway, 4 * s + 4 * shake - 5 * sway),),
                 'jaw': ((9 * u + 6 * bliss, 0, 0),), 'ear_l': ((0, ear + 13 * shake, 0),), 'ear_r': ((0, -ear + 13 * shake, 0),),
                 'tail_1': ((0, 0, 9 * math.sin(t * 4) * bliss),), 'tail_2': ((0, 0, 11 * math.sin(t * 4 - .6) * bliss),), **lids(shut, 3.7)}
 
@@ -475,6 +512,9 @@ class MudBath(Whole):
         fr = el.rig.legs['fr']['p2']
 
         def kicked(t):
+            for a, b in ((2.95, 3.3), (5.8, 6.12)):        # the trunk's tip digs in and it slops up around it
+                if a < t < b:
+                    return el.tip(el.pose(self, round(t * 30) / 30)), unit([0, 1, .5]), .3
             f = self.feet(t).get('fr', (0, 0, 0, 0))
             on = max(smooth((t - a - .3) / .03) * (1 - smooth((t - a - .42) / .08)) for a, _ in self.KICKS)
             return [fr[0], 1.5, fr[2] + f[2] - 7], unit([0, .62, -1]), on * .8
@@ -486,7 +526,7 @@ class MudBath(Whole):
             for a, b in ((3.12, self.FLING[0][0] + .12), (5.98, self.FLING[1][0] + .12)):
                 if a < t < b:                              # the scoop it carries, in the curl of the tip
                     g = min(1, (t - a) / .3)
-                    out += [box(vadd(tip, [0, .6, 0]), (3.0 * g, 2.6 * g, 2.8 * g))]
+                    out += [box(vadd(tip, [0, .6, 0]), (3.9 * g, 3.3 * g, 3.6 * g))]
                     break
             else:
                 out.append(box(AWAY, 0))
