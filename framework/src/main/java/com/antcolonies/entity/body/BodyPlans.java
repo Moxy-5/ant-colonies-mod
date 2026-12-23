@@ -38,10 +38,11 @@ public final class BodyPlans {
      * One model's plan: role to bone, the head player's bones, the spine (the pieces of the body behind the thorax, front
      * to back), how the body climbs, and its soft joints (2026-12-12): the bones whose boxes bend into their parent's like a
      * hose where they would hinge, each with how far either side of the joint they blend (model pixels;
-     * {@code client/SoftMesh}).
+     * {@code client/SoftMesh}). {@code legsIn} (2026-12-23): how it draws its legs in where it is narrow; null: it never does.
      */
     public record Plan(String model, Map<String, String> bones, Set<String> headPlayer, List<Piece> spine, Climb climb,
-                       @Nullable Gaits gaits, @Nullable ClipMap clipMap, @Nullable Turns turns, Map<String, Float> soft) {
+                       @Nullable Gaits gaits, @Nullable ClipMap clipMap, @Nullable Turns turns, Map<String, Float> soft,
+                       @Nullable LegsIn legsIn) {
         /** The model's bone for a role (the role itself if the plan does not name it). */
         public String bone(String role) {
             return bones.getOrDefault(role, role);
@@ -67,6 +68,15 @@ public final class BodyPlans {
                 float maxYaw) {
             this(joints, shares, hinge, from, to, maxPitch, maxYaw, maxPitch, maxPitch);
         }
+    }
+
+    /**
+     * The legs-in walk ({@code client/LegsIn}): how an insect draws its legs in where it is narrow. {@code least}: the
+     * closest in its feet come, a share of how far out they usually stand; {@code beside}: the room it leaves on its half
+     * of a passage, so that a nestmate as big can come past; {@code spread}: how far its front feet go forward and its
+     * hind feet back when they are drawn in (both pixels of a block, however big the insect).
+     */
+    public record LegsIn(double least, double beside, double spread) {
     }
 
     /**
@@ -273,8 +283,13 @@ public final class BodyPlans {
         if (json.has("soft")) {
             json.getAsJsonObject("soft").entrySet().forEach(e -> soft.put(bones.getOrDefault(e.getKey(), e.getKey()), e.getValue().getAsFloat()));
         }
+        LegsIn legsIn = null;
+        if (json.has("legs_in")) {
+            JsonObject l = json.getAsJsonObject("legs_in");
+            legsIn = new LegsIn(l.get("least").getAsDouble(), l.get("beside").getAsDouble(), l.get("spread").getAsDouble());
+        }
         return new Plan(model, Collections.unmodifiableMap(bones), Collections.unmodifiableSet(head), List.copyOf(spine), climb,
-                Gaits.read(json), ClipMap.read(json), Turns.read(json), Map.copyOf(soft));
+                Gaits.read(json), ClipMap.read(json), Turns.read(json), Map.copyOf(soft), legsIn);
     }
 
     @Nullable

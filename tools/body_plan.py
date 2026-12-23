@@ -47,6 +47,11 @@ The files are <mod>/src/main/resources/assets/<mod name>/body_plans/<model>.json
             crack: {bone: how far either side of its pivot it blends with its parent, model px}. Drawn by the game
             (client/SoftMesh) and the viewer pages (tools/soft_joints.py has the rule). Keep it short of the pivots of the
             legs and whatever else hangs from the two bones, or they come loose.
+  legs_in   (2026-12-23, docs/plans/half-tunnels.md piece 1; insects, optional: without it the legs never change) the legs-in
+            walk (client/LegsIn): "least" (the closest in the feet come, a share of how far out they usually stand),
+            "beside" (the room left on its half of a passage for a nestmate to come past, pixels of a block) and "spread"
+            (how far the front feet go forward and the hind feet back when drawn in, pixels of a block). A new model of the
+            same insect keeps this line.
   course    (animals; the Animal Maker Engine step A, 2026-11-20) its entries on the measuring course, one per course
             animal (usually one, named as the plan; the crocodile's young are entries of its plan): "id" (summon id),
             "data" (summon data: its size fixed), "walk" and "dash" (the speeds its goals send it at), "bpt" (blocks a

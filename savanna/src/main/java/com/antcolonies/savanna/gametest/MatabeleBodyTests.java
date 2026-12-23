@@ -2,15 +2,24 @@ package com.antcolonies.savanna.gametest;
 
 import static com.antcolonies.gametest.TestScenes.*;
 
+import com.antcolonies.client.SideRoom;
 import com.antcolonies.entity.AbstractAntEntity;
 import com.antcolonies.savanna.SavannaMod;
+import com.antcolonies.savanna.command.NarrowPassage;
 import com.antcolonies.savanna.entity.MatabeleEntity;
 import com.antcolonies.savanna.registry.SavannaEntities;
 
+import java.util.List;
+
+import org.joml.Matrix4f;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -83,5 +92,49 @@ public class MatabeleBodyTests {
                 .thenWaitUntil(() -> helper.assertTrue(groomedTicks[1] >= AbstractAntEntity.GROOM_ONE_TICKS,
                         "the idle ant has not cleaned an antenna and stood again (" + groomedTicks[0] + " ticks cleaning)"))
                 .thenSucceed();
+    }
+
+    /**
+     * The passage of {@code /antcolonies legsin} (docs/plans/half-tunnels.md, piece 1): the bodies of a 15 mm Matabele and
+     * the biggest really go through a passage 8 pixels wide and 8 tall, there and back, past each other, touching nothing.
+     */
+    @GameTest(template = "arena", timeoutTicks = 1200)
+    public static void bigMatabeleWalkAPassageEightPixelsWide(GameTestHelper helper) {
+        BlockPos middle = helper.absolutePos(new BlockPos(MIDDLE, SURFACE, MIDDLE));
+        List<MatabeleEntity> ants = NarrowPassage.build(helper.getLevel(), middle, Direction.SOUTH);
+        // What the legs-in walk sees of the real stairs and glass: 4 pixels to each side; and what looking costs.
+        SideRoom room = new SideRoom();
+        MatabeleEntity first = ants.get(0);
+        Matrix4f body = new Matrix4f().translation(0.5F, 0.5F, 0.25F).rotateY((float) Math.PI / 2.0F).scale(0.336F);
+        long best = Long.MAX_VALUE;
+        for (int round = 0; round < 20; round++) {
+            long start = System.nanoTime();
+            for (int i = 0; i < 2000; i++) {
+                room.gather(helper.getLevel(), first, middle, body, 0.3, 1.2, 2.4);
+            }
+            best = Math.min(best, (System.nanoTime() - start) / 2000);
+        }
+        com.antcolonies.ColonyFrameworkMod.LOGGER.info("[legs-in] looking at the blocks beside one insect: {} ns", best);
+        helper.assertTrue(room.look(body, 0.3, 0.0, 0.8) && Math.abs(room.left * 16.0 - 4.0) < 0.01 && Math.abs(room.right * 16.0 - 4.0) < 0.01,
+                "the passage is not 8 pixels wide to the legs: " + room.left * 16.0 + " and " + room.right * 16.0);
+        AABB inside = new AABB(middle).inflate(0.5, 0.0, 0.0);
+        int[] ticksInside = new int[2];
+        helper.onEachTick(() -> {
+            for (int i = 0; i < 2; i++) {
+                MatabeleEntity ant = ants.get(i);
+                if (inside.contains(ant.position())) {
+                    ticksInside[i]++;
+                    helper.assertTrue(helper.getLevel().noCollision(ant, ant.getBoundingBox()), "a body is in the wall");
+                    helper.assertTrue(Math.abs(ant.getY() - middle.getY() - 0.5) < 0.01, "a body is not on the passage's floor: " + ant.position());
+                }
+            }
+        });
+        helper.succeedWhen(() -> {
+            for (int i = 0; i < 2; i++) {
+                helper.assertTrue(NarrowPassage.turnsOf(ants.get(i)) >= 3 && ticksInside[i] > 20, "ant " + i + " has not walked through and back: "
+                        + NarrowPassage.turnsOf(ants.get(i)) + " turns, " + ticksInside[i] + " ticks inside, at " + ants.get(i).position().subtract(net.minecraft.world.phys.Vec3.atBottomCenterOf(middle)));
+            }
+            ants.forEach(net.minecraft.world.entity.Entity::discard);
+        });
     }
 }

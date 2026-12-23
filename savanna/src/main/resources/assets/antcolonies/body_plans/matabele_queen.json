@@ -181,6 +181,7 @@
    "max_down": 12
   }
  ],
+ "legs_in": {"least": 0.48, "beside": 0.98, "spread": 0.8},
  "climb": {
   "front_feet": 11.29,
   "hind_feet": 7.21,

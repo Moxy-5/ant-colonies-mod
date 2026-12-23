@@ -3,14 +3,17 @@ package com.antcolonies.client;
 import com.antcolonies.entity.AbstractAntEntity;
 import com.antcolonies.entity.body.BodyPlans;
 
+import org.jetbrains.annotations.Nullable;
+
 import net.minecraft.resources.ResourceLocation;
 import software.bernie.geckolib.animation.AnimationState;
+import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.model.DefaultedEntityGeoModel;
 
 /**
  * The model of an ant or termite with the live layer on top of its clips ({@link BodyLanguage}): the head turned toward
- * what it looks at (the animation engine, step 6) and the waist bending over edges and round turns (step 9). The bones
- * it bends come from the model's body plan ({@link BodyPlans}).
+ * what it looks at (the animation engine, step 6) and the waist bending over edges and round turns (step 9), and the legs drawn in where it is narrow
+ * ({@link LegsIn}). The bones it bends come from the model's body plan ({@link BodyPlans}).
  */
 public class InsectModel<T extends AbstractAntEntity> extends DefaultedEntityGeoModel<T> {
     /** The geo model last drawn and its body plan (the queen draws the worker's model, so she gets the worker's plan). */
@@ -18,6 +21,13 @@ public class InsectModel<T extends AbstractAntEntity> extends DefaultedEntityGeo
     /** {@link BodyPlans#reads} when the plan was taken: read again, it is asked for again. */
     private int planReads = -1;
     private BodyPlans.Plan plan;
+    /** Its legs for the legs-in walk (null: it has none), and the plan and the bone they were made from. */
+    @Nullable
+    private LegsIn legs;
+    @Nullable
+    private BodyPlans.Plan legsPlan;
+    @Nullable
+    private GeoBone firstLeg;
 
     /** The model its body plan is kept under, when that is not the model drawn (a far look: the full model's). */
     private ResourceLocation planFrom;
@@ -62,7 +72,27 @@ public class InsectModel<T extends AbstractAntEntity> extends DefaultedEntityGeo
     @Override
     public void setCustomAnimations(T insect, long instanceId, AnimationState<T> state) {
         super.setCustomAnimations(insect, instanceId, state);
-        BodyLanguage.apply(insect, state, name -> getAnimationProcessor().getBone(name), planOf(insect));
+        BodyPlans.Plan its = planOf(insect);
+        BodyLanguage.apply(insect, state, name -> getAnimationProcessor().getBone(name), its);
+        LegsIn narrow = legsOf(its);
+        if (narrow != null) {
+            narrow.apply(insect, insect.getAnimatableInstanceCache().getManagerForId(instanceId), its, state.getPartialTick());
+        }
+    }
+
+    /** The legs of the model drawn now, for the legs-in walk ({@link LegsIn}), or null when its plan does not have it. */
+    @Nullable
+    private LegsIn legsOf(@Nullable BodyPlans.Plan its) {
+        if (its == null || its.legsIn() == null) {
+            return null;
+        }
+        GeoBone first = getAnimationProcessor().getBone(its.bone("leg_l1"));
+        if (its != legsPlan || first != firstLeg) {
+            legs = LegsIn.of(its, name -> getAnimationProcessor().getBone(name));
+            legsPlan = its;
+            firstLeg = first;
+        }
+        return legs;
     }
 
     private BodyPlans.Plan planOf(T insect) {
