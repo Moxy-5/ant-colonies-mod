@@ -64,7 +64,7 @@ public final class SoilPileRenderer extends EntityRenderer<SoilPile> {
             Vec3 heap = pile.drawnAt(part).subtract(at);
             for (int i = 0; i < LUMPS; i++) {
                 // (every lump has its own turn to come, so that the others lie still while the heap grows)
-                float in = Math.min(1.0F, (share - i * 0.618034F % 1.0F) * 20.0F);
+                float in = Math.min(1.0F, (share - i * 0.7548777F % 1.0F) * 20.0F);
                 if (in <= 0.0F) {
                     continue;
                 }

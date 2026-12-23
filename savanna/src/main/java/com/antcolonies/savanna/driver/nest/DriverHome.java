@@ -282,6 +282,9 @@ public final class DriverHome {
     private void look(ServerLevel level) {
         for (int i = 0; i < jobs.size(); i++) {
             states[i] = DriverSoil.state(level, jobs.get(i));
+            if ((states[i] == State.DONE || states[i] == State.BLOCKED) && colony != null) {
+                DriverSoil.stopUp(level, jobs.get(i));
+            }
             if (states[i] == State.BLOCKED && DriverSoil.mend(level, jobs.get(i))) {
                 states[i] = DriverSoil.state(level, jobs.get(i));
             }

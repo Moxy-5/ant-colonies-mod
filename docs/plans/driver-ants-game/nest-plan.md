@@ -474,3 +474,18 @@ Small tunnels, larder, real prey and fights, biting the player, guards, real ant
 - **Known, open:** a player who digs away the ground under the only slope, or under the queen, breaks the nest (told to the digging session); a flooded room drowns them; the hunting column is thin, for only 80 of the ants are real.
 - **Food.** She walks up to the edge of the grubs' heap, faces it and lays down a small bit of prey (a `SoilPile` of size 0.006: a digger's heap was as big as a soldier). Where the grubs are drawn stands in `client/curtain/BroodHeap`; `DriverTrailGoal` holds the same place: change both.
 - **The film** `Blockbench/Driver-ant-films/films/nest_in_game.mp4`: scenes `tools/film/driver_nest_wild`, `_start` and `_life`, joined by `python tools/driver_nest_film.py`.
+
+## 15. What came out differently (digging session, 23 December)
+
+- **The heap** is made of real cubes of the soil that was dug (`CutSoils.lay`), not of `SpoilBlock` layers: as many cubes as came out. It runs out thin towards the ground (`DriverHeap`), grows up to 3 cubes higher when it is full, goes round flowers and torches, and keeps off the slopes, the queen's waiting place and her whole way to the hole: loose soil is a wall to her.
+- **Where the queen waits** is always a place from which a real route leads to the hole (up to 20 are asked), the ones outside her first hole first. If she has found no way in for a minute after the room is ready, she is set down at the mouth (`letTheQueenIn`).
+- **At the wall** (3.1) a digger stands right before the soil and goes in under it: the foot is a cube or two ahead of what hangs above, and that comes down as she goes on (`DriverFace`). Digging the whole front layer from the foot up looked wrong: she struck at the air under what was left.
+- **What is seen of it** (`SoilPile`): cracks, crumbs trickling while she scratches, lumps falling, then swept low under her onto the pile. A big pile stays where it lies when she goes on, a small one goes with her.
+- **The roof** is vaulted: soil stays under its edges (`vault`), hardly any at the front, or it hides the curtain. The floor stays whole. The first room is about 1,000 cubes, the whole nest about 2,000.
+- **Loads** are kept by the home (soil and count) and saved: when a carrier dies or becomes a number, her soil comes to the heap all the same.
+- **Mending:** a broken slope is trodden up again and a hole right under a slope or the floor is stopped up. Soil put on the cell they dig from comes loose after ten seconds.
+- **Caught ants:** whoever stands in the nest on no floor walks out by herself; only if the legs know no way is she set on the floor.
+- **On a slope** a broad body rests with its hitbox on the highest step, so it hung in the air and jerked. `settlesOnSlopes` draws the driver queen on the slope itself; the termite queen and the others still have the old look.
+- **The load in the jaws** is drawn a head too far ahead for every other insect (`CarriedLoadLayer.toBone`, the mistake of BUGS 78 once more). Put right for the driver ants only, because nothing of the termites may change now.
+- **Commands:** `driver show [ants] [seed] [empty]`, 0 ants: twenty arrive and dig; `driver digging` tells how far they are; `driver point` names a digger and a carrier for the film camera.
+- **The film:** scenes `tools/film/driver_nest_final` and `driver_nest_lived`, joined by `tools/burst_film.py`. How long the digging takes: `tools/film/driver_nest_time`.

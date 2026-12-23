@@ -65,7 +65,7 @@ cmd tick unfreeze
 cam off
 aim off
 lens 70
-camera 0 -61.0 1.9 180 0
+camera 0 -60.6 3.6 180 2
 wait 10
 cmd tick freeze
 burst glass 160 1
@@ -78,7 +78,7 @@ cmd antcolonies driver hurry
 wait 5
 cmd data merge entity @e[type=antcolonies:driver_ant_queen,limit=1] {CustomName:'"Queen"'}
 lens 60
-wait 620
+wait 480
 aim Queen
 cam slope 1.7 1.5 0.3
 wait 5
@@ -88,7 +88,7 @@ cmd tick unfreeze
 cam off
 aim off
 lens 70
-camera 0 -61.0 1.9 180 0
+camera 0 -60.6 3.6 180 2
 wait 900
 shot home
 cmd antcolonies driver look

@@ -7,7 +7,7 @@ lens 70
 camera 0.5 -60 7 180 0
 wait 20
 cmd execute positioned 0 -60 6 rotated 180 0 run antcolonies driver show 150 5
-camera 0 -60.8 2.6 180 0
+camera 0 -60.5 3.8 180 3
 lens 60
 wait 400
 cmd tick freeze

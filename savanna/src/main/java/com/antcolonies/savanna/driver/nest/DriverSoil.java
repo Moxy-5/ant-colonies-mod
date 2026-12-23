@@ -73,6 +73,27 @@ final class DriverSoil {
         return cubes + crumble(level, job.edges());
     }
 
+    /** A hole in the ground right under what they have dug (a player's, a blast's) is stopped up again after a while, when nobody
+     * digs there any more: the way would lead into it. Asked once a second. */
+    static void stopUp(ServerLevel level, DriverPlan.Job job) {
+        BlockPos under = job.parts().get(0).block().below();
+        BlockState there = level.getBlockState(under);
+        if (job.kind() == DriverPlan.Kind.BITES || !there.isAir() && !(there.canBeReplaced() && there.getFluidState().isEmpty())
+                || level.random.nextInt(30) != 0 || level.hasNearbyAlivePlayer(under.getX() + 0.5, under.getY() + 0.5, under.getZ() + 0.5, 4.0)) {
+            return;
+        }
+        BlockState soil = Blocks.DIRT.defaultBlockState();
+        for (Direction side : Direction.values()) {
+            BlockPos by = under.relative(side);
+            if (side != Direction.UP && DriverSite.isSoil(level.getBlockState(by))) {
+                soil = loose(CutSoils.soilAt(level, by));
+                break;
+            }
+        }
+        level.setBlock(under, soil, Block.UPDATE_ALL);
+        com.antcolonies.cubes.GroundVersions.mark(level, under);
+    }
+
     /** A slope that was finished and is broken away (a player, a blast) is trodden up again, if the ground under it is sound. */
     static boolean mend(ServerLevel level, DriverPlan.Job job) {
         BlockPos at = job.parts().get(0).block(), under = at.below();
