@@ -613,9 +613,34 @@ def last(boss):
     return count(boss, 'last', (), None, 8, 0, 22, 18, foot=5, r0=.6)
 
 
+def leaver(fd, legs, leg, u, ang, t0, T1):
+    """On this leg till t0; then she turns round, climbs down it head first, gets off and walks out to a place in the ring, where she turns and looks."""
+    a, r = fd.name('small'), fd.r
+    sd = r() * 40
+    t1 = t0 + .25 + max(.0, u - FIRST) / .24          # she is down there
+
+    def way(t):
+        k = T.clamp((t - t0 - .2) / max(.05, t1 - t0 - .2))
+        return FIRST + (max(u, FIRST) - FIRST) * (1 - k), ang + 4 * T.noise(.8 * t, sd), 180 * T.ease(t, t0, t0 + .35) + 10 * T.noise(.6 * t, sd + 7)
+    s0 = [legs.boss.at(t1 * i / 3) for i in range(4)]
+    clear = lambda g: min((lambda p: p[0][1] + .03 * p[2][1])(legs.on(s0[i], leg, u + (FIRST - u) * i / 3, g)) for i in range(4))  # noqa: E731
+    ang = ang if clear(ang) > .022 else max((ang + 30 * i for i in range(12)), key=clear)       # (a leg that lies on the ground: not on its underside)
+    on = On(a, legs, leg, way, 0, t1 + .5, seed=sd)
+    q, _, out = on.at(t1)[:3]
+    f = legs.foot(leg, t1)
+    o = T.unit(T.add((out[0], 0, out[2]), T.unit((f[0], 0, f[2])), .8))
+    x, z = f[0] + o[0] * .085, f[2] + o[2] * .085
+    mine = math.degrees(math.atan2(z, x))
+    e = next((q for q in (fd.find('small', lambda r, w=w: (lambda b, d: (math.cos(b) * d, math.sin(b) * d))(math.radians(mine + w * (r() - .5)), .62 + .42 * r()), .5, 30) for w in (40, 80, 140, 360)) if q), (x * 2, z * 2))
+    h0, go = T.heading(o), T.heading((e[0] - x, 0, e[1] - z))
+    far = math.dist((x, z), e) / .24
+    p = keys([(t1, x, z, h0), (t1 + .3, x + o[0] * .03, z + o[2] * .03, T.turn_to(h0, go)), (t1 + .3 + far, *e, go), (t1 + .8 + far, *e, T.heading((-e[0], 0, -e[1])))])
+    return Extra(a, [(-9, on, 0), (t1, Ground(a, p, t1, T1, seed=sd), .34)])
+
+
 @shot
 def fold(boss):
-    """They let go, step back and stand still."""
+    """They let go: those on the legs climb down, those at the feet step back; then all stand still and look."""
     T1 = seconds('fold')
     legs = Legs(boss, T1)
     fd, L = Field(19, rooms=rooms(boss, T1)), []
@@ -636,6 +661,9 @@ def fold(boss):
             t0 = .15 + .5 * r()
             p = keys([(t0, x, z, h), (t0 + .5, x - d[0] * .05, z - d[2] * .05, h), (t0 + far / .16 + .5, *e, T.heading((-e[0], 0, -e[1])))])
             L.append(Extra(a, [(-9, Ground(a, p, 0, T1, words=lambda t, t0=t0: dict(jaws=16 * T.pulse(t, t0 - .2, .15, .3), head=(8 * T.ease(t, 1.5, 3), 0, 0)), seed=sd), 0)]))
+    for l in T.LEGS:
+        for i in range(6):
+            L.append(leaver(fd, legs, l, *slot(legs, l, (3, 7, 1, 5, 0, 8)[i], r), .05 + .7 * r(), T1))
     for i in range(80):
         kind = ('small', 'small', 'medium')[int(r() * 3) % 3]
         q = fd.find(kind, B.ring(.66, 1.4), .5)
