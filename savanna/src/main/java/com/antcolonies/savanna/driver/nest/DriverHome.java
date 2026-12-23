@@ -424,12 +424,8 @@ public final class DriverHome {
         for (int j : openJobs(level)) {
             for (int half = 0; half < 2; half++) {
                 int h = half, job = j;
-                if (places.stream().anyMatch(p -> p.job == job && p.half == h) || soldier && (jobs.get(j).kind() == Kind.RAMP || soldiersDigging(level) > 0)) {
-                    continue;
-                }
-                DriverFace.Strike first = strike(level, ant, j, half, -1);
-                Pile over = first == null ? null : inTheWay(level, j, first);
-                if (first == null || over != null && over.carrier != null) {
+                if (places.stream().anyMatch(p -> p.job == job && p.half == h) || soldier && (jobs.get(j).kind() == Kind.RAMP || soldiersDigging(level) > 0)
+                        || strike(level, ant, j, half, -1) == null) {
                     continue;
                 }
                 Pile pile = pileAt(j, half);
@@ -546,6 +542,14 @@ public final class DriverHome {
     private Pile pileBehind(ServerLevel level, Place place, DriverFace.Strike strike) {
         Vec3 behind = DriverFace.pile(plan, strike.stand(), strike.yaw(), DriverFace.behind(strike));
         Pile pile = pileAt(place.job, place.half);
+        if (strike.down()) {                        // what fell from the wall lies where she steps back to: she shoves it back behind the pit
+            for (Pile there : piles) {
+                if (there.job == place.job && DriverFace.covers(there.at, strike)) {
+                    there.at = behind;
+                    show(level, there);
+                }
+            }
+        }
         if (pile != null && pile.cubes >= LOAD && pile.at.distanceTo(behind) > 0.6) {
             pile.half |= Pile.LEFT_BEHIND;
             pile = null;
@@ -629,19 +633,6 @@ public final class DriverHome {
             best.carrierUntil = now + KEPT;
         }
         return best;
-    }
-
-    /** The soil from the wall that lies where she would dig down now: it has to go first. Null if none does. */
-    @Nullable
-    Pile inTheWay(ServerLevel level, int job, DriverFace.Strike strike) {
-        if (strike.down()) {
-            for (Pile pile : piles) {
-                if (pile.job == job && pile.cubes > 0 && pile.restUntil <= level.getGameTime() && DriverFace.covers(pile.at, strike)) {
-                    return pile;
-                }
-            }
-        }
-        return null;
     }
 
     /** The digger clears the pile in her way herself. */

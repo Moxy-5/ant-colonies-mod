@@ -223,15 +223,6 @@ public final class DriverDigGoal extends Goal {
             go(Do.OUT);
             return;
         }
-        DriverHome.Pile over = home.inTheWay(level, place.job, strike);
-        if (over != null) {                         // what fell from the wall lies where she would dig down: it goes first
-            if (over.carrier == null && !ant.hasFullMandibles()) {
-                home.takePileOf(level, ant, over);
-            }
-            strike = null;
-            go(Do.OUT);
-            return;
-        }
         Vec3 to = strike.stand();
         double far = Math.hypot(to.x - ant.getX(), to.z - ant.getZ());
         if (far < DriverStep.THERE * 1.5 && Mth.degreesDifferenceAbs(ant.yBodyRot, strike.yaw()) < 4.0F) {
