@@ -100,7 +100,7 @@ public final class DriverLifeCommands {
         return "Driver ants at " + colony.getCenter().toShortString() + ": " + members + " workers, " + real + " of them real; the room is "
                 + (home.roomReady() ? "ready (stage " + home.stage() + ")" : "not dug yet") + "; "
                 + (queen == null ? "no queen in sight" : home.roomReady() && home.plan() != null && queen instanceof com.antcolonies.savanna.entity.DriverAntQueenEntity one && DriverQueenGoal.liesAt(one, home.plan()) ? "the queen lies in her place" : "the queen is at " + queen.blockPosition().toShortString() + (queen instanceof com.antcolonies.savanna.entity.DriverAntQueenEntity one ? " (" + DriverQueenGoal.describe(one) + ")" : ""))
-                + "; food " + DriverFood.of(colony).map(DriverFood::count).orElse(0) + "; " + colony.brood().countEggs(level) + " eggs, " + colony.brood().countLarvae(level) + " grubs; "
+                + "; food " + DriverFood.of(colony).map(DriverFood::count).orElse(0) + "; " + colony.brood().countEggs(level) + " eggs, " + colony.brood().countLarvae(level) + " grubs; " + DriverNapGoal.asleep(level, colony) + " asleep; "
                 + DriverHunt.of(colony).map(DriverHunt::describe).orElse("") + "; "
                 + DriverLife.of(colony).map(life -> life.curtain(level)).map(curtain -> curtain.ants() + " ants in the curtain").orElse("no curtain");
     }

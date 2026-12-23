@@ -1,9 +1,10 @@
-"""One film of the driver ants' nest in the game, from the pictures of the two scenes driver_nest_start and driver_nest_life.
+"""One film of the driver ants' nest in the game, from the pictures of the scenes driver_nest_wild, driver_nest_start and driver_nest_life.
 
     python tools/driver_nest_film.py                          run-film/screenshots -> Blockbench/Driver-ant-films/films/nest_in_game.mp4
     python tools/driver_nest_film.py <screenshots> <out.mp4>  other places
 
-Film the scenes first (tools/film.sh once driver_nest_start, then driver_nest_life, and keep the pictures of the first: a new launch deletes them). A scene that was not filmed is left out.
+Film the scenes first, one launch each (driver_nest_wild with -PfilmLand, see there), and move each one's pictures into one
+folder before the next: a launch deletes the last one's. Then name that folder here. A scene that was not filmed is left out.
 Needs ffmpeg and Pillow, as tools/coat_film.py, whose way of drawing words and piping pictures this is.
 """
 import io
@@ -19,7 +20,9 @@ FPS = 20        # the game's ticks: a "moving" burst plays at real speed
 
 # In the order of the film: the scene, its pictures' names, seconds for each picture (0: a moving part), the words under it.
 PARTS = [
-    ('driver_nest_start', r'arrive_\d+', 0, 'A queen and twenty workers have come to a tree'),
+    ('driver_nest_wild', r'march_near_\d+', 0, 'In the wild savanna: a queen and twenty workers on the way to a tree'),
+    ('driver_nest_wild', r'wild_nest_\d+', 0, 'Their nest under it: a ring of soil, and the holes'),
+    ('driver_nest_start', r'arrive_\d+', 0, 'The same behind glass: they have come to their tree'),
     ('driver_nest_start', r'dig_\d+', 0, 'They dig, at real speed'),
     ('driver_nest_start', r'go_down_\d+', 0, 'The first room is dug (hurried). The queen goes in, twice as fast'),
     ('driver_nest_start', r'go_in_\d+', 0, 'Down the slope to her place, twice as fast'),

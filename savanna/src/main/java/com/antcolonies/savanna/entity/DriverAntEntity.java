@@ -12,6 +12,8 @@ import com.antcolonies.entity.goal.GoInsideGoal;
 import com.antcolonies.entity.goal.WaitAtNestGoal;
 import com.antcolonies.savanna.SavannaSpecies;
 import com.antcolonies.savanna.curtain.LivingCurtain;
+import com.antcolonies.savanna.driver.life.DriverNapGoal;
+import com.antcolonies.savanna.driver.life.DriverNoticeGoal;
 import com.antcolonies.savanna.driver.life.DriverPressGoal;
 import com.antcolonies.savanna.driver.life.DriverRules;
 import com.antcolonies.savanna.driver.life.DriverTrailGoal;
@@ -125,6 +127,8 @@ public class DriverAntEntity extends DriverAnt implements ColonyBorn {
         });
         goalSelector.addGoal(7, new WaitAtNestGoal(this));
         goalSelector.addGoal(8, new DriverPressGoal(this));
+        goalSelector.addGoal(8, new DriverNapGoal(this));
+        goalSelector.addGoal(8, new DriverNoticeGoal(this));
         walkAbout(1.6, 15, 5); // always in a hurry: she stands a second or two between strolls
     }
 
