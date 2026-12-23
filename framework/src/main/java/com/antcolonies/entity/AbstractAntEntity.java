@@ -3065,6 +3065,10 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
         // or round an inside corner, the foot of a wall (see EdgeOver.findCorner)
         double dx = getX() - xo;
         double dz = getZ() - zo;
+        double going = Math.sqrt(dx * dx + dz * dz), yaw = Math.toRadians(getYRot());
+        if (settlesOnSlopes() && !wallPose && getSurface() == Direction.DOWN && dz * Math.cos(yaw) - dx * Math.sin(yaw) < 0.9 * going) {
+            return null; // (a broad one sidling to her place with a wall before her does not go up it: she once stood up there in one tick)
+        }
         return EdgeOver.findCorner(level(), position(), getBbWidth(), getBbHeight(), getSurface(),
                 entityData.get(DATA_HEADING), getYRot(), climb, drawScale / 16.0, drawLift, drawIntoWall,
                 wallPose ? Direction.fromYRot(wallYaw) : null, bodyHeading, dx * dx + dz * dz > 1.0E-5);
