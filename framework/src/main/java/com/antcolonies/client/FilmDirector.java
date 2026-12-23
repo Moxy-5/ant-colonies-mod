@@ -141,6 +141,9 @@ public final class FilmDirector {
     /** The lens now (degrees, top to bottom of the picture); set straight on the camera, so below the game's 30 too. */
     private static double lens = 30;
 
+    /** The seed of a world with real land in place of the flat one ({@code -PfilmLand=<seed>}); null: flat. */
+    private static final Long REAL_LAND = Long.getLong("antcolonies.film.land");
+
     private FilmDirector() {
     }
 
@@ -162,8 +165,8 @@ public final class FilmDirector {
         rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, null);
         LevelSettings settings = new LevelSettings(WORLD, GameType.CREATIVE, false, Difficulty.PEACEFUL, true, rules,
                 new WorldDataConfiguration(DataPackConfig.DEFAULT, FeatureFlags.DEFAULT_FLAGS));
-        mc.createWorldOpenFlows().createFreshLevel(WORLD, settings, new WorldOptions(0L, false, false),
-                registries -> registries.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT)
+        mc.createWorldOpenFlows().createFreshLevel(WORLD, settings, new WorldOptions(REAL_LAND == null ? 0L : REAL_LAND, REAL_LAND != null, false),
+                registries -> registries.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(REAL_LAND == null ? WorldPresets.FLAT : WorldPresets.NORMAL)
                         .value().createWorldDimensions(),
                 title);
     }

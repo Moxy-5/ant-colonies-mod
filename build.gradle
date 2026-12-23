@@ -391,6 +391,10 @@ neoForge {
                 systemProperty 'antcolonies.film.out', modFolders.collect { project.file("${it}/build/resources/main").absolutePath }.join(File.pathSeparator)
                 systemProperty 'antcolonies.film.project', project.projectDir.absolutePath
             }
+            // -PfilmLand=<seed>: a normal world of that seed, with real land, in place of the flat one
+            if (project.hasProperty('filmLand')) {
+                systemProperty 'antcolonies.film.land', project.property('filmLand').toString()
+            }
             // -PfilmDebug: the game listens for the debugger on port 5005, so tools/film.sh swap can swap changed Java
             // method bodies into it (tools/film_swap.py) without a relaunch
             // -PfilmRawFrames: every frame's drawing time in order, run-film/screenshots/frames_<scene>.txt (FilmFrameMeter)
