@@ -11,8 +11,8 @@ TRUE = ('Seen on army ants of America: three workers held a beetle by legs on op
         'they spread it. Borrowed for Dorylus. Invented: the hairs as a handle, and that it turns.')
 PLACE = 'stream'
 IN, OUT = {}, {}
-SECONDS = 7.2
-HEAVE, REST, AGAIN, GIVE, STOP, OFF = .35, 1.45, 2.05, 2.75, 4.75, 5.75
+SECONDS = 6.4
+HEAVE, REST, AGAIN, GIVE, STOP, OFF = .30, 1.20, 1.72, 2.28, 4.28, 4.95
 marks = {'heave': HEAVE, 'nothing': REST, 'again': AGAIN, 'it turns': GIVE, 'it stops': STOP, 'one lets go': OFF}
 track, ease, pulse = ra.track, ra.ease, ra.pulse
 
@@ -76,11 +76,23 @@ def lets_go(t, w):
     return w
 
 
+def onlooker():
+    """The soldier has had her turn. She stands by, and the horn comes round to her."""
+    c = rk.LOC(1.5, 25.0, yaw=rk.TURNED)
+    yaw = ra.facing(c, (0, 0)) - 4
+
+    def acts(t):
+        q, k = 2 * math.pi * t, ease(t, GIVE + .5, STOP)
+        f = tuple((26 + 6 * math.sin(q * .7 + a), 26, 14, 18) for a in (0, 2.4))
+        return dict(more=dict(jaws=6, head=(4 * k, -16 * (1 - k), -9 * (1 - k) + 7 * pulse(t, STOP + .2, .25, .6)), slide=(0, -1.2 * k)), feelers=f, feel=1.0)
+    return ra.Goer('soldier', 'soldier', [('at', (*c, yaw))], SECONDS, acts)
+
+
 def scene():
     b = rk.Rhino()
     b.at = (0.0, 0.0)
     L = {'left': puller('left', b), 'stubborn': puller('stubborn', b),
-         'far': puller('far', b, lets_go, lambda p: [('step', OFF + .10, OFF + .50, (*ra.ahead(p, p[2], -2.6), p[2]))])}
+         'far': puller('far', b, lets_go, lambda p: [('step', OFF + .10, OFF + .50, (*ra.ahead(p, p[2], -2.6), p[2]))]), 'soldier': onlooker()}
 
     def beetle(t):
         b.yaw = yaw_at(t)

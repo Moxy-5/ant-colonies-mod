@@ -68,8 +68,10 @@ class Slider:
         kick = ease(t, EDGE + .3, EDGE + .4) * (1 - ease(t, EDGE + .62, EDGE + .75))
         hang = [LANE, 4.45 - .35 * swing + .10 * kick * math.sin(26 * t), -12.55]
         c, p = mix(tuple(on), tuple(hang), ease(t, EDGE - .16, EDGE + .16)), mix(tilt, 76 - 6 * swing + 3 * kick * math.sin(13 * t), ease(t, EDGE - .22, EDGE + .16))
+        out = pulse(t, EDGE - .16, .13, .16)         # clear of the edge as she tips over it
+        c = (c[0], c[1] + .75 * out, c[2] - .35 * out)
         g = min(1.0, max(0.0, (t - DROP) / .13))
-        sit = (LANE, 2.62, -14.2)
+        sit = (LANE, 3.05, -14.3)
         c, p = mix(c, sit, g * g if g < 1 else 1.0), mix(p, 56, g)
         squash = pulse(t, DROP + .12, .05, .16)
         rock = track(t, [(DROP + .15, 0), (DROP + .36, 1), (DROP + .62, -.7), (UP - .16, .55)]) if t > DROP + .15 else 0
@@ -102,7 +104,7 @@ class Slider:
             hook = (LANE + .75 * w, self.shell.foot(LANE + .75 * w, -10.5) + .17, -10.5)
             kick = ease(t, EDGE + .28, EDGE + .4) * (1 - ease(t, EDGE + .62, EDGE + .8))
             j = {'1': 0, '2': 1, '3': 2}[k[1]]
-            swing = kick * math.sin(2 * math.pi * 4.2 * t + (math.pi if k in ('l2', 'r3') else 0))
+            swing = kick * 1.5 * math.sin(2 * math.pi * 4.2 * t + (math.pi if k in ('l2', 'r3') else 0))
             hang = [(0, 0, 0), (LANE + 1.75 * w, c[1] - .1 + .5 * swing, -11.75 - .3 * swing), (LANE + 1.45 * w, c[1] - 2.45 + .45 * swing, -12.0 - .9 * swing)][j]
             slip = 0
             if j == 0:                              # one claw goes first, she looks at it, then the other
@@ -131,14 +133,16 @@ class Slider:
         toss = max(pulse(t, NIP + .02, .07, .2) * .5, pulse(t, NIP2 + .02, .07, .3))
         shake = ease(t, UP + .35, UP + .45) * (1 - ease(t, UP + .75, UP + .9)) * math.sin(2 * math.pi * 6 * t)
         look = ease(t, UP + 1.0, UP + 1.2)
+        down_look = ease(t, EDGE + .16, EDGE + .28) * (1 - ease(t, EDGE + .40, EDGE + .50))
         peek = ease(t, DROP - .30, DROP - .20) * (1 - ease(t, DROP - .06, DROP))
-        head = (-30 * down + 16 * toss + 12 * ease(t, EDGE, EDGE + .2) * (1 - ease(t, UP - .1, UP)) + 26 * look, 24 * shake - 26 * peek, 10 * shake)
+        head = (-30 * down + 16 * toss + 12 * ease(t, EDGE, EDGE + .2) * (1 - ease(t, UP - .1, UP)) + 26 * look, 24 * shake - 26 * peek - 40 * down_look, 10 * shake)
         still = ease(t, NIP2 + .1, NIP2 + .2) * (1 - ease(t, SLIDE + .1, SLIDE + .3))
         tap = (1 - down) * (1 - still)
         q = 2 * math.pi * t
         fl = tuple((24 - 30 * tap * max(0, math.sin(q * 2.1 + a)) * (t < NIP) + 26 * still + 14 * shake, 24 + 8 * still, 8 + 20 * still - 14 * tap * max(0, math.sin(q * 2.1 + a)) * (t < NIP), 16 + 8 * math.sin(q * .8 + a)) for a in (0, 2.4))
+        hung = ease(t, EDGE, EDGE + .22) * (1 - ease(t, DROP, DROP + .12))
         return self.a.pose_at(YAW, p - 7 * down + 5 * toss, r, self.feet(t, c, p), body=ground(c), feelers=fl, jaws=max(-4, jaws), head=head,
-                              belly=(8 * math.sin(q * .7) + 14 * pulse(t, DROP + .1, .06, .3) + (10 * kick(t)), 0, 0))
+                              waist=(-16 * hung + 12 * kick(t), 9 * kick(t), 0), chest=(9 * hung - 8 * kick(t), 0, 0), belly=(-34 * hung + 8 * math.sin(q * .7) + 14 * pulse(t, DROP + .1, .06, .3) + (10 * kick(t)), 0, 0))
 
 
 def kick(t):
@@ -164,10 +168,10 @@ def biter():
         jaws = track(t, [(.05, 3), (.36, 38), (BITE - .05, 40), (BITE + .02, -4), (CROUCH, -3), (CROUCH + .35, 44), (BONK - .03, 46), (BONK + .03, 30), (PEEL, 30), (PEEL + .3, 6), (PEEL + .5, -3)])
         lunge = pulse(t, BITE - .14, .13, .30)
         more = dict(jaws=max(-4, jaws), slide=(0, 2.0 * lunge - 2.2 * wind + 1.9 * flat), up=.55 * slip - .8 * wind + .25 * flat, pitch=9 * slip - 5 * wind + 7 * flat, chest=(6 * slip - 4 * flat, 0, 0),
-                    head=(9 * lunge + 24 * slip - 5 * wind + 26 * flat, 18 * look - 34 * gaze, 22 * look + 8 * rub * math.sin(q * 3)), belly=(-8 * wind + 10 * flat + 1.5 * wind * math.sin(q * 11), 0, 0), waist=(5 * wind, 0, 0))
+                    head=(9 * lunge + 24 * slip - 5 * wind + 26 * flat, 18 * look - 34 * gaze, 22 * look + 8 * rub * math.sin(q * 3)), belly=(-8 * wind + 4 * flat + 1.5 * wind * math.sin(q * 11), 0, 0), waist=(5 * wind, 0, 0))
         f = ((26 + 16 * flat - 18 * rub * max(0, math.sin(q * 3)), 26 + 26 * flat, 8 + 26 * flat, 20 + 10 * flat), (26 + 16 * flat - 18 * rub * max(0, -math.sin(q * 3)), 26 + 26 * flat, 8 + 26 * flat, 20 + 10 * flat))
         return dict(more=more, feelers=f, feel=max(ease(t, .1, .35) * (1 - ease(t, PEEL + 1.2, PEEL + 1.6)), .7 * gaze))
-    return ra.Goer('medium', 'left', [('at', (*at(6.35), yaw)), ('step', CROUCH - .28, CROUCH + .06, (*at(9.2), yaw)), ('step', BONK - .18, BONK + .04, (*at(5.6), yaw), 1), ('step', PEEL + .02, PEEL + .42, (*at(8.4), yaw))], SECONDS, acts)
+    return ra.Goer('medium', 'left', [('at', (*at(6.35), yaw)), ('step', CROUCH - .28, CROUCH + .06, (*at(9.2), yaw)), ('step', BONK - .18, BONK + .04, (*at(5.95), yaw), 1), ('step', PEEL + .02, PEEL + .42, (*at(8.4), yaw)), ('step', PEEL + .46, PEEL + 1.0, (17.0, 9.5, yaw))], SECONDS, acts)
 
 
 def scene():

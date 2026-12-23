@@ -97,13 +97,13 @@ def cast():
     seeker('small', 'hind', (8.0, -7.6), (.92, -.40), 3.9, [LOC(26, 16), LOC(20, -4)], SNAP - .24, look=18, seen=5.9)
     seeker('small', 'back', (-7.4, -8.0), (-.80, -.60), 3.9, [LOC(-24, 12), LOC(-19, -6)], SNAP - .20, seen=6.2)
     # the soldier is late: she comes with open jaws, and there is nothing to bite
-    s = LOC(-9.5, 16.5)
-    ys = ra.facing(s, LOC(-2, 4))
+    s = LOC(-6.5, 24.5)
+    ys = ra.facing(s, LOC(.5, 8))
 
     def big(t):
         k = track(t, [(6.6, 0.0), (6.95, 1.0), (7.75, 1.0), (8.1, 0.0)])
         return dict(more=dict(jaws=track(t, [(4.4, 0), (5.1, 34), (6.5, 34), (7.1, 4)]), pitch=4 * ease(t, 4.8, 5.4) * (1 - ease(t, 6.5, 7.0)), head=(6 * ease(t, 4.8, 5.4) - 8 * k, 8 * k, 14 * k)), feelers=F['soldier'], feel=ease(t, 4.6, 5.0))
-    L['soldier'] = ra.Goer('soldier', 'soldier', [('in', 5.35, [(-4.0, 74.0), LOC(-15, 38), s], ys)], SECONDS, big)
+    L['soldier'] = ra.Goer('soldier', 'soldier', [('in', 5.35, [(-4.0, 74.0), LOC(-12, 42), s], ys)], SECONDS, big)
     return L
 
 
