@@ -15,11 +15,27 @@ by the two fingers, only big ones wrapped.
 """
 import math
 
-from model_parts import aim, euler, mat_mul, mat_vec, rot, transpose, unit, vadd, vlen, vsub
+from model_parts import aim, rot, transpose, unit, vadd, vlen, vsub
 
 BONES = [f'trunk_{i}' for i in range(1, 8)]
 MOST = 1.30                       # the longest it grows, of its own length
 SHARE = [0.6, 0.8, 1.0, 1.1, 1.15, 1.1]    # how growing and shrinking are shared out, face to tip (the fingers do neither)
+
+
+def mat_mul(a, b):                                             # (model_parts' own, written out: these run a million times a film)
+    (b0, b1, b2), (b3, b4, b5), (b6, b7, b8) = b
+    return [[x * b0 + y * b3 + z * b6, x * b1 + y * b4 + z * b7, x * b2 + y * b5 + z * b8] for x, y, z in a]
+
+
+def mat_vec(m, v):
+    x, y, z = v
+    return [a * x + b * y + c * z for a, b, c in m]
+
+
+def euler(r):
+    a, b, c = -r[0] * math.pi / 180, r[1] * math.pi / 180, -r[2] * math.pi / 180
+    ca, sa, cb, sb, cc, sc = math.cos(a), math.sin(a), math.cos(b), math.sin(b), math.cos(c), math.sin(c)
+    return [[cc * cb, cc * sb * sa - sc * ca, cc * sb * ca + sc * sa], [sc * cb, sc * sb * sa + cc * ca, sc * sb * ca - cc * sa], [-sb, cb * sa, cb * ca]]
 
 
 def _bezier(p0, p1, p2, p3, n=40):
@@ -34,7 +50,7 @@ def _bezier(p0, p1, p2, p3, n=40):
 def _along(pts):
     s = [0.0]
     for a, b in zip(pts, pts[1:]):
-        s.append(s[-1] + vlen(vsub(b, a)))
+        s.append(s[-1] + math.dist(a, b))
     return s
 
 
