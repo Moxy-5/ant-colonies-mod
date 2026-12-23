@@ -1,7 +1,6 @@
 """Black Rhinoceros (Diceros bicornis): the model, from the user's sheet (references/inspiration/black_rhino_sheet.png).
 
-STAGE: the 3D shape with its details in clay colours; only the top of the head is painted in detail (head_top).
-No clips, not in the game. Next: the rest of the paint, then clips.
+STAGE: the 3D shape with its details (clay colours, no paint, no clips, not in the game). Next: paint, then clips.
 
     python tools/black_rhino_models.py                     sizes, box count, face clashes
     python tools/workshop.py angles black_rhino --now      the model beside the picture from the picture's own angles
@@ -48,8 +47,6 @@ CLAY = {
     "belly": (132, 117, 109), "horn": (205, 189, 160), "nail": (178, 158, 138), "ear_in": (66, 54, 52),
     "dark": (30, 25, 25), "glint": (236, 236, 236), "tuft": (62, 52, 50),
 }
-CLAY.update(crown=CLAY["hide"], skull=CLAY["hide"], brow=CLAY["hide"])     # the top of the head: painted in detail
-HEAD_TEXELS = 2.0     # texture pixels a model pixel there; everywhere else TEXELS
 UPRIGHT = ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0))
 
 
@@ -74,12 +71,8 @@ class Box:
     def cube(self):
         lo, hi = [a - b for a, b in zip(self.c, self.h)], [a + b for a, b in zip(self.c, self.h)]
         if self.axes == UPRIGHT:
-            made = cube(lo, hi, self.part)
-        else:
-            made = rot_cube(lo, hi, self.part, rotation=rot(from_axes(*self.axes)), pivot=self.c)
-        if self.part in ("crown", "skull", "brow"):
-            made["_texels"] = HEAD_TEXELS
-        return made
+            return cube(lo, hi, self.part)
+        return rot_cube(lo, hi, self.part, rotation=rot(from_axes(*self.axes)), pivot=self.c)
 
 
 def box(x0, x1, y0, y1, z0, z1, part):
@@ -269,6 +262,10 @@ def panel(a, b, c, d, part, thick, inside):
     at = mean(a, b, c, d)
     u = [dot(sub(p, at), up) for p in (a, b, c, d)]
     v = [dot(sub(p, at), along) for p in (a, b, c, d)]
+    narrow_end, shared = min(u[1] - u[0], u[3] - u[2]), min(u[1], u[3]) - max(u[0], u[2])
+    if shared < 0.35 * narrow_end and v[2] - v[0] > 0.2:                    # a thin, slanting panel: no box fits, so halve it
+        e, f = mean(a, c), mean(b, d)
+        return panel(a, b, e, f, part, thick, inside) + panel(e, f, c, d, part, thick, inside)
 
     def lay(low, high, start, end, lean, sunk):
         """A box over low..high up the panel and start..end along it, turned by lean about (low or high, middle)."""
@@ -285,7 +282,7 @@ def panel(a, b, c, d, part, thick, inside):
         # the three-cornered rest beside the big box: boxes in stairs, and one narrow strip over them along the slant
         lean = (far - near) / (end - start)
         k = math.hypot(1.0, lean)
-        steps = min(8, max(1, math.ceil(abs(near - far) * abs(lean) / 0.1)))
+        steps = min(8, max(1, math.ceil(abs(near - far) * abs(lean) / 0.1), math.ceil(abs(near - far) / (0.7 * narrow_end))))
         wide_first = (far - near) * way > 0                                 # the panel is wide at its start, not its end
         wide, narrow = (near, far) if wide_first else (far, near)
         for i in range(1, steps):
@@ -295,7 +292,7 @@ def panel(a, b, c, d, part, thick, inside):
             out.append(lay(min(y0, y1), max(y0, y1), lo, hi, 0.0, 0.0))
         edge = (near - lean * start) / k                                    # how far the slant passes from the middle
         s0, s1 = (start + lean * near) / k, (end + lean * far) / k          # where along it the panel starts and ends
-        w = abs(near - far) / steps + (0.4 if steps == 1 else 0.12)
+        w = min(abs(near - far) / steps + (0.4 if steps == 1 else 0.12), max(0.9 * narrow_end, 0.1))
         low, high = sorted((edge, edge + way * w))
         out.append(lay(low, high, s0, s1, lean, 0.03 if way > 0 else 0.045))
     return out
@@ -337,7 +334,7 @@ def head_parts():
     side = lambda fwd: 7.0 - (fwd - 5.0) * 2.2 / 16.0       # the face's half width that far forward
     cheek = yaw(swing)
     face = taper((0, HEAD[1] - 1.05, HEAD[2] - 5.0), (7.0, 5.75), (0, HEAD[1] - 3.05, HEAD[2] - 21.0), (4.8, 3.5),
-                 "brow", deep=(0.0, 1.0, 0.0))
+                 "hide", deep=(0.0, 1.0, 0.0))
 
     def on_face(up0, up1, fwd0, fwd1, sunk, proud, part, dip=0):
         """A flat piece lying on the side of the face, its front end dipping by dip degrees."""
@@ -347,12 +344,24 @@ def head_parts():
         return b.turned(cheek, (side(mid), HEAD[1], HEAD[2] - mid))
 
     skull = face + [
-        hbox(-7.0, 7.0, -8.6, 4.9, -1.5, 6.4, "skull"),                    # back of the head and the jaw's root
-        hbox(-6.3, 6.3, 3.5, 9.4, -2.2, 4.7, "crown"),                     # the crown, a step above the face
+        hbox(-7.0, 7.0, -8.6, 3.2, -1.5, 6.4, "hide"),                    # back of the head and the jaw's root
         hbox(-4.9, 4.9, -6.4, 1.0, 13.5, 21.4, "plate"),                  # the blunt nose under the front horn
         hbox(-1.5, 1.5, -8.5, -5.0, 18.9, 21.2, "plate"),                 # the upper lip: under the nose it narrows to
         hbox(-4.0, 4.0, -7.0, -6.0, 6.0, 18.4, "dark"),                   # the mouth's roof
     ]
+    # The top of the head: one smooth slope from behind the rear horn up to a low crest between the ears, its sides
+    # slanting down to the cheeks, ending where the neck's own crest begins (a square block stood here: the user saw a
+    # sharp ridge). A ring: how far forward, half its width, where its wall ends, how far up the slanting side goes on
+    # from there, and the rounding above that.
+    slope = []
+    for fwd, wide, wall, slant, rounding in ((8.2, 6.5, 3.3, 0.25, 0.2), (6.2, 6.8, 3.7, 0.7, 0.4), (3.4, 6.93, 4.1, 1.8, 0.85),
+                                             (0.8, 6.93, 4.4, 2.95, 1.0), (-2.7, 6.9, 4.62, 3.42, 1.06)):
+        at = [(wide, -1.5), (wide, wall), (wide - 0.36 * slant, wall + slant),
+              (wide - 0.36 * slant - 1.2 * rounding, wall + slant + rounding)]
+        slope.append([(x, HEAD[1] + up, HEAD[2] - fwd) for x, up in at])
+    for a, b in zip(slope, slope[1:]):
+        skull += flow(a, b, "hide", 3.0)
+    skull += [hbox(-5.2, 5.2, 2.5, 6.6, -1.6, 2.2, "hide")]                 # solid inside
     lip = side_slab((1.5, HEAD[1] - 8.5), (4.6, HEAD[1] - 6.0), HEAD[2] - 21.15, HEAD[2] - 18.95, 1.8, "plate")
     skull += both([lip])                                                    # a hanging, grasping point
     skull += both([
@@ -479,7 +488,7 @@ def build():
     # and on under the hump, so that no gap opens over the shoulders when it goes down
     neck += flow([(11.0, 22.0, -21.0), *by_chest[2:]], [(9.2, 22.0, -15.0), (9.2, 28.0, -15.0), (6.3, 35.1, -15.0)], "hide", 3.0)
     # the nape, hidden in the head and the hump at rest: it fills the gap that opens when the head goes down to graze
-    neck += [box(-4.6, 4.6, 21.0, 31.8, -34.2, -27.0, "hide"), box(-3.7, 3.7, 24.0, 33.5, -33.4, -25.8, "hide")]
+    neck += [box(-4.6, 4.6, 21.0, 31.5, -33.7, -27.0, "hide"), box(-3.7, 3.7, 24.0, 32.4, -32.0, -25.8, "hide")]
     chest += [box(-5.0, 5.0, 24.0, 36.0, -24.6, -19.8, "hide")]
     # The one fold is the shoulders themselves lying over the end of the neck in a single thick step, like a sleeve: no
     # collar between the two, a second line beside the first starts to look like gills again.
@@ -539,102 +548,8 @@ def build():
     return bones
 
 
-def chance(*cell):
-    """A steady random number 0..1 for a cell (whole numbers)."""
-    n = 2166136261
-    for v in cell:
-        n = ((n ^ (int(v) & 0xFFFF)) * 16777619) & 0xFFFFFFFF
-    n ^= n >> 15
-    n = (n * 2246822519) & 0xFFFFFFFF
-    return ((n ^ (n >> 13)) & 0xFFFF) / 65535.0
-
-
-def patches(size, seed, *at):
-    """Soft patches about this many pixels across: 0..1, running smoothly from one to the next."""
-    low = [math.floor(v / size) for v in at]
-    ease = [t * t * (3.0 - 2.0 * t) for t in (v / size - n for v, n in zip(at, low))]
-    total = 0.0
-    for i in range(8):
-        corner = [i >> k & 1 for k in range(3)]
-        total += math.prod(e if c else 1.0 - e for c, e in zip(corner, ease)) * chance(*(n + c for n, c in zip(low, corner)), seed)
-    return total
-
-
-# Skin creases on the top of the head: (from x, to x, where, how much it bows). Few, short, uneven and broken, and never
-# side by side: long lines beside each other look like gills (the user, on the neck).
-CROWN_FRONT = [(-4.6, 1.2, 7.7, 0.5), (0.4, 5.2, 5.9, -0.4), (-5.4, -2.6, 5.1, 0.3)]     # where = up
-CROWN_TOP = [(-1.4, 4.6, 2.6, 0.7), (-4.8, 0.2, 0.4, -0.5)]                              # where = forward
-FOREHEAD = [(-5.0, -1.6, 7.4, 0.6), (2.2, 5.4, 8.6, -0.5)]                               # where = forward
-
-
-def crease(lines, x, at, seed):
-    """-1 on a crease, +1 on the lit lip beside it, 0 elsewhere."""
-    for k, (x0, x1, where, bow) in enumerate(lines):
-        if x0 <= x <= x1:
-            t = (x - x0) / (x1 - x0)
-            gap = at - (where + bow * 4.0 * t * (1.0 - t))
-            if chance(math.floor(x * 2), k, seed) < 0.14:                   # broken here and there
-                continue
-            if -0.25 <= gap < 0.25:
-                return -1
-            if 0.25 <= gap < 0.75 and chance(math.floor(x), k, seed + 1) < 0.6:
-                return 1
-    return 0
-
-
-def head_top(part, face, x, y, z):
-    """The hide on the top of the head, pixel by pixel: patches of a few shades, a worn pale edge, dark skin at the foot
-    of the crown and round the rear horn, and a few creases. It fades out toward the nose and down the cheeks."""
-    base = CLAY[part]
-    p = mat_vec(tilt(-NOD), [(a - b) / HEAD_SIZE for a, b in zip((x, y, z), HEAD)])
-    side, up, fwd = p[0], p[1], -p[2]
-    if part == "crown":
-        much = 1.0
-    elif face == "up":
-        much = min(1.0, max(0.0, (19.0 - fwd) / 7.0))
-    else:
-        much = min(1.0, max(0.0, (up - 0.5) / 3.5)) * min(1.0, max(0.0, (13.0 - fwd) / 6.0))
-    cell = lambda size, seed: chance(*(math.floor(v / size + 0.37) for v in (side, up, fwd)), seed)
-    tone = 0.75 * (patches(3.6, 1, side, up, fwd) - 0.5) + 0.30 * (cell(1.0, 2) - 0.5)
-    speck = cell(0.5, 3)
-    tone += 0.14 if speck > 0.93 else -0.16 if speck < 0.07 else 0.0        # a few single pixels
-    if part == "crown":
-        foot, edge = (up - 3.5) / 5.9, min(9.4 - up, 4.7 - fwd) if face in ("up", "north") else 9.4 - up
-        if face == "up":
-            tone += 0.04
-            if abs(side) > 5.2:
-                tone -= 0.12                                                # toward the ears
-            fold = crease(CROWN_TOP, side, fwd, 11)
-            near_edge = 4.7 - fwd
-        else:
-            tone += 0.12 + 0.36 * (foot - 0.45)                             # dark at its foot, so it grows out of the face
-            if abs(side) > 5.4 and face == "north":
-                tone -= 0.08
-            fold = crease(CROWN_FRONT, side, up, 12) if face == "north" else 0
-            near_edge = 9.4 - up
-        if near_edge < 0.5 and cell(1.0, 5) < 0.72:
-            tone += 0.20                                                    # the worn edge, in broken bits
-    else:
-        fold = crease(FOREHEAD, side, fwd, 13) if face == "up" else 0
-        if face == "up":
-            tone -= 0.22 * max(0.0, 1.0 - abs(fwd - 5.2) / 1.6)             # under the crown's step
-            ring = math.hypot(side / 0.8, fwd - 10.6)
-            if 2.4 < ring < 4.6 and cell(1.0, 6) < 0.6:
-                tone -= 0.16                                                # rough skin round the rear horn
-    tone += {-1: -0.42, 0: 0.0, 1: 0.16}[fold]
-    tone = max(-0.6, min(0.5, tone)) * much
-    step = round(tone / 0.12) * 0.12                                        # a few clear shades, not a blur
-    warm = 0.03 * step
-    return tuple(max(0, min(255, round(v * (1.0 + 0.42 * step + w)))) for v, w in zip(base, (warm, 0.0, -warm)))
-
-
-def paint(c, face, x, y, z):
-    part = c["_part"]
-    return head_top(part, face, x, y, z) if part in ("crown", "skull", "brow") else CLAY[part]
-
-
 def workshop_look():
-    bones, rows, w, h = paint_faces(build(), TEXELS, paint, world_coords=True)
+    bones, rows, w, h = paint_faces(build(), TEXELS, lambda c, face, x, y, z: CLAY[c["_part"]])
     return bones, png(rows), w, h
 
 
