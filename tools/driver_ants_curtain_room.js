@@ -3,7 +3,7 @@ const ROOM=new T3.Group();scene.add(ROOM);
 const seeded=s=>()=>{s=(s*16807)%2147483647;return s/2147483647};
 function soilTex(cols,seed){const rnd=seeded(seed),cv=document.createElement('canvas');cv.width=cv.height=64;const g=cv.getContext('2d');
  for(let y=0;y<64;y++)for(let x=0;x<64;x++){const k=rnd();let i=0,s=0;for(;i<cols.length-1;i++){s+=cols[i][3];if(k<s)break;}g.fillStyle=`rgb(${cols[i].slice(0,3).join()})`;g.fillRect(x,y,1,1);}
- const t=new T3.CanvasTexture(cv);t.magFilter=T3.NearestFilter;t.minFilter=T3.LinearMipmapLinearFilter;t.anisotropy=8;t.wrapS=t.wrapT=T3.RepeatWrapping;return t;}
+ const t=new T3.CanvasTexture(cv);t.magFilter=T3.NearestFilter;t.minFilter=T3.NearestMipmapLinearFilter;t.anisotropy=4;t.wrapS=t.wrapT=T3.RepeatWrapping;return t;}
 const noise=(x,y,z)=>{const s=Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453;return s-Math.floor(s);};
 const smoothN=(x,y,z)=>{let s=0;const a=Math.floor(x),b=Math.floor(y),c=Math.floor(z),f=v=>v*v*(3-2*v),u=f(x-a),v=f(y-b),w=f(z-c);
  for(let i=0;i<8;i++){const p=i&1,q=i>>1&1,r=i>>2&1;s+=noise(a+p,b+q,c+r)*(p?u:1-u)*(q?v:1-v)*(r?w:1-w);}return s;};

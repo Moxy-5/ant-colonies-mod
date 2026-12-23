@@ -78,7 +78,7 @@ class Hanger:
             a0, b0, c0 = sub(knee0, hip0), sub(foot0, knee0), sub(tip0, foot0)
             la, lb, lc = mk.vlen(a0), mk.vlen(b0), mk.vlen(c0)
             way = unit(sub(goal, hip))
-            ko, ku, kf = (knees or {}).get(k, (.35, 1.0, 0.0))
+            ko, ku, kf = (knees or {}).get(k, (.8, .8, 0.0))
             pole = [s * ko, ku, -kf]
             # the last piece goes on where the shin points, bent a little to what it holds
             toe = way
@@ -133,14 +133,14 @@ def grip(t, a, b, home, over):
 # Every pose: seconds, frames, which claws hold ("free" ones may be in the air), and what she does at time t. The body lies along her own
 # axis; how she hangs in the room (head down, head up, across) is the slot's turn. The back is outwards, the claws reach in and along.
 def chain(t, T):                                        # stretched: hind claws hold the one above, front claws the one below
-    c = {'l1': (2.4, .6, 9.6), 'r1': (1.5, .3, 10.2), 'l2': (7.4, .4, -1.2), 'r2': (6.6, .2, 1.6), 'l3': (2.0, .6, -11.2), 'r3': (1.2, .3, -10.4)}
+    c = {'l1': (2.4, .6, 9.6), 'r1': (1.5, .3, 10.2), 'l2': (5.8, -.3, -1.6), 'r2': (5.2, -.5, 1.8), 'l3': (2.0, .6, -11.2), 'r3': (1.2, .3, -10.4)}
     c['r2'] = grip(t, 2.6, 3.9, c['r2'], (7.6, 3.2, 3.4))
     b = wave(t, T, 2)
     return dict(claws=c, breath=.14 * b, belly=(3 * b, 2, 0), head=(-4, 3 * wave(t, T, 1), 0), jaws=6, **feel(t, T, .1, 2, 8, 10))
 
 
 def chain_side(t, T):                                   # the same, bent: one hind leg and one front leg do the holding, the others hook the neighbours
-    c = {'l1': (3.6, .2, 8.6), 'r1': (4.6, .4, 7.0), 'l2': (6.2, -.4, -3.4), 'r2': (7.8, .2, -.6), 'l3': (.4, .4, -11.0), 'r3': (5.4, .2, -7.6)}
+    c = {'l1': (3.6, .2, 8.6), 'r1': (4.6, .4, 7.0), 'l2': (5.4, -.6, -3.2), 'r2': (6.4, -.2, -.4), 'l3': (.4, .4, -11.0), 'r3': (5.4, .2, -7.6)}
     c['l2'] = grip(t, 4.2, 5.3, c['l2'], (7.4, 3.0, -.6))
     b = wave(t, T, 2, .3)
     return dict(claws=c, breath=.14 * b, chest=(0, -7, 0), waist=(3, 6, 0), belly=(2 + 3 * b, 12, 0), head=(-6, -12 + 4 * wave(t, T, 1, .2), 5), jaws=8,
@@ -148,14 +148,14 @@ def chain_side(t, T):                                   # the same, bent: one hi
 
 
 def hug(t, T):                                          # flat on the others, all six claws hooked in close by
-    c = {'l1': (3.8, -.6, 6.0), 'r1': (4.8, -.2, 4.6), 'l2': (5.4, -.8, -.4), 'r2': (5.8, -.4, .8), 'l3': (4.4, -.5, -6.4), 'r3': (3.6, -.7, -7.4)}
+    c = {'l1': (3.8, -.6, 6.0), 'r1': (4.8, -.2, 4.6), 'l2': (4.8, -1.0, -.4), 'r2': (5.2, -.8, 1.0), 'l3': (4.4, -.5, -6.4), 'r3': (3.6, -.7, -7.4)}
     c['r1'] = grip(t, 1.0, 2.1, c['r1'], (5.2, 2.8, 6.6))
     b = wave(t, T, 2, .1)
     return dict(claws=c, breath=.15 * b, belly=(4 + 3 * b, -4, 0), head=(-10, 6 + 4 * wave(t, T, 1, .4), 0), jaws=4, **feel(t, T, .3, 3, 9, 14, ((-6, 10), (-2, 6))))
 
 
 def hook(t, T):                                         # legs round the neighbours on both sides, the belly curled in between them
-    c = {'l1': (5.6, .2, 5.4), 'r1': (2.6, -.4, 7.6), 'l2': (7.2, .6, 1.4), 'r2': (6.8, -.6, -2.4), 'l3': (5.8, .6, -5.4), 'r3': (2.2, -.4, -9.2)}
+    c = {'l1': (5.6, .2, 5.4), 'r1': (2.6, -.4, 7.6), 'l2': (6.6, .2, 1.4), 'r2': (5.6, -.8, -2.4), 'l3': (5.8, .6, -5.4), 'r3': (2.2, -.4, -9.2)}
     c['l3'] = grip(t, 3.0, 4.2, c['l3'], (6.8, 3.4, -7.4))
     b = wave(t, T, 2, .6)
     return dict(claws=c, breath=.14 * b, chest=(0, 6, 0), waist=(6, -5, 0), belly=(16 + 3 * b, -12, 0), head=(-4, 14 + 3 * wave(t, T, 1), -4), jaws=10,
@@ -211,6 +211,18 @@ def climb(t, T):                                        # over the others: three
                 feelers=((-14 + 14 * w, 8 - 8 * w), (-14 - 14 * w, 8 + 8 * w)))
 
 
+def other_way(fn):
+    """The same pose with left and right changed round."""
+    def turned(t, T):
+        d = dict(fn(t, T))
+        d['claws'] = {('r' if k[0] == 'l' else 'l') + k[1]: v for k, v in d['claws'].items()}
+        for k in ('chest', 'head', 'waist', 'belly'):
+            if k in d:
+                d[k] = (d[k][0], -d[k][1], -d[k][2])
+        return d
+    return turned
+
+
 FALL = {'l1': (5.4, 3.2, 5.6), 'r1': (5.0, 2.6, 6.2), 'l2': (6.8, 3.6, .8), 'r2': (6.6, 3.0, -.4), 'l3': (5.4, 3.4, -6.0), 'r3': (5.0, 2.8, -6.8)}
 STAND = {'l1': (5.6, 0, 6.4), 'r1': (5.6, 0, 6.4), 'l2': (7.6, 0, .9), 'r2': (7.6, 0, .9), 'l3': (6.0, 0, -8.4), 'r3': (6.0, 0, -8.4)}
 
@@ -250,10 +262,11 @@ def hook_on(t, T):                                      # turned round at the en
 
 #        name: (seconds, frames, holds on with, loops, function)
 POSES = {'chain': (7.2, 24, LEGS, True, chain), 'chain_side': (8.0, 24, LEGS, True, chain_side), 'hug': (7.0, 24, LEGS, True, hug), 'hook': (7.6, 24, LEGS, True, hook),
+         'chain_side_b': (8.6, 24, LEGS, True, other_way(chain_side)), 'hug_b': (7.8, 24, LEGS, True, other_way(hug)), 'hook_b': (8.2, 24, LEGS, True, other_way(hook)),
          'across': (8.4, 24, LEGS, True, across), 'reach': (6.4, 24, ('r1', 'l2', 'r2', 'l3', 'r3'), True, reach), 'tail': (6.0, 24, ('l3', 'r3'), True, tail),
          'guard': (8.0, 28, LEGS, True, guard), 'climb': (.48, 12, LEGS, True, climb), 'let_go': (.6, 10, ('l3', 'r3'), False, let_go), 'fall': (.5, 10, (), True, fall),
          'land': (1.1, 16, LEGS, False, land), 'hook_on': (1.6, 18, LEGS, False, hook_on)}
-HANGING = ('chain', 'chain_side', 'hug', 'hook', 'across', 'reach', 'tail', 'guard')
+HANGING = ('chain', 'chain_side', 'hug', 'hook', 'chain_side_b', 'hug_b', 'hook_b', 'across', 'reach', 'tail', 'guard')
 
 
 def grub_pose(kind):
@@ -377,11 +390,11 @@ N = 1000                                                # as many slots as the f
 TOUCH = 0.0135                                          # blocks: a claw this near another ant is hooked into her (1.25 pixels of a medium one)
 # The ropes the mass is made of: where each begins at the roof (x, z), how long it is with all ants there, how thick, and with what
 # share of the ants there it begins to grow. The longest in the middle, over the queen; no two alike.
-ROPES = [dict(x=.0, z=.02, long=1.38, thick=.27, start=0.0), dict(x=-.15, z=.07, long=1.20, thick=.24, start=0.0), dict(x=.16, z=-.03, long=1.24, thick=.24, start=0.0),
-         dict(x=.10, z=.15, long=1.06, thick=.20, start=.0), dict(x=-.08, z=-.13, long=1.12, thick=.21, start=.0), dict(x=-.33, z=-.03, long=1.00, thick=.23, start=.05),
-         dict(x=.36, z=.06, long=1.08, thick=.23, start=.07), dict(x=-.55, z=.09, long=.76, thick=.21, start=.14), dict(x=.60, z=-.05, long=.84, thick=.21, start=.18),
-         dict(x=-.24, z=.24, long=.82, thick=.16, start=.16), dict(x=.30, z=.25, long=.62, thick=.15, start=.24), dict(x=-.80, z=-.02, long=.46, thick=.17, start=.34),
-         dict(x=.86, z=.04, long=.52, thick=.17, start=.38)]
+ROPES = [dict(x=.0, z=.02, long=1.42, thick=.21, start=0.0), dict(x=-.17, z=.08, long=1.22, thick=.19, start=0.0), dict(x=.18, z=-.03, long=1.28, thick=.19, start=0.0),
+         dict(x=.10, z=.17, long=1.08, thick=.16, start=.0), dict(x=-.08, z=-.15, long=1.14, thick=.17, start=.0), dict(x=-.37, z=-.03, long=1.04, thick=.18, start=.05),
+         dict(x=.40, z=.06, long=1.12, thick=.18, start=.07), dict(x=-.60, z=.09, long=.80, thick=.17, start=.14), dict(x=.65, z=-.05, long=.90, thick=.17, start=.18),
+         dict(x=-.27, z=.26, long=.84, thick=.13, start=.16), dict(x=.33, z=.27, long=.66, thick=.12, start=.24), dict(x=-.85, z=-.02, long=.50, thick=.14, start=.34),
+         dict(x=.90, z=.04, long=.58, thick=.14, start=.38)]
 ROOTS = [dict(at=(-.24, .03), long=1.46, w=.030, seed=3), dict(at=(.26, .02), long=1.58, w=.034, seed=5), dict(at=(.02, -.06), long=1.02, w=.026, seed=8),
          dict(at=(-.62, .05), long=1.10, w=.024, seed=13), dict(at=(.70, .02), long=1.22, w=.026, seed=21), dict(at=(-.92, -.10), long=.80, w=.02, seed=34)]
 
@@ -440,7 +453,7 @@ class Curtain:
         """The middle of a rope h blocks below the roof: they lean in a little to the middle of the room and wander."""
         x, _, z = r['top']
         k = h / 1.3
-        return [x * (1 - .16 * k) + .035 * math.sin(3.1 * h + r['wig'][0]), ROOF - h, z * (1 - .2 * k) + .03 * math.sin(2.7 * h + r['wig'][1])]
+        return [x * (1 + .05 * k) + .035 * math.sin(3.1 * h + r['wig'][0]), ROOF - h, z * (1 - .1 * k) + .03 * math.sin(2.7 * h + r['wig'][1])]
 
     def width(self, r, h, f):
         """How far out from its middle a rope may grow, f being how much of the curtain is there."""
@@ -448,7 +461,7 @@ class Curtain:
         L = self.length(r, f)
         x = min(1.0, h / L)
         lump = 1 + .16 * math.sin(7.3 * h + r['wig'][1] * 2)                # knots and waists
-        return (.045 + r['thick'] * g ** .62 * (1 - x ** 1.7) * lump) * (1 + .5 * math.exp(-h / .10) * min(1, g * 3))
+        return (.045 + r['thick'] * g ** .62 * (1 - .92 * x ** 2.6) * lump) * (1 + .5 * math.exp(-h / .10) * min(1, g * 3))
 
     def length(self, r, f):
         return r['long'] * (.60 + .40 * min(1.0, f / .55) ** .7) if f >= r['start'] else 0.0
@@ -574,7 +587,7 @@ class Curtain:
             near = self.around(add(at, fast(m, sh.mid)), .30 if size == 'soldier' else .2)
             if self.slide(body, at, [0, 1, 0], 0, near) is None:
                 continue
-            b = self.best_pose(size, ('chain', 'chain_side', 'hook', 'hug'), m, at, near)
+            b = self.best_pose(size, ('chain', 'chain_side', 'hook', 'hug', 'chain_side_b', 'hook_b', 'hug_b'), m, at, near)
             if b and (best is None or b[0] > best[0]):
                 best = (*b, m, at)
         if best is None:
@@ -630,7 +643,7 @@ class Curtain:
                     continue
                 b = (4.5, sh, {i: (o, 0, at) for i, o in enumerate(who)})
             else:
-                kinds = ('guard', 'guard', 'hug') if size == 'soldier' else ('tail', 'reach', 'chain', 'chain_side') if edge else ('chain', 'chain_side', 'hug', 'hook', 'across')
+                kinds = ('guard', 'guard', 'hug', 'hug_b') if size == 'soldier' else ('tail', 'reach', 'chain', 'chain_side', 'chain_side_b') if edge else HANGING[:8]
                 b = self.best_pose(size, kinds, m, at, near)
                 if b is None:
                     continue

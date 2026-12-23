@@ -37,14 +37,13 @@ def model(name):
     return d
 
 
-def queen_poses():
-    """Her standing clip, as frames like the curtain's."""
-    f = CLIPS / 'driver_ant_queen.animation.json'
+def clip_frames(name, wanted=('idle', 'walk'), k=40):
+    """The game's own clips of an ant (tools/driver_ant_clips.py), as frames like the curtain's poses."""
+    f = CLIPS / f'driver_ant_{name}.animation.json'
     out = {}
     clips = json.loads(f.read_text(encoding='utf-8'))['animations']
-    for n in ('idle', 'walk'):
+    for n in wanted:
         T = clips[n]['animation_length']
-        k = 40
         fs = []
         for i in range(k):
             fs.append({b: [*r, *p] for b, (r, p, _) in cf.clip_pose(clips[n], T * i / k).items()})
@@ -63,7 +62,9 @@ class Show:
         room = {k: max(8, v * 4 + 40) for k, v in sizes.items()}
         room.update(more.pop('room_for', {}))
         room.setdefault('queen', 2)
-        poses = dict(data['poses'], queen=queen_poses())
+        poses = dict(data['poses'], queen=clip_frames('queen'))
+        for n in ('small', 'medium', 'soldier'):             # what they do on the ground
+            poses[n] = dict(poses[n], **clip_frames(n, ('idle', 'walk', 'walk_fast'), 24))
         self.data = {'w': size[0], 'h': size[1], 'ss': ss, 'models': {n: model(n) for n in ('small', 'medium', 'soldier', 'grub', 'queen')}, 'poses': poses, 'room_for': room,
                      'slots': data.get('slots', []), 'roots': data.get('roots', []), 'motion': data.get('motion', {}), 'walks': data.get('walks', []), 'room': data.get('room'), **more}
 
@@ -71,7 +72,7 @@ class Show:
         self.tmp = tempfile.mkdtemp(prefix='curtain_')
         html = (TOOLS / 'driver_ants_curtain_page.html').read_text(encoding='utf-8')
         parts = {'/*THREE*/': (TOOLS / 'vendor/three.min.js').read_text(encoding='utf-8'), '/*DATA*/0': json.dumps(self.data, separators=(',', ':'))}
-        for tag, name in (('/*ROOM*/', 'driver_ants_curtain_room.js'), ('/*ACTS*/', 'driver_ants_curtain_acts.js')):
+        for tag, name in (('/*ROOM*/', 'driver_ants_curtain_room.js'), ('/*ACTS*/', 'driver_ants_curtain_acts.js'), ('/*DROP*/', 'driver_ants_curtain_drop.js')):
             parts[tag] = (TOOLS / name).read_text(encoding='utf-8')
         for tag, text in parts.items():
             a, b = html.split(tag, 1)
