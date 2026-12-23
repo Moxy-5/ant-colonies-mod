@@ -26,10 +26,12 @@ something near her changed. *Clean:* the feeler is dirty: she has touched the gr
 
 **From a player's height:** standing, one sees her head go down and up and a leg missing from the ground; the feeler only when crouching.
 
-**Measured.** Planted feet slide 0.002 in all; five feet down while she cleans (three in the walk); nothing of ours goes under the ground (a feeler dips 0.06 in the
-approved walk); no joint jumps; the loops close exactly. The feeler and the foot that holds it overlap by 0.1 of a stage unit at the tip, as a grip.
+**Measured** (`check`, `checkrest`; lengths in the medium model's own units, a leg is 0.26 thick). Planted feet slide 0.002 in all; five feet down while she cleans (three in the
+walk); nothing of ours goes under the ground (a feeler dips 0.06 in the approved walk); no joint jumps; the loops close exactly.
 
 **Unsure**
-- When the head turns, its back corner brushes the thigh of a front leg (0.17 of a stage unit in the film, 0.24 on the soldier). The approved walk does it more (0.3).
-- The feeler's outer half is one stiff piece, so it is drawn straight and cannot bend round the comb.
+- The feeler and the foot that holds it overlap by up to 0.16, as a grip. Right after the second cleaning her head's back corner brushes a thigh by 0.17 for a third of a second;
+  the approved walk does that up to 0.49.
+- The soldier's front thighs are 0.24 in her head as Astra's model stands, before any pose. The rest does not add to it.
+- The feeler's outer half is one stiff piece, so it cannot bend round the comb as a real one does.
 - From in front the first grip is partly behind her jaw; from above it is clear. The film shows both.
