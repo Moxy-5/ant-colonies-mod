@@ -141,5 +141,17 @@
   "rear_end": 24.49,
   "tightest_curve": 8.68,
   "lift": 0.36
+ },
+ "checks": {
+  "px": 0.043638,
+  "walk_clips": ["walk"],
+  "body_bones": ["thorax", "head"],
+  "feet_parts": ["_foot"],
+  "feet_free": ["death*"],
+  "tuck_ok": ["death*"],
+  "feet_up_ok": {
+   "idle": ["r2", "l3"],
+   "death*": "*"
+  }
  }
 }
