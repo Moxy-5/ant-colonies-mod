@@ -69,6 +69,7 @@ public final class DriverHaulGoal extends Goal {
         }
         home = DriverDigGoal.homeOf(ant);
         if (home == null || home.plan() == null) {
+            ant.setCarriedBlock(null);              // (she has no home to carry it for any more)
             return false;
         }
         if (loaded) {

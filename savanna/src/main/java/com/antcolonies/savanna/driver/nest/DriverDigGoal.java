@@ -111,7 +111,10 @@ public final class DriverDigGoal extends Goal {
     private void walkUp() {
         BlockPos cell = DriverFace.approach(home.plan(), home.job(place.job));
         if (!ant.getNavigator().moveTo(cell, 1.0)) {
-            over = ant.getNavigator().hasFailed() && !near(cell);
+            over = !near(cell);
+            if (over) {
+                home.noWay((ServerLevel) ant.level(), place);
+            }
         }
     }
 

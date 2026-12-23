@@ -120,6 +120,10 @@ public final class DriverHome {
     /** How each job stands, as looked at last (once a second, and after each strike). */
     private State[] states = {};
     private long lookedAt = Long.MIN_VALUE;
+    /** The first slope and the start of the room were finished once. Saved. */
+    private boolean ready;
+    /** Ants that found no way to a place, and until when they do not ask again. */
+    private final Map<UUID, Long> noWayTo = new HashMap<>();
     /** What the shared nest code was told last. */
     private Set<BlockPos> told = Set.of();
     private boolean wasAway;
@@ -230,6 +234,7 @@ public final class DriverHome {
             }
         }
         carrying.values().removeIf(until -> until < now);
+        noWayTo.values().removeIf(until -> until < now);
         for (Pile pile : piles) {
             if (pile.carrier != null && pile.carrierUntil < now) {
                 pile.carrier = null;
@@ -261,8 +266,12 @@ public final class DriverHome {
     private void look(ServerLevel level) {
         for (int i = 0; i < jobs.size(); i++) {
             states[i] = DriverSoil.state(level, jobs.get(i));
+            if (states[i] == State.BLOCKED && DriverSoil.mend(level, jobs.get(i))) {
+                states[i] = DriverSoil.state(level, jobs.get(i));
+            }
         }
         lookedAt = level.getGameTime();
+        ready |= roomDone();
     }
 
     private void changed(ServerLevel level) {
@@ -372,7 +381,7 @@ public final class DriverHome {
                 return place;
             }
         }
-        if (plan == null || !loaded(level)) {
+        if (plan == null || !loaded(level) || noWayTo.getOrDefault(ant.getUUID(), 0L) > now) {
             return null;
         }
         // (a soldier only now and then: one at a time, and never where the slope is dug)
@@ -402,6 +411,11 @@ public final class DriverHome {
 
     boolean keeps(Place place) {
         return places.contains(place);
+    }
+
+    /** She found no way to her place: she asks for none for a while. */
+    void noWay(ServerLevel level, Place place) {
+        noWayTo.put(place.digger, level.getGameTime() + 200);
     }
 
     void leave(Place place) {
@@ -471,6 +485,7 @@ public final class DriverHome {
         }
         states[place.job] = DriverSoil.state(level, job);
         if (states[place.job] == State.DONE) {
+            ready |= roomDone();
             cubes += DriverSoil.crumble(level, job.edges());
             tellNest(level);
         }
@@ -561,7 +576,7 @@ public final class DriverHome {
                 best = pile;
                 break;
             }
-            boolean over = states.length > pile.job && states[pile.job] != State.OPEN;
+            boolean over = states[pile.job] != State.OPEN || jobs.get(pile.job).stage() > stage();
             if (pile.carrier == null && (pile.cubes >= LOAD || over && pile.cubes > 0) && (best == null || pile.cubes > best.cubes)) {
                 best = pile;
             }
@@ -671,6 +686,7 @@ public final class DriverHome {
             pile.shown = SoilPile.put(level, pile.at, pile.soil, 0.0F, 0);
         }
         if (pile.shown != null) {
+            pile.shown.setLook(pile.soil);
             pile.shown.setPos(pile.at.x, SoilPile.groundUnder(level, pile.at), pile.at.z);
             pile.shown.setSize(Math.min(1.0F, pile.cubes / (float) PILE_FULL));
         }
@@ -692,12 +708,24 @@ public final class DriverHome {
 
     /** Whether the first slope and the start of the room are finished: the queen may go in. (What cannot be dug is not waited for.) */
     public boolean roomReady() {
-        if (plan == null || lookedAt == Long.MIN_VALUE) {
-            return false;
+        return ready;
+    }
+
+    /** Whether it is so now. Once it was, she lives there, whatever a player or a blast does to it later ({@link #ready}). */
+    private boolean roomDone() {
+        Set<BlockPos> shut = new HashSet<>();
+        for (int i = 0; i < jobs.size(); i++) {
+            if (states[i] == State.BLOCKED) {
+                shut.add(jobs.get(i).parts().get(0).block());
+            }
         }
         boolean room = false;
         for (int i = 0; i < jobs.size() && jobs.get(i).stage() == 0; i++) {
             if (jobs.get(i).kind() != Kind.BITES) {
+                if (states[i] == State.OPEN && jobs.get(i).kind() == Kind.ROOM && shut.contains(DriverFace.approach(plan, jobs.get(i)))) {
+                    shut.add(jobs.get(i).parts().get(0).block()); // (behind something they cannot dig: it stays as it is)
+                    continue;
+                }
                 if (states[i] == State.OPEN || states[i] == State.UNKNOWN || states[i] == State.BLOCKED && jobs.get(i).kind() == Kind.RAMP) {
                     return false;
                 }
@@ -796,15 +824,30 @@ public final class DriverHome {
             }
             seen.add(ant.getUUID());
             if (caught.merge(ant.getUUID(), 1, Integer::sum) >= CAUGHT) {
-                Vec3 to = nearestFloor(ant.position());
+                boolean below = cell.getY() < plan.ground().getY() - 1;
+                Vec3 to = below ? nearestFloor(ant.position()) : besideHer(map, cell);
+                if (to == null) {
+                    continue;
+                }
                 com.antcolonies.savanna.SavannaMod.LOGGER.info("[driver nest] an ant was caught at {} and is set on the floor at {}", cell.toShortString(), to);
                 ant.getNavigator().stop();
                 ant.moveTo(to.x, to.y, to.z);
-                freed += cell.getY() < plan.ground().getY() - 1 ? 1 : 0;
+                freed += below ? 1 : 0;
                 seen.remove(ant.getUUID());
             }
         }
         caught.keySet().retainAll(seen);
+    }
+
+    /** The nearest cell round this one where one can stand, null if there is none. */
+    @Nullable
+    private static Vec3 besideHer(com.antcolonies.nav.LevelCellMap map, BlockPos cell) {
+        for (BlockPos by : BlockPos.withinManhattan(cell, 2, 2, 2)) {
+            if (new com.antcolonies.nav.Foothold(by.immutable(), Direction.DOWN).isValid(map)) {
+                return Vec3.atBottomCenterOf(by);
+            }
+        }
+        return null;
     }
 
     private boolean isAtWall(UUID ant) {
@@ -884,7 +927,7 @@ public final class DriverHome {
         all.addAll(job.edges());
         for (Part part : all) {
             BlockState soil = behindGlass.remove(part.block());
-            if (soil != null) {
+            if (soil != null && level.getBlockState(part.block()).is(CurtainBlocks.CLEAR_GLASS.get())) {
                 level.setBlock(part.block(), soil, net.minecraft.world.level.block.Block.UPDATE_ALL);
                 any = true;
             }
@@ -929,6 +972,7 @@ public final class DriverHome {
         home.put("Plan", plan.save());
         home.putLongArray("Heap", heap.bases().stream().mapToLong(BlockPos::asLong).toArray());
         home.putBoolean("Away", wasAway);
+        home.putBoolean("Ready", ready);
         home.putInt("Dug", dug);
         home.putInt("Laid", laid);
         ListTag list = new ListTag();
@@ -971,6 +1015,7 @@ public final class DriverHome {
         }
         heap = new DriverHeap(plan, bases);
         wasAway = home.getBoolean("Away");
+        ready = home.getBoolean("Ready");
         dug = home.getInt("Dug");
         laid = home.getInt("Laid");
         piles.clear();

@@ -89,6 +89,10 @@ final class DriverHeap {
         if (r < INNER || r > OUTER) {
             return 0.0;
         }
+        int[] waits = plan.local(plan.waitPlace());      // (she stands there, and walks from there round the tree)
+        if (Math.abs(x - waits[0]) <= 2 && Math.abs(z - waits[2]) <= 2) {
+            return 0.0;
+        }
         // before the trunk: the queen's place, the way to it, and where they set out to hunt
         if (z >= 1 && x >= -3 && x <= 2) {
             return 0.0;

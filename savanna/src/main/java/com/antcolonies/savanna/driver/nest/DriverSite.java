@@ -68,6 +68,11 @@ public final class DriverSite {
         }
         String why = null;
         for (Trunk trunk : trunks) {
+            if (ColonyManager.get(level).getColonies().stream().anyMatch(c -> Math.hypot(c.getCenter().getX() - trunk.x, c.getCenter().getZ() - trunk.z) < APART
+                    && Math.abs(c.getCenter().getY() - trunk.y) < APART)) {
+                why = why == null ? "another colony lives nearer than " + APART + " blocks to it" : why;
+                continue;
+            }
             Found found = under(level, trunk, seed);
             if (found.plan() != null) {
                 return found;

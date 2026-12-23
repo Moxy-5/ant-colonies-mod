@@ -73,6 +73,18 @@ final class DriverSoil {
         return cubes + crumble(level, job.edges());
     }
 
+    /** A slope that was finished and is broken away (a player, a blast) is trodden up again, if the ground under it is sound. */
+    static boolean mend(ServerLevel level, DriverPlan.Job job) {
+        BlockPos at = job.parts().get(0).block(), under = at.below();
+        if (job.high() == null || !DriverSite.isFree(level, at) || !DriverSite.isFree(level, at.above())
+                || !level.getBlockState(under).isCollisionShapeFullBlock(level, under)) {
+            return false;
+        }
+        level.setBlock(at, ramp(DriverSite.isSoil(level.getBlockState(under)) ? loose(CutSoils.soilAt(level, under)) : Blocks.DIRT.defaultBlockState(), job.high()), Block.UPDATE_ALL);
+        com.antcolonies.cubes.GroundVersions.mark(level, at);
+        return true;
+    }
+
     static int take(ServerLevel level, DriverPlan.Part part) {
         return CubeDig.dig(level, null, part.block(), part.cubes(), null, null, CubeDig.NO_VERSION).cubes();
     }
