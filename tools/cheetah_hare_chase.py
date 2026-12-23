@@ -73,7 +73,7 @@ def thrown(c, lean, low=7.5, face=-74):
     """Broadside to where she was going, her chest nearly on the ground and her rump high over it: all four feet plough the ground."""
     f, y = spot(c), c[2]
     return C.pose(c, way(y, -7), lean_up(y, -lean), at=f(0, -3.0, low), bend={"waist": (0, 14, 0), "chest": (4, 18, 0), "hips": (-4, -10, 0)},
-                  legs={"fr": f(12.5, 1.5), "fl": f(11, 9.0), "br": f(-4, 2.5), "bl": f(-6, 11.0)}, face=way(y + face, -8), ears=0.4, claws=1, jaw=6)
+                  legs={"fr": f(12.5, 1.5), "fl": f(11, 9.0), "br": f(-4, 1.5), "bl": f(-5, 7.5)}, face=way(y + face, -8), ears=0.4, claws=1, jaw=6)
 
 
 def flung(c, lean=26):
@@ -181,7 +181,7 @@ def cat_keys():
 def h_trip():
     """Swept from under it: the rump goes up and on, the forelegs have nothing to run on."""
     h = (-31.4, -42.0, -20.0)
-    return H.pose(h, way(-16, -40), lean_up(-16, 10), at=(h[0], 7.0, h[1]), bend={"chest": (10, -6, 0)}, legs={"fr": "tuck", "fl": "reach", "hr": {"fk": (70, 40, 40)}, "hl": "fold"},
+    return H.pose(h, way(-16, -40), lean_up(-16, 10), at=(h[0], 7.0, h[1]), bend={"chest": (10, -6, 0)}, legs={"fr": "tuck", "fl": "reach", "hr": {"fk": (50, 22, 30)}, "hl": "fold"},
                   neck={"neck": (-8, 0, 0), "head": (6, 0, 0)}, ears=0.5, spread=0.4, jaw=6), h
 
 
@@ -189,11 +189,13 @@ def h_over():
     """Rump over ears, rolled up small: along the ground, no higher than it must."""
     h = (-32.4, -55.0, -8.0)
     return H.pose(h, way(-8, -112), (0.1, 0.2, -1), at=(h[0], 11.0, h[1]), bend={"chest": (34, 0, 0)},
-                  legs={"fr": "tuck", "fl": "loose", "hr": {"fk": (50, 34, 40)}, "hl": {"fk": (14, 20, 30)}}, neck={"neck": (36, 0, 0), "head": (28, 0, 0)}, ears=-0.5, spread=0.5, jaw=8), h
+                  legs={"fr": "tuck", "fl": "loose", "hr": {"fk": (28, 8, 24)}, "hl": {"fk": (-4, 4, 20)}}, neck={"neck": (36, 0, 0), "head": (28, 0, 0)}, ears=-0.5, spread=0.5, jaw=8), h
 
 
 def h_back():
     p, h = d.h_back()
+    for b, x in (("thigh_right", -8), ("shin_right", 4), ("foot_right", 18), ("thigh_left", 24), ("shin_left", 6), ("foot_left", 24)):
+        p[b] = {"rotation": [float(x), 0.0, 0.0]}
     return p, (-33.4, -64.5, h[2])
 
 
@@ -300,6 +302,12 @@ class Film:
             if y < -0.1:
                 hk.add(p, "hips", position=[0.0, -0.1 - y, 0.0])
             d.Film.ears_up(p, pl)
+        w = ss(HT["over"] - 0.04, HT["over"] + 0.06, t) * (1.0 - ss(HT["roll"], HT["lies"], t))
+        if w > 0:                                                # on its back it is still running
+            for side, o in (("right", 0.0), ("left", 2.2)):
+                v = math.sin((t - HT["over"]) * 2 * math.pi * 6.5 + o)
+                hk.add(p, f"thigh_{side}", rotation=[24.0 * v * w, 0, 0])
+                hk.add(p, f"shin_{side}", rotation=[14.0 * v * w, 0, 0])
         k = kicks(t)
         if k:
             for q, r in (("thigh_left", -58), ("shin_left", -20), ("foot_left", 20), ("thigh_right", -20)):
@@ -308,7 +316,7 @@ class Film:
     def at(self, t):
         c, cp = self.c.at(t)
         h, hp = self.h.at(t)
-        w = ss(T["fold"] - 0.06, T["fold"] + 0.04, t) * (1.0 - ss(T["laid"], T["laid"] + 0.10, t))
+        w = ss(T["fold"] - 0.01, T["fold"] + 0.07, t) * (1.0 - ss(T["laid"], T["laid"] + 0.10, t))
         if w > 0:
             d.Film.hold(self, t, c, cp, h, hp, w)
         g = ss(HIT - 0.09, HIT, t) * (1.0 - ss(HIT + 0.03, HIT + 0.085, t))
@@ -316,7 +324,7 @@ class Film:
             C.steer(c, cp, "fr", d.ankle(h, hp), blend=g, rounds=8)
         d.Film.clear(C, c, cp)
         d.Film.clear(H, h, hp)
-        for side in ("left", "right"):                           # a toe its leg cannot lift out of the ground is turned up instead
+        for side in ("left", "right") if t < HT["trip"] else ():  # a toe its leg cannot lift out of the ground is turned up instead
             for _ in range(8):
                 y = H.low(h, hp, [f"foot_{side}"])[0]
                 if y > -0.35:
