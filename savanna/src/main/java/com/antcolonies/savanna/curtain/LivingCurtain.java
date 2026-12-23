@@ -36,6 +36,8 @@ import net.minecraft.world.phys.Vec3;
 public class LivingCurtain extends Entity {
     /** Ants at night for every hundred by day: the others are out hunting (Claude's pick). */
     public static final float NIGHT = 0.35F;
+    /** So many a new curtain has: the great one, that takes the queen in (Claude's pick). */
+    public static final int FIRST = 2000;
     public static final int MOST = 5000, MOST_REAL = 150;
     /** Real ants put in a tick, so a big number does not stall one. */
     private static final int A_TICK = 10;
@@ -44,9 +46,9 @@ public class LivingCurtain extends Entity {
     /** Told when a curtain comes into or leaves a player's game (set by the client's setup; nothing on a server). */
     public static Consumer<LivingCurtain> clientJoined = c -> { }, clientLeft = c -> { };
 
-    private int ants = 1000, real;
+    private int ants = FIRST, real;
     private boolean night;
-    private CurtainState state = CurtainState.still(1000);
+    private CurtainState state = CurtainState.still(FIRST);
     /** Places whose real ant was struck, killed or taken. */
     private BitSet gone = new BitSet();
     private BitSet realSlots = new BitSet();
