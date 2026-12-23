@@ -35,6 +35,8 @@ public final class ShowPlace {
     private static final TagKey<Block> BUILT = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "plainly_built"));
     /** An older driver ant colony this near gives way (blocks). */
     private static final int NEAR = 24;
+    /** How far from its middle the bank reaches (blocks). */
+    private static final int BANK = 16;
     /** So far round its middle another colony's mound or hill may stand (blocks). */
     private static final int MOUND = 13;
 
@@ -49,11 +51,11 @@ public final class ShowPlace {
     public static BlockPos ahead(ServerLevel level, BlockPos feet, Direction ahead, int blocks) {
         for (Colony old : ColonyManager.get(level).getColonies()) {
             DriverHome home = old.getSpecies().equals(SavannaSpecies.DORYLUS) ? DriverHome.of(old).orElse(null) : null;
-            if (home != null && home.plan() != null && home.isShown() && old.getCenter().closerThan(feet, NEAR)) {
+            if (home != null && home.plan() != null && home.isShown() && overlaps(home.plan().ground(), feet, feet.relative(ahead, blocks))) {
                 return feet.relative(ahead, blocks).atY(home.plan().ground().getY() - DriverShow.TOP);
             }
         }
-        for (LivingCurtain curtain : level.getEntitiesOfClass(LivingCurtain.class, new AABB(feet).inflate(NEAR), one -> !one.hasColony())) {
+        for (LivingCurtain curtain : level.getEntitiesOfClass(LivingCurtain.class, new AABB(feet).inflate(NEAR), one -> !one.hasColony() && overlaps(one.blockPosition(), feet, feet.relative(ahead, blocks)))) {
             return feet.relative(ahead, blocks).atY(curtain.blockPosition().getY());
         }
         BlockPos own = feet;
@@ -65,6 +67,11 @@ public final class ShowPlace {
             at = at.below();
         }
         return at;
+    }
+
+    /** Whether one who stands at {@code feet} and builds at {@code to} is on or at the bank whose middle is there. */
+    private static boolean overlaps(BlockPos bank, BlockPos feet, BlockPos to) {
+        return Math.abs(bank.getY() - feet.getY()) < NEAR && Math.min(Math.hypot(bank.getX() - feet.getX(), bank.getZ() - feet.getZ()), Math.hypot(bank.getX() - to.getX(), bank.getZ() - to.getZ())) <= BANK;
     }
 
     private static boolean isOpen(ServerLevel level, BlockPos at) {

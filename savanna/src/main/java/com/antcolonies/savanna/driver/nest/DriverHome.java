@@ -728,6 +728,7 @@ public final class DriverHome {
 
     /** She lifts a load off the pile. How many cubes it is. */
     int lift(ServerLevel level, Pile pile, DriverAntEntity ant) {
+        fencedIn.remove(ant.getUUID());
         int load = Math.min(LOAD * pace, pile.cubes);
         pile.cubes -= load;
         pile.carrier = null;
