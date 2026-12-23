@@ -271,7 +271,7 @@ public final class DriverSite {
 
     /** The land's own ground, where loose soil may be heaped: never a path, a floor or a roof. */
     static boolean isLand(BlockState state) {
-        return isSoil(state) || state.is(BlockTags.SAND) || state.is(BlockTags.BASE_STONE_OVERWORLD);
+        return isSoil(state) || state.is(BlockTags.SAND);
     }
 
     static boolean isWood(BlockState state) {

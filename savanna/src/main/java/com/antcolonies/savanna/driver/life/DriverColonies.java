@@ -87,7 +87,7 @@ public final class DriverColonies {
         BlockPos wait = plan.waitPlace();
         Vec3 out = Vec3.atBottomCenterOf(wait).subtract(plan.point(0.0, 0.0, 0.0)).multiply(1.0, 0.0, 1.0);
         out = out.lengthSqr() < 0.01 ? Vec3.atLowerCornerOf(plan.front().getNormal()) : out.normalize();
-        for (int far = 9; far >= 4; far--) {
+        for (int far = 7; far >= 4; far--) {
             for (int turn : new int[] {0, 25, -25, 50, -50, 75, -75, 100, -100}) {
                 Vec3 to = out.yRot(turn * Mth.DEG_TO_RAD).scale(far);
                 BlockPos at = DriverHunt.groundAt(level, wait.offset(Mth.floor(to.x + 0.5), 0, Mth.floor(to.z + 0.5)));

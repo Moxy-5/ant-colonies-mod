@@ -249,8 +249,16 @@ public class DriverNestTests {
             helper.assertTrue(here(helper).size() == 1 && here(helper).get(0) != old, here(helper).size() + " colonies are there");
             helper.assertTrue(home(here(helper).get(0)).plan().ground().getY() == high, "the second bank stands higher or lower than the first");
         });
-        helper.runAfterDelay(160, () -> {
-            net.minecraft.world.phys.AABB about = new net.minecraft.world.phys.AABB(foot).inflate(20.0);
+        helper.runAfterDelay(110, () -> { // (from on top of the bank, and somebody's hut of our own planks in the way)
+            BlockPos top = ASKS.offset(0, 4, 11);
+            helper.setBlock(new BlockPos(24, 2, 34), com.antcolonies.savanna.registry.TreeBlocks.BAOBAB_PLANKS.get());
+            helper.assertTrue(typed(helper, top, "antcolonies driver show 30 5") == 0, "planks were not seen");
+            helper.setBlock(new BlockPos(24, 2, 34), Blocks.AIR);
+            helper.assertTrue(typed(helper, top, "antcolonies driver show 30 5") == 1, "no third show");
+            helper.assertTrue(home(here(helper).get(0)).plan().ground().getY() == high, "from on top of the bank the next one is built higher");
+        });
+        helper.runAfterDelay(200, () -> {
+            net.minecraft.world.phys.AABB about = new net.minecraft.world.phys.AABB(foot).inflate(30.0);
             int queens = level.getEntitiesOfClass(DriverAntQueenEntity.class, about).size(), curtains = level.getEntitiesOfClass(com.antcolonies.savanna.curtain.LivingCurtain.class, about).size();
             helper.assertTrue(queens == 1 && curtains == 1, queens + " queens and " + curtains + " curtains");
             end(helper, here(helper).get(0));

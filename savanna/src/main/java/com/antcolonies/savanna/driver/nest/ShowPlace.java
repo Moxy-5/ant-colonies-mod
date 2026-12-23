@@ -13,7 +13,6 @@ import com.antcolonies.savanna.entity.DriverAntQueenEntity;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -36,15 +35,27 @@ public final class ShowPlace {
     private static final TagKey<Block> BUILT = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "plainly_built"));
     /** An older driver ant colony this near gives way (blocks). */
     private static final int NEAR = 24;
+    /** So far round its middle another colony's mound or hill may stand (blocks). */
+    private static final int MOUND = 13;
 
     private ShowPlace() {
     }
 
     /**
      * The open block on the ground so many blocks ahead: as high as the ground under who asks, lower where the land falls
-     * away. Never as high as a crown one stands or flies over.
+     * away. Never as high as a crown one stands or flies over; where such a bank stands already, at that one's foot, also for
+     * somebody who stands on top of it.
      */
     public static BlockPos ahead(ServerLevel level, BlockPos feet, Direction ahead, int blocks) {
+        for (Colony old : ColonyManager.get(level).getColonies()) {
+            DriverHome home = old.getSpecies().equals(SavannaSpecies.DORYLUS) ? DriverHome.of(old).orElse(null) : null;
+            if (home != null && home.plan() != null && home.isShown() && old.getCenter().closerThan(feet, NEAR)) {
+                return feet.relative(ahead, blocks).atY(home.plan().ground().getY() - DriverShow.TOP);
+            }
+        }
+        for (LivingCurtain curtain : level.getEntitiesOfClass(LivingCurtain.class, new AABB(feet).inflate(NEAR), one -> !one.hasColony())) {
+            return feet.relative(ahead, blocks).atY(curtain.blockPosition().getY());
+        }
         BlockPos own = feet;
         while (own.getY() > level.getMinBuildHeight() + 1 && (isOpen(level, own.below()) || isTree(level.getBlockState(own.below())))) {
             own = own.below();
@@ -69,7 +80,7 @@ public final class ShowPlace {
         if (!LandReady.box(level, foot.getX() - CurtainRoom.REACH, foot.getZ() - CurtainRoom.REACH, foot.getX() + CurtainRoom.REACH, foot.getZ() + CurtainRoom.REACH)) {
             return "the land is not loaded yet, try again in a moment.";
         }
-        List<BlockPos> takes = CurtainRoom.takes(foot, front);
+        List<BlockPos> takes = CurtainRoom.takes(level, foot, front);
         for (BlockPos at : takes) {
             if (level.isOutsideBuildHeight(at)) {
                 return "the world ends too near above or below here.";
@@ -79,16 +90,15 @@ public final class ShowPlace {
                 continue;
             }
             BlockEntity holds = level.getBlockEntity(at);
-            boolean ours = BuiltInRegistries.BLOCK.getKey(state.getBlock()).getNamespace().equals(SavannaMod.MODID);
-            if (holds instanceof Container || !ours && state.is(BUILT)) {
-                return "there is " + state.getBlock().getName().getString() + " at " + at.toShortString()
-                        + ", and the bank would take its place. It needs open ground, about 30 blocks wide and 28 deep. Nothing was changed.";
+            if (holds instanceof Container || state.is(BUILT)) {
+                return "something is built here (" + state.getBlock().getName().getString() + " at " + at.toShortString()
+                        + "), and the bank would take its place. It needs open ground, about 30 blocks wide and 28 deep. Nothing was changed.";
             }
         }
         for (Colony colony : ColonyManager.get(level).getColonies()) {
             BlockPos at = colony.getCenter();
-            if (!colony.getSpecies().equals(SavannaSpecies.DORYLUS) && Math.abs(at.getY() - foot.getY()) < NEAR
-                    && takes.stream().anyMatch(cell -> cell.getX() == at.getX() && cell.getZ() == at.getZ())) {
+            if (!colony.getSpecies().equals(SavannaSpecies.DORYLUS) && Math.abs(at.getY() - foot.getY()) < NEAR && Math.hypot(at.getX() - foot.getX(), at.getZ() - foot.getZ()) < NEAR + CurtainRoom.REACH
+                    && takes.stream().anyMatch(cell -> Math.hypot(cell.getX() - at.getX(), cell.getZ() - at.getZ()) <= MOUND)) {
                 return "another colony lives there, at " + at.toShortString() + ". Nothing was changed.";
             }
         }

@@ -136,15 +136,17 @@ public final class DriverHome {
     /** The first slope and the start of the room were finished once. Saved. */
     private boolean ready;
     /** Ants that found no way to a place, and until when they do not ask again. */
-    private final Map<UUID, Long> noWayTo = new HashMap<>();
+    private final Map<UUID, Long> noWayTo = new HashMap<>(), noWayToPile = new HashMap<>();
     /** What the shared nest code was told last. */
     private Set<BlockPos> told = Set.of();
     private boolean wasAway;
     /** Cubes dug and cubes laid on the heap, ever (for the command, and a test that no soil is lost). */
     /** How many ants were caught down in the nest and set free since the world was opened (a test's eye: it should stay 0). */
     private int freed;
-    /** The stage cut by command. */
+    /** The latest stage they ever dug at, or that was cut by command. Saved. */
     private int cut;
+    /** It lies in the bank behind glass that a command made ({@link DriverShow}). Saved. */
+    private boolean shown;
     private int dug, laid, lost;
     private final Map<UUID, BlockPos> heading = new HashMap<>();
     private final Map<UUID, Integer> caught = new HashMap<>();
@@ -249,6 +251,7 @@ public final class DriverHome {
         }
         askAfterCarriers(level, false);
         noWayTo.values().removeIf(until -> until < now);
+        noWayToPile.values().removeIf(until -> until < now);
         for (Pile pile : piles) {
             if (pile.carrier != null && pile.carrierUntil < now) {
                 pile.carrier = null;
@@ -280,9 +283,10 @@ public final class DriverHome {
     }
 
     private void look(ServerLevel level) {
+        cut = Math.max(cut, stage());
         for (int i = 0; i < jobs.size(); i++) {
             states[i] = DriverSoil.state(level, jobs.get(i));
-            if (jobs.get(i).stage() > stage()) {
+            if (jobs.get(i).stage() > cut) {
                 continue; // (what is only planned is anybody's ground: a player may dig a cellar there)
             }
             if ((states[i] == State.DONE || states[i] == State.BLOCKED) && colony != null) {
@@ -620,6 +624,9 @@ public final class DriverHome {
     @Nullable
     Pile takePile(ServerLevel level, DriverAntEntity ant) {
         long now = level.getGameTime();
+        if (noWayToPile.getOrDefault(ant.getUUID(), 0L) > now) {
+            return null;
+        }
         Pile best = null;
         for (Pile pile : piles) {
             if (ant.getUUID().equals(pile.carrier)) {
@@ -690,9 +697,15 @@ public final class DriverHome {
         }
     }
 
-    /** She has found no way to it: it lies a while. */
-    void outOfReach(ServerLevel level, Pile pile) {
-        pile.restUntil = level.getGameTime() + 200;
+    /** She is still on her way to it: it stays hers. */
+    void stillComing(ServerLevel level, Pile pile) {
+        pile.carrierUntil = level.getGameTime() + KEPT;
+    }
+
+    /** She has found no way to it from where she is: another may, she does not ask again for a while. */
+    void outOfReach(ServerLevel level, DriverAntEntity ant, Pile pile) {
+        noWayToPile.put(ant.getUUID(), level.getGameTime() + 200);
+        pile.restUntil = level.getGameTime() + 20;
     }
 
     /** She lifts a load off the pile. How many cubes it is. */
@@ -787,6 +800,14 @@ public final class DriverHome {
     }
 
     // ---------------------------------------------------------------- what others ask
+
+    void setShown() {
+        shown = true;
+    }
+
+    boolean isShown() {
+        return shown;
+    }
 
     @Nullable
     public DriverPlan plan() {
@@ -1089,6 +1110,8 @@ public final class DriverHome {
         carrying.put(new UUID(1, 2), new Load(Blocks.DIRT.defaultBlockState(), 5, 100));
         dug = 35;
         laid = 21;
+        cut = 2;
+        shown = true;
     }
 
     public void save(CompoundTag tag) {
@@ -1100,6 +1123,8 @@ public final class DriverHome {
         home.putLongArray("Heap", heap.bases().stream().mapToLong(BlockPos::asLong).toArray());
         home.putBoolean("Away", wasAway);
         home.putBoolean("Ready", ready);
+        home.putInt("Stage", cut);
+        home.putBoolean("Shown", shown);
         home.putInt("Dug", dug);
         home.putInt("Laid", laid);
         ListTag list = new ListTag();
@@ -1152,6 +1177,8 @@ public final class DriverHome {
         heap = new DriverHeap(plan, bases);
         wasAway = home.getBoolean("Away");
         ready = home.getBoolean("Ready");
+        cut = home.getInt("Stage");
+        shown = home.getBoolean("Shown");
         dug = home.getInt("Dug");
         laid = home.getInt("Laid");
         piles.clear();

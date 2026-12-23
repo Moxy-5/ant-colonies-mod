@@ -24,7 +24,8 @@ import net.minecraft.world.level.block.state.BlockState;
  */
 public final class DriverShow {
     /** The room's own blocks: the ground's first open one over the hollow, and the row the window stands in. */
-    private static final int TOP = 4, FACE = DriverPlan.GLASS_Z;
+    static final int TOP = 4;
+    private static final int FACE = DriverPlan.GLASS_Z;
     private static final int QUIET = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
 
     public record Shown(@Nullable DriverHome home, String why) {
@@ -63,6 +64,7 @@ public final class DriverShow {
             return new Shown(null, "the queen could not be made");
         }
         DriverHome home = DriverHome.of(colony).orElseThrow();
+        home.setShown();
         DriverWindow.glass(level, plan);
         home.glaze(level);
         return new Shown(home, "");

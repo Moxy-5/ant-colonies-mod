@@ -147,7 +147,7 @@ public final class DriverHaulGoal extends Goal {
     private void toPile() {
         BlockPos cell = cellOf(pile);
         if (!ant.getNavigator().moveTo(cell, 1.0) && !near(cell)) {
-            home.outOfReach((ServerLevel) ant.level(), pile);
+            home.outOfReach((ServerLevel) ant.level(), ant, pile);
             over = true;
         }
     }
@@ -174,8 +174,12 @@ public final class DriverHaulGoal extends Goal {
                     go(Do.STEP);
                 } else if (ticks > WALK_MOST) {
                     over = true;
-                } else if (ant.getNavigator().isDone() && ticks % 20 == 0) {
-                    toPile();
+                } else if (ticks % 20 == 0) {
+                    if (ant.getNavigator().isDone()) {
+                        toPile();
+                    } else {
+                        home.stillComing(level, pile);
+                    }
                 }
             }
             case STEP -> {

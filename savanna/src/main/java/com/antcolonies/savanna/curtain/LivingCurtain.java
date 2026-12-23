@@ -76,6 +76,10 @@ public class LivingCurtain extends Entity {
     @org.jetbrains.annotations.Nullable
     private java.util.UUID colony;
 
+    public boolean hasColony() {
+        return colony != null;
+    }
+
     public void belongTo(java.util.UUID colony) {
         this.colony = colony;
     }

@@ -562,13 +562,17 @@ public final class CurtainRoom {
     public static final int REACH = 20;
 
     /** Every block of the world this takes the place of, the dips it would fill included. */
-    public static List<BlockPos> takes(BlockPos ground, Direction front) {
+    public static List<BlockPos> takes(ServerLevel level, BlockPos ground, Direction front) {
         Place at = new Place(ground.immutable(), front, front.getCounterClockWise());
         List<BlockPos> all = new ArrayList<>();
         for (int k = -DEEP; k <= DEEP; k++) {
             for (int i = -WIDE; i < WIDE; i++) {
-                for (int j = -FILL; j <= HIGH && inside(i, k); j++) {
-                    all.add(at.block(i, j, k));
+                for (int j = HIGH; j >= -FILL && inside(i, k); j--) {
+                    BlockPos pos = at.block(i, j, k);
+                    if (j < -1 && level.getBlockState(pos.above()).isCollisionShapeFullBlock(level, pos.above())) {
+                        break;
+                    }
+                    all.add(pos);
                 }
             }
         }

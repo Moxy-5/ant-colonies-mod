@@ -691,7 +691,7 @@ public class Population {
             cells.addAll(ways.cells(level));
         }
         cells.removeIf(cell -> !Nest.isDugOut(level, cell) || !level.getBlockState(cell.below()).isFaceSturdy(level, cell.below(), Direction.UP)
-                || !outOfSight(level, Vec3.atBottomCenterOf(cell).add(0, 0.2, 0), eyes));
+                || !outOfSight(level, Vec3.atBottomCenterOf(cell).add(0, 0.2 + slopeTop(level, cell), 0), eyes));
         return cells;
     }
 
