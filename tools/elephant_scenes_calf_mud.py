@@ -132,8 +132,8 @@ class Puzzle(Whole):
     STEP, FREE = 5.55, 7.62
     ROUND = 1.02                                           # seconds a turn
     FOOT = (1.6, 0.0, -8.9)                                # where the right forefoot comes down, off its own place
-    down = staticmethod(track((.25, 0), (.95, 1), (1.45, 1), (2.0, .25), (4.1, .25), (4.55, 1.0), (5.5, 1.15), (5.95, .95), (6.2, .5), (6.42, .72),
-                              (6.75, .8), (7.3, .2), (7.6, .16), (7.86, -.62), (8.35, .15), (9.1, .1), (9.7, 0)))
+    down = staticmethod(track((.25, 0), (.95, 1), (1.45, 1), (2.0, .25), (4.1, .25), (4.55, 1.0), (5.0, .75), (5.5, .8), (5.95, .95), (6.2, .6), (6.42, .78),
+                              (6.75, .85), (7.3, .5), (7.6, .46), (7.86, -.62), (8.35, .15), (9.1, .1), (9.7, 0)))
     whirl = staticmethod(track((1.35, 0), (2.2, 1), (3.55, 1), (4.05, 0)))
     pull = staticmethod(track((5.95, 0), (6.18, .55), (6.45, .15), (6.75, .2), (7.3, 1), (7.62, 1.05), (7.95, 1.5), (8.5, 0)))
     tilt = staticmethod(track((.5, 0), (1.0, -7), (1.5, -7), (1.9, 0), (4.1, 0), (4.5, 11), (5.2, 11), (5.6, 0), (6.4, 0), (6.6, -8), (6.85, -8), (7.1, 0)))
@@ -143,7 +143,7 @@ class Puzzle(Whole):
         turn = 2 * math.pi * (t - 1.35) / self.ROUND
         w, d, u, tilt, e = self.whirl(t), self.down(t), self.pull(t), self.tilt(t), self.ears(t)
         side, nod = w * math.sin(turn), w * math.cos(turn)
-        shake = math.sin((t - 8.65) * 2 * math.pi * 3.4) * bump(t, 8.6, 9.75)
+        shake = math.sin((t - 8.65) * 2 * math.pi * 2.8) * bump(t, 8.6, 9.75)
         strain = math.sin(t * 38) * .5 * smooth((t - 6.95) / .3) * (1 - smooth((t - 7.55) / .08))
         shut = max(bump(t, 1.0, 1.25), bump(t, 4.7, 4.95), bump(t, 6.12, 6.4), smooth((t - 7.0) / .2) * (1 - smooth((t - 7.66) / .1)) * .75,
                    smooth((t - 8.55) / .12) * (1 - smooth((t - 9.6) / .2)) * .85)
@@ -177,7 +177,7 @@ class Puzzle(Whole):
         return out
 
     # the trunk: a rope of seven pieces, hardly a muscle in it yet, hanging from the face
-    HEAVY, DT = 235.0, 1 / 240
+    HEAVY, DT, FAST = 235.0, 1 / 240, .8                   # FAST: pixels a step
 
     def rope(self, el, t):
         if not hasattr(self, '_rope'):
@@ -255,15 +255,21 @@ class Puzzle(Whole):
                     now[i][1] = max(now[i][1], 1.9 if i < 7 else 1.2)
                     chin = vadd(hang[2], [0, 0, 0])
                     if now[i][1] > chin[1] - 5 and now[i][2] > chin[2] + 1.6:
-                        now[i][2] = chin[2] + 1.6           # not into its own throat
+                        push = min(.02, now[i][2] - chin[2] - 1.6)      # not into its own throat, eased out without a kick
+                        now[i][2] -= push
+                        was[i][2] -= push
                     for li, leg in enumerate(legs):
-                        if li == 1 and t > self.STEP - .25 and t < self.FREE + .35:
+                        if li == 1 and i > 5 and t > self.STEP - .25 and t < self.FREE + .35:
                             continue
                         dx, dz = now[i][0] - leg[0], now[i][2] - leg[2]
                         r = math.hypot(dx, dz) or 1e-6
                         if r < 5.6 and now[i][1] < 14:
                             now[i][0] += dx / r * (5.6 - r) * .5
                             now[i][2] += dz / r * (5.6 - r) * .5
+            for i in range(2, 8):                          # let go, it pings; it does not vanish and turn up elsewhere
+                d = vsub(now[i], was[i])
+                if vlen(d) > self.FAST:
+                    now[i] = vadd(was[i], [c * self.FAST / vlen(d) for c in d])
             if ease > 0:
                 i0 = min(len(idle) - 1, int(t * 60))
                 now = [[a + (b - a) * (ease if t < 3 else ease ** 3 * .25 + (ease >= 1)) for a, b in zip(p, q)] for p, q in zip(now, idle[i0])]
@@ -275,7 +281,7 @@ class Puzzle(Whole):
 
 
 # --- the baby drink ------------------------------------------------------------------------------------------------------
-BANK, TOP = -11.5, -1.8                                    # where the ground ends and how far under it the water lies (calf pixels)
+BANK, TOP = -12.5, -1.8                                    # where the ground ends and how far under it the water lies (calf pixels)
 
 
 class Kneel(Whole):
@@ -294,10 +300,10 @@ class Kneel(Whole):
            (0.80, [0, -1.0, -61, -4, 0, 0, -1, -.2, .9, .35, 1, 0]),
            (1.45, [0, -1.0, -60, 3, 0, 0, -1, -.2, .9, .35, 1, 0]),
            (2.10, [3, 17, -70, -62, .1, 0, -1, -.7, 1.0, .4, 1, 0]),
-           (2.70, [5, 15, -68, -30, .2, 0, -1, -.7, 1.0, .4, 1, 0]),
+           (2.70, [5, 23, -68, -30, .2, 0, -1, -.7, 1.0, .4, 1, 1]),
            (4.20, [31, 24, -66, -150, .9, .75, -.25, -1, 1.0, .5, 1, 0]),
            (8.90, [32, 23, -65, -152, .9, .75, -.25, -1, 1.0, .5, 1, 0]),
-           (10.0, [6, 17, -58, 10, .1, .1, -1, -.6, 1.0, .5, 1, 0]),
+           (9.95, [8, 22, -62, -10, .1, .1, -1, -.6, 1.0, .5, 1, 1]),
            (10.8, [0, 14, -50, 17, 0, 0, -1, -.45, 1.0, .5, 0, 0])]
 
     def moves(self, t):
@@ -306,7 +312,7 @@ class Kneel(Whole):
         look = keyed([(1.5, 0), (2.0, 1), (2.65, 1), (3.1, 0)], t)              # at the dribbling thing
         shake = math.sin((t - 9.95) * 2 * math.pi * 3.2) * bump(t, 9.85, 10.85)
         flap = bump(t, 5.6, 6.7) + bump(t, 7.3, 8.3)
-        ear = 8 * d + 12 * look + 9 * flap - 5 * k
+        ear = 8 * d + 12 * look + 9 * flap + 4 * k
         shut = max(bump(t, .6, .85), bump(t, 2.3, 2.5), .7 * m if m > 0 else 0, .85 * bump(t, 9.9, 10.8))
         wag = math.sin(t * 5.2) * k
         rock = keyed([(3.1, 0), (3.55, 1), (4.1, -.6), (4.6, 0), (9.0, 0), (9.4, -.8), (9.95, 0)], t)
@@ -325,7 +331,7 @@ class Kneel(Whole):
         out = {}
         for tag, k in (('fl', self.knee_l(t)), ('fr', self.knee_r(t))):
             s = 1 if tag == 'fl' else -1
-            out[tag] = (s * .6 * k, 1.5 * k + 1.2 * math.sin(math.pi * k), 1.6 * k, 74 * k)
+            out[tag] = (s * .6 * k, 3.0 * k + 1.2 * math.sin(math.pi * k), 4.6 * k, 64 * k)
         return out
 
     def hard(self, t):
@@ -414,16 +420,18 @@ class MudBath(Whole):
     KICKS = ((.7, 1.35), (1.45, 2.1))
     FLING = ((4.22, 4.52), (7.12, 7.42))
     aim = [(0.00, [0, 14, -50, 17, 0, 0, -1, -.45, 1.0, .5, 0, 0]),
-           (0.90, [9, 13, -66, -20, .1, 0, -1, -.5, 1.0, .5, 1, 0]),
-           (2.00, [9, 12, -67, -20, .1, 0, -1, -.5, 1.0, .5, 1, 0]),
+           (0.90, [0, 13, -72, -20, 0, 0, -1, -.5, 1.0, .5, 1, 0]),
+           (2.00, [0, 12, -73, -20, 0, 0, -1, -.5, 1.0, .5, 1, 0]),
            (2.75, [0, 2.0, -70, 12, 0, 0, -1, -.35, .95, .4, 1, 0]),
            (3.20, [0, 3.0, -58, 70, 0, 0, -1, -.3, .95, .35, 1, 0]),
            (3.50, [2, 9, -58, 118, 0, 0, -1, -.5, .95, .35, 1, 0]),
+           (3.84, [1, 62, -96, -70, 0, 0, -1, .1, 1.0, .5, 1, 1]),            # up in front of the tusks, then over
            (4.20, [13, 83, -60, -226, .25, .1, -.2, -1, 1.1, .5, 1, 1]),
            (4.50, [16, 82, -55, -250, .3, .1, -.2, -1, 1.1, .5, 1, 1]),
            (5.55, [0, 2.0, -70, 12, 0, 0, -1, -.35, .95, .4, 1, 0]),
            (6.05, [0, 3.0, -58, 70, 0, 0, -1, -.3, .95, .35, 1, 0]),
            (6.38, [-2, 9, -58, 118, 0, 0, -1, -.5, .95, .35, 1, 0]),
+           (6.73, [-1, 62, -96, -70, 0, 0, -1, .1, 1.0, .5, 1, 1]),
            (7.10, [-13, 83, -60, -226, -.25, -.1, -.2, -1, 1.1, .5, 1, 1]),
            (7.40, [-16, 82, -55, -250, -.3, -.1, -.2, -1, 1.1, .5, 1, 1]),
            (8.50, [0, 22, -74, -50, 0, 0, -1, -.8, 1.0, .5, 1, 0]),
@@ -441,7 +449,7 @@ class MudBath(Whole):
         flap = bump(t, 4.3, 5.2) + bump(t, 7.2, 8.1) + bump(t, 9.7, 10.7)
         bliss = smooth((t - 7.3) / .4) * (1 - smooth((t - 10.6) / .5))
         shut = max(bump(t, 2.5, 2.8), smooth((t - 3.95) / .1) * (1 - smooth((t - 4.7) / .2)) * .85, .75 * bliss)
-        ear = 6 * d + 8 * u + 15 * flap
+        ear = 14 * d + 8 * u + 15 * flap
         return {'body': ((-1.2 * heave, 0, -2.0 * l), (1.6 * l, 0, 0)), 'chest': ((1.2 * d - 2.2 * heave, 0, 0),),
                 'neck': ((6 * d - 6 * u, 4 * s, 0),), 'head': ((7 * d - 9 * u - 1.5 * kick, 5 * s + 5 * shake, 4 * s + 4 * shake),),
                 'jaw': ((9 * u + 6 * bliss, 0, 0),), 'ear_l': ((0, ear + 13 * shake, 0),), 'ear_r': ((0, -ear + 13 * shake, 0),),
