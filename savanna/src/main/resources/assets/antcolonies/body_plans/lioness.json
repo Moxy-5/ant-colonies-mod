@@ -1111,8 +1111,8 @@
     }
    ]
   },
-  "lioness_gemsbok_nailed": {
-   "about": "A lioness hangs on a gemsbok's rump and it stabs back over its shoulder; it turns round without hurry and thrusts, and its horns stick in the ground on either side of her face; so she tips it over from the side like a tree and puts a paw on the horns. Made by tools/lioness_gemsbok_duet.py.",
+  "lioness_gemsbok_pulldown": {
+   "about": "A lioness hangs on a gemsbok's rump and it stabs back over its shoulder; it turns round to her without hurry and slashes twice, low, over her ears; the second swing carries it round, and she goes in behind it, puts both paws over its back and pulls it over from the side. Made by tools/lioness_gemsbok_duet.py.",
    "partner": "gemsbok",
    "clip_a": "duet_gemsbok_a",
    "clip_b": "duet_lioness_b",
@@ -1162,12 +1162,17 @@
      "kind": "event"
     },
     {
-     "t": 5.56,
-     "name": "nailed: dust from the ground",
+     "t": 5.57,
+     "name": "the first slash, over her ears",
      "kind": "event"
     },
     {
-     "t": 8.7,
+     "t": 6.74,
+     "name": "the second slash",
+     "kind": "event"
+    },
+    {
+     "t": 8.95,
      "name": "the tree",
      "kind": "contact",
      "bone_a": "leg_fr_paw",
@@ -1175,7 +1180,7 @@
      "max_gap": 2.5
     },
     {
-     "t": 9.31,
+     "t": 9.33,
      "name": "down, dust",
      "kind": "event"
     },

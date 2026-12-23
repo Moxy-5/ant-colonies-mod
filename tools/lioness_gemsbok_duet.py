@@ -1,13 +1,13 @@
 """The lioness and the gemsbok: a duet (2026-12-22, docs/plans/lioness-hunts.md; the way of working docs/plans/hunt-animations.md).
 
-The story, joined from three rival versions. A gemsbok is a table: tall, narrow, a leg at each corner, and it carries two swords. It has
-seen her in the grass, and it looks away again: she is not worth turning round for. So she goes, and hangs all of herself on its rump. It
-sits a little, and stands. Then it stabs back over its own shoulder and she falls off it. It does not run, not once in the whole piece: it
-turns round, without any hurry, and brings the swords to her. She backs away on her belly. It thrusts, and both horns go into the ground,
-one on each side of her nose. Nobody moves. And then it cannot get them out. Its swords made it safe, and now they hold it still; and a
-table that is nailed at one end can be tipped the narrow way. She understands that before it does. She does the same thing as the first
-time, both paws over its back and all her weight, only from the side: it leans, and leans, and goes over like a tree. When its head comes
-up once more the swords come up with it; she puts one paw on them.
+The story, joined from three rival versions, and then made plainer: every event in it is one you would expect to see most times (the user's
+rule of 22 December; the first version had its horns stick in the ground beside her nose, which is a lucky accident). It looks round, and she
+is grass; it looks away, and she goes, and hangs all of herself on its rump. End on it is as strong as a table: it sits a little, and
+stands. Then it stabs back over its own shoulder and she drops off it. It does not run, a gemsbok turns and fights: without any hurry it
+brings the swords round to her. It slashes, low, and she is flat on the ground under them. It waits; she waits, and creeps a little to the
+side. It slashes again with all it has, and its own swing carries it round, and she goes in behind the swing. Now she does the same thing
+as the first time, both paws over its back and all her weight, only from the side, where a tall narrow animal has nothing to stand against:
+one pull, another, and a third that does not stop. When its head comes up once more the swords come up with it; she puts one paw on them.
 
     python tools/lioness_gemsbok_duet.py keys [from to] [views]           the key poses alone
     python tools/lioness_gemsbok_duet.py sheet A B N [views] [black] ...  (hunt_kit.maker_main says what else)
@@ -32,9 +32,9 @@ A, B = L, G
 S = hk.Line(0.0)
 MOUTH = [0.0, 20.0, -31.0]                                          # between her front teeth
 TIPS = [0.0, 48.6, -5.5]                                             # between the two horn tips (they stand 4.6 to either side)
-P = (-34.0, 0.0)                                                     # where the horns go into the ground (s, n)
-DEEP = 1.8                                                           # how deep
-YG = 118.0                                                           # the way it faces once its rump has swung round them
+STOOD = (-19.0, -6.0)                                                # where its second swing leaves it (s, n) ..
+HIP = (STOOD[0] + 3.7, STOOD[1] - 6.1)                               # .. and its hips
+YG = 118.0                                                           # .. and the way it faces then
 
 
 # === small tools ========================================================================================================
@@ -127,20 +127,15 @@ def horns(p, pl, yaw, down, roll=0.0):
     G.turn_to(p, pl, "head", turn(yaw, -down - 120.0, roll))
 
 
-def nailed(p, pl, yaw, down, roll=0.0, high=17.4):
-    """The horns in the ground at the same place, whatever the body does: the neck gives until the trunk is so high."""
-    def pin(q):
-        horns(q, pl, yaw, down, roll)
-        G.put(q, pl, "head", TIPS, S(P[0], -DEEP, P[1]))
-        return spot(G, (q, pl), "body")[1]
+def low_head(p, pl, high):
+    """Its neck goes down until its head is so high over the ground."""
     n0, best = p["neck_base"]["rotation"][0], None
     for d in range(-40, 41, 2):
         p["neck_base"]["rotation"][0] = n0 + d
-        e = abs(pin(p) - high) + 0.02 * abs(d)
+        e = abs(spot(G, (p, pl), "head")[1] - high) + 0.02 * abs(d)
         if best is None or e < best[0]:
             best = (e, n0 + d)
     p["neck_base"]["rotation"][0] = best[1]
-    pin(p)
 
 
 # === the gemsbok's key poses =============================================================================================
@@ -228,54 +223,36 @@ def g_aim(k=1.0):
     return p, pl
 
 
-def g_nailed(tug=0.0, sad=0.0, twist=0.0):
-    """The whole of it behind the thrust, and the horns go into the ground, one each side of her nose. tug: it pulls, and they stay."""
-    pl = S.place(-4, 0, 180)
+def g_slash(yaw, at, to, up=14.0, low=1.0, side=0.0, high=11.5):
+    """The swords go sideways through the grass, at the height of her ears. yaw: its trunk; to: the way the horns point, and up: how
+    far they point off the ground; side: how far its neck is thrown round (+ left)."""
+    pl = S.place(at[0], at[1], yaw)
     p = base(G)
-    body(G, p, pl, 180, -20 + 9 * tug)
-    rots(p, chest=(8 - 16 * tug, 0, 0), hips=(-4 - 17 * tug, 0, 0), neck_base=(58 - 14 * tug, 0, 0), neck_mid=(20 - 12 * tug, 0, 0))
-    nailed(p, pl, 180 + 0.5 * twist, 42 - 9 * tug, twist, high=17.4 - 1.8 * tug)
-    for tag, s, n, kw in (("fl", -14.0 + 2.5 * min(1, tug), -3.8, dict(bent=(-30, 40, 0))), ("fr", -8.0 + 1.5 * min(1, tug), 3.8, dict(bent=(-20, 50, 0))), ("bl", 11.0, -3.4, {}), ("br", 14.5, 3.6, dict(toe=-16, up=0.4))):
-        foot(G, p, pl, tag, s, n, **kw)
-    face_g(p, (82 - 60 * sad, 82 - 100 * sad), jaw=6 + 6 * tug, eye=1.0 + 0.5 * sad)
-    tail_g(p, 62 - 30 * sad, 12, -8)
+    body(G, p, pl, yaw, -13 * low, -0.12 * side)
+    rots(p, chest=(4, 0.2 * side, 0), hips=(-6, -0.2 * side, 0), neck_base=(30 + 26 * low, 0.35 * side, 0), neck_mid=(18, 0.35 * side, 0))
+    G.put(p, pl, "body", None, S(at[0], 18.6 - 1.2 * low, at[1]))
+    low_head(p, pl, high)
+    horns(p, pl, to, -up, -0.35 * side)
+    hooves(p, pl, yaw, {"fl": (13, 4.4, dict(bent=(-20, 20, 0))), "fr": (9, -4.4, dict(bent=(-14, 24, 0))), "bl": (-9, 4.0, {}), "br": (-14, -4.4, dict(toe=-10))})
+    face_g(p, (82, 82), jaw=8)
+    tail_g(p, 34, -0.5 * side, 10)
     return p, pl
 
 
-def g_gate(yaw, lift=0.0):
-    """It hauls and the horns stay, so its rump goes round them like a gate on its hinge."""
-    k = (180.0 - yaw) / (180.0 - YG)
-    pl = S.place(P[0] + 30 * math.cos(math.radians(yaw - 180)), 30 * math.sin(math.radians(yaw - 180)), yaw)
+def g_where(look=0.0, tall=1.0):
+    """The swing has carried it round, and she is not there. The head comes up; and then round to the back of it. look: how far."""
+    pl = S.place(*STOOD, YG)
     p = base(G)
-    body(G, p, pl, yaw, -8, 5 * k)
-    rots(p, chest=(-4, 10 * k, 0), hips=(-10, -8 * k, 0), neck_base=(50, 14 * k, 0), neck_mid=(16, 8 * k, 0))
-    nailed(p, pl, 180 - 20 * k, 38, high=17.2 + lift)
-    hooves(p, pl, yaw, {"fl": (13, 4.0, dict(bent=(-20, 20, 0))), "fr": (16, -4.5, dict(bent=(-20, 10, 0))),
-                        "bl": (-10, 7.0, dict(bent=(-20, 34, -26, 0))), "br": (-5, -2.0, dict(toe=10, bent=(-30, 40, -30, 0)))})
-    face_g(p, (30, 10), jaw=12, eye=1.4)
-    tail_g(p, 22, -34, 4)
+    body(G, p, pl, YG, 1 - 5 * (1 - tall))
+    rots(p, chest=(-2, 8 * look, 0), hips=(-3, -4 * look, 0), neck_base=(-8 + 34 * (1 - tall), 26 * look, 0), neck_mid=(-6 + 12 * (1 - tall), 26 * look, 0), head=(12, 30 * look, 0))
+    G.put(p, pl, "body", None, S(STOOD[0], 18.8, STOOD[1]))
+    hooves(p, pl, YG, NARROW)
+    face_g(p, (10 + 50 * look, 10 + 50 * look), jaw=6 * look, eye=1.1 + 0.4 * look)
+    tail_g(p, 20, -24, 6)
     return p, pl
 
 
-def g_tree(roll=34.0, high=16.6, fright=1.0):
-    """Tall and narrow, nailed at the front, and all of her on one side of it: the far hooves leave the ground."""
-    k = hk.clamp(roll / 34.0)
-    stood = spot(G, g_gate(YG), "body")
-    pl = S.place(stood[0], stood[2], YG)
-    p = base(G)
-    body(G, p, pl, YG, -8, 5 + (roll - 5) if roll > 5 else roll)
-    rots(p, chest=(0, 6, 0), hips=(-6, -6, 5 * k), neck_base=(50, 14, 6 * k), neck_mid=(16, 8, 6 * k))
-    nailed(p, pl, 160, 38 + 2 * k, -4 * k, high=high)
-    near = {"fl": (13, 4.0, dict(bent=(-20, 20, 0))), "bl": (-10, 7.0, dict(bent=(-20, 24, -16, 0)))}
-    hooves(p, pl, YG, near, stood)                                   # (the near ones have not moved: they are the hinge)
-    if roll > 8:
-        limb(G, p, "fr", (-46, 0, -16 * k), 76, 20)
-        limb(G, p, "br", (-40, 0, -20 * k), 50, -36, 20)
-    else:
-        hooves(p, pl, YG, {"fr": (16, -4.5, dict(bent=(-20, 10, 0))), "br": (-5, -2.0, dict(bent=(-30, 40, -30, 0)))}, stood)
-    face_g(p, (10 - 30 * k, 30 - 50 * k), (12 * k, 0), jaw=16 * k, eye=1.0 + 0.5 * fright)
-    tail_g(p, 30, 50 * k, 10)
-    return p, pl
+NARROW = {"fl": (13, 4.0, {}), "fr": (15, -4.0, {}), "bl": (-10, 6.0, {}), "br": (-7, -3.0, {})}
 
 
 NOSE_YAW = 138.0                                                     # and the way its nose points then
@@ -283,36 +260,37 @@ SINK = -18.0
 YD = 112.0                                                           # the way it lies
 
 
-def g_timber(roll=60.0, down=16.0, turned=20.0):
-    """Slowly, slowly, and then all at once. The two near hooves have not moved: the whole of it goes round them, and they are
-    still where they stood when it lies. down: how far the horns still point into the ground they came out of."""
-    c = spot(G, g_gate(YG), "body")
+def g_tree(roll, up=0.0):
+    """Tall and narrow, and all of her on one side of it. The two near hooves do not move: the whole of it goes round them, and they are
+    still where they stood when it lies. up: its nose is thrown up, so the swords go back for her, and do not reach."""
     side = way(YG + 90)
-    a = math.radians(roll - 17.0)
-    n, y = 5.0 + 17.0 * math.sin(a), 17.0 * math.cos(a)
-    k = hk.clamp((roll - 42.0) / 45.0)
-    at = (c[0] + side[0] * n, c[2] + side[2] * n)
+    a, k = math.radians(roll - 17.0), hk.clamp((roll - 42.0) / 45.0)
+    n, y = 5.0 + 17.0 * math.sin(a), 17.0 * math.cos(a) + 1.6 * hk.clamp(1.0 - roll / 25.0)
+    at = (STOOD[0] + side[0] * n, STOOD[1] + side[2] * n)
     yaw = YG + (YD - YG) * k
     pl = S.place(*at, yaw)
     p = base(G)
-    body(G, p, pl, yaw, -7 * (1 - k), roll)
-    rots(p, chest=(0, 4, 0), hips=(-5, -4, 0), neck_base=(48, 12 * (1 - k), 0), neck_mid=(12, 8 * (1 - k), 0))
+    j = hk.clamp(roll / 40.0) * (1 - k)
+    body(G, p, pl, yaw, 6 * j, roll)
+    rots(p, chest=(2 * j, 5 * (1 - k), 0), hips=(-12 * j - 3, -4 * (1 - k), 0), neck_base=(-14 * up + 44 * k + 4 * (1 - k), 14 * (1 - k), -0.25 * roll * (1 - k)), neck_mid=(-10 * up + 6 * k, 14 * (1 - k), -0.2 * roll * (1 - k)))
     G.put(p, pl, "body", None, S(at[0], y, at[1]))
-    horns(p, pl, 160 + 4 * k, down, turned)
-    hooves(p, pl, YG, {"fl": (13, 4.0, dict(bent=(-20, 20, 0), level=1 - k)), "bl": (-10, 7.0, dict(bent=(-20, 24, -16, 0), level=1 - k))}, c)
-    limb(G, p, "fr", (-40 - 8 * k, 0, -14), 66, 28)
-    limb(G, p, "br", (-30 + 34 * k, 0, -18), 44 - 22 * k, -30 + 16 * k, 20)
-    face_g(p, (-20, -20), jaw=20, eye=1.5)
-    tail_g(p, 40, 34, 14)
+    G.turn_to(p, pl, "head", turn(YG + 22 * (1 - k) + 18 * k, (4 + 40 * up) * (1 - k), 0.4 * roll + 60 * k * k))
+    hooves(p, pl, YG, {"fl": (13, 4.0, dict(level=1 - k)), "bl": (-10, 6.0, dict(level=1 - k))}, (STOOD[0], 0, STOOD[1]))
+    if roll > 15:
+        limb(G, p, "fr", (-34 - 14 * k, 0, -12), 62, 24)
+        limb(G, p, "br", (-28 + 32 * k, 0, -16), 44 - 22 * k, -30 + 16 * k, 20)
+    else:
+        hooves(p, pl, YG, {t: NARROW[t] for t in ("fr", "br")}, (STOOD[0], 0, STOOD[1]))
+    face_g(p, (50 * (1 - k), 50 * (1 - k)), jaw=8 + 12 * k, eye=1.5)
+    tail_g(p, 24 + 16 * k, 34, 12)
     return p, pl
 
 
 def g_lying(lift=0.0, limp=0.0, fold=1.0):
     """On its left side with its back to her, the head thrown back so the swords lie along its own spine. lift: the head comes up once
     more, and they come up with it. fold: how far the upper legs have come down."""
-    c = spot(G, g_gate(YG), "body")
     side = way(YG + 90)
-    at = (c[0] + side[0] * 21, c[2] + side[2] * 21)
+    at = (STOOD[0] + side[0] * 21, STOOD[1] + side[2] * 21)
     pl = S.place(*at, YD)
     p = base(G)
     body(G, p, pl, YD, 0, 87)
@@ -447,50 +425,41 @@ def l_seat(look=0.0, back=0.0, y=8.4):
     return p, pl
 
 
-def l_low(s=-55.0, y=9.6, flat=0.0):
+def l_low(s=-55.0, y=9.6, flat=0.0, n=0.0, yaw=0.0):
     """Backing off on her belly, her eyes on the points. s: where her trunk is."""
-    pl = S.place(s + 1, 0, 0)
+    pl = S.place(s + 1, n, yaw)
     p = base(L)
-    body(L, p, pl, 0, -4 - 13 * flat)
+    body(L, p, pl, yaw, -4 - 13 * flat)
     rots(p, chest=(2, 0, 0), waist=(-4, 0, 0), hips=(-8 + 2 * flat, 0, 0), neck=(4 + 2 * flat, 0, 0), head=(-4 + 8 * flat, 0, 0))
-    L.put(p, pl, "body", None, S(s, y, 0))
-    foot(L, p, pl, "fl", s + 11.5, 8.5, bent=(24, -96, 60))
-    foot(L, p, pl, "fr", s + 7.5, -8.5, bent=(30, -96, 60))
-    foot(L, p, pl, "bl", s - 11.5, 5)
-    foot(L, p, pl, "br", s - 17.5, -5)
+    L.put(p, pl, "body", None, S(s, y, n))
+    stand(L, p, pl, "fl", (s, n), yaw, 11.5, 8.5, bent=(24, -96, 60))
+    stand(L, p, pl, "fr", (s, n), yaw, 7.5, -8.5, bent=(30, -96, 60))
+    stand(L, p, pl, "bl", (s, n), yaw, -11.5, 5)
+    stand(L, p, pl, "br", (s, n), yaw, -17.5, -5)
     face_l(p, 10 - 10 * flat, 1, -0.1 * flat, 0.4 - 1.4 * flat, 1.3 + 0.2 * flat)
     tail(p, (30 + 16 * flat, 8, 0), (14, 10, 0), (4, 12, 0), (-6, 12, 0), (-14, 10, 0))
     return p, pl
 
 
-NEAR = P[0] - 22.5                                                   # her trunk, with her chin between the horns
+NEAR = -57.0                                                         # her trunk, when the swords come
 
 
-def l_nailed(idea=0.0, shut=0.0, at=0.0, back=0.0, y=9.2):
-    """Her chin in the dust between them, her seat still up from the braking. shut: her whole face is screwed up. at: which one she
-    looks at (+ left, - right). back: her weight goes to her hind legs. idea: her ears come up. It is stuck."""
-    p, pl = l_low(NEAR - back, y, 1.0)
-    face_l(p, 6 * shut, 1 - idea, 0.95 * shut, -1 + 1.2 * idea + 0.6 * shut, 1.5 - 0.2 * idea)
-    hk.add(p, "chest", rotation=[3 * shut, 0, 0])
-    hk.add(p, "neck", rotation=[6 * shut, 5 * at, 0])
-    hk.add(p, "head", rotation=[2 * idea - 4 * shut, 9 * at, 10 * idea - 3 * at])
+def l_duck(s=NEAR, n=0.0, yaw=0.0, k=1.0):
+    """Flat in the dust, her whole face screwed up, and the swords go over her ears."""
+    p, pl = l_low(s, 9.4 - 0.9 * k, 0.8 * k, n, yaw)
+    face_l(p, 5 * k, 1, 0.95 * k, -0.4, 1.5)
+    hk.add(p, "chest", rotation=[3 * k, 0, 0])
+    hk.add(p, "neck", rotation=[2 * k, 0, 0])
+    hk.add(p, "head", rotation=[-7 * k, 0, 0])
     return p, pl
 
 
-def l_out():
-    """Her chin comes out from between them, backward, and the first foot already goes to the side."""
-    s = NEAR - 9
-    pl = S.place(s + 1, -4, 4)
-    p = base(L)
-    body(L, p, pl, 6, 1)
-    rots(p, chest=(4, 6, 0), waist=(-4, 0, 0), hips=(-8, -6, 0), neck=(4, 4, 0), head=(0, 4, 0))
-    L.put(p, pl, "body", None, S(s, 11.0, -4))
-    foot(L, p, pl, "fl", s + 13, 1)
-    foot(L, p, pl, "fr", s + 10, -11, up=2.0)
-    foot(L, p, pl, "bl", s - 12, 2)
-    foot(L, p, pl, "br", s - 17, -9)
-    face_l(p, 4, 0.0, 0.0, 0.5, 1.3)
-    tail(p, (30, -10, 0), (14, -14, 0), (2, -14, 0), (-8, -12, 0), (-14, -8, 0))
+def l_creep(s, n, yaw, y=9.8):
+    """One foot, and another, to the side of it, and her eyes never off the points."""
+    p, pl = l_low(s, y, 0.25, n, yaw)
+    hk.add(p, "neck", rotation=[-4, 4, 0])
+    hk.add(p, "head", rotation=[-6, 8, 0])
+    face_l(p, 0, 0.55, 0.15, 0.6, 1.4)
     return p, pl
 
 
@@ -510,9 +479,8 @@ def l_round(at, yaw, bend, y=11.0):
 
 def flank(f=0.0, back=0.0):
     """Where she works from: the point under her hips, back px from its flank and f along it."""
-    c = spot(G, g_gate(YG), "hips", [0, 20, 7])
     d, a = way(YG - 90), way(YG)
-    return c[0] - back * d[0] + f * a[0], c[2] - back * d[2] + f * a[2]
+    return HIP[0] - back * d[0] + f * a[0], HIP[1] - back * d[2] + f * a[2]
 
 
 def l_side():
@@ -560,13 +528,13 @@ def l_rest(at=None):
     """Exactly her panting clip, so the game can go straight on."""
     p = hk.clip_pose(L.anims, "pant", 0.0)
     p.pop("root", None)
-    return p, at or S.place(-69, -36, 24)
+    return p, at or S.place(STOOD[0] - 51.1, STOOD[1] - 12.6, 24)
 
 
 PIN = ("horns", [2.6, 42.0, -9.6], [0.0, 0.0, 1.0])                  # half way up the upper sword, on its back edge
 
 
-OVER = (-75.0, -39.0)                                                # her hips, when she stands behind its back
+OVER = (STOOD[0] - 57.1, STOOD[1] - 15.6)                                                # her hips, when she stands behind its back
 
 
 def l_over(g, paw=0.0, bite=0.0, away=0.0, y=11.8):
@@ -627,10 +595,13 @@ def _keys():
         2.25: g_hang(0.05), 2.41: g_hang(1.2), 2.53: g_hang(0.9), 2.63: g_hang(1.2), 2.76: g_hang(0.75), 2.90: g_hang(1.12), 3.06: g_hang(0.8), 3.20: g_swords(), 3.42: g_swords(),
         # (its eye first, then its neck, and its hooves last; half way round it stops being a turn and is a picture, and goes on)
         3.60: g_turn(3, 78), 3.74: g_turn(10, 88), 3.96: g_turn(54, 52), 4.14: g_turn(86, 20), 4.32: g_turn(92, 14), 4.60: g_turn(146, 24), 4.84: g_turn(178, 4), 5.08: g_aim(), 5.34: g_aim(), 5.44: g_aim(0.72),
-        5.57: g_nailed(), 5.94: g_nailed(-0.08), 6.03: g_nailed(1.0, 0.3), 6.13: g_nailed(0.12, 0.4), 6.36: g_nailed(0.0, 0.5), 6.44: g_nailed(0.55, 0.7, 9), 6.54: g_nailed(0.45, 0.8, -9), 6.62: g_nailed(0.1, 0.9), 6.76: g_nailed(1.25, 0.9), 6.90: g_nailed(0.7, 1.0),
-        7.08: g_gate(168), 7.36: g_gate(146, 0.6), 7.62: g_gate(126), 7.80: g_gate(YG), 7.98: g_gate(YG),
+        # (a slash; a wait, with the swords over the left shoulder and pointing at her wherever she goes; and the one it means)
+        5.47: g_slash(178, (4, 0), 150, 36, 0.7, -34, 15), 5.57: g_slash(181, (0, 0), 186, 13, 1.0, 6), 5.66: g_slash(184, (-1, 0), 222, 20, 0.9, 40), 5.80: g_slash(184, (1, 0), 214, 32, 0.6, 32, 14),
+        6.04: g_slash(184, (3, 0), 200, 40, 0.35, 22, 17), 6.44: g_slash(187, (3.5, 0), 205, 42, 0.3, 26, 17.5), 6.60: g_slash(190, (5, 0), 226, 36, 0.5, 44, 15),
+        6.72: g_slash(184, (-5, 0), 196, 13, 1.1, 12), 6.80: g_slash(174, (-12, -1), 150, 13, 1.1, -26), 6.92: g_slash(156, (-17, -3), 112, 24, 0.9, -44, 13), 7.10: g_slash(134, (-19, -5), 96, 44, 0.5, -30, 18), 7.30: g_slash(YG, STOOD, 100, 60, 0.2, -10, 24),
+        7.48: g_where(0.0), 7.62: g_where(0.1), 7.78: g_where(0.9), 7.98: g_where(1.0),
         # (three pulls, no two alike: one it takes back, one it holds, one that does not stop)
-        8.14: g_tree(1.0, 16.0, 0.4), 8.26: g_tree(4), 8.37: g_tree(13), 8.46: g_tree(8.5), 8.57: g_tree(22), 8.67: g_tree(19.5), 8.82: g_tree(31), 8.95: g_tree(41), 9.06: g_timber(52, 26, 2), 9.17: g_timber(66, 12, 26), 9.25: g_timber(77, 2, 52),
+        8.14: g_tree(1.0, 0.3), 8.26: g_tree(4, 0.4), 8.37: g_tree(13, 1.0), 8.46: g_tree(8.5, 0.5), 8.57: g_tree(22, 1.0), 8.67: g_tree(19.5, 0.2), 8.82: g_tree(31, 0.9), 8.95: g_tree(41, 1.0), 9.06: g_tree(52, 0.8), 9.17: g_tree(66, 0.4), 9.25: g_tree(77),
         9.31: g_lying(0.2, 0, -0.1), 9.39: g_lying(0, 0, -0.5), 9.52: g_lying(0.08, 0, 0.35),
         9.72: g_lying(1.0, 0, 0.1), 9.84: g_lying(1.0, 0, 0.3), 9.94: g_lying(0, 0, 0.5), 10.06: g_lying(0, 0, 0.6), 10.20: g_lying(0.32, 0, 0.5), 10.36: g_lying(0, 0, 0.8),
         11.0: g_lying(0, 0.4, 0.9), 11.5: g_lying(0, 0.9, 1.0), 11.9: g_lying(0, 1.0, 1.0), LEN: g_lying(0, 1.0, 1.0)}
@@ -638,19 +609,19 @@ def _keys():
     kl = {
         0.0: l_flat(), 0.45: l_flat(), 0.80: l_sink(), 1.42: l_sink(), 1.72: l_coil(), 1.94: l_coil(), 2.10: l_rush(), 2.25: l_up(), 2.41: l_hang(1.2), 2.53: l_hang(0.9), 2.63: l_hang(1.2), 2.76: l_hang(0.75), 2.90: l_hang(1.12), 3.06: l_hang(0.8),
         3.22: l_off(), 3.32: l_off(0.7), 3.47: l_seat(0, 0, 7.4), 3.62: l_seat(0.2), 3.78: l_seat(0.5), 3.94: l_seat(0.9, 2.5, 9.0), 4.18: l_low(-48.5, 10.6), 4.44: l_low(-49.5, 9.8), 4.80: l_low(-53.5), 5.08: l_low(NEAR + 0.5, 9.0, 0.3), 5.40: l_low(NEAR + 0.5, 9.0, 0.35),
-        5.54: l_nailed(), 5.60: l_nailed(0, 1.0, 0, 2.6, 8.4), 5.80: l_nailed(0, 1.0, 0, 2.2, 8.4), 5.96: l_nailed(0, 0, 0, 1.6, 8.8), 6.08: l_nailed(0, 0, 1.0, 1.4), 6.26: l_nailed(0, 0, 1.0, 1.4), 6.38: l_nailed(0, 0, -1.0, 1.4), 6.56: l_nailed(0.1, 0, -1.0, 1.4),
-        6.70: l_nailed(0.9, 0, -0.2, 2.0, 9.6), 6.92: l_nailed(1.0, 0, -0.9, 3.4, 10.2), 7.12: l_out(), 7.36: l_round((-65, -15), -34, -8), 7.60: l_round((-59, -34), -30, 14), 7.84: l_side(), 7.98: l_side(),
-        8.14: l_tree(g_tree(1.0, 16.0, 0.4), 24, 13.4, 44, 0.0, True), 8.24: l_tree(g_tree(4), 25, 11.0, 42, 0.2), 8.34: l_tree(g_tree(12), 26.4, 9.0, 37, 0.8, pull=1), 8.45: l_tree(g_tree(8.5), 25.2, 10.2, 42, 0.3), 8.54: l_tree(g_tree(20), 27.2, 8.8, 36, 0.9, pull=1),
-        8.66: l_tree(g_tree(19.5), 26.6, 9.4, 39, 0.5, pull=0.4), 8.80: l_tree(g_tree(30), 28.0, 8.6, 39, 1.0, pull=0.8), 8.95: l_tree(g_tree(41), 29.4, 8.4, 39, 1.0, pull=0.8), 9.06: l_tree(g_timber(52, 26, 2), 33.5, 8.6, 33, 0.5, pull=0.6, feet=1), 9.17: l_tree(g_timber(66, 12, 26), 39, 9.0, 24, 0.2, pull=0.4, feet=2),
-        9.25: l_tree(g_timber(77, 2, 52), 43, 9.2, 18, 0.1, pull=0.3, feet=2), 9.35: l_tree(g_lying(0.1), 45, 8.6, 13, 0.3, pull=0.6, feet=2), 9.56: l_over(None), 9.72: l_over(None, away=1.0), 9.84: l_over(None, away=0.8), 9.94: l_over(lie, 1.0), 10.06: l_over(lie, 1.0), 10.20: l_over(g_lying(0.32), 1.0), 10.36: l_over(lie, 1.0),
+        5.52: l_duck(), 5.68: l_duck(), 5.84: l_low(NEAR, 9.0, 0.4), 6.02: l_low(NEAR, 9.8, 0.15), 6.20: l_creep(-57.5, -5, 6), 6.40: l_creep(-57.5, -9, 11), 6.62: l_creep(-57.5, -9.5, 12, 9.2),
+        6.70: l_duck(-57, -10, 12), 6.79: l_duck(-55.5, -11, 11, 0.8), 6.96: l_round((-52, -16), 2, 8), 7.20: l_round((-47, -25), 12, 10), 7.46: l_side(), 7.96: l_side(),
+        8.14: l_tree(g_tree(1.0, 0.3), 24, 13.4, 44, 0.0, True), 8.24: l_tree(g_tree(4), 25, 11.0, 42, 0.2), 8.34: l_tree(g_tree(12), 26.4, 9.0, 37, 0.8, pull=1), 8.45: l_tree(g_tree(8.5), 25.2, 10.2, 42, 0.3), 8.54: l_tree(g_tree(20), 27.2, 8.8, 36, 0.9, pull=1),
+        8.66: l_tree(g_tree(19.5), 26.6, 9.4, 39, 0.5, pull=0.4), 8.80: l_tree(g_tree(30), 28.0, 8.6, 39, 1.0, pull=0.8), 8.95: l_tree(g_tree(41), 29.4, 8.4, 39, 1.0, pull=0.8), 9.06: l_tree(g_tree(52, 0.8), 33.5, 8.6, 33, 0.5, pull=0.6, feet=1), 9.17: l_tree(g_tree(66, 0.4), 39, 9.0, 24, 0.2, pull=0.4, feet=2),
+        9.25: l_tree(g_tree(77), 43, 9.2, 18, 0.1, pull=0.3, feet=2), 9.35: l_tree(g_lying(0.1), 45, 8.6, 13, 0.3, pull=0.6, feet=2), 9.56: l_over(None), 9.72: l_over(None, away=1.0), 9.84: l_over(None, away=0.8), 9.94: l_over(lie, 1.0), 10.06: l_over(lie, 1.0), 10.20: l_over(g_lying(0.32), 1.0), 10.36: l_over(lie, 1.0),
         10.66: l_over(lie, 1.0, 1.0), 11.40: l_over(lie, 1.0, 1.0), 11.74: l_over(lie, 1.0), 11.90: l_over(lie, 1.0), 12.20: l_half(), 12.30: l_half(), 12.54: l_rest(), LEN: l_rest()}
     return kl, kg
 
 
 # === where the game has them, and where each foot stands ==================================================================
-PATH_G = {0.0: S.place(0, 0, 0), 3.5: S.place(0, 0, 0), 4.85: S.place(0, 0, 180), 6.9: S.place(0, 0, 180), 7.8: S.place(-18, -23, 118), 8.95: S.place(-18, -23, 118), 9.35: S.place(-36, -33, 112), LEN: S.place(-36, -33, 112)}
-PATH_L = {0.0: S.place(-53, 5, -4), 1.95: S.place(-53, 5, -4), 2.25: S.place(-26, 1, 0), 3.15: S.place(-26, 1, 0), 3.6: S.place(-38, 1, 2), 4.25: S.place(-38, 1, 2), 5.08: S.place(-55, 0, 0), 6.9: S.place(-55, 0, 0), 7.36: S.place(-62, -16, 0), 7.84: S.place(-42, -44, 22),
-          8.2: S.place(-34, -40, 28), 8.95: S.place(-34, -40, 28), 9.56: S.place(-68, -36, 24), 11.9: S.place(-68, -36, 24), 12.5: S.place(-69, -36, 24), LEN: S.place(-69, -36, 24)}
+PATH_G = {0.0: S.place(0, 0, 0), 3.5: S.place(0, 0, 0), 4.85: S.place(0, 0, 180), 6.62: S.place(4, 0, 186), 6.80: S.place(-11, -1, 174), 7.30: S.place(*STOOD, YG), 8.95: S.place(*STOOD, YG), 9.35: S.place(STOOD[0] - 18, STOOD[1] - 10, 112), LEN: S.place(STOOD[0] - 18, STOOD[1] - 10, 112)}
+PATH_L = {0.0: S.place(-53, 5, -4), 1.95: S.place(-53, 5, -4), 2.25: S.place(-26, 1, 0), 3.15: S.place(-26, 1, 0), 3.6: S.place(-38, 1, 2), 4.25: S.place(-38, 1, 2), 5.08: S.place(-55, 0, 0), 6.0: S.place(-55, 0, 0), 6.4: S.place(-56, -9, 10), 6.8: S.place(-55, -11, 10), 7.46: S.place(-43, -27, 22),
+          8.2: S.place(-35, -23, 28), 8.95: S.place(-35, -23, 28), 9.56: S.place(-69, -19, 24), 11.9: S.place(-69, -19, 24), 12.5: S.place(-70, -19, 24), LEN: S.place(-70, -19, 24)}
 
 
 def at_key(who, t, tag, ds=0.0, dn=0.0, **o):
@@ -669,39 +640,33 @@ def feet_rows():
         return ("hide", t[0], t[1], {"sole": t[2]})
     # --- hers
     r = {}
-    r["fl"] = [(0.0, 1.98, *K(L, 0.0, "fl")), (2.06, 2.14, "free"), (2.24, 3.08, *on(HIDE_L)), (3.18, 3.84, "free"), (4.02, 4.28, *K(L, 4.18, "fl", lift=0)), (4.42, 4.60, *K(L, 4.44, "fl", -1.5, lift=1)), (4.72, 4.84, *K(L, 4.80, "fl", lift=1)), (4.96, 5.56, *K(L, 5.54, "fl", lift=0.8)),
-               (5.63, 6.98, *K(L, 5.60, "fl", lift=0.8)), (7.09, 7.28, *K(L, 7.12, "fl", lift=1.5)), (7.48, 7.57, *K(L, 7.60, "fl", lift=1.5)), (7.70, 7.98, *K(L, 7.84, "fl", lift=1.5)), (8.12, 9.36, *on(BACK_L)), (9.46, 9.52, "free"), (9.62, 9.84, "free"), (9.93, 11.56, *on(PIN)), (11.76, 11.86, "free")]
-    r["fr"] = [(0.0, 1.96, *K(L, 0.0, "fr")), (2.04, 2.12, "free"), (2.26, 3.10, *on(HIDE_R)), (3.20, 3.32, "free"), (3.44, 3.80, *K(L, 3.62, "fr", lift=0)), (3.90, 4.10, *K(L, 4.18, "fr", 3.0, lift=1)), (4.20, 4.42, *K(L, 4.18, "fr", lift=1)), (4.54, 4.72, *K(L, 4.44, "fr", -2.0, lift=1)), (4.84, 5.55, *K(L, 5.54, "fr", lift=0.8)),
-               (5.61, 7.02, *K(L, 5.60, "fr", -1.5, lift=1.4)), (7.16, 7.36, *K(L, 7.36, "fr", lift=1.8)), (7.54, 7.66, *K(L, 7.60, "fr", 2, -2, lift=1.5)), (7.80, 7.96, "free"), (8.14, 9.32, *on(BACK_R)), (9.42, 9.45, "free"), (9.56, 11.84, *K(L, 9.94, "fr", lift=1.5))]
+    r["fl"] = [(0.0, 1.98, *K(L, 0.0, "fl")), (2.06, 2.14, "free"), (2.24, 3.08, *on(HIDE_L)), (3.18, 3.84, "free"), (4.02, 4.28, *K(L, 4.18, "fl", lift=0)), (4.42, 4.60, *K(L, 4.44, "fl", -1.5, lift=1)), (4.72, 4.84, *K(L, 4.80, "fl", lift=1)), (4.96, 5.46, *K(L, 5.40, "fl", lift=0.8)), (5.53, 6.06, *K(L, 5.52, "fl", lift=0.6)), (6.17, 6.66, *K(L, 6.40, "fl", lift=1.2)), (6.71, 6.80, *K(L, 6.70, "fl", lift=0.6)), (6.90, 7.03, *K(L, 6.96, "fl", lift=2)), (7.15, 7.27, *K(L, 7.20, "fl", lift=1.8)), (7.40, 7.98, *K(L, 7.46, "fl", lift=1.5)), (8.12, 9.36, *on(BACK_L)), (9.46, 9.52, "free"), (9.62, 9.84, "free"), (9.93, 11.56, *on(PIN)), (11.76, 11.86, "free")]
+    r["fr"] = [(0.0, 1.96, *K(L, 0.0, "fr")), (2.04, 2.12, "free"), (2.26, 3.10, *on(HIDE_R)), (3.20, 3.32, "free"), (3.44, 3.80, *K(L, 3.62, "fr", lift=0)), (3.90, 4.10, *K(L, 4.18, "fr", 3.0, lift=1)), (4.20, 4.42, *K(L, 4.18, "fr", lift=1)), (4.54, 4.72, *K(L, 4.44, "fr", -2.0, lift=1)), (4.84, 5.45, *K(L, 5.40, "fr", lift=0.8)), (5.52, 5.98, *K(L, 5.52, "fr", lift=0.6)), (6.08, 6.65, *K(L, 6.40, "fr", lift=1.2)), (6.71, 6.86, *K(L, 6.70, "fr", lift=0.6)), (6.98, 7.10, *K(L, 7.20, "fr", -5, 2, lift=2)), (7.22, 7.34, *K(L, 7.20, "fr", 3, 0, lift=1.8)), (7.50, 7.96, "free"), (8.14, 9.32, *on(BACK_R)), (9.42, 9.45, "free"), (9.56, 11.84, *K(L, 9.94, "fr", lift=1.5))]
     r["bl"] = [(0.0, 1.58, *K(L, 0.0, "bl")), (1.70, 2.07, *K(L, 1.72, "bl", lift=1)), (2.22, 2.28, *K(L, 2.25, "bl", lift=2)), (2.42, 2.60, *K(L, 2.90, "bl", -2.0, lift=1.4)), (2.68, 3.12, *K(L, 2.90, "bl", lift=0.5)), (3.24, 3.30, *K(L, 3.22, "bl", lift=0.8)), (3.42, 3.84, *K(L, 3.62, "bl", lift=1)),
-               (3.92, 3.97, *K(L, 3.94, "bl", -3.0, lift=1.2)), (4.15, 4.42, *K(L, 4.18, "bl", lift=1.4)), (4.56, 4.74, *K(L, 4.80, "bl", 1.5, lift=1)), (4.88, 7.00, *K(L, 5.54, "bl", lift=1)), (7.14, 7.34, *K(L, 7.12, "bl", lift=1.5)), (7.48, 7.64, *K(L, 7.60, "bl", lift=1.8)), (7.78, 8.02, *K(L, 7.84, "bl", lift=1.8)),
-               (8.14, 8.18, *K(L, 8.14, "bl", lift=1.5)), (8.30, 8.36, *K(L, 8.66, "bl", -1.8, lift=1.2)), (8.44, 8.98, *K(L, 8.66, "bl", lift=0.4)), (9.10, 9.18, *K(L, 9.17, "bl", lift=1.4)), (9.29, 9.38, *K(L, 9.35, "bl", lift=1.2)), (9.58, 11.88, *K(L, 9.94, "bl", lift=1.4))]
+               (3.92, 3.97, *K(L, 3.94, "bl", -3.0, lift=1.2)), (4.15, 4.42, *K(L, 4.18, "bl", lift=1.4)), (4.56, 4.74, *K(L, 4.80, "bl", 1.5, lift=1)), (4.88, 6.12, *K(L, 5.52, "bl", lift=1)), (6.25, 6.84, *K(L, 6.40, "bl", lift=1.2)), (6.96, 7.08, *K(L, 6.96, "bl", lift=1.8)), (7.20, 7.32, *K(L, 7.20, "bl", 2, -1, lift=1.8)), (7.44, 8.02, *K(L, 7.46, "bl", lift=1.5)), (8.14, 8.18, *K(L, 8.14, "bl", lift=1.5)), (8.30, 8.36, *K(L, 8.66, "bl", -1.8, lift=1.2)), (8.44, 8.98, *K(L, 8.66, "bl", lift=0.4)), (9.10, 9.18, *K(L, 9.17, "bl", lift=1.4)), (9.29, 9.38, *K(L, 9.35, "bl", lift=1.2)), (9.58, 11.88, *K(L, 9.94, "bl", lift=1.4))]
     r["br"] = [(0.0, 1.72, *K(L, 0.0, "br")), (1.82, 2.05, *K(L, 1.72, "br", lift=1)), (2.20, 2.26, *K(L, 2.25, "br", lift=2)), (2.40, 2.84, *K(L, 2.90, "br", lift=1.4)), (2.92, 3.16, *K(L, 2.90, "br", 1.6, lift=0.5)), (3.28, 3.32, *K(L, 3.32, "br", lift=0.8)), (3.45, 4.00, *K(L, 3.62, "br", lift=1)),
-               (4.22, 4.52, *K(L, 4.44, "br", lift=1.4)), (4.66, 4.84, *K(L, 4.80, "br", lift=1)), (4.98, 7.06, *K(L, 5.54, "br", lift=1)), (7.20, 7.42, *K(L, 7.36, "br", lift=1.8)), (7.53, 7.59, *K(L, 7.60, "br", lift=1.8)), (7.86, 8.06, *K(L, 7.84, "br", lift=1.2)),
-               (8.18, 8.22, *K(L, 8.14, "br", lift=1.5)), (8.34, 8.56, *K(L, 8.66, "br", 1.6, lift=1.2)), (8.64, 8.98, *K(L, 8.66, "br", lift=0.4)), (9.07, 9.12, *K(L, 9.06, "br", lift=1.4)), (9.22, 9.34, *K(L, 9.25, "br", lift=1.4)), (9.48, 11.70, *K(L, 9.94, "br", lift=1.4))]
+               (4.22, 4.52, *K(L, 4.44, "br", lift=1.4)), (4.66, 4.84, *K(L, 4.80, "br", lift=1)), (4.98, 6.20, *K(L, 5.52, "br", lift=1)), (6.33, 6.89, *K(L, 6.40, "br", lift=1.2)), (7.01, 7.13, *K(L, 6.96, "br", 2, -2, lift=1.8)), (7.26, 7.38, *K(L, 7.46, "br", -3, 1, lift=1.8)), (7.52, 8.06, *K(L, 7.46, "br", lift=1.2)), (8.18, 8.22, *K(L, 8.14, "br", lift=1.5)), (8.34, 8.56, *K(L, 8.66, "br", 1.6, lift=1.2)), (8.64, 8.98, *K(L, 8.66, "br", lift=0.4)), (9.07, 9.12, *K(L, 9.06, "br", lift=1.4)), (9.22, 9.34, *K(L, 9.25, "br", lift=1.4)), (9.48, 11.70, *K(L, 9.94, "br", lift=1.4))]
     for tag, a, b in (("br", 11.86, 12.52), ("bl", 12.04, 12.52), ("fr", 11.98, 12.52), ("fl", 12.10, 12.52)):
         r[tag] += [(a, b, *K(L, LEN, tag, lift=1.4)), (12.64, LEN, "free")]
     # --- its
     sg = hk.Score(G, kg, PATH_G)
     st = hk.steps(sg, 3.60, 4.98, 0.38, {"bl": 0.02, "fr": 0.10, "br": 0.52, "fl": 0.60}, 0.56, 1.6)
+    swing = hk.steps(sg, 6.68, 7.40, 0.27, {"fl": 0.10, "fr": 0.60, "bl": 0.65, "br": 0.15}, 0.5, 2.0)
     q = {}
     for tag in G.seg:
         front = tag[0] == "f"
         q[tag] = [(0.0, 2.24 if tag != "br" else 2.22, *K(G, 0.0, tag)), ({"fl": 2.42, "fr": 2.35, "bl": 2.38, "br": 2.32}[tag], 3.12 if front else 3.10, *K(G, 2.90, tag, lift=1.0)), ({"fl": 3.24, "fr": 3.28, "bl": 3.20, "br": 3.22}[tag], 3.40, *K(G, 3.20, tag, lift=1.0))]
         q[tag] += [x for x in st[tag] if x[0] > 3.56 and x[1] < 4.96]
-        q[tag] += [({"fl": 5.02, "fr": 5.10, "bl": 5.06, "br": 5.12}[tag], 5.42 if front else 5.44, *K(G, 5.08, tag, lift=1.0)), ({"fl": 5.56, "fr": 5.55, "bl": 5.60, "br": 5.58}[tag], {"fl": 5.97, "fr": 5.99, "bl": 6.90, "br": 6.99}[tag], *K(G, 5.57, tag, lift=1.6))]
-        if front:                                                    # (the hooves skid back with the pull, and hold)
-            q[tag] += [({"fl": 6.05, "fr": 6.07}[tag], {"fl": 6.68, "fr": 6.71}[tag], *K(G, 6.03, tag, lift=0.2)), ({"fl": 6.77, "fr": 6.80}[tag], {"fl": 6.98, "fr": 6.92}[tag], *K(G, 6.76, tag, 2.0, lift=0.2))]
-        # the gate: hop, hop, hop, one across and then the other
-        if tag in ("fr", "bl"):
-            q[tag] += [(7.04, 7.16, *K(G, 7.08, tag, lift=1.8)), (7.32, 7.46, *K(G, 7.36, tag, lift=2.0)), (7.60, 7.68, *K(G, 7.62, tag, lift=1.6)), (7.78, 8.44, *K(G, 7.80, tag, lift=1.0))]
-        else:
-            q[tag] += [(7.18, 7.32, *K(G, 7.36, tag, -1.5, 2.5, lift=2.0)), (7.46, 7.58, *K(G, 7.62, tag, lift=2.0)), (7.72, 8.46, *K(G, 7.80, tag, lift=1.6))]
+        q[tag] += [({"fl": 5.02, "fr": 5.10, "bl": 5.06, "br": 5.12}[tag], 5.42 if front else 5.44, *K(G, 5.08, tag, lift=1.0)), ({"fl": 5.56, "fr": 5.55, "bl": 5.60, "br": 5.58}[tag], {"fl": 5.96, "fr": 6.10, "bl": 6.62, "br": 6.60}[tag], *K(G, 5.66, tag, lift=1.6))]
+        if front:                                                    # (it shifts its forehand after her)
+            q[tag] += [({"fl": 6.10, "fr": 6.26}[tag], {"fl": 6.60, "fr": 6.62}[tag], *K(G, 6.44, tag, lift=1.4))]
+        q[tag] += [x for x in swing[tag] if x[0] > 6.68 and x[1] < 7.36]
+        q[tag] += [({"fl": 7.44, "fr": 7.50, "bl": 7.47, "br": 7.42}[tag], 8.46, *K(G, 7.48, tag, lift=1.4))]
         if tag[1] == "r":                                            # the far ones leave the ground, the near ones are the hinge
-            q[tag][-1] = (q[tag][-1][0], 8.50 if front else 8.72, *q[tag][-1][2:])
+            q[tag][-1] = (q[tag][-1][0], 8.52 if front else 8.72, *q[tag][-1][2:])
             q[tag] += [(8.62 if front else 8.84, LEN, "free")]
         else:
-            q[tag][-1] = (q[tag][-1][0], 9.17 if front else 9.21, *q[tag][-1][2:])
+            q[tag][-1] = (q[tag][-1][0], 9.18 if front else 9.21, *q[tag][-1][2:])
             q[tag] += [(9.31, LEN, "free")]
     for rows in (*r.values(), *q.values()):
         for a, b in zip(rows, rows[1:]):
@@ -736,17 +701,19 @@ def extra_g(t):
     hk.add(e, "body", [0.8 * walk * wave(t, 2.5, 0.35), 0, 1.4 * walk * wave(t, 1.25)])
     stamp = hit(t, 5.12, 0.06, 0.12)
     hk.add(e, "head", [0, 0, 5 * stamp])
-    b = hit(t, 5.56, 0.04, 0.14)                                     # stuck: the whole of it runs up on its own horns
-    hk.add(e, "body", [-2.5 * b, 0, 0])
-    hk.add(e, "hips", [9 * b, 0, 0])
-    hk.add(e, "tail_base", [24 * hit(t, 5.60, 0.08, 0.2), 0, 0])
-    pull = env(t, 5.98, 6.03, 6.08, 6.14) + env(t, 6.70, 6.76, 6.86, 6.96) + env(t, 6.98, 7.1, 7.7, 7.9)
-    hk.add(e, "body", [0.7 * pull * wave(t, 8.0), 0, 0.9 * pull * wave(t, 6.6, 0.3)])
-    hk.add(e, "neck_base", [1.0 * pull * wave(t, 7.4, 0.2), 0, 0])
-    hk.add(e, "ear_l", [0, -30 * hit(t, 6.30, 0.06, 0.16), 0])
-    for t0, a in ((7.10, 1.0), (7.38, 1.2), (7.64, 0.8)):            # each hop: the rump goes up, and lands
-        hk.add(e, "hips", [5 * a * hit(t, t0 - 0.12, 0.08, 0.10) - 4 * a * hit(t, t0 + 0.04, 0.05, 0.10), 0, 0])
-        hk.add(e, "tail_base", [20 * a * hit(t, t0 - 0.08, 0.08, 0.16), 0, 0])
+    for t0, a, sd in ((5.46, 0.8, 1), (6.64, 1.3, -1)):               # a swing starts in its hips and runs forward through all of it
+        hk.add(e, "hips", [0, -5 * a * sd * hit(t, t0, 0.06, 0.14), 0])
+        hk.add(e, "tail_base", [20 * a * hit(t, t0 + 0.04, 0.08, 0.2), 0, 24 * a * sd * hit(t, t0 + 0.08, 0.08, 0.22)])
+        hk.add(e, "body", [0, 0, 3 * a * sd * hit(t, t0 + 0.05, 0.07, 0.16)])
+    held = env(t, 5.95, 6.1, 6.5, 6.6)
+    hk.add(e, "neck_base", [1.4 * held * wave(t, 1.6), 0, 0])
+    hk.add(e, "head", [4 * held * wave(t, 1.6, -0.12), 0, 3 * held * wave(t, 0.8)])
+    hk.add(e, "ear_r", [0, 22 * hit(t, 6.28, 0.05, 0.10), 0])
+    b = hit(t, 6.98, 0.07, 0.22)                                     # nothing there to stop it: its forehand goes on past its feet
+    hk.add(e, "body", [0, 0, -6 * b], [0, -1.0 * b, 0])
+    hk.add(e, "neck_base", [5 * hit(t, 7.32, 0.08, 0.2), 0, 0])
+    hk.add(e, "ear_l", [0, 30 * hit(t, 7.60, 0.05, 0.12), 0])          # (the ear knows first)
+    hk.add(e, "tail_base", [0, 0, 26 * hit(t, 7.70, 0.08, 0.2)])
     b = hit(t, 8.13, 0.05, 0.14)
     hk.add(e, "body", [0, 0, 3 * b], [0, -1.7 * b, 0])
     lean = env(t, 8.2, 8.5, 8.95, 9.1)
@@ -794,11 +761,14 @@ def extra_l(t):
     hk.add(e, "tail_1", [-12 * hit(t, 3.50, 0.08, 0.2), 0, 0])
     w = env(t, 3.5, 3.6, 3.75, 3.9)                                 # the paw she did not put down
     hk.add(e, "leg_fl_paw", [9 * w * wave(t, 1.4), 0, 0])
-    still = env(t, 5.62, 5.75, 6.5, 6.7)                             # she does not even breathe; the tail's end does as it likes
-    hk.add(e, "tail_4", [0, 9 * still * wave(t, 1.1), 0])
-    hk.add(e, "tail_5", [0, 16 * still * wave(t, 1.1, -0.15), 0])
-    for t0, sg in ((6.03, 1), (6.44, -1)):                           # it tugs; only her eyes and one ear
-        hk.add(e, "ear_left" if sg > 0 else "ear_right", [0, 16 * sg * hit(t, t0 + 0.04, 0.05, 0.10), 0])
+    still = env(t, 5.95, 6.1, 6.55, 6.65)                            # only the tail's end does as it likes
+    hk.add(e, "tail_4", [0, 9 * still * wave(t, 1.3), 0])
+    hk.add(e, "tail_5", [0, 18 * still * wave(t, 1.3, -0.15), 0])
+    for t0, a in ((5.56, 0.7), (6.71, 1.0)):                         # the wind of them, over her
+        hk.add(e, "chest", [2 * a * hit(t, t0, 0.04, 0.12), 0, 0])
+        for i, m in enumerate((5, 8, 11, 14)):
+            hk.add(e, f"tail_{i + 2}", [0, m * a * hit(t, t0 + 0.04 * i, 0.08, 0.22), 0])
+    hk.add(e, "hips", [0, 2.2 * env(t, 7.52, 7.6, 7.84, 7.94) * wave(t, 3.4), 0])   # she gathers, and treads
     b = hit(t, 8.17, 0.06, 0.16)
     hk.add(e, "chest", [-5 * b, 0, 0])
     hk.add(e, "head", [8 * hit(t, 8.22, 0.07, 0.16), 0, 0])
@@ -843,8 +813,6 @@ def most(p, q):
 
 
 def most_ground(who, bone):
-    if who == "b" and bone == "horns":
-        return -9.0                                                  # (that is the story)
     return -0.85 if ("paw" if who == "a" else "hoof") in bone else -0.33
 
 
@@ -909,9 +877,6 @@ class Film:
                 hk.add(p, "body", position=c[(who, "body", "p")])
             if who == "a":
                 lock(p, pl, *out["b"], env(t, 10.5, 10.66, 11.34, 11.5))
-            if who == "b" and (w := env(t, 5.53, 5.57, 8.95, 9.06)) > 0:   # its horns are in the ground, whatever the rest of it does
-                a = G.point(p, pl, "head", TIPS)
-                hk.add(p, "body", position=[w * v for v in hk.vsub(G.to_local(pl, S(P[0], -DEEP, P[1])), G.to_local(pl, a))])
             for (w, b, k), v in c.items():
                 if w == who and k == "r" and b not in act.leg_of:
                     hk.add(p, b, rotation=v)
@@ -925,19 +890,19 @@ class Film:
         return out["a"], out["b"]
 
 
-NAME = "lioness_gemsbok_nailed"
+NAME = "lioness_gemsbok_pulldown"
 STILL = "duet_lioness_b_dead"
 MID = S(-36, 0, -16)
 SPEC = {
-    "about": "A lioness hangs on a gemsbok's rump and it stabs back over its shoulder; it turns round without hurry and thrusts, and its horns stick in the ground on "
-             "either side of her face; so she tips it over from the side like a tree and puts a paw on the horns. Made by tools/lioness_gemsbok_duet.py.",
+    "about": "A lioness hangs on a gemsbok's rump and it stabs back over its shoulder; it turns round to her without hurry and slashes twice, low, over her ears; the second swing "
+             "carries it round, and she goes in behind it, puts both paws over its back and pulls it over from the side. Made by tools/lioness_gemsbok_duet.py.",
     "partner": "gemsbok", "clip_a": "duet_gemsbok_a", "clip_b": "duet_lioness_b", "size_a": SIZE, "size_b": 1.0, "arena_radius": 90.0, "ground": "bodies",
     "water_ok": False, "entry_clip_a": "ambush_freeze", "entry_clip_b": "animation.gemsbok.idle", "exit_clip_a": "pant", "exit_clip_b": STILL,
     "soft_bones": ["leg_fl_2", "leg_fr_2", "jaw", "nose", "ear_left", "ear_right", "ear_l", "ear_r", "tail_mid", "tail_tip"],
     "beats": [{"t": 0.75, "name": "it looks at her", "kind": "event"},
               {"t": 2.7, "name": "she hangs on its rump", "kind": "contact", "bone_a": "leg_fr_paw", "bone_b": "hips", "max_gap": 2.5},
               {"t": 3.22, "name": "the swords go back", "kind": "event"}, {"t": 4.2, "name": "it turns round to her", "kind": "event"},
-              {"t": 5.56, "name": "nailed: dust from the ground", "kind": "event"},
+              {"t": 5.57, "name": "the first slash, over her ears", "kind": "event"}, {"t": 6.74, "name": "the second slash", "kind": "event"},
               {"t": 8.95, "name": "the tree", "kind": "contact", "bone_a": "leg_fr_paw", "bone_b": "hips", "max_gap": 2.5}, {"t": 9.33, "name": "down, dust", "kind": "event"},
               {"t": 9.95, "name": "a paw on the swords", "kind": "contact", "bone_a": "leg_fl_paw", "bone_b": "horns", "max_gap": 2.5}, {"t": 11.5, "name": "she lets go", "kind": "event"}]}
 
