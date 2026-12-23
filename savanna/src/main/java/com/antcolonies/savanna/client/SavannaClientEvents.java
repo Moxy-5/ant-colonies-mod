@@ -39,6 +39,8 @@ public class SavannaClientEvents {
      * ({@code InsectSizes.TERMITE_WORKER}, 0.15 blocks; its model 8 pixels long), however big its carrier.
      */
     private static final float CARRIED_TERMITE_LENGTH = com.antcolonies.savanna.species.InsectSizes.TERMITE_WORKER.length();
+    /** How much higher than in the offline film the rows of a big bundle lie (termites thick). */
+    private static final float BUNDLE_UP = 0.6F;
     private static final ResourceLocation CARRIED_TERMITE_TEXTURE =
             ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "textures/entity/carried_termite.png");
 
@@ -120,7 +122,10 @@ public class SavannaClientEvents {
         });
         // M8 step 3c: paralysed termites carried home from a raid: held crosswise under the jaws in rows of two, one row
         // under the other, the heads to alternate sides (real Megaponera majors carry a bundle so, minors one to three);
-        // always a real termite's size, however big the carrier.
+        // always a real termite's size, however big the carrier. More than four lie in rows of four, out from the jaws, the
+        // lowest row centred if it is not full, each a little askew (a heap, not a chessboard): rows of two hung a big load
+        // up to 1.8 pixels into the ground. So placed 5 to 10 hang no lower than 4 do (tools/tunnel_walks.py, Bundle, but
+        // the rows BUNDLE_UP higher, for this model's lower head).
         com.antcolonies.client.LoadLooks.signUp(com.antcolonies.savanna.entity.MatabeleLoads.TERMITES, context -> {
             net.minecraft.client.model.geom.ModelPart termite = carriedTermite();
             return (pose, carrier, load, buffers, light, overlay) -> {
@@ -132,12 +137,22 @@ public class SavannaClientEvents {
                 int count = load.item().getCount();
                 com.mojang.blaze3d.vertex.VertexConsumer consumer = buffers.getBuffer(
                         net.minecraft.client.renderer.RenderType.entityCutoutNoCull(CARRIED_TERMITE_TEXTURE));
+                boolean big = count > 4;
+                int across = big ? 4 : 2;
+                int rows = (count + across - 1) / across;
                 for (int i = 0; i < count; i++) {
-                    int row = i / 2;
-                    int col = i % 2;
+                    int row = i / across;
+                    int col = i % across;
                     pose.pushPose();
-                    pose.translate(0.0F, -(0.1F + row) * thick, count > 1 ? (col - 0.5F) * thick : 0.0F);
-                    if (col == 1) {
+                    if (big) {
+                        float middle = row == rows - 1 ? (across * rows - count) * 0.5F : 0.0F;
+                        pose.translate(0.0F, (rows - 1 - row - 1.05F + BUNDLE_UP) * thick, -(col + middle + 0.1F) * thick);
+                        pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees((i * 7 % 5 - 2) * 7.0F));
+                        pose.translate((i * 3 % 5 - 2) * 0.35F / 16.0F * k, 0.0F, 0.0F);
+                    } else {
+                        pose.translate(0.0F, -(0.1F + row) * thick, count > 1 ? (col - 0.5F) * thick : 0.0F);
+                    }
+                    if ((big ? col + row : col) % 2 == 1) {
                         pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180.0F));
                     }
                     pose.scale(k, k, k);
