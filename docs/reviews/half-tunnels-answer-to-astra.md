@@ -90,4 +90,33 @@ Not looked at: carrying a hurt nestmate, brood or grass; wounded ones; the Matab
 | The usual slope | wounded one 0.22 in the soil, legs 0.26 |
 | **Straight shaft** | **not solved: up to 0.94 in the soil, feet 0.94 off their spots** |
 
-A straight shaft is too tight for this hold as it is. Two ways: a rescuer prefers the sloped way where there is one, or the shaft's ends get the same extra headroom as a slope's steps. Not checked: the steep slope, a rescuer of the same size in the tunnel, two rescuers meeting, any of it in the running game.
+(Solved in the sixth round, below.) A straight shaft is too tight for this hold as it is. Two ways: a rescuer prefers the sloped way where there is one, or the shaft's ends get the same extra headroom as a slope's steps. Not checked: the steep slope, a rescuer of the same size in the tunnel, two rescuers meeting, any of it in the running game.
+
+## Sixth round: the shaft solved, route costs, "Still With Me?"
+
+**Agreed.** Both: a rescuer prefers a slope, and shaft ends get more room. Termite nests may stay hard to walk for invaders. The shaft no longer holds up the legs-in walk.
+
+**The shaft, 8 by 8 px, measured offline by part** (rescuer 18 and 15 mm, wounded one 15 mm):
+
+| | Up | Down |
+|---|---|---|
+| Middle, wounded one in the soil | 0.00 | 0.00 |
+| Foot, with the cut | 0.00 (18 mm), 0.32 (15 mm) | 0.00, 0.21 |
+| Head, with the cut | 0.00, 0.00 | 0.00, 0.31 |
+| Rescuer: body, legs in the soil; feet off their spots | 0.19, 0.09; 0.36 | 0.23, 0.26; 0.28 |
+
+- **The middle was never the trouble.** One cube at each end is not enough at the head. The cut that works, 16 cubes (a quarter of a block) for a shaft 2 cubes wide:
+  - foot: the inside corner, 1 cube (2 with the width);
+  - head: the ceiling one cube higher over 16 px, the shaft's 8 and the tunnel's first 8 (8 cubes); the shaft's far wall one cube back over 12 px, from one cube under the upper floor to the tunnel's ceiling (6 cubes).
+- **Three things of the pose matter as much as the room:** the wounded one turns with the rescuer's neck (before, she was held in line with the chest, a fault of the film tool); going up she is held 10 degrees high till past the edge; going down her rescuer bows 20 degrees at most. Without the higher ceiling, going up: 2.38 px in the soil.
+- **Checks must step finely.** At an edge the body swings over in about a third of a second; samples 0.2 s apart missed a cut of 1.7 px. `check` now steps 0.06 s. The earlier films were measured again: the same within 0.1 px, but for the shaft with termites, where a foot slips 0.52 at the foot of the shaft (0.13 was written).
+- For the polish list: the swing over the edge looks quick; 0.41 px of a leg on the usual slope.
+
+**Route costs, read in the code:**
+- `AbstractAntEntity.walkHabits()` is the place for "slope before shaft": the legs ask it once for every new walk, so raid hops, `RescueGoal`'s walk to the hurt room and every other walk get it with no goal changed. It must still be joined with the chimney-mouth habit there (`StepCosts.and`).
+- **"Does not fit" must not go there.** `AntNavigator` drops the habits and searches again when no route keeps to them, so a forbidden passage would be walked after all. That rule belongs with the clearance check (`fits`, `joined`), which is never dropped.
+- A raider walks home in hops along the raid's trail (`MatabeleRaidGoal.walkToward`, `column.hopAlong`). The costs choose the way within a hop, not the trail. In the open that is enough; inside the nest the last walk to the hurt room is one search, where it counts.
+- Load picked up in the middle of a walk: the habit is asked at the walk's start, so picking her up must start a new walk (`RescueGoal` does; to check for the column).
+
+**"Still With Me?"** (`film still`): she lays her sister down, lets go, steps back, walks round to her head, bends and touches it with her feelers, waits; the wounded one lifts her head a little and one feeler to meet hers; two more touches, and she goes. She carries her head first, so she has to walk round to reach her head: 4 s of the 14. The feelers come within 0.06 px of her head; no foot more than 0.35 off its spot. The answer and its timing are invented; that nestmates touch the wounded with their feelers is real (Frank et al. 2017, 2018).
+- In the game: a colony doing this for every rescue would hold a rescuer about 9 s longer; a pick to make: always, or only when nothing presses.
