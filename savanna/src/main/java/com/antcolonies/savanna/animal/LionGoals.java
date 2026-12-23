@@ -46,6 +46,7 @@ public final class LionGoals {
         goals.addGoal(0, new GiveWayGoal(lion));
         goals.addGoal(1, new TemperGoal(lion));
         goals.addGoal(2, new LionHunt.HuntGoal(lion));
+        goals.addGoal(2, new LionAmbush.AmbushGoal(lion));      // (after the buffalo hunt: that one is asked first)
         goals.addGoal(2, new CubDuetGoal(lion));
         goals.addGoal(3, new DayGoal(lion));
     }
@@ -1386,7 +1387,7 @@ public final class LionGoals {
 
         @Override
         public boolean canUse() {
-            if (!l.isAlive()) {
+            if (!l.isAlive() || l.ambush.catching()) {          // (in her catch she minds no one, till she is hurt)
                 return false;
             }
             warned.tidy(l, this::notices);

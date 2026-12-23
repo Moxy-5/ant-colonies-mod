@@ -36,7 +36,9 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
  * with water in reach (a river chunk, an oxbow site or a pan site within {@link #WATER_CHUNKS} chunks: real impala drink
  * every day), but no pan within {@link #PAN_CHUNKS} chunks (a pan's ring is its buffalo's and lions'), no warthog site
  * within {@link #WARTHOG_CHUNKS} (homes keep apart, the land plan's "no zoo"), and not a spider's or a dry wallow's chunk
- * (laid in the same last step of new land, so they keep apart).
+ * (laid in the same last step of new land, so they keep apart). On the deadwood flats only one pan in four holds water, so
+ * herds are few there: about 7 to a square of 1,000 by 1,000 blocks, where the gold plains have about 24 (worked out from
+ * these rules for endless flats, 2026-12-22; the map test logs the real count).
  * <p>
  * On a site, inside its chunk: one herd in {@link #BACHELOR_ONE_IN} a bachelor herd of {@link #FEWEST_RAMS} to
  * {@link #MOST_RAMS} rams, the others a breeding herd (a herd ram, {@link #FEWEST_EWES} to {@link #MOST_EWES} ewes and up to
