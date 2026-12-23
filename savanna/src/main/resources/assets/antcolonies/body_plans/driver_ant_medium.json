@@ -90,6 +90,8 @@
   "feet_free": ["death*"],
   "tuck_ok": ["death*"],
   "feet_up_ok": {
+   "dig_down": ["l1", "r1"],
+   "press_foot": ["l1"],
    "walk_lost_l1": ["l1"],
    "walk_lost_r1": ["r1"],
    "walk_lost_l2": ["l2"],

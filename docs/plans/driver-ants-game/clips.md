@@ -11,7 +11,7 @@ For the programmers of part 1 (bodies), part 3 (cubes) and part 4 (home). The ta
 - S, M, So, Q: small, medium, soldier, queen.
 - **"Middle"** is the entity's own place (x, z).
 
-The files: `savanna/src/main/resources/assets/antcolonies/animations/entity/driver_ant_<name>.animation.json`, for `small` (59 clips), `medium` (56), `soldier` (52), `queen` (6), `grub` (5), `grub_mature` (7), `grub_hatchling` (2).
+The files: `savanna/src/main/resources/assets/antcolonies/animations/entity/driver_ant_<name>.animation.json`, for `small` (66 clips), `medium` (63), `soldier` (54), `queen` (6), `grub` (5), `grub_mature` (7), `grub_hatchling` (2).
 
 ## Making them again, and checking them
 
@@ -184,6 +184,20 @@ The same with food instead of a grub: the ants' clips fit, the food needs a neck
 
 No nurse near: the queen still lays, and the egg waits.
 
+### Life in the nest (23 December, made for `nest-plan.md`)
+
+Not from a film: made in `tools/driver_ants_nest_moves.py`. Look a clip up with `DriverClips.or(ant, wanted, standIn)` and its moments with `DriverClips.at`; the moments are marks in the clip files, so no seconds are typed in Java.
+
+| Clip | Who: seconds | | Reason to play | What happens, before and after |
+|---|---|---|---|---|
+| `dig_down` | M 3.95, S 2.87 | loop | a digger on a slope, the cubes lie in the ground before her feet | the swipe, struck down: feels the ground, bites into it 0.95 (S 0.79), nose down and back end up, **the cubes break at 2.25 (S 1.73)**, and she reaches down into the hole. Mark `break`. Then a step |
+| `pick_up` | S, M, So 1.4 | once | a crumb lies before her jaws, and they are empty | two touches of the feelers, **jaws shut on it at 0.60** (mark `up`), the head comes up too far, sinks under the weight, a foot stands anew. Ends as `carry` holds her head: then walk with `carry` |
+| `lay_down` | S, M, So 2.35 | once | she is back with food and her feelers reach the brood | a feeler finds the grub 0.22, she lowers the crumb, **lets go at 0.80** (mark `go`), pushes it a little nearer with shut jaws 1.40, touches the grub twice more 1.52 to 1.88. Ends standing |
+| `press` | S, M 5.4 | loop | she is one of those round the queen, and stands at her side | quite still, brow against the queen; the back end breathes, once a feeler slips and is laid back. All `press` clips begin and end in this pose |
+| `press_feel` | S, M 2.7 | once | she has just come to the queen, or the queen moved | one feeler goes up her side in small touches, the head follows. Then `press` |
+| `press_clean` | S, M 4.25 | once | the queen has laid, or nobody has cleaned this side for a minute or two | short upward strokes with the mouth: three, two, one long one. Then `press` |
+| `press_foot` | S, M 3.75 | once | a sister pushes in beside her, on her right | gives way, lays a front foot on the queen, it slips 1.1 to 1.3, the second time it holds 1.66 to 3.0, and she takes it down. Then `press` |
+
 ## 3. Who stands where
 
 From `stands`. Each row counts from the **first** ant's middle and heading. "Turned" is how far the second one's heading is turned to the first one's right.
@@ -206,6 +220,12 @@ From `stands`. Each row counts from the **first** ant's middle and heading. "Tur
 - **The load lies on the leader's own place and heading;** its clip puts it under her. Move the load with her.
 - **Size of the grubs in these scenes:** `grub_mature` drawn at 0.5 (0.112 blocks long), `grub` at 0.56 (0.079). At another size the jaws miss it.
 - `greet_pass` is not in the tool. In the film, at the touch: the other one is 0.13 to 0.09 ahead and 0.11 to 0.12 to her left, heads opposite, both walking at the film's pace.
+
+**At the queen's side** (`press*`): the ant faces the queen's middle line at a right angle, anywhere from 0.35 to 0.8 blocks **behind the queen's middle**, on either side of her. Her own middle is **0.193 blocks (medium), 0.161 (small)** from that line. The clips follow the queen's round side there; nearer her head or tail she is thinner and they do not reach her.
+
+**At a crumb:** `pick_up` finds it 0.104 blocks ahead of a medium one's middle, 0.062 of a small one's, 0.158 of a soldier's; `lay_down` leaves it 0.091, 0.054 and 0.147 ahead. The grub she feels for in `lay_down` lies just beyond: its near side 0.115 (M), 0.068 (S) ahead.
+
+**At the ground she digs** (`dig_down`): the near edge of the cubes is 0.070 blocks (medium), 0.042 (small) ahead of her middle; before 2.25 (1.73) nothing of her but the jaws' tips goes below the floor, after it her front feet reach into the hole.
 
 **At the wall:**
 
@@ -233,7 +253,7 @@ In the film (medium, a tunnel 8 pixels wide), counted from the wall: the digger 
 
 **Other things that appear or go.** The clod on her head for `dig_shake` (in the film it lands 0.3 after the cubes break). The crumb of food at the nurse's `carry` from the start of `feed`, the grub's from 2.15, gone at 3.05. The egg from 1.8 to 2.75 in `lay`, then at the nurse's `carry` from 2.7 in `egg_take`. The blade of grass of the bite film is only for the film.
 
-**The seconds.** The shared `Clips` can read marks out of a clip (`mark <name> x y z` in its timeline), so that Java need not repeat them. These clips have none yet: until then the seconds of section 2 are typed by hand, and must follow when a clip is made anew.
+**The seconds.** The moments the game needs are marks in the clips themselves (`MARKS` in the tool): `break` in `dig` and `dig_down`, `up` in `load`, `pull` and `pick_up`, `go` in `drop`, `drop_wipe` and `lay_down`, `give` in `feed`, `out` in `lay`, `has` in `egg_take`. `DriverClips.at` gives them in ticks, the 3 ticks of blend counted. Do not type seconds into Java.
 
 **Move her between clips.** A clip never moves the entity. Where its first or last frame stands off her middle, walk her in to there. At the end move the entity by the end's offset, spread evenly over the 3 ticks of the blend into the next clip, or she slides back:
 
