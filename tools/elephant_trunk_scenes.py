@@ -111,6 +111,8 @@ class Elephant:
             inv, a, on = transpose(R), math.radians(k[3]), k[11]      # curl: 0 hangs down, -90 forward, 90 back, 180 up under itself
             way = unit([k[4], -math.cos(a), math.sin(a)])
             at = self.fit(k[0:3], on)
+            if len(k) > 12 and k[12]:                          # counted from a live place (TrunkMarks.java)
+                at = vadd(scene.mark(self, k[12], t), [c * self.big for c in k[0:3]])
             laid = self.trunk.reach(at if on else mat_vec(inv, vsub(at, T)), way if on else mat_vec(inv, way), k[5:8], k[8], k[9])
             v = [c for b in BONES for ch in (laid[b]['rotation'], laid[b]['position']) for c in ch]
         self.known[scene, j, t] = v

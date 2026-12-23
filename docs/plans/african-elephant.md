@@ -38,6 +38,9 @@ Fun first: every number here is a pick. Code: `AfricanElephantEntity` (its body,
   a block under the bank. Scenes are data: written and filmed in Python (`tools/elephant_trunk_scenes.py`, `tools/water_spray.py`),
   then `python tools/water_spray.py bake` writes the two clips, `assets/antcolonies/trunk/african_elephant.json` and the test's
   numbers. Change a scene there, never in the clip file. They are written for the bull and fitted to the cow and the tusker.
+- **Adding a scene.** A file of its own, `tools/elephant_scenes_<name>.py`, with `GAME = {'clip': Scene}`; the bake gathers them all.
+  Its tip can go to a live place (another elephant's mouth, a player's hand, a fruit): end the key with a mark's name
+  (`client/trunk/TrunkMarks`), and on the server say whom or where with `aimAt`. Its doing's number goes in `DOING_CLIPS`.
 - **The water** (`client/WaterJet`) knows no animal: `blow` once a client tick. Use it for every squirt and shower to come.
 - **To look at one**: `/summon antcolonies:african_elephant ~ ~ ~ {Led:1b,Doing:6b}` drinks over and over, `Doing:14b` showers. In
   the running game: `tools/film/elephant_water.film`.

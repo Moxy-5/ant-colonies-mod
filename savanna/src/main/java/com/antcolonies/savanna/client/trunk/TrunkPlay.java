@@ -8,6 +8,8 @@ import static com.antcolonies.savanna.client.trunk.TrunkReach.sub;
 import static com.antcolonies.savanna.client.trunk.TrunkReach.transpose;
 import static com.antcolonies.savanna.client.trunk.TrunkReach.turn;
 
+import java.util.Map;
+import java.util.WeakHashMap;
 import java.util.function.Function;
 
 import javax.annotation.Nullable;
@@ -36,11 +38,22 @@ public final class TrunkPlay {
     /** The bull's trunk's face end, his jaw ahead of it, and a tusker's share of a dip of the head (his tusks would go into the ground). */
     private static final double BULL_Y = 54.2, BULL_Z = -52.2, BULL_JAW = 8.8, TUSKER_DIP = 0.3;
 
+    /** Each elephant's, on this computer (gone with the elephant). */
+    private static final Map<AfricanElephantEntity, TrunkPlay> ALL = new WeakHashMap<>();
+
     private int doingId = Integer.MIN_VALUE, since, lastTick = -1;
     @Nullable
     private TrunkScene scene;
     private TrunkReach reach;
     private double big, high;
+    private AfricanElephantEntity.Look measured;
+    /** Till when others' trunks ask after its head, and how it was held in the last frame drawn (null: not known now). */
+    private int askedUntil = -1, headTick;
+    @Nullable
+    private double[][] headTurn;
+    private double[] headShift;
+    /** Where each of the scene's marks was last, in this one's own frame (null: never found; then its clip keeps the trunk). */
+    private double[][] marks = new double[0][];
     /** The pose shown last, and when the scene was left: the trunk eases back into its clip from it. */
     private double[] shown;
     private double left = -1000;
@@ -49,6 +62,10 @@ public final class TrunkPlay {
     private double[] water;
     @Nullable
     private Vec3 lastTip;
+
+    public static TrunkPlay of(AfricanElephantEntity e) {
+        return ALL.computeIfAbsent(e, k -> new TrunkPlay());
+    }
 
     /** Lays the trunk for this frame. {@code scene}: what it does now with it, or null for whatever its clip says. */
     public void frame(AfricanElephantEntity e, @Nullable String name, float pt, Vec3 at, float yaw, Function<String, GeoBone> bone) {
@@ -63,10 +80,33 @@ public final class TrunkPlay {
             lastTip = null;
             water = null;
             if (scene != null) {
-                measure(bone);
+                measure(e, bone);
                 water = findWater(e, at, yaw);
+                marks = new double[scene.marks == null ? 0 : scene.marks.length][];
             }
         }
+        if (e.look() == AfricanElephantEntity.Look.TUSKER && scene != null) {
+            spareTusks(bone.apply("neck"));
+            spareTusks(bone.apply("head"));
+        }
+        double[][] turned = null;
+        double[] shift = new double[3];
+        if (scene != null || e.tickCount < askedUntil) {
+            measure(e, bone);
+            turned = TrunkReach.one();
+            for (String n : TO_HEAD) {
+                GeoBone b = bone.apply(n);
+                double[] v = new double[6], pivot = {-b.getPivotX(), b.getPivotY(), b.getPivotZ()};
+                read(b, v, 0);
+                double[][] r = turn(v[0], v[1], v[2]);
+                double[] own = sub(along(pivot, new double[] {v[3], v[4], v[5]}, 1), mul(r, pivot));
+                shift = along(shift, mul(turned, own), 1);
+                turned = mul(turned, r);
+            }
+            headTick = e.tickCount;
+        }
+        headTurn = turned;
+        headShift = shift;
         double fade = scene != null || shown == null ? 0 : 1 - (now - left) / AfricanElephantEntity.BLEND;
         if (scene == null && fade <= 0) {
             shown = null;
@@ -90,20 +130,11 @@ public final class TrunkPlay {
             return;
         }
         double t = Math.min(scene.length, (now - since - AfricanElephantEntity.BLEND) / 20.0);
-        if (e.look() == AfricanElephantEntity.Look.TUSKER) {
-            spareTusks(bone.apply("neck"));
-            spareTusks(bone.apply("head"));
-        }
-        double[][] turned = TrunkReach.one();
-        double[] shift = new double[3];
-        for (String n : TO_HEAD) {
-            GeoBone b = bone.apply(n);
-            double[] v = new double[6], pivot = {-b.getPivotX(), b.getPivotY(), b.getPivotZ()};
-            read(b, v, 0);
-            double[][] r = turn(v[0], v[1], v[2]);
-            double[] own = sub(along(pivot, new double[] {v[3], v[4], v[5]}, 1), mul(r, pivot));
-            shift = along(shift, mul(turned, own), 1);
-            turned = mul(turned, r);
+        for (int i = 0; i < marks.length; i++) {
+            Vec3 there = TrunkMarks.find(e, scene.marks[i], pt);
+            if (there != null) {
+                marks[i] = model(e, at, yaw, there);
+            }
         }
         double[] pose = pose(t, clip, turned, shift);
         lay(bones, pose, scene, t);
@@ -143,6 +174,13 @@ public final class TrunkPlay {
         }
         boolean onHead = k[TrunkScene.ON_HEAD] > 0.5;
         double[] at = fit(k[1], k[2], k[3], onHead);
+        int mark = k.length > TrunkScene.MARK ? (int) k[TrunkScene.MARK] - 1 : -1;
+        if (mark >= 0) {
+            if (marks[mark] == null) {
+                return clip;
+            }
+            at = along(marks[mark], new double[] {k[1], k[2], k[3]}, big);
+        }
         double curl = Math.toRadians(k[TrunkScene.CURL]);
         double[] way = {k[TrunkScene.SIDE], -Math.cos(curl), Math.sin(curl)};
         if (water != null) {
@@ -183,7 +221,11 @@ public final class TrunkPlay {
 
     // --- its body -----------------------------------------------------------------------------------------------------
 
-    private void measure(Function<String, GeoBone> bone) {
+    private void measure(AfricanElephantEntity e, Function<String, GeoBone> bone) {
+        if (measured == e.look()) {
+            return;
+        }
+        measured = e.look();
         double[][] pivots = new double[BONES][];
         for (int i = 0; i < BONES; i++) {
             GeoBone b = bone.apply("trunk_" + (i + 1));
@@ -197,6 +239,31 @@ public final class TrunkPlay {
     /** A place in a scene, written for the bull, on this one's body. */
     private double[] fit(double x, double y, double z, boolean onHead) {
         return new double[] {x * big, onHead ? reach.base[1] + (y - BULL_Y) * big : y * high, reach.base[2] + (z - BULL_Z) * big};
+    }
+
+    /**
+     * A place on its head (the bull's pixels, as in a scene) in the world now, for another's trunk to go to: from the last
+     * frame drawn, and until there is one, as it stands at rest.
+     */
+    Vec3 onHead(AfricanElephantEntity e, double x, double y, double z, float pt) {
+        askedUntil = e.tickCount + 20;
+        Vec3 at = e.getPosition(pt);
+        float yaw = Mth.rotLerp(pt, e.yBodyRotO, e.yBodyRot);
+        if (headTurn != null && e.tickCount - headTick < 5) {
+            return world(e, at, yaw, along(headShift, mul(headTurn, fit(x, y, z, true)), 1));
+        }
+        double share = REST.get(e.look());
+        return world(e, at, yaw, new double[] {x * share, y * share, z * share});
+    }
+
+    /** Each one's size beside the bull's, about (its trunk's height). */
+    private static final Map<AfricanElephantEntity.Look, Double> REST = Map.of(AfricanElephantEntity.Look.BULL, 1.0, AfricanElephantEntity.Look.COW, 0.89,
+            AfricanElephantEntity.Look.TUSKER, 1.04, AfricanElephantEntity.Look.CALF, 0.42);
+
+    /** A place on its body (the bull's pixels) in the world, as it stands. */
+    static Vec3 onBody(AfricanElephantEntity e, double x, double y, double z, float pt) {
+        double share = REST.get(e.look());
+        return world(e, e.getPosition(pt), Mth.rotLerp(pt, e.yBodyRotO, e.yBodyRot), new double[] {x * share, y * share, z * share});
     }
 
     private static void spareTusks(GeoBone b) {
@@ -250,6 +317,13 @@ public final class TrunkPlay {
     private static Vec3 world(AfricanElephantEntity e, Vec3 at, float yaw, double[] p) {
         double s = e.drawnSize() / 16.0, sin = Math.sin(yaw * Mth.DEG_TO_RAD), cos = Math.cos(yaw * Mth.DEG_TO_RAD);
         return at.add((p[0] * cos + p[2] * sin) * s, p[1] * s, (p[0] * sin - p[2] * cos) * s);
+    }
+
+    /** A place in the world in the model's own pixels ({@link #world} the other way round). */
+    private static double[] model(AfricanElephantEntity e, Vec3 at, float yaw, Vec3 there) {
+        double s = 16.0 / e.drawnSize(), sin = Math.sin(yaw * Mth.DEG_TO_RAD), cos = Math.cos(yaw * Mth.DEG_TO_RAD);
+        double x = there.x - at.x, z = there.z - at.z;
+        return new double[] {(x * cos + z * sin) * s, (there.y - at.y) * s, (x * sin - z * cos) * s};
     }
 
     /** The water nearest to where the scene has it, a little about the place its trunk comes down (null: none). */
