@@ -41,7 +41,7 @@ size: for whoever wants to see a hunt.
 ## Not built (not for now)
 
 - Cubs (Neon has no cub model), pairs and brothers, breeding.
-- Other prey: gemsbok calves, warthog piglets, and the scrub hare, whose scene is drawn and waits for its code (below).
+- Other prey: gemsbok calves, warthog piglets, and the scrub hare, whose two scenes are drawn and wait for their code (below).
 - Leaning into its turns (the body plan's `turns.bow`).
 - Its own sounds: cat and fox sounds stand in.
 
@@ -98,6 +98,52 @@ way; 4.1 to 5 it pushes up, slips back, pushes; 6.6 a swallow; 7.1 to 8.9 the pa
 - A fright drops it (up by `rest_up`); saved in the middle, it pants from the start.
 - Both play once, never as loops: the breath slows from about 2.8 to 1.2 a second, and a loop would start it over.
 - The lying posture in the body plan already holds `pant`, so any change to or from it is walked through.
+
+## The hare, the chase (2026-12-22; the scene that normally plays; in the files, no game code yet)
+
+`cheetah_hare_chase` in `duets/cheetah.json`: `duet_cheetah_hare_chase_a` (the cheetah's file) and `duet_cheetah_hare_chase_b` (the hare's),
+8.2 s, made by `tools/cheetah_hare_chase.py`. Every event is what most of her hunts of a hare look like (from slow-motion footage). She
+closes flat out; the hare waits until the paw is over it, jinks, and goes out under her chin while she slides past, nearly on her side.
+She gains, stabs, misses, and this time she stays on it: her head hardly leaves the hare and all the rest of her is whipped round the
+outside. The third stab sweeps its hind feet away; it rolls over its own shoulders, still running in the air, and she slides after it. One
+bite. Then she stands over it, spent: her head hangs, all of her pumps, one look round for thieves that she cannot hold.
+
+**When it starts.** As the impala's: out of a straight `sprint` behind a hare that is running away, on open flat ground, the hare 36 px (2.25
+blocks) ahead and running the same way. It is the hunt that succeeds. The hunt that fails needs no scene: the hare gets away in the
+game's own running, and then it remembers her (the rare scene, below). The scene stands on the hare (`Duets.Stage.onB`) at `lead()`
+ticks on, as in `CheetahHunt.strike`. Both start at full speed (cheetah 122 px a second, hare 103: 7.6 and 6.4 blocks), so she must be
+sprinting and it running when it starts. `sprint` and `run` in, `idle` and `dead` out. Sizes 0.9 and 1.0, as they are.
+
+**Room.** A circle of 90 px (11.25 blocks across; 88.7 used), 10 px more than the rare scene, because she runs up and down it three times. Only the
+squares the two really cover must be flat and open (`"ground": "bodies"`), no water. Where it does not fit: `pounce`, and the hare falls.
+
+| Tick | Beat | For the code |
+|---|---|---|
+| 16 | `paw_misses` | a swipe that meets nothing |
+| 19 to 27 | `cat_slide` | her claws tear the ground: much dust under all four feet, thrown on past her the way she was going; a long skid (sand or gravel) |
+| 42 | `paw_misses_again` | the swipe, a little dust |
+| 44 to 52 | `cat_slide_again` | dust thrown outward from her hind feet, in an arc |
+| 63 | `paw_sweep` | a slap; from here nothing can save the hare |
+| 68 to 75 | `cat_stops`, `hare_down` | dust under her forefeet and where it rolls, a thud |
+| 78 | `nape_bite` | the bite, and the hare's squeal (rabbit death sound) |
+| 93 | `hare_still` | it is dead: health to 0 at the end of the scene, not here |
+| 103 | `hare_let_go` | a soft thud |
+| 110 on | `cat_blows` | she pants (jaw, ribs and head are in the clip), about 3 breaths a second |
+
+All through the running: a puff at each landing of her feet, less at the hare's. The dust is half of the scene's speed: do not leave it out.
+
+**After it.** The hare lies in its `dead` pose, 16 px in front of her; the body or small meal must appear in that place and turn. She goes on
+with `idle`, then the panting (she is not done with it), then eats. A small meal: about a fifth of an impala's (a pick for whoever builds it).
+
+**Broken off.** Up to tick 62 the hare is free, so a fright or a lost chunk lets it run on alive; after that it is caught.
+
+**Checked.** `clip_check.py cheetah --duet cheetah_hare_chase` leaves one flag: the hare's running feet, about 1 px a tick in the middle while it runs
+at 5. Each foot stands on one spot, but only for a tick or less, and the check also counts it rolling over its long toes, landing and leaving.
+(The hare's own `run` clip carries its feet forward almost along the ground; in this scene they are lifted, `Part(pick=...)`. In the
+game's plain running the skimming is still there: a small thing to mend in that clip one day.)
+
+**Still weak.** The last pose is the game's own straight-legged `dead`, stiffer than the limp hare she let go. The hare turns a little sharper
+and she a little tighter than in life, to fit in the circle.
 
 ## The hare, the rare scene (2026-12-22; in the files, no game code yet)
 

@@ -144,6 +144,18 @@ class Part:
             for tag, st in r.stances().items():
                 rows[tag] += [(a, b, "ground", (x, 0.0, z), {"level": 0.0, "run": True}) for a, b, (x, z) in st
                               if r.weight((a + b) / 2) > 0.6]
+        if pick:                                                  # two landings of one foot in one stride are one: the foot stays where it stood longest
+            for tag, rs in rows.items():
+                one = []
+                for q in sorted(rs, key=lambda x: x[0]):
+                    if one and q[0] - one[-1][1] < 0.06:
+                        o = one[-1]
+                        n, m = o[1] - o[0], q[1] - q[0]
+                        at = tuple((u * n + v * m) / max(1e-6, n + m) for u, v in zip(o[3], q[3]))
+                        one[-1] = (o[0], q[1], "ground", at, o[4])
+                    else:
+                        one.append(q)
+                rows[tag] = one
         for tag, st in (feet or {}).items():
             for s in st:
                 a, b, at = s[:3]
@@ -202,7 +214,26 @@ class Part:
                 if q[1] < y - 0.05:
                     self.a.steer(p, pl, tag, [q[0], q[1] + (y - q[1]) * w, q[2]], rounds=8)
         self.stand(t, p, pl)
+        if self.pick and w > 0.0:
+            self.swing(t, p, pl, w * mk.ease(clamp(t / 0.2)))
         return p, pl
+
+    def swing(self, t, p, pl, w):
+        """A running foot on its way from one spot to the next is carried over the ground, not along it (the hare's own run skims)."""
+        for tag, rows in self.rows.items():
+            on = [r for r in rows if r[2] == "ground"]
+            a = max((r[1] for r in on if r[1] <= t), default=t - 0.12)
+            b = min((r[0] for r in on if r[0] >= t), default=t + 0.12)
+            if any(r[0] <= t <= r[1] for r in on):
+                continue
+            up = 0.6 * self.pick * min(1.0, 2.2 * math.sin(math.pi * (t - a) / max(1e-6, b - a))) * w
+            foot = self.a.seg[tag][-1]
+            for _ in range(3):
+                y = self.a.low(p, pl, [foot])[0]
+                if y > up - 0.05:
+                    break
+                q = self.a.point(p, pl, foot)
+                self.a.steer(p, pl, tag, [q[0], q[1] + up - y, q[2]], rounds=8)
 
     def lash(self, t, p, pl):
         a = self.a
