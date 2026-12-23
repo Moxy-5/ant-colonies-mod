@@ -103,7 +103,9 @@
   "root": "root",
   "body": "body",
   "waist": "waist",
+  "belly": "belly",
   "chest": "chest",
+  "ribs": "ribs",
   "hips": "hips",
   "neck_base": "neck_base",
   "neck_upper": "neck_upper",
@@ -169,6 +171,12 @@
    "death",
    "step_up_1000",
    "step_down_1000",
+   "eat_down",
+   "eat",
+   "eat_up",
+   "pant",
+   "pant_stand",
+   "lookout",
    "duet_hunt_sprint_a",
    "duet_hunt_canter_a",
    "duet_hunt_stalk_a"
@@ -191,6 +199,12 @@
    "death",
    "step_up_1000",
    "step_down_1000",
+   "eat_down",
+   "eat",
+   "eat_up",
+   "pant",
+   "pant_stand",
+   "lookout",
    "duet_hunt_sprint_a",
    "duet_hunt_canter_a",
    "duet_hunt_stalk_a"
@@ -200,11 +214,16 @@
    "pounce": "*",
    "sprint_launch": "*",
    "rest*": "*",
+   "eat*": "*",
+   "pant": "*",
+   "lookout": "*",
    "duet_hunt_*": "*"
   },
   "body_bones": [
    "chest",
+   "ribs",
    "waist",
+   "belly",
    "hips"
   ],
   "jaw": {
@@ -338,6 +357,66 @@
    [
     "drink",
     "idle"
+   ],
+   [
+    "idle",
+    "eat_down"
+   ],
+   [
+    "eat_down",
+    "eat"
+   ],
+   [
+    "eat",
+    "eat_up"
+   ],
+   [
+    "eat_up",
+    "idle"
+   ],
+   [
+    "rest_down",
+    "pant"
+   ],
+   [
+    "pant",
+    "rest"
+   ],
+   [
+    "rest",
+    "pant"
+   ],
+   [
+    "pant",
+    "rest_up"
+   ],
+   [
+    "sprint_brake",
+    "pant_stand"
+   ],
+   [
+    "pant_stand",
+    "idle"
+   ],
+   [
+    "pant_stand",
+    "rest_down"
+   ],
+   [
+    "sit_down",
+    "lookout"
+   ],
+   [
+    "sit",
+    "lookout"
+   ],
+   [
+    "lookout",
+    "sit"
+   ],
+   [
+    "lookout",
+    "sit_up"
    ]
   ]
  },
@@ -350,6 +429,9 @@
    "down": "sit_down",
    "up": [
     "sit_up"
+   ],
+   "clips": [
+    "lookout"
    ]
   },
   "lying": {
@@ -357,6 +439,16 @@
    "down": "rest_down",
    "up": [
     "rest_up"
+   ],
+   "clips": [
+    "pant"
+   ]
+  },
+  "eating": {
+   "hold": "eat",
+   "down": "eat_down",
+   "up": [
+    "eat_up"
    ]
   }
  },

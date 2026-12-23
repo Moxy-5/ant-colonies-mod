@@ -259,7 +259,7 @@ public class RemainsRenderer extends BoneMeshRenderer<RemainsEntity> {
             if (remains.kind() == RemainsEntity.Kind.BUFFALO) {         // (drawn ahead of its middle, as the living one)
                 poseStack.translate(0.0, 0.0, -com.antcolonies.savanna.animal.BuffaloEntity.DRAW_AHEAD_PX / 16.0);
             }
-        } else if (remains.animal() != null) {
+        } else if (remains.animal() != null && !remains.limp()) {      // (limp, it lies where the catch laid it: on the ground already)
             LyingBody.lie(poseStack, remains.animal());
         }
     }
