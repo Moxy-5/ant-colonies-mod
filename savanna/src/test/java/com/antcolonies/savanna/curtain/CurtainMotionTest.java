@@ -162,9 +162,33 @@ class CurtainMotionTest {
         follow(new CurtainState(1000, 1000, 0, CurtainState.NEVER, new Vector3f(), 0, 0, mended, CurtainState.NEVER), 22 * 20, "mending");
     }
 
+    /** A nest's own room, small and with one hole at first, then whole: nobody jumps, blinks or walks in the soil, and all come home. */
+    @Test
+    void nobodyLeavesANestsRoom() {
+        CurtainSpace small = new CurtainSpace(-2, 1, -1.5F, 0.5F, true, false, false), one = new CurtainSpace(-2, 2, -1.5F, 1.5F, false, true, false),
+                both = new CurtainSpace(-2, 2, -1.5F, 1.5F, true, true, false);
+        follow(new CurtainState(0, 300, 0, CurtainState.NEVER, new Vector3f(), 0, 0, CurtainState.whole(), CurtainState.NEVER), 30 * 20, "a young nest filling", small);
+        follow(new CurtainState(300, 300, 0, 40, new Vector3f(0, 1, 2), 0, 0, CurtainState.whole(), CurtainState.NEVER), 40 + (int) (CurtainMotion.DROP_OVER * 20), "a young nest's fright", small);
+        for (CurtainSpace space : new CurtainSpace[] {one, both}) {
+            follow(new CurtainState(1300, 455, 0, CurtainState.NEVER, new Vector3f(), 0, 0, CurtainState.whole(), CurtainState.NEVER), 30 * 20, "a nest thinning", space);
+            CurtainState fright = new CurtainState(1300, 1300, 0, 40, new Vector3f(0, 1, 2), 0, 0, CurtainState.whole(), CurtainState.NEVER);
+            follow(fright, 40 + (int) (CurtainMotion.DROP_OVER * 20), "a nest's fright", space);
+            CurtainMotion motion = new CurtainMotion(PLAN, fright, null, space);
+            Spot spot = new Spot();
+            for (int k = 0; k < 1300; k++) {
+                motion.place(k, 40 + CurtainMotion.DROP_OVER * 20.0, spot);
+                assertEquals(Gait.HANG, spot.gait, "ant " + k + " is not home in a nest, at " + spot.at);
+            }
+        }
+    }
+
     /** Every ant, tick by tick: a number, in the room or a burrow, no further from the last tick than she can run or fall. */
     private static void follow(CurtainState state, int ticks, String what) {
-        CurtainMotion motion = new CurtainMotion(PLAN, state);
+        follow(state, ticks, what, CurtainSpace.USUAL);
+    }
+
+    private static void follow(CurtainState state, int ticks, String what, CurtainSpace space) {
+        CurtainMotion motion = new CurtainMotion(PLAN, state, null, space);
         Spot spot = new Spot();
         int passing = motion.most(0) / CurtainMotion.PASSING;
         for (int k = -1080; k < motion.most(0); k++) {          // (under 0: who comes and goes; under -1000: who climbs about)
@@ -183,7 +207,7 @@ class CurtainMotionTest {
                     motion.place(k, t, spot);
                 }
                 if (spot.gait == Gait.GONE) {
-                    if (!(last == null || Math.abs(last.x) > 2.7F || k < -1000 && spot.out < 0.1F)) {
+                    if (!(last == null || beyond(space, last, -0.29F) || k < -1000 && spot.out < 0.1F)) {
                         fail(what + ": ant " + k + " blinks out at tick " + t + " at " + last);
                     }
                     last = null;
@@ -192,13 +216,14 @@ class CurtainMotionTest {
                 if (!(spot.at.isFinite() && Float.isFinite(spot.turn.lengthSquared()))) {
                     fail(what + ": ant " + k + " at tick " + t + " is " + spot.at);
                 }
-                if (!(Math.abs(spot.at.x) < 3.4F && spot.at.y > -0.05F && spot.at.y < 2.05F && Math.abs(spot.at.z) < 1.6F)) {
+                if (!(!beyond(space, spot.at, 0.41F) && spot.at.y > -0.05F && spot.at.y < 2.05F && spot.at.z > space.back() - 0.1F && spot.at.z < space.front() + 0.1F
+                        && (space.own() || !beyond(space, spot.at, 0.1F) || spot.at.z < space.back() + 1.0F && spot.at.y > 1.5F))) {
                     fail(what + ": ant " + k + " at tick " + t + " is outside, " + spot.at);
                 }
                 if (Math.abs(spot.turn.lengthSquared() - 1.0F) > 0.01F) {
                     fail(what + ": ant " + k + "'s turn at tick " + t);
                 }
-                if (!(last != null || t == 0 || Math.abs(spot.at.x) > 2.7F || k < -1000 && spot.out < 0.1F)) {
+                if (!(last != null || t == 0 || beyond(space, spot.at, -0.29F) || k < -1000 && spot.out < 0.1F)) {
                     fail(what + ": ant " + k + " appears at tick " + t + " at " + spot.at);
                 }
                 if (last != null) {
@@ -210,5 +235,10 @@ class CurtainMotionTest {
                 last = new Vector3f(spot.at);
             }
         }
+    }
+
+    /** Whether a place is so far out past a side wall. */
+    private static boolean beyond(CurtainSpace space, Vector3f at, float by) {
+        return at.x < space.left() - by || at.x > space.right() + by;
     }
 }

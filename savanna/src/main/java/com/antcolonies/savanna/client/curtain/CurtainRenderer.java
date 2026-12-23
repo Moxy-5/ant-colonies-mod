@@ -268,6 +268,9 @@ public final class CurtainRenderer {
         int court = view.queen == null ? 0 : most > 0 ? CurtainMotion.COURT.length : 0;
         for (int i = 0; i < court; i++) {
             motion.court(i, now, SPOT);
+            if (SPOT.gait == Gait.GONE) {
+                continue;
+            }
             float away = SPOT.at.distance(EYE);
             Size size = CurtainMotion.COURT[i].size();
             boolean walks = SPOT.gait == Gait.WALK;
@@ -451,7 +454,7 @@ public final class CurtainRenderer {
         for (BroodHeap.Lot lot : BroodHeap.LOTS) {
             AntMesh mesh = MESHES.brood(lot.model());
             Pass pass = new Pass(mesh, projection, turn, distance, shaders);
-            for (BroodHeap.Young y : lot.young()) {
+            for (BroodHeap.Young y : lot.young().subList(0, Mth.ceil(lot.young().size() * view.brood))) {
                 float away = V.set(y.x(), y.y(), y.z()).distance(EYE);
                 pass.draw(y.x(), y.y(), y.z(), y.turn(), 0, mesh.facesFor(away / reach), view.light(y.x(), y.y(), y.z()), y.tone());
             }

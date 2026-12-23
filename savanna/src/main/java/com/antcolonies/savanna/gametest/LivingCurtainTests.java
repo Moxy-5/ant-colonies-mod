@@ -41,6 +41,7 @@ public class LivingCurtainTests {
         Vec3 at = helper.absoluteVec(new Vec3(6.0, 1.0, 5.5));
         curtain.moveTo(at.x, at.y, at.z, 0.0F, 0.0F);
         curtain.setAtOnce(200, REAL);
+        curtain.setRoom(-2.0F, 2.0F, -1.5F, 1.5F, true, false);
         helper.assertTrue(helper.getLevel().addFreshEntity(curtain), "the curtain was not put in");
         return curtain;
     }
@@ -83,6 +84,7 @@ public class LivingCurtainTests {
             helper.runAfterDelay(15, () -> {
                 expect(helper, (LivingCurtain) back, REAL - 1, "after the save");
                 helper.assertTrue(((LivingCurtain) back).ants() == 200, "it came back with " + ((LivingCurtain) back).ants() + " ants");
+                helper.assertTrue(((LivingCurtain) back).room().equals(curtain.room()) && !curtain.room().own(), "it came back in another room: " + ((LivingCurtain) back).room());
                 helper.succeed();
             });
         });

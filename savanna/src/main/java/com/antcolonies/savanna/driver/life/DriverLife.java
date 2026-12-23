@@ -91,13 +91,13 @@ public final class DriverLife {
         }
         beside(level);
         if (PLAN_READ.isDone() && (curtain != null || home.roomReady() && colony.getQueen(level) instanceof DriverAntQueenEntity queen && DriverQueenGoal.liesAt(queen, plan))) {
-            hang(level, plan);
+            hang(level, home, plan);
         }
     }
 
     // --- the curtain ---
 
-    private void hang(ServerLevel level, DriverPlan plan) {
+    private void hang(ServerLevel level, DriverHome home, DriverPlan plan) {
         Vec3 middle = plan.point(0.0, 0.0, 0.0);
         if (!LandReady.at(level, BlockPos.containing(middle)) || !level.areEntitiesLoaded(ChunkPos.asLong(BlockPos.containing(middle)))) {
             return;
@@ -121,8 +121,10 @@ public final class DriverLife {
             }
             hangs.moveTo(middle.x, middle.y, middle.z, plan.front().toYRot(), 0.0F);
             hangs.setAtOnce(0, 0); // (it starts at a thousand, and setAnts would let those climb away before our own came)
+            tellRoom(hangs, home);
             level.addFreshEntity(hangs);
         }
+        tellRoom(hangs, home);
         hangs.belongTo(colony.getId());
         if (!hangs.getUUID().equals(curtain) || filled < 1.0F) {
             curtain = hangs.getUUID();
@@ -138,6 +140,15 @@ public final class DriverLife {
             hangs.setAtOnce(wanted, 0);
         } else if (hangs.ants() != wanted && seconds % TELL_EVERY == 0) {
             hangs.setAnts(wanted);
+        }
+    }
+
+    /** How far the room is dug and which holes are open: its ants run about and come and go only there. Just after a load that is not known yet, and it keeps what it saved. */
+    private static void tellRoom(LivingCurtain hangs, DriverHome home) {
+        AABB dug = home.openRoom();
+        boolean left = home.holeOpen(DriverPlan.LEFT), right = home.holeOpen(DriverPlan.RIGHT);
+        if (dug.getXsize() > 0.0 && (left || right)) {
+            hangs.setRoom((float) dug.minX, (float) dug.maxX, (float) dug.minZ, (float) dug.maxZ, left, right);
         }
     }
 

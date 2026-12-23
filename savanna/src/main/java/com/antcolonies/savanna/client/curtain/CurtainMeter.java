@@ -39,7 +39,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 final class CurtainMeter {
     static final boolean ON = Boolean.getBoolean("antcolonies.curtainCost");
     private static final Logger LOG = LogUtils.getLogger();
-    private static final int[][] STEPS = {{0, 0}, {100, 0}, {250, 0}, {500, 0}, {1000, 0}, {2000, 0}, {1000, 25}, {1000, 50}, {1000, 100}, {1000, 150}, {150, 150}};
+    private static final int[][] STEPS = {{0, 0}, {100, 0}, {250, 0}, {500, 0}, {1000, 0}, {2000, 0}, {2000, 25}, {2000, 50}, {2000, 80}, {2000, 100}, {2000, 150}};
     private static final int ROUNDS = 3;
     private static final long SETTLE = 1_200_000_000L, LOOK = 2_000_000_000L;
     private static final String[] WHAT = {"frame", "pass", "card", "server tick", "client tick"};
