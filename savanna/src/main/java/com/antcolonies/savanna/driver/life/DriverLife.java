@@ -1,0 +1,245 @@
+package com.antcolonies.savanna.driver.life;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.jetbrains.annotations.Nullable;
+
+import com.antcolonies.colony.Caste;
+import com.antcolonies.colony.Colony;
+import com.antcolonies.colony.LandReady;
+import com.antcolonies.savanna.colony.SavannaParts;
+import com.antcolonies.savanna.curtain.CurtainPlan;
+import com.antcolonies.savanna.curtain.LivingCurtain;
+import com.antcolonies.savanna.driver.nest.DriverHome;
+import com.antcolonies.savanna.driver.nest.DriverPlan;
+import com.antcolonies.savanna.entity.DriverAntQueenEntity;
+import com.antcolonies.savanna.registry.SavannaEntities;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * What is round the driver ant queen: the living curtain over her, the young at her sides, who stands pressed to her, and
+ * how many of the colony are real ants. The colony part {@code driver_life}.
+ */
+public final class DriverLife {
+    /** Seconds the first curtain takes to fill (my pick), and how often the wished number is told to it. */
+    private static final int FILLS = 180, TELL_EVERY = 10;
+    /** The share of its places taken at 20 ants (at 150: all). */
+    private static final float FEWEST = 0.15F;
+    /** Beside her line: how far the young lie, and where along her (blocks from her entity's place, ahead). */
+    private static final double YOUNG_SIDE = 0.42;
+    private static final double[] YOUNG_ALONG = {-0.45, -0.2, -0.7, 0.05};
+    /** Where they press to her: ahead of her place, and to her left. */
+    private static final double[][] PRESS = {{0.12, 0.24}, {-0.38, -0.29}, {-0.38, 0.29}, {0.12, -0.24}, {-0.72, 0.28}, {-0.72, -0.28}};
+    private static final int PRESS_KEPT = 40;
+
+    private final Colony colony;
+    @Nullable
+    private UUID curtain;
+    /** 0 to 1: how far the first curtain has filled. */
+    private float filled;
+    @Nullable
+    private Integer real;
+    private boolean realTold;
+    private int seconds;
+    private final Map<UUID, Integer> places = new HashMap<>();
+    private final Map<UUID, long[]> pressing = new HashMap<>();
+
+    public DriverLife(Colony colony) {
+        this.colony = colony;
+    }
+
+    public static Optional<DriverLife> of(Colony colony) {
+        return colony.part(SavannaParts.DRIVER_LIFE);
+    }
+
+    /** How many of the colony are real ants near a player, kept over a load. */
+    public void setRealAnts(int count) {
+        real = Math.max(0, count);
+        realTold = false;
+    }
+
+    public void tick(ServerLevel level) {
+        seconds++;
+        if (real != null && !realTold) {
+            colony.population().setStress(real);
+            realTold = true;
+        }
+        DriverHome home = DriverHome.of(colony).orElse(null);
+        DriverPlan plan = home == null ? null : home.plan();
+        if (plan == null) {
+            return;
+        }
+        beside(level);
+        if (home.roomReady() && colony.getQueen(level) instanceof DriverAntQueenEntity queen && DriverQueenGoal.liesAt(queen, plan)) {
+            hang(level, plan);
+        }
+    }
+
+    // --- the curtain ---
+
+    private void hang(ServerLevel level, DriverPlan plan) {
+        Vec3 middle = plan.point(0.0, 0.0, 0.0);
+        if (!LandReady.at(level, BlockPos.containing(middle)) || !level.areEntitiesLoaded(ChunkPos.asLong(BlockPos.containing(middle)))) {
+            return;
+        }
+        LivingCurtain hangs = null;
+        for (LivingCurtain one : level.getEntitiesOfClass(LivingCurtain.class, AABB.ofSize(middle, 4.0, 4.0, 4.0))) {
+            if (hangs == null || one.getUUID().equals(curtain)) {
+                if (hangs != null) {
+                    hangs.discard();
+                }
+                hangs = one;
+            } else {
+                one.discard();
+            }
+        }
+        boolean fresh = hangs == null;
+        if (fresh) {
+            hangs = SavannaEntities.LIVING_CURTAIN.get().create(level);
+            if (hangs == null) {
+                return;
+            }
+            hangs.moveTo(middle.x, middle.y, middle.z, plan.front().toYRot(), 0.0F);
+            hangs.setAnts(0); // (before it is in the world: it starts at a thousand)
+            level.addFreshEntity(hangs);
+        }
+        curtain = hangs.getUUID();
+        filled = Math.min(1.0F, filled + 1.0F / FILLS);
+        boolean out = DriverHunt.of(colony).map(DriverHunt::isOn).orElse(false);
+        if (hangs.isNight() != out) {
+            hangs.setNight(out);
+        }
+        int wanted = Math.round(CurtainPlan.current().slots.size() * share(colony.getCount(Caste.WORKER)) * filled);
+        if (hangs.ants() != wanted && (fresh || seconds % TELL_EVERY == 0)) {
+            hangs.setAnts(wanted);
+        }
+    }
+
+    /** The share of the curtain's places a colony of so many fills. */
+    static float share(int members) {
+        return FEWEST + (1.0F - FEWEST) * Mth.clamp((members - 20) / 130.0F, 0.0F, 1.0F);
+    }
+
+    /** The curtain is there in full at once (a colony that has lived here for long). */
+    public void fillNow() {
+        filled = 1.0F;
+    }
+
+    /** Its nest's curtain, if it hangs. */
+    @Nullable
+    public LivingCurtain curtain(ServerLevel level) {
+        return curtain != null && level.getEntity(curtain) instanceof LivingCurtain hangs ? hangs : null;
+    }
+
+    public void colonyEnded(ServerLevel level) {
+        LivingCurtain hangs = curtain(level);
+        if (hangs != null) {
+            hangs.discard();
+        }
+    }
+
+    // --- the young at her sides ---
+
+    /** Every egg and grub lying in the room is put to a place of its own at her side (the shared code leaves them in a block's middle: inside her). */
+    void besideNow(ServerLevel level, DriverPlan plan) {
+        List<Entity> young = new java.util.ArrayList<>(colony.brood().getEggs(level));
+        young.addAll(colony.brood().getLarvae(level));
+        places.keySet().removeIf(id -> young.stream().noneMatch(one -> one.getUUID().equals(id)));
+        Vec3 ahead = Vec3.directionFromRotation(0.0F, plan.queenYaw());
+        for (Entity one : young) {
+            if (Math.abs(one.getY() - plan.queenPlace().y) > 0.6) {
+                continue;
+            }
+            int place = places.computeIfAbsent(one.getUUID(), id -> free());
+            double along = YOUNG_ALONG[place / 2 % YOUNG_ALONG.length] + place / 8 * 0.11, side = place % 2 == 0 ? YOUNG_SIDE : -YOUNG_SIDE;
+            Vec3 at = plan.queenPlace().add(ahead.x * along - ahead.z * side, 0.0, ahead.z * along + ahead.x * side);
+            if (Mth.square(one.getX() - at.x) + Mth.square(one.getZ() - at.z) > 0.03 * 0.03) {
+                one.setPos(at.x, one.getY(), at.z);
+            }
+        }
+    }
+
+    public void beside(ServerLevel level) {
+        DriverHome.of(colony).filter(DriverHome::roomReady).map(DriverHome::plan).ifPresent(plan -> besideNow(level, plan));
+    }
+
+    private int free() {
+        for (int i = 0;; i++) {
+            if (!places.containsValue(i)) {
+                return i;
+            }
+        }
+    }
+
+    // --- who presses to her ---
+
+    /** A place at her side for this ant, -1 if all are taken. */
+    int takePress(UUID ant, long now) {
+        pressing.values().removeIf(kept -> now - kept[1] > PRESS_KEPT);
+        for (int i = 0; i < PRESS.length; i++) {
+            int place = i;
+            if (pressing.values().stream().noneMatch(kept -> kept[0] == place)) {
+                pressing.put(ant, new long[] {place, now});
+                return place;
+            }
+        }
+        return -1;
+    }
+
+    void keepPress(UUID ant, long now) {
+        long[] kept = pressing.get(ant);
+        if (kept != null) {
+            kept[1] = now;
+        }
+    }
+
+    void leavePress(UUID ant) {
+        pressing.remove(ant);
+    }
+
+    static Vec3 pressPoint(DriverAntQueenEntity queen, int place) {
+        Vec3 ahead = Vec3.directionFromRotation(0.0F, queen.getYRot());
+        double along = PRESS[place][0], left = PRESS[place][1];
+        return queen.position().add(ahead.x * along + ahead.z * left, 0.0, ahead.z * along - ahead.x * left);
+    }
+
+    // --- saving ---
+
+    public void save(CompoundTag tag) {
+        CompoundTag life = new CompoundTag();
+        if (curtain != null) {
+            life.putUUID("curtain", curtain);
+        }
+        life.putFloat("filled", filled);
+        if (real != null) {
+            life.putInt("real", real);
+        }
+        tag.put("driver_life", life);
+    }
+
+    public void load(CompoundTag tag) {
+        CompoundTag life = tag.getCompound("driver_life");
+        curtain = life.hasUUID("curtain") ? life.getUUID("curtain") : null;
+        filled = life.getFloat("filled");
+        real = life.contains("real") ? life.getInt("real") : null;
+        realTold = false;
+    }
+
+    public void fillForTests(ServerLevel level) {
+        curtain = new UUID(3L, 5L);
+        filled = 0.5F;
+        real = 40;
+    }
+}

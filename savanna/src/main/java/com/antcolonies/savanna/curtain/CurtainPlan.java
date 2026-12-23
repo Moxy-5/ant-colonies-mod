@@ -14,6 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.TreeMap;
 
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -90,32 +91,49 @@ public final class CurtainPlan {
         }
     }
 
-    /** A root the ants hold: its points from the roof down and how thick it is at the top (blocks). */
-    public record Root(List<Vector3f> points, float thick) {
+    /** A piece of a root the ants hold, from the roof down, and how thick it is (blocks). */
+    public record Root(Vector3f from, Vector3f to, float thick) {
     }
 
-    /** How the mass sways and breathes, and how the shiver runs (blocks and seconds; {@code docs/plans/driver-ants-game/curtain.md}). */
-    public record Motion(float swayX, float swayZ, float secondsX, float secondsZ, float breath, float breathSeconds,
-            float shiverSpeed, float shiverWidth, float shiverFar, float shiverHertz) {
-        static final Motion USUAL = new Motion(0.028F, 0.016F, 11.0F, 7.3F, 0.012F, 7.0F, 1.1F, 0.22F, 0.010F, 9.0F);
+    /** One who climbs about over the others all the time: her closed way (seven numbers a point: place and turn), and rounds of her legs on it. */
+    public record Climber(Size size, String pose, float seconds, float steps, float[][] path) {
+        /** Where she is at {@code round} (whole numbers are full rounds). */
+        public void at(double round, Vector3f place, Quaternionf turn) {
+            float u = (float) (round - Math.floor(round)) * path.length;
+            int i = Math.min((int) u, path.length - 1);
+            float[] a = path[i], b = path[(i + 1) % path.length];
+            float t = u - i;
+            place.set(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t);
+            turn.set(a[3], a[4], a[5], a[6]).slerp(new Quaternionf(b[3], b[4], b[5], b[6]), t);
+        }
     }
 
-    public static final CurtainPlan EMPTY = new CurtainPlan(List.of(), Map.of(), List.of(), Motion.USUAL, new int[] {1000}, null);
+    /** The numbers of the mass's movement ({@code docs/plans/driver-ants-game/curtain.md}, "How it moves"; blocks and seconds). */
+    public record Motion(float swayX, float swayZ, float secondsX, float secondsZ, float breath, float breathSeconds, float shiverSpeed, float shiverSeconds,
+            float shiverReach, float shiverFar, float shiverTurn, float shiverHertz, float slow, float up, float in) {
+        static final Motion USUAL = new Motion(0.055F, 0.034F, 11.0F, 7.3F, 0.06F, 7.0F, 1.6F, 0.7F, 3.0F, 0.007F, 0.1F, 11.0F, 3.2F, 0.1F, 0.1F);
+    }
+
+    public static final CurtainPlan EMPTY = new CurtainPlan(List.of(), Map.of(), List.of(), new TreeMap<>(), Motion.USUAL, new int[] {1000}, null);
     private static volatile CurtainPlan current;
 
     public final List<Slot> slots;
     public final Map<Size, Map<String, Pose>> poses;
     public final List<Root> roots;
+    /** Those who climb about, by the number of ants hanging. */
+    public final TreeMap<Integer, List<Climber>> climbers;
     public final Motion motion;
     /** The numbers of ants {@link Slot#open} is given for, rising. */
     public final int[] counts;
     /** What is wrong with the file, or null. */
     public final String problem;
 
-    private CurtainPlan(List<Slot> slots, Map<Size, Map<String, Pose>> poses, List<Root> roots, Motion motion, int[] counts, String problem) {
+    private CurtainPlan(List<Slot> slots, Map<Size, Map<String, Pose>> poses, List<Root> roots, TreeMap<Integer, List<Climber>> climbers, Motion motion,
+            int[] counts, String problem) {
         this.slots = slots;
         this.poses = poses;
         this.roots = roots;
+        this.climbers = climbers;
         this.motion = motion;
         this.counts = counts;
         this.problem = problem;
@@ -149,7 +167,7 @@ public final class CurtainPlan {
 
     private static CurtainPlan broken(String why) {
         LOG.error("Living curtain: no ants to hang: {}", why);
-        return new CurtainPlan(List.of(), Map.of(), List.of(), Motion.USUAL, new int[] {1000}, why);
+        return new CurtainPlan(List.of(), Map.of(), List.of(), new TreeMap<>(), Motion.USUAL, new int[] {1000}, why);
     }
 
     /** Reads a plan; throws a RuntimeException with the reason on anything the drawing could trip over. */
@@ -213,18 +231,12 @@ public final class CurtainPlan {
             JsonArray r = json.getAsJsonArray("roots");
             for (int i = 0; i < r.size(); i++) {
                 JsonObject root = r.get(i).getAsJsonObject();
-                JsonArray p = root.getAsJsonArray("points");
-                need(p != null && p.size() >= 2, "root " + i + " needs 2 points or more");
-                List<Vector3f> points = new ArrayList<>();
-                for (JsonElement e : p) {
-                    points.add(vector(e.getAsJsonArray(), "a point of root", i));
-                }
-                float thick = root.has("width") ? root.get("width").getAsFloat() : 0.03F;
-                need(thick > 0 && thick < 1, "root " + i + ": width");
-                roots.add(new Root(List.copyOf(points), thick));
+                float thick = root.has("thick") ? root.get("thick").getAsFloat() : 0.03F;
+                need(thick > 0 && thick < 1, "root " + i + ": thick");
+                roots.add(new Root(vector(root, "from", i), vector(root, "to", i), thick));
             }
         }
-        return new CurtainPlan(List.copyOf(slots), poses, List.copyOf(roots), motion(json), counts, null);
+        return new CurtainPlan(List.copyOf(slots), poses, List.copyOf(roots), climbers(json, poses), motion(json), counts, null);
     }
 
     /** The light that gets in to her for each count; where the file has none yet (null), the next count's. */
@@ -241,17 +253,55 @@ public final class CurtainPlan {
         return out;
     }
 
-    private static Motion motion(JsonObject json) {
-        if (!json.has("motion")) {
-            return Motion.USUAL;
+    private static TreeMap<Integer, List<Climber>> climbers(JsonObject json, Map<Size, Map<String, Pose>> poses) {
+        TreeMap<Integer, List<Climber>> out = new TreeMap<>();
+        if (!json.has("walks")) {
+            return out;
         }
-        JsonObject m = json.getAsJsonObject("motion"), b = m.getAsJsonObject("breathe"), s = m.getAsJsonObject("sway"), sh = m.getAsJsonObject("shiver");
-        JsonArray far = s.getAsJsonArray("far"), seconds = s.getAsJsonArray("seconds");
-        Motion out = new Motion(far.get(0).getAsFloat(), far.get(1).getAsFloat(), seconds.get(0).getAsFloat(), seconds.get(1).getAsFloat(),
-                b.get("in_out").getAsFloat(), b.get("seconds").getAsFloat(), sh.get("speed").getAsFloat(), sh.get("width").getAsFloat(),
-                sh.get("far").getAsFloat(), sh.get("hertz").getAsFloat());
-        need(out.secondsX > 0.1F && out.secondsZ > 0.1F && out.breathSeconds > 0.1F && out.shiverSpeed > 0.01F && out.shiverWidth > 0.01F, "motion: " + out);
+        for (Map.Entry<String, JsonElement> e : json.getAsJsonObject("walks").entrySet()) {
+            List<Climber> own = new ArrayList<>();
+            for (JsonElement w : e.getValue().getAsJsonArray()) {
+                JsonObject walk = w.getAsJsonObject();
+                Size size = size(walk.get("size").getAsString());
+                String pose = walk.get("pose").getAsString(), who = "a climber of " + e.getKey();
+                need(poses.containsKey(size) && poses.get(size).containsKey(pose), who + ": no pose " + pose);
+                JsonArray p = walk.getAsJsonArray("path");
+                float[][] path = new float[p.size()][7];
+                for (int i = 0; i < path.length; i++) {
+                    JsonArray point = p.get(i).getAsJsonArray();
+                    for (int k = 0; k < 7; k++) {
+                        path[i][k] = point.get(k).getAsFloat();
+                        need(Math.abs(path[i][k]) < 64.0F, who + ": her way");
+                    }
+                }
+                float seconds = walk.get("seconds").getAsFloat();
+                need(path.length > 1 && seconds > 0.1F, who + ": her way");
+                own.add(new Climber(size, pose, seconds, walk.get("steps").getAsFloat(), path));
+            }
+            out.put(Integer.parseInt(e.getKey()), List.copyOf(own));
+        }
         return out;
+    }
+
+    /** A number the file has not is the usual one. */
+    private static Motion motion(JsonObject json) {
+        JsonObject m = json.has("motion") ? json.getAsJsonObject("motion") : new JsonObject();
+        Motion u = Motion.USUAL;
+        Motion out = new Motion(number(m, "sway", "far", 0, u.swayX), number(m, "sway", "far", 1, u.swayZ), number(m, "sway", "seconds", 0, u.secondsX),
+                number(m, "sway", "seconds", 1, u.secondsZ), number(m, "breathe", "out", 0, u.breath), number(m, "breathe", "seconds", 0, u.breathSeconds),
+                number(m, "shiver", "speed", 0, u.shiverSpeed), number(m, "shiver", "seconds", 0, u.shiverSeconds), number(m, "shiver", "reach", 0, u.shiverReach),
+                number(m, "shiver", "far", 0, u.shiverFar), number(m, "shiver", "turn", 0, u.shiverTurn), number(m, "shiver", "hertz", 0, u.shiverHertz),
+                number(m, "shiver", "slow", 0, u.slow), number(m, "shiver", "up", 0, u.up), number(m, "shiver", "in_", 0, u.in));
+        need(out.secondsX > 0.1F && out.secondsZ > 0.1F && out.breathSeconds > 0.1F && out.shiverSpeed > 0.01F && out.shiverSeconds > 0.01F
+                && out.shiverReach > 0.01F && out.slow > 0.01F, "motion: " + out);
+        return out;
+    }
+
+    private static float number(JsonObject motion, String part, String key, int i, float usual) {
+        JsonElement e = motion.has(part) ? motion.getAsJsonObject(part).get(key) : null;
+        float v = e == null ? usual : e.isJsonArray() ? e.getAsJsonArray().get(i).getAsFloat() : e.getAsFloat();
+        need(Float.isFinite(v), "motion: " + part + " " + key);
+        return v;
     }
 
     private static void need(boolean right, String what) {
@@ -265,10 +315,7 @@ public final class CurtainPlan {
     }
 
     private static Vector3f vector(JsonObject of, String key, int i) {
-        return vector(of.getAsJsonArray(key), key, i);
-    }
-
-    private static Vector3f vector(JsonArray a, String key, int i) {
+        JsonArray a = of.getAsJsonArray(key);
         need(a != null && a.size() == 3, key + " of " + i + " needs 3 numbers");
         Vector3f v = new Vector3f(a.get(0).getAsFloat(), a.get(1).getAsFloat(), a.get(2).getAsFloat());
         need(v.isFinite() && v.length() < 64.0F, key + " of " + i + " is " + v);

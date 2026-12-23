@@ -1,0 +1,62 @@
+# The joined driver ants in the real game (docs/plans/driver-ants-game/joined.md), every tick drawn, for the short film:
+# a soldier walks from the grass into the small tunnel, a small one goes up its slope, two meet in it, and thirty at once.
+# Run: tools/film.sh once driver_ants_joined     Pictures: run-film/screenshots/driver_ants_joined/
+cmd time set noon
+cmd weather clear
+lens 9
+cmd summon antcolonies:driver_ant_soldier 1.5 -60 2.5 {Rotation:[-90f,0f],BodyLength:11.36f,CustomName:'"film-soldier"'}
+cmd summon antcolonies:driver_ant_medium 1.5 -60 3.5 {Rotation:[-90f,0f],BodyLength:6.08f,CustomName:'"film-a"'}
+cmd summon antcolonies:driver_ant_small 1.5 -60 1.5 {Rotation:[-90f,0f],BodyLength:3.54f,CustomName:'"film-small"'}
+cmd summon antcolonies:driver_ant_medium 1.5 -60 4.5 {Rotation:[-90f,0f],BodyLength:6.5f,CustomName:'"film-b"'}
+camera 0.5 -60 0.5 -90 0
+wait 20
+cmd antcolonies cubes busy 4
+wait 5
+cmd tick freeze
+aim film-soldier
+cam south 0 0.25 3.4
+step 20
+burst soldier 80 1
+step 300
+burst soldier_in 60 1
+cam off
+aim off
+cmd tick unfreeze
+cmd kill @e[type=!player]
+wait 25
+cmd kill @e[type=!player]
+cmd summon antcolonies:driver_ant_medium 1.5 -60 2.5 {Rotation:[-90f,0f],BodyLength:6.08f,CustomName:'"film-a"'}
+cmd summon antcolonies:driver_ant_medium 1.5 -60 3.5 {Rotation:[-90f,0f],BodyLength:6.5f,CustomName:'"film-b"'}
+camera 0.5 -60 0.5 -90 0
+wait 20
+cmd antcolonies cubes busy 2
+wait 5
+cmd tick freeze
+step 455
+lens 7
+aim film-a
+cam south 0 0.25 3
+burst meet 120 1
+cam off
+aim off
+cmd tick unfreeze
+cmd kill @e[type=!player]
+wait 25
+cmd kill @e[type=!player]
+cmd summon antcolonies:driver_ant_medium 1.5 -60 0.5 {BodyLength:6.08f,CustomName:'"film-c"'}
+repeat 10
+cmd summon antcolonies:driver_ant_small 1.5 -60 2.5
+cmd summon antcolonies:driver_ant_medium 1.5 -60 3.5
+cmd summon antcolonies:driver_ant_soldier 1.5 -60 4.5
+end
+camera 0.5 -60 0.5 -90 0
+wait 20
+cmd antcolonies cubes busy 31
+wait 5
+cmd tick freeze
+step 380
+lens 13
+aim film-c
+cam south 0 0.25 3.4
+burst busy 220 1
+quit

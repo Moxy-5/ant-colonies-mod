@@ -29,6 +29,14 @@ public final class DriverClips {
         DROP_GO("drop", null, "go"),
         /** Her jaws have the crumb. */
         PICK_UP("pick_up", "pull", "up"),
+        /** The crumb lies by the grubs. */
+        LAY_DOWN("lay_down", "drop", "go"),
+        /** Her feelers strike the one who sleeps: now that one plays {@code wake_up}. */
+        WAKE_TOUCH("wake_other", null, "touch"),
+        /** Her jaws have the egg, to turn it. */
+        EGG_UP("egg_turn", null, "up"),
+        /** The egg lies again, turned over. */
+        EGG_DOWN("egg_turn", null, "go"),
         /** The nurse lets go of the crumb: the grub has it. */
         FEED_GIVE("feed", null, "give"),
         /** The egg lies on the ground behind the queen. */

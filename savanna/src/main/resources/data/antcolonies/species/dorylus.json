@@ -1,10 +1,16 @@
 {
-  "_note": "The driver ant, Dorylus (docs/plans/driver-ants-game). Its bodies are in the game, its colony is not: no driver ant belongs to one, so nothing reads the colony, worker, queen, brood, food and nest numbers below yet. They are the Matabele's, only there because every species file must have them; the home's plan (docs/plans/driver-ants-game/home.md) replaces them.",
+  "_note": "The driver ant, Dorylus (docs/plans/driver-ants-game/nest-plan.md, sections 4.1 and 4.2: every number's reason). One room under a tree, 20 to 150 ants, 80 of them real at most. Its workers do not go hungry (DriverFood), the queen lays a steady stream, about 30 eggs a day.",
+  "parts": [
+    "driver_home",
+    "driver_food",
+    "driver_hunt",
+    "driver_life"
+  ],
   "colony": {
     "numbers_when_far": true,
-    "max_workers": 100,
-    "real_cap": 75,
-    "crew": 75,
+    "max_workers": 150,
+    "real_cap": 80,
+    "crew": 80,
     "watch_radius": 48,
     "swaps_per_second": 2,
     "nurses_from_workers": [
@@ -18,7 +24,7 @@
     "meal_interval_ticks": 24000,
     "slow_after_ticks": 96000,
     "starve_after_ticks": 96000,
-    "nurse_until_ticks": 72000,
+    "nurse_until_ticks": 24000,
     "builder_until_ticks": 192000,
     "lifespan_ticks": 1440000,
     "eats": true,
@@ -39,9 +45,9 @@
     "starve_ticks": 120000
   },
   "brood": {
-    "max_young": 10,
-    "hatch_ticks": 1200,
-    "larva_meal": 5,
+    "max_young": 8,
+    "hatch_ticks": 3600,
+    "larva_meal": 3,
     "larva_starve_ticks": 48000
   },
   "food": {
@@ -76,5 +82,10 @@
       ],
       "older_bolder": 0.3
     }
+  },
+  "laying": {
+    "egg_interval_ticks": 800,
+    "egg_interval_ticks_full_size": 800,
+    "food_per_egg": 1
   }
 }

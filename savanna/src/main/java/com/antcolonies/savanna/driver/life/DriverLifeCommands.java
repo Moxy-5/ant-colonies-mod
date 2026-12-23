@@ -1,0 +1,105 @@
+package com.antcolonies.savanna.driver.life;
+
+import java.util.function.Consumer;
+
+import org.jetbrains.annotations.Nullable;
+
+import com.antcolonies.colony.Caste;
+import com.antcolonies.colony.Colony;
+import com.antcolonies.colony.ColonyManager;
+import com.antcolonies.colony.GroundTop;
+import com.antcolonies.savanna.SavannaMod;
+import com.antcolonies.savanna.SavannaSpecies;
+import com.antcolonies.savanna.driver.nest.DriverHome;
+import com.antcolonies.savanna.driver.nest.DriverPlan;
+import com.antcolonies.savanna.driver.nest.DriverSite;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+
+/**
+ * The driver ant colony by command: {@code /antcolonies driver colony} (20 arrive under the nearest tree and dig),
+ * {@code driver colony 20..150} (that nest is cut and lived in), {@code add <n>}, {@code real <n>}, {@code look}.
+ */
+@EventBusSubscriber(modid = SavannaMod.MODID)
+public final class DriverLifeCommands {
+    private static final int REACH = 64, ARRIVE = 20, FROM_AFAR = 6;
+
+    private DriverLifeCommands() {
+    }
+
+    @SubscribeEvent
+    public static void onRegisterCommands(RegisterCommandsEvent event) {
+        event.getDispatcher().register(Commands.literal("antcolonies").requires(source -> source.hasPermission(2))
+                .then(Commands.literal("driver")
+                        .then(Commands.literal("colony").executes(c -> colony(c.getSource(), 0))
+                                .then(Commands.argument("ants", IntegerArgumentType.integer(1, 150)).executes(c -> colony(c.getSource(), IntegerArgumentType.getInteger(c, "ants")))))
+                        .then(Commands.literal("add").then(Commands.argument("n", IntegerArgumentType.integer(1, 150)).executes(c -> tell(c.getSource(), colony -> {
+                            int more = Math.min(IntegerArgumentType.getInteger(c, "n"), colony.profile().colony().maxWorkers() - colony.getCount(Caste.WORKER));
+                            if (more > 0) {
+                                colony.population().addNewMembers(Caste.WORKER, c.getSource().getLevel().getGameTime() - colony.profile().worker().nurseUntilTicks(), more);
+                            }
+                        }))))
+                        .then(Commands.literal("real").then(Commands.argument("n", IntegerArgumentType.integer(0, 150)).executes(c -> tell(c.getSource(),
+                                colony -> DriverLife.of(colony).ifPresent(life -> life.setRealAnts(IntegerArgumentType.getInteger(c, "n")))))))
+                        .then(Commands.literal("look").executes(c -> tell(c.getSource(), colony -> { })))));
+    }
+
+    private static int colony(CommandSourceStack source, int ants) {
+        ServerLevel level = source.getLevel();
+        DriverSite.Found found = DriverSite.near(level, BlockPos.containing(source.getPosition()), level.random.nextLong());
+        DriverPlan plan = found.plan();
+        if (plan == null) {
+            source.sendFailure(Component.literal("Driver ants: no place for a nest here. " + found.why()));
+            return 0;
+        }
+        BlockPos from = plan.waitPlace().relative(plan.front(), FROM_AFAR);
+        Colony colony = DriverColonies.make(level, new Vec3(from.getX() + 0.5, GroundTop.y(level, from.getX(), from.getZ()), from.getZ() + 0.5), plan, ants == 0 ? ARRIVE : ants, ants > 0);
+        if (colony == null) {
+            source.sendFailure(Component.literal("Driver ants: the queen could not be made."));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.literal(ants == 0
+                ? "Driver ants: a queen and " + ARRIVE + " workers arrive at the tree at " + plan.ground().toShortString() + " and will dig their nest under it."
+                : "Driver ants: a colony of " + ants + " lives under the tree at " + plan.ground().toShortString() + "."), true);
+        return 1;
+    }
+
+    @Nullable
+    private static Colony nearest(CommandSourceStack source) {
+        return ColonyManager.get(source.getLevel()).findNearest(BlockPos.containing(source.getPosition()), REACH, SavannaSpecies.DORYLUS);
+    }
+
+    private static int tell(CommandSourceStack source, Consumer<Colony> what) {
+        Colony colony = nearest(source);
+        if (colony == null) {
+            source.sendFailure(Component.literal("No driver ant colony within " + REACH + " blocks. Make one with /antcolonies driver colony"));
+            return 0;
+        }
+        what.accept(colony);
+        ColonyManager.get(source.getLevel()).markChanged();
+        source.sendSuccess(() -> Component.literal(describe(source.getLevel(), colony)), false);
+        return 1;
+    }
+
+    /** The colony in words. */
+    static String describe(ServerLevel level, Colony colony) {
+        int members = colony.getCount(Caste.WORKER), real = colony.population().realMembers(level).size();
+        DriverHome home = DriverHome.of(colony).orElseThrow();
+        var queen = colony.getQueen(level);
+        return "Driver ants at " + colony.getCenter().toShortString() + ": " + members + " workers, " + real + " of them real; the room is "
+                + (home.roomReady() ? "ready (stage " + home.stage() + ")" : "not dug yet") + "; "
+                + (queen == null ? "no queen in sight" : home.roomReady() && home.plan() != null && queen instanceof com.antcolonies.savanna.entity.DriverAntQueenEntity one && DriverQueenGoal.liesAt(one, home.plan()) ? "the queen lies in her place" : "the queen is at " + queen.blockPosition().toShortString())
+                + "; food " + DriverFood.of(colony).map(DriverFood::count).orElse(0) + "; " + colony.brood().countEggs(level) + " eggs, " + colony.brood().countLarvae(level) + " grubs; "
+                + DriverHunt.of(colony).map(DriverHunt::describe).orElse("") + "; "
+                + DriverLife.of(colony).map(life -> life.curtain(level)).map(curtain -> curtain.ants() + " ants in the curtain").orElse("no curtain");
+    }
+}

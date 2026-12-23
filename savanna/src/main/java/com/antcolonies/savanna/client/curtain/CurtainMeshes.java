@@ -11,6 +11,7 @@ import org.slf4j.Logger;
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.curtain.CurtainPlan;
 import com.antcolonies.savanna.curtain.CurtainPlan.Size;
+import com.antcolonies.savanna.species.InsectSizes;
 import com.mojang.logging.LogUtils;
 
 import net.minecraft.resources.ResourceLocation;
@@ -26,7 +27,9 @@ import software.bernie.geckolib.cache.object.BakedGeoModel;
 final class CurtainMeshes {
     private static final Logger LOG = LogUtils.getLogger();
     /** The pose names of the ant's own walk, and standing. */
-    static final String WALK = "~walk", STAND = "~stand";
+    static final String WALK = "~walk", STAND = "~stand", TEND = "~tend", LAY = "~lay";
+    static final String QUEEN = "driver_ant_queen";
+    private static final float QUEEN_SCALE = InsectSizes.DRIVER_ANT_QUEEN.length() / 32.13F;
     private static final int WALK_FRAMES = 16;
     private static final AntMesh.Frames STILL = new AntMesh.Frames(List.of(b -> null), 1.0F, true);
     static final List<String> BROOD = List.of("driver_ant_egg", "driver_ant_grub_hatchling", "driver_ant_grub", "driver_ant_grub_mature",
@@ -63,11 +66,21 @@ final class CurtainMeshes {
                     return make(size, size.model + "_far", far);
                 }
             }
+            if (!brood.containsKey(QUEEN)) {
+                BakedGeoModel model = model(QUEEN);
+                var clips = GeckoLibCache.getBakedAnimations().get(ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "animations/entity/" + QUEEN + ".animation.json"));
+                Animation idle = clips == null ? null : clips.getAnimation("idle"), lay = clips == null ? null : clips.getAnimation("lay");
+                if (model != null) {
+                    AntMesh.Frames rest = idle == null ? STILL : AntMesh.of(idle);
+                    brood.put(QUEEN, new AntMesh(model, QUEEN, QUEEN_SCALE, Map.of(STAND, rest, LAY, lay == null ? rest : AntMesh.of(lay)), shaders));
+                }
+                return false;
+            }
             for (String name : BROOD) {
                 if (!brood.containsKey(name)) {
                     BakedGeoModel model = model(name);
                     if (model != null) {
-                        brood.put(name, new AntMesh(model, name, Size.SOLDIER.scale, Map.of(STAND, STILL)));
+                        brood.put(name, new AntMesh(model, name, Size.SOLDIER.scale, Map.of(STAND, STILL), shaders));
                     }
                     return false;
                 }
@@ -98,8 +111,11 @@ final class CurtainMeshes {
         Map<String, AntMesh.Frames> poses = new LinkedHashMap<>();
         CurtainPlan.current().poses.getOrDefault(size, Map.of()).forEach((pose, p) -> poses.put(pose, AntMesh.of(p)));
         poses.put(WALK, walk == null ? STILL : AntMesh.of(walk, WALK_FRAMES));
-        poses.put(STAND, idle == null ? STILL : AntMesh.of(idle, 24));
-        into.put(size, new AntMesh(model, name, size.scale, poses));
+        poses.put(STAND, idle == null ? STILL : AntMesh.of(idle));
+        // with the queen: a small one feeds her, a medium one feels her over, a soldier stands guard
+        Animation tend = clips == null ? null : clips.getAnimation(size == Size.SMALL ? "feed" : size == Size.MEDIUM ? "greet" : "guard_hold");
+        poses.put(TEND, tend == null ? poses.get(STAND) : AntMesh.of(tend));
+        into.put(size, new AntMesh(model, name, size.scale, poses, shaders));
         return false;
     }
 

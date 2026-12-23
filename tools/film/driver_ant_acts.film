@@ -1,0 +1,22 @@
+# What the driver ants do of themselves in the open (docs/plans/driver-ants-game/joined.md): she cleans a feeler once it has gathered
+# soil (seen from the front), and shrinks from a blow and runs. Run: tools/film.sh once driver_ant_acts
+cmd time set noon
+cmd weather clear
+lens 6
+cmd summon antcolonies:driver_ant_medium 1.5 -60 2.5 {BodyLength:6.08f,CustomName:'"film-a"'}
+cmd summon antcolonies:driver_ant_soldier 1.5 -60 5.5 {BodyLength:11.36f,CustomName:'"film-soldier"'}
+camera 0.5 -56 0.5 -45 40
+wait 20
+cmd tick rate 200
+until clip=groom_antenna_l,name=film-a 9000 freeze
+cmd tick rate 20
+aim film-a
+cam a -1.6 0.7 -1.6
+cam b 1.6 0.7 -1.6
+burst clean 100 1
+step 40
+cmd damage @e[name="film-a",limit=1] 1 minecraft:mob_attack by @e[name="film-soldier",limit=1]
+burst hurt 40 1
+cam off
+aim off
+quit

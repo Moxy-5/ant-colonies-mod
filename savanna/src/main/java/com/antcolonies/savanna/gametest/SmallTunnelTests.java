@@ -91,6 +91,24 @@ public class SmallTunnelTests {
         thereAndBack(helper, walker(helper), bank, bank.at(4, 2, 0), 0);
     }
 
+    /** Only into the door's own block, looking in, and out by the same door: her line begins on the spot she stands on, straight back. */
+    @GameTest(template = "arena", timeoutTicks = 1200, skyAccess = true)
+    public static void anInsectInADoorwayGoesOutBackwards(GameTestHelper helper) {
+        TunnelBank bank = TunnelBank.bend(helper.getLevel(), helper.absolutePos(FRONT), Direction.EAST);
+        AbstractAntEntity ant = walker(helper);
+        new Watch(helper, ant, Vec3.atLowerCornerOf(helper.absolutePos(BlockPos.ZERO)));
+        boolean[] was = {false};
+        helper.runAfterDelay(10, () -> helper.assertTrue(ant.getNavigator().moveTo(bank.at(2, 0, 0), 1.0, TunnelBank.THROUGH), "no way in"));
+        helper.succeedWhen(() -> {
+            helper.assertTrue(helper.getTick() > 15, "not begun");
+            if (!was[0] && ant.getNavigator().isDone() && ant.getNavigator().isInChannel()) {
+                was[0] = true;
+                helper.assertTrue(ant.getNavigator().moveTo(helper.absolutePos(FRONT), 1.0, TunnelBank.THROUGH), "no way out");
+            }
+            helper.assertTrue(was[0] && isThere(ant, helper.absolutePos(FRONT)), "in " + was[0] + ", at " + ant.position() + " " + ant.getNavigator().getFoothold());
+        });
+    }
+
     private static void thereAndBack(GameTestHelper helper, AbstractAntEntity ant, TunnelBank bank, BlockPos inside, int leastClimb) {
         thereAndBack(helper, ant, bank, inside, leastClimb, helper.absolutePos(FRONT));
     }

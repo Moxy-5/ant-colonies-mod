@@ -1,8 +1,16 @@
 package com.antcolonies.savanna.entity;
 
 import com.antcolonies.animal.HitChain;
+import com.antcolonies.colony.Colony;
+import com.antcolonies.colony.ColonyManager;
+import com.antcolonies.savanna.driver.DriverClips;
+import com.antcolonies.savanna.driver.life.DriverLife;
+import com.antcolonies.savanna.driver.life.DriverQueenGoal;
 import com.antcolonies.savanna.species.InsectSizes;
 
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -10,21 +18,82 @@ import net.neoforged.neoforge.entity.PartEntity;
 
 /**
  * The driver ant queen, the largest ant alive: wingless, almost all belly, about 1.4 blocks long. She founds nothing by
- * herself (a new colony is an old one that splits), so alone she only walks a little, slowly, and rests long.
+ * herself (a new colony is an old one that splits), so alone she only walks a little, slowly, and rests long. With a
+ * colony ({@code /antcolonies driver colony}) she waits at the trunk till the room is dug, then lies in it and lays.
  */
 public class DriverAntQueenEntity extends DriverAnt {
     /** Hit boxes along her belly (blocks at size 1): it reaches a block behind her walking box, which holds only her front. */
     private final HitChain belly = new HitChain(this, new HitChain.Link("belly1", -0.25, 0.0, 0.28F, 0.22F),
             new HitChain.Link("belly2", -0.51, 0.0, 0.28F, 0.23F), new HitChain.Link("belly3", -0.77, 0.0, 0.24F, 0.17F));
 
+    /** Ticks until the egg of the clip she plays comes out; -1: none. */
+    private int layIn = -1;
+
     public DriverAntQueenEntity(EntityType<? extends DriverAntQueenEntity> type, Level level) {
         super(type, level);
         setId(ENTITY_COUNTER.getAndAdd(belly.size() + 1) + 1); // the belly's boxes take the ids right after her own
     }
 
+    /** She is the queen of this colony (made for her). */
+    public void becomeQueenOf(Colony colony) {
+        setColonyId(colony.getId());
+        setPersistenceRequired();
+    }
+
+    /** Once a second in a colony: unfed for days she dies; an egg that is due comes out as her clip lays it. */
+    private void care(ServerLevel server) {
+        Colony colony = getColony();
+        if (colony == null) {
+            layIn = -1;
+            return;
+        }
+        if (layIn > 0 && --layIn == 0) {
+            layIn = -1;
+            colony.queenCare().layStreamEgg(server, getX(), getY(), getZ(), 0.0F);
+            DriverLife.of(colony).ifPresent(life -> life.beside(server)); // (from under her to its place at her side)
+            ColonyManager.get(server).markChanged();
+        }
+        if (tickCount % 20 != 0 || layIn >= 0) {
+            return;
+        }
+        if (colony.queenCare().queenStarves(server)) {
+            hurt(damageSources().starve(), 1000.0F);
+        } else if (!isActing() && colony.queenCare().layInStream(server, 0.0F)) {
+            act("lay");
+            layIn = DriverClips.at(this, DriverClips.Moment.EGG_OUT);
+        }
+    }
+
+    @Override
+    public void die(DamageSource source) {
+        super.die(source);
+        if (getColonyId() != null && level() instanceof ServerLevel server) {
+            ColonyManager.queenDied(server, getColonyId());
+        }
+    }
+
+    /** In her colony soil and blocks never hurt her: the room is dug round her. */
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        return !(getColonyId() != null && source.is(DamageTypes.IN_WALL)) && super.hurt(source, amount);
+    }
+
+    @Override
+    protected boolean strolls() {
+        return getColonyId() == null;
+    }
+
+    @Override
+    protected boolean runsWhenHurt() {
+        return getColonyId() == null;
+    }
+
     @Override
     public void tick() {
         super.tick();
+        if (level() instanceof ServerLevel server && isAlive() && !isRemoved()) {
+            care(server);
+        }
         if (!isClimbing()) {
             belly.place();
             return;
@@ -72,6 +141,7 @@ public class DriverAntQueenEntity extends DriverAnt {
 
     @Override
     protected void registerGoals() {
+        goalSelector.addGoal(2, new DriverQueenGoal(this));
         walkAbout(1.3, 150, 4);
     }
 }

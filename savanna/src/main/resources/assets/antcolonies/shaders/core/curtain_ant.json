@@ -17,6 +17,7 @@
         { "name": "Eye", "type": "float", "count": 3, "values": [ 0.0, 0.0, 0.0 ] },
         { "name": "Lamp", "type": "float", "count": 3, "values": [ 0.0, 0.0, 0.0 ] },
         { "name": "AntPlace", "type": "float", "count": 4, "values": [ 0.0, 0.0, 0.0, 0.0 ] },
+        { "name": "AntStep", "type": "float", "count": 1, "values": [ 0.0 ] },
         { "name": "AntTurn", "type": "float", "count": 4, "values": [ 0.0, 0.0, 0.0, 1.0 ] }
     ]
 }

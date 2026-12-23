@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.entity;
 
+import com.antcolonies.debug.FilmFacts;
 import com.antcolonies.entity.AbstractAntEntity;
 import com.antcolonies.entity.body.BodySizes;
 import com.antcolonies.entity.body.Clips;
@@ -9,6 +10,8 @@ import com.antcolonies.savanna.SavannaSpecies;
 import com.antcolonies.savanna.entity.goal.FeelerGoal;
 import com.antcolonies.savanna.entity.goal.ScurryOffGoal;
 import com.antcolonies.savanna.species.InsectSizes;
+
+import java.util.Map;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -35,10 +38,10 @@ import software.bernie.geckolib.animation.RawAnimation;
 
 /**
  * What every driver ant shares, worker or queen: her species, a length of her own kept for life, and dying by her own
- * clip. She belongs to no colony yet, fights nobody and is nobody's foe (the shared rule: an insect of another species
- * is a foe only when it is listed as one or has a colony, {@code Fights.isFoe}).
+ * clip. She fights nobody yet. (The shared rule: an insect of another species is a foe only when it is listed as one or
+ * has a colony, {@code Fights.isFoe}.)
  */
-public abstract class DriverAnt extends AbstractAntEntity {
+public abstract class DriverAnt extends AbstractAntEntity implements FilmFacts {
     private static final String LENGTH_TAG = "BodyLength";
     private static final RawAnimation DEATH = RawAnimation.begin().thenPlayAndHold("death");
     /** After the death clip she lies this much longer (ticks), then she is gone. My pick. */
@@ -55,7 +58,11 @@ public abstract class DriverAnt extends AbstractAntEntity {
     private static final double FEELS = 0.12;
     private static final int KNOWN = 100;
 
+    /** She shrinks from a blow so long at most, and not from another so soon after: from those she runs (ticks; my picks). */
+    private static final int FLINCHES = 14, FLINCHES_AGAIN = 100;
+
     private int clipLeft, headClipLeft;
+    private int flinchedAt = -FLINCHES_AGAIN;
     /** Whom she greeted last in the open, and when (her age in ticks). */
     private int knows = -1, knownAt;
 
@@ -72,19 +79,42 @@ public abstract class DriverAnt extends AbstractAntEntity {
         super(type, level);
     }
 
-    /** Her goals while she has no colony: she runs off hurt this many times faster, and strolls ({@code every} and {@code far}: {@link AntWanderGoal}). */
+    /** The places of the last two goals; a colony ant's own come before them. */
+    protected static final int FEELERS = 9, STROLL = 10;
+
+    /** Her goals with or without a colony: she runs off hurt this many times faster, and strolls ({@code every} and {@code far}: {@link AntWanderGoal}). */
     protected void walkAbout(double runs, int every, int far) {
         scurry = new ScurryOffGoal(this, runs) {
             @Override
             public boolean canUse() {
-                return !isActing() && super.canUse(); // (she flinches first)
+                return !isActing() && runsWhenHurt() && super.canUse(); // (she flinches first)
             }
         };
         this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(1, scurry);
         feelers = new FeelerGoal(this);
-        this.goalSelector.addGoal(5, feelers);
-        this.goalSelector.addGoal(6, new AntWanderGoal(this, 1.0, every, far, () -> !isActing()));
+        this.goalSelector.addGoal(FEELERS, feelers);
+        this.goalSelector.addGoal(STROLL, new AntWanderGoal(this, 1.0, every, far, () -> !isActing() && strolls()));
+    }
+
+    /** Whether she strolls about when nothing else is to do. */
+    protected boolean strolls() {
+        return true;
+    }
+
+    /** Whether she runs off from what hurts her. */
+    protected boolean runsWhenHurt() {
+        return true;
+    }
+
+    /** How long this clip of hers is (ticks), 0 if she has none such. */
+    public int clipTicks(String clip) {
+        return clips().ticks(clip);
+    }
+
+    /** The clip her whole body plays now ("": none). */
+    public String acts() {
+        return entityData.get(DATA_CLIP);
     }
 
     @Override
@@ -93,12 +123,17 @@ public abstract class DriverAnt extends AbstractAntEntity {
         if (hurt && scurry != null) {
             scurry.hurt(source);
         }
-        if (hurt && isAlive() && !level().isClientSide && !isClimbing() && getNavigator().getTunnelPose() == null && !isInWater()) {
+        if (hurt && isAlive() && !level().isClientSide && tickCount - flinchedAt < FLINCHES_AGAIN) {
+            if (tickCount - flinchedAt > FLINCHES) {
+                stopActing(); // (blow upon blow, or fire: she runs)
+            }
+        } else if (hurt && isAlive() && !level().isClientSide && !isClimbing() && getNavigator().getTunnelPose() == null && !isInWater()) {
             Vec3 from = source.getSourcePosition();
             // (yaw 0 looks toward +z, and her left is then +x)
             double yaw = Math.toRadians(yBodyRot);
             boolean left = from != null && (from.x - getX()) * Math.cos(yaw) + (from.z - getZ()) * Math.sin(yaw) > 0;
             getNavigator().stop();
+            flinchedAt = tickCount;
             act(left ? "flinch_l" : "flinch_r");
         }
         return hurt;
@@ -135,6 +170,13 @@ public abstract class DriverAnt extends AbstractAntEntity {
         return entityData.get(DATA_HEAD_CLIP);
     }
 
+    /** For the camera's "until clip=groom_antenna_l" (never in a real game). */
+    @Override
+    public void filmFacts(Map<String, Object> out) {
+        out.put("clip", entityData.get(DATA_CLIP));
+        out.put("head", headActs());
+    }
+
     private boolean greets() {
         int ticks = clips().ticks("greet_pass");
         if (ticks == 0 || headClipLeft > 0 || hasFullMandibles()) {
@@ -166,9 +208,10 @@ public abstract class DriverAnt extends AbstractAntEntity {
             if (ahead > 0.0 && ahead < both + FEELS && left > -0.05 && left < both + 0.05
                     && Mth.degreesDifferenceAbs(yBodyRot, other.yBodyRot) > 130.0F
                     && !(knows == other.getId() && tickCount - knownAt < KNOWN) && other.headClipLeft == 0) {
-                if (greets() && other.greets()) {
+                if (greets()) { // (the other may have her jaws full, or be a queen)
                     knows = other.getId();
                     knownAt = tickCount;
+                    other.greets();
                     other.knows = getId();
                     other.knownAt = other.tickCount;
                 }
