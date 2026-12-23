@@ -48,6 +48,6 @@ void main() {
     vec3 round = turned(normalize(Color.xyz - 0.50196)), eye = normalize(Eye - at), lamp = normalize(Lamp - at), up = normalize(vec3(0.0, 1.0, 0.35));
     float s = pow(max(0.0, dot(round, normalize(lamp + eye))), 22.0) + 0.6 * pow(max(0.0, dot(round, normalize(up + eye))), 14.0)
             + 0.16 * pow(1.0 - abs(dot(round, eye)), 3.0);
-    shine = floor(clamp(s * 0.62 * Color.a * mix(0.25, 1.0, clamp(AntPlace.w, 0.0, 1.0)), 0.0, 0.62) * 20.0 + 0.5) / 20.0;
+    shine = floor(clamp(s * 0.62 * Color.a * mix(0.05, 1.0, clamp((AntPlace.w - 0.2) / 0.8, 0.0, 1.0)), 0.0, 0.62) * 20.0 + 0.5) / 20.0;
     texCoord0 = UV0;
 }

@@ -14,12 +14,18 @@ import org.joml.Vector3f;
  * @param missing    the roof's blocks that are gone, a bit each ({@link #roofCell}): nobody hangs under them
  * @param before     the ones that were gone already when the fright came: who hung under a newer hole falls with the rest
  * @param mendedAt   for each roof block when it was last put back (game time), or {@link #NEVER}: its ants climb in from then on
+ * @param wasFrom    how many hung before the change before that one, and when it began ({@link #NEVER}: none): those who come and go and
+ * @param wasAt      set off in its time are still on their way in this one
  * @param passingFrom who comes and goes ({@link CurtainMotion#passing}) set off after this (game time)
  */
 public record CurtainState(int from, int to, long changeAt, long dropAt, Vector3f dropPoint, int missing, int before, long[] mendedAt,
-        long passingFrom) {
+        long passingFrom, int wasFrom, long wasAt) {
     public static final long NEVER = Long.MIN_VALUE;
     public static final int COLUMNS = 4, ROWS = 3;
+
+    public CurtainState(int from, int to, long changeAt, long dropAt, Vector3f dropPoint, int missing, int before, long[] mendedAt, long passingFrom) {
+        this(from, to, changeAt, dropAt, dropPoint, missing, before, mendedAt, passingFrom, from, NEVER);
+    }
 
     public static CurtainState still(int ants) {
         return new CurtainState(ants, ants, 0, NEVER, new Vector3f(), 0, 0, whole(), NEVER);

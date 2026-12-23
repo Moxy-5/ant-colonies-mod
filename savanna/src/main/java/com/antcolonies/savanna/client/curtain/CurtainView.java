@@ -41,6 +41,8 @@ final class CurtainView {
     DriverAntQueenEntity queen;
     /** Whether the last frame drew this curtain. */
     boolean drawn;
+    /** How many hang or are on their way. */
+    int hanging;
     boolean seen = true;
     private int unseen;
     private boolean near;
@@ -48,7 +50,7 @@ final class CurtainView {
     double shiverAt = -1.0E9;
     private float shiverStrength = 1.0F;
     /** In the game the look session's shiver could hardly be seen from the glass (Claude's pick: so much harder it trembles and draws in). */
-    private static final float TREMBLES = 3.0F, DRAWS = 2.7F;
+    private static final float TREMBLES = 2.2F, DRAWS = 2.0F;
     final Vector3f shiverFrom = new Vector3f();
 
     CurtainView(LivingCurtain curtain) {
@@ -70,7 +72,7 @@ final class CurtainView {
     /** Which two of the plan's counts the number hanging now lies between. */
     private void countOpen() {
         int[] counts = plan.counts;
-        int hanging = curtain.hangingNow();
+        hanging = curtain.hangingNow();
         openAt = 0;
         while (openAt < counts.length - 1 && hanging >= counts[openAt + 1]) {
             openAt++;
@@ -183,7 +185,14 @@ final class CurtainView {
         if (u < 0 || u >= 1) {
             return 0.0F;
         }
-        return DRAWS * shiverStrength * left(at) * (u < 0.12F ? Mth.sin(u / 0.12F * Mth.HALF_PI) : Mth.square(Mth.cos((u - 0.12F) / 0.88F * Mth.HALF_PI)));
+        return DRAWS * shiverStrength * left(at) * (u < 0.2F ? Mth.square(u / 0.2F) * (3.0F - 2.0F * u / 0.2F) : Mth.square(Mth.cos((u - 0.2F) / 0.8F * Mth.HALF_PI)));
+    }
+
+    /** Seconds since a soldier at {@code at} began to look up at who came: under 0, or past the whole of it, she does not. */
+    float stares(Vector3f at, double now) {
+        CurtainPlan.Stare stare = plan.motion.stare();
+        float x = since(at, now);
+        return x < 0 || at.distance(shiverFrom) > stare.reach() ? -1.0F : x - stare.after();
     }
 
     /** Whether the eye can see any of some points about the mass past the blocks that hide things. */
