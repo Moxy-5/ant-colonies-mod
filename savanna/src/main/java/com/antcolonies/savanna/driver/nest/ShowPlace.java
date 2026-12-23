@@ -1,0 +1,112 @@
+package com.antcolonies.savanna.driver.nest;
+
+import java.util.List;
+
+import com.antcolonies.colony.Colony;
+import com.antcolonies.colony.ColonyManager;
+import com.antcolonies.colony.LandReady;
+import com.antcolonies.savanna.SavannaMod;
+import com.antcolonies.savanna.SavannaSpecies;
+import com.antcolonies.savanna.curtain.CurtainRoom;
+import com.antcolonies.savanna.curtain.LivingCurtain;
+import com.antcolonies.savanna.entity.DriverAntQueenEntity;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.Container;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+
+/**
+ * Where the bank with the tree and the window ({@link CurtainRoom}) may be put by a command, and what has to go for it. The
+ * bank takes the place of all that stands there, so it is looked at first: a chest, anything a player or a village plainly
+ * built, or another colony, and nothing is touched. (The bank brings all the soil a nest needs, so where it may stand the
+ * nest fits too; a game test asks that of many seeds.)
+ */
+public final class ShowPlace {
+    /** What nobody finds in open land ({@code data/antcolonies/tags/block/plainly_built.json}). */
+    private static final TagKey<Block> BUILT = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "plainly_built"));
+    /** An older driver ant colony this near gives way (blocks). */
+    private static final int NEAR = 24;
+
+    private ShowPlace() {
+    }
+
+    /**
+     * The open block on the ground so many blocks ahead: as high as the ground under who asks, lower where the land falls
+     * away. Never as high as a crown one stands or flies over.
+     */
+    public static BlockPos ahead(ServerLevel level, BlockPos feet, Direction ahead, int blocks) {
+        BlockPos own = feet;
+        while (own.getY() > level.getMinBuildHeight() + 1 && (isOpen(level, own.below()) || isTree(level.getBlockState(own.below())))) {
+            own = own.below();
+        }
+        BlockPos at = own.relative(ahead, blocks);
+        while (at.getY() > level.getMinBuildHeight() + 1 && isOpen(level, at.below())) {
+            at = at.below();
+        }
+        return at;
+    }
+
+    private static boolean isOpen(ServerLevel level, BlockPos at) {
+        return level.getBlockState(at).getCollisionShape(level, at).isEmpty();
+    }
+
+    private static boolean isTree(BlockState state) {
+        return DriverSite.isWood(state) || state.is(BlockTags.LEAVES);
+    }
+
+    /** Why the bank may not be put there; empty if it may. Nothing is changed. */
+    public static String whyNot(ServerLevel level, BlockPos foot, Direction front) {
+        if (!LandReady.box(level, foot.getX() - CurtainRoom.REACH, foot.getZ() - CurtainRoom.REACH, foot.getX() + CurtainRoom.REACH, foot.getZ() + CurtainRoom.REACH)) {
+            return "the land is not loaded yet, try again in a moment.";
+        }
+        List<BlockPos> takes = CurtainRoom.takes(foot, front);
+        for (BlockPos at : takes) {
+            if (level.isOutsideBuildHeight(at)) {
+                return "the world ends too near above or below here.";
+            }
+            BlockState state = level.getBlockState(at);
+            if (state.isAir()) {
+                continue;
+            }
+            BlockEntity holds = level.getBlockEntity(at);
+            boolean ours = BuiltInRegistries.BLOCK.getKey(state.getBlock()).getNamespace().equals(SavannaMod.MODID);
+            if (holds instanceof Container || !ours && state.is(BUILT)) {
+                return "there is " + state.getBlock().getName().getString() + " at " + at.toShortString()
+                        + ", and the bank would take its place. It needs open ground, about 30 blocks wide and 28 deep. Nothing was changed.";
+            }
+        }
+        for (Colony colony : ColonyManager.get(level).getColonies()) {
+            BlockPos at = colony.getCenter();
+            if (!colony.getSpecies().equals(SavannaSpecies.DORYLUS) && Math.abs(at.getY() - foot.getY()) < NEAR
+                    && takes.stream().anyMatch(cell -> cell.getX() == at.getX() && cell.getZ() == at.getZ())) {
+                return "another colony lives there, at " + at.toShortString() + ". Nothing was changed.";
+            }
+        }
+        return "";
+    }
+
+    /** The driver ants that lived here end, and an older look at a queen and her curtain goes with them. What went, in words (empty: nothing). */
+    public static String clear(ServerLevel level, BlockPos foot) {
+        int ended = 0;
+        for (Colony old : List.copyOf(ColonyManager.get(level).getColonies())) {
+            if (old.getSpecies().equals(SavannaSpecies.DORYLUS) && old.getCenter().closerThan(foot, NEAR)) {
+                ColonyManager.get(level).kill(level, old);
+                ended++;
+            }
+        }
+        AABB about = new AABB(foot).inflate(CurtainRoom.REACH);
+        level.getEntitiesOfClass(LivingCurtain.class, about).forEach(LivingCurtain::discard);
+        level.getEntitiesOfClass(DriverAntQueenEntity.class, about, queen -> queen.getColonyId() == null || ColonyManager.get(level).getColony(queen.getColonyId()) == null).forEach(DriverAntQueenEntity::discard);
+        return ended == 0 ? "" : ended == 1 ? " The driver ant colony that lived here is gone, this takes its place." : " The " + ended + " driver ant colonies that lived here are gone, this takes their place.";
+    }
+}

@@ -8,6 +8,7 @@ import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.curtain.CurtainPlan;
 import com.antcolonies.savanna.curtain.CurtainRoom;
 import com.antcolonies.savanna.curtain.LivingCurtain;
+import com.antcolonies.savanna.driver.nest.ShowPlace;
 import com.antcolonies.savanna.entity.DriverAntQueenEntity;
 import com.antcolonies.savanna.registry.SavannaEntities;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -64,14 +65,14 @@ public final class CurtainCommands {
     private static int room(CommandSourceStack source) {
         ServerLevel level = source.getLevel();
         Direction ahead = Direction.fromYRot(source.getRotation().y);
-        BlockPos ground = BlockPos.containing(source.getPosition()).relative(ahead, AHEAD);
-        while (ground.getY() > level.getMinBuildHeight() + 1 && level.getBlockState(ground.below()).getCollisionShape(level, ground.below()).isEmpty()) {
-            ground = ground.below();
+        BlockPos ground = ShowPlace.ahead(level, BlockPos.containing(source.getPosition()), ahead, AHEAD);
+        String why = ShowPlace.whyNot(level, ground, ahead.getOpposite());
+        if (!why.isEmpty()) {
+            source.sendFailure(Component.literal("Driver ants: " + why));
+            return 0;
         }
+        String gone = ShowPlace.clear(level, ground);
         CurtainRoom.Built room = CurtainRoom.build(level, ground, ahead.getOpposite());
-        AABB about = AABB.ofSize(room.origin(), 12, 8, 12);
-        level.getEntitiesOfClass(LivingCurtain.class, about).forEach(LivingCurtain::discard);
-        level.getEntitiesOfClass(DriverAntQueenEntity.class, about).forEach(DriverAntQueenEntity::discard);
         Direction front = room.front();
         LivingCurtain curtain = SavannaEntities.LIVING_CURTAIN.get().create(level);
         DriverAntQueenEntity queen = SavannaEntities.DRIVER_ANT_QUEEN.get().create(level);
@@ -90,7 +91,7 @@ public final class CurtainCommands {
         queen.setNoAi(true);
         queen.setPersistenceRequired();
         level.addFreshEntity(queen);
-        say(source, "Driver ants: the room is " + AHEAD + " blocks ahead of you. " + about(curtain));
+        say(source, "Driver ants: the room is " + AHEAD + " blocks ahead of you. " + about(curtain) + gone);
         return 1;
     }
 

@@ -328,6 +328,7 @@ public final class SavannaParts {
     public static final Type<com.antcolonies.savanna.driver.nest.DriverHome> DRIVER_HOME = listed("driver_home", com.antcolonies.savanna.driver.nest.DriverHome::new, part -> part
             .ticks(140, com.antcolonies.savanna.driver.nest.DriverHome::tick)
             .ticksAway(88, com.antcolonies.savanna.driver.nest.DriverHome::tickAway)
+            .plugs(ColonyHooks.WAYS_IN, 10, home -> home::waysIn)
             .saves(com.antcolonies.savanna.driver.nest.DriverHome::save, com.antcolonies.savanna.driver.nest.DriverHome::load)
             .sample(com.antcolonies.savanna.driver.nest.DriverHome::fillForTests));
     public static final Type<com.antcolonies.savanna.driver.life.DriverFood> DRIVER_FOOD = listed("driver_food", com.antcolonies.savanna.driver.life.DriverFood::new, part -> part

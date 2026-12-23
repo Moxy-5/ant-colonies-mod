@@ -123,6 +123,8 @@ public final class DriverLife {
             hangs.setAtOnce(0, 0); // (it starts at a thousand, and setAnts would let those climb away before our own came)
             tellRoom(hangs, home);
             level.addFreshEntity(hangs);
+        } else if (hangs.position().distanceToSqr(middle) > 1.0E-6) { // (one that hung here before, a little out of place)
+            hangs.moveTo(middle.x, middle.y, middle.z, plan.front().toYRot(), 0.0F);
         }
         tellRoom(hangs, home);
         hangs.belongTo(colony.getId());

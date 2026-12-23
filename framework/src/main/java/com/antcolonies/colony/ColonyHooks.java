@@ -155,6 +155,11 @@ public final class ColonyHooks {
         HiddenWays ways(ServerLevel level);
     }
 
+    /** Cells of the nest's ways in, besides its rooms, where one of the numbers may come out unseen. */
+    public interface WaysIn {
+        List<BlockPos> cells(ServerLevel level);
+    }
+
     /** The structure built over the nest (the termite mound): its blocks, its tunnels and its next block to dig. */
     public interface Structure {
         /** Its blocks and what each is (to the species; shared code only asks which cells are in it). */
@@ -368,6 +373,8 @@ public final class ColonyHooks {
     public static final Kind<Castes> CASTES = Kind.of("castes");
     /** Step 8b: insects away on hidden trips (the termites' galleries). */
     public static final Kind<HiddenAway> HIDDEN_AWAY = Kind.of("hidden_away");
+    /** Where members come out of the numbers besides the rooms' floors: for a nest whose rooms a player looks into. */
+    public static final Kind<WaysIn> WAYS_IN = Kind.of("ways_in");
     /** The brain while away, step 2: where the colony's real insects are out in the field on its business (a raid, scouts). */
     public static final Kind<OutThere> OUT_THERE = Kind.of("out_there");
     /** Step 8b: the structure over the nest (the termite mound). */

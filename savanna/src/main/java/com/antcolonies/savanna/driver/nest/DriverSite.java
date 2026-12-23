@@ -269,6 +269,11 @@ public final class DriverSite {
         return state.getBlock() instanceof CutSoilBlock || state.is(SOIL) && CutSoils.mayCut(state);
     }
 
+    /** The land's own ground, where loose soil may be heaped: never a path, a floor or a roof. */
+    static boolean isLand(BlockState state) {
+        return isSoil(state) || state.is(BlockTags.SAND) || state.is(BlockTags.BASE_STONE_OVERWORLD);
+    }
+
     static boolean isWood(BlockState state) {
         return state.is(TreeBlocks.TREE_WOOD) || state.is(BlockTags.LOGS);
     }

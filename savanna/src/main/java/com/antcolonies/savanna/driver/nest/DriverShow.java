@@ -16,7 +16,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.Vec3;
 
 /**
  * The whole nest to look at on any flat ground: the living curtain's bank with its old rock fig ({@link CurtainRoom}), its
@@ -59,7 +58,7 @@ public final class DriverShow {
             home.begin(level, plan);
             return new Shown(home, "");
         }
-        Colony colony = DriverColonies.make(level, arriving(level, plan), plan, ants == 0 ? 20 : ants, ants > 0);
+        Colony colony = DriverColonies.make(level, DriverColonies.comesFrom(level, plan), plan, ants == 0 ? 20 : ants, ants > 0);
         if (colony == null) {
             return new Shown(null, "the queen could not be made");
         }
@@ -67,12 +66,6 @@ public final class DriverShow {
         DriverWindow.glass(level, plan);
         home.glaze(level);
         return new Shown(home, "");
-    }
-
-    /** Where they come from: behind the tree, a few steps from the waiting place. */
-    private static Vec3 arriving(ServerLevel level, DriverPlan plan) {
-        Vec3 from = Vec3.atBottomCenterOf(plan.waitPlace());
-        return new Vec3(from.x, DriverSite.isFree(level, plan.waitPlace()) ? plan.waitPlace().getY() : from.y + 1, from.z);
     }
 
     /** The bank becomes whole again: soil where the hollow, its niches, its burrows and what hung in them were; the ground over the slopes is swept. */

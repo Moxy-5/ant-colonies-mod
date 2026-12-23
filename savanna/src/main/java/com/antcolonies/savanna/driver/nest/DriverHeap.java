@@ -87,7 +87,7 @@ final class DriverHeap {
                     }
                     BlockState ground = level.getBlockState(under);
                     if (ground.isCollisionShapeFullBlock(level, under)) {
-                        if (!DriverSite.isWood(ground) && takesSoil(level.getBlockState(cell)) && !dug.contains(cell) && !dug.contains(cell.above())) {
+                        if (DriverSite.isLand(ground) && takesSoil(level.getBlockState(cell)) && !dug.contains(cell) && !dug.contains(cell.above())) {
                             bases.add(cell);
                         }
                         break;
@@ -203,7 +203,7 @@ final class DriverHeap {
         BlockPos best = null;
         double least = Double.MAX_VALUE;
         for (BlockPos base : bases) {
-            if (!LandReady.at(level, base) || !may.test(base)) {
+            if (!LandReady.at(level, base) || !may.test(base) || !DriverSite.isLand(level.getBlockState(base.below()))) { // (a path laid there since)
                 continue;
             }
             int[] at = plan.local(base);

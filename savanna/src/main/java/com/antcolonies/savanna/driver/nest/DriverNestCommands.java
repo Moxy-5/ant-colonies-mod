@@ -5,7 +5,6 @@ import java.util.WeakHashMap;
 
 import com.antcolonies.colony.Colony;
 import com.antcolonies.colony.ColonyManager;
-import com.antcolonies.colony.GroundTop;
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.SavannaSpecies;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -19,7 +18,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Mth;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
@@ -65,13 +63,15 @@ public final class DriverNestCommands {
     private static int show(CommandSourceStack source, int ants, long seed, boolean empty) {
         ServerLevel level = source.getLevel();
         Direction ahead = Direction.fromYRot(source.getRotation().y);
-        // (level with the player's own ground: where one stands already the new one takes its place)
-        BlockPos feet = BlockPos.containing(source.getPosition()), before = feet.relative(ahead, 6);
-        BlockPos foot = new BlockPos(before.getX(), Mth.floor(GroundTop.y(level, feet.getX(), feet.getZ())), before.getZ());
-        for (Colony old : java.util.List.copyOf(ColonyManager.get(level).getColonies())) {
-            if (old.getSpecies().equals(SavannaSpecies.DORYLUS) && old.getCenter().closerThan(foot, 24)) {
-                ColonyManager.get(level).kill(level, old);
-            }
+        BlockPos foot = ShowPlace.ahead(level, BlockPos.containing(source.getPosition()), ahead, 6);
+        String why = ShowPlace.whyNot(level, foot, ahead.getOpposite());
+        if (!why.isEmpty()) {
+            source.sendFailure(Component.literal("Driver ants: " + why));
+            return 0;
+        }
+        String gone = ShowPlace.clear(level, foot);
+        if (EMPTY.get(level) != null && EMPTY.get(level).plan().ground().closerThan(foot, 24)) {
+            EMPTY.remove(level);
         }
         DriverShow.Shown shown = DriverShow.build(level, foot, ahead.getOpposite(), empty ? -1 : ants, seed);
         if (shown.home() == null) {
@@ -82,11 +82,11 @@ public final class DriverNestCommands {
             shown.home().cutNow(level, ants);
             shown.home().glaze(level);
             EMPTY.put(level, shown.home());
-            source.sendSuccess(() -> Component.literal("Driver ants: an empty nest for " + ants + " behind the glass before you."), true);
+            source.sendSuccess(() -> Component.literal("Driver ants: an empty nest for " + ants + " behind the glass before you." + gone), true);
             return 1;
         }
-        source.sendSuccess(() -> Component.literal(ants == 0 ? "Driver ants: a queen and twenty workers dig their nest in the bank before you. The ground over the glass is where they start."
-                : "Driver ants: a nest of " + ants + " behind the glass before you."), true);
+        source.sendSuccess(() -> Component.literal(ants == 0 ? "Driver ants: a queen and twenty workers dig their nest in the bank before you. They come from behind the tree and start on top of the bank." + gone
+                : "Driver ants: a nest of " + ants + " behind the glass before you." + gone), true);
         return 1;
     }
 

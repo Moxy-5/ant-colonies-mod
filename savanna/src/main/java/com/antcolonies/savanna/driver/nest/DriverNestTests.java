@@ -181,4 +181,133 @@ public class DriverNestTests {
             }
         });
     }
+
+    // ---------------------------------------------------------------- the show, by command
+
+    private static final BlockPos ASKS = new BlockPos(32, 2, 20);
+
+    private static void flat(GameTestHelper helper) {
+        for (int x = 10; x < 55; x++) {
+            for (int z = 10; z < 50; z++) {
+                helper.setBlock(x, 1, z, Blocks.DIRT);
+            }
+        }
+    }
+
+    /** As a player standing (or flying) there and looking south types it. 0: refused. */
+    private static int typed(GameTestHelper helper, BlockPos from, String command) {
+        ServerLevel level = helper.getLevel();
+        try {
+            return level.getServer().getCommands().getDispatcher().execute(command, level.getServer().createCommandSourceStack().withLevel(level)
+                    .withPosition(Vec3.atBottomCenterOf(helper.absolutePos(from))).withRotation(net.minecraft.world.phys.Vec2.ZERO).withSuppressedOutput());
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+            helper.fail(command + ": " + e.getMessage());
+            return 0;
+        }
+    }
+
+    private static java.util.List<Colony> here(GameTestHelper helper) {
+        return ColonyManager.get(helper.getLevel()).getColonies().stream().filter(c -> c.getCenter().closerThan(helper.absolutePos(ASKS), 40)).toList();
+    }
+
+    /** A chest in the way: refused, the chest and the older colony stay. Else the new nest takes the old one's place, at the same height, with one queen and one curtain. */
+    @GameTest(template = "arena", timeoutTicks = 400, skyAccess = true)
+    public static void theShowTakesNoChestAndTellsWhomItReplaces(GameTestHelper helper) {
+        flat(helper);
+        ServerLevel level = helper.getLevel();
+        BlockPos chest = new BlockPos(41, 2, 34);
+        helper.setBlock(chest, Blocks.CHEST);
+        ((net.minecraft.world.Container) level.getBlockEntity(helper.absolutePos(chest))).setItem(3, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND));
+        Runnable untouched = () -> helper.assertTrue(level.getBlockEntity(helper.absolutePos(chest)) instanceof net.minecraft.world.Container c && c.getItem(3).is(net.minecraft.world.item.Items.DIAMOND),
+                "the chest was emptied");
+        for (String command : new String[] {"antcolonies driver show 20 4", "antcolonies curtain room"}) {
+            helper.assertTrue(typed(helper, ASKS, command) == 0, command + " was not refused");
+            untouched.run();
+            helper.assertBlockPresent(Blocks.AIR, new BlockPos(32, 2, 27));
+        }
+        helper.setBlock(chest, Blocks.AIR);
+        // the bank brings the soil: a nest fits into it whatever its seed
+        BlockPos foot = helper.absolutePos(ASKS.south(6));
+        DriverShow.build(level, foot, Direction.NORTH, -1, 1L);
+        for (long seed = 0; seed < 60; seed++) {
+            BlockPos ground = foot.above(4).south(DriverPlan.GLASS_Z);
+            helper.assertTrue(DriverSite.at(level, ground, Direction.NORTH, true, seed) != null || DriverSite.at(level, ground, Direction.NORTH, false, seed) != null,
+                    "no nest fits with seed " + seed + ": " + DriverSite.whyNot(level, ground, Direction.NORTH, true, seed));
+        }
+        helper.assertTrue(typed(helper, ASKS.north(), "antcolonies curtain room") == 1, "no room"); // (a look at a queen with nobody, one block off)
+        helper.assertTrue(typed(helper, ASKS, "antcolonies driver show 20 4") == 1, "no show");
+        Colony old = here(helper).get(0);
+        int high = home(old).plan().ground().getY();
+        helper.setBlock(chest, Blocks.CHEST);
+        ((net.minecraft.world.Container) level.getBlockEntity(helper.absolutePos(chest))).setItem(3, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND));
+        helper.assertTrue(typed(helper, ASKS, "antcolonies driver show 150 5") == 0, "the second show was not refused");
+        untouched.run();
+        helper.assertTrue(here(helper).equals(java.util.List.of(old)), "the old colony was ended for nothing");
+        helper.setBlock(chest, Blocks.AIR);
+        helper.runAfterDelay(60, () -> {
+            helper.assertTrue(typed(helper, ASKS.above(9), "antcolonies driver show 70 5") == 1, "no second show");
+            helper.assertTrue(here(helper).size() == 1 && here(helper).get(0) != old, here(helper).size() + " colonies are there");
+            helper.assertTrue(home(here(helper).get(0)).plan().ground().getY() == high, "the second bank stands higher or lower than the first");
+        });
+        helper.runAfterDelay(160, () -> {
+            net.minecraft.world.phys.AABB about = new net.minecraft.world.phys.AABB(foot).inflate(20.0);
+            int queens = level.getEntitiesOfClass(DriverAntQueenEntity.class, about).size(), curtains = level.getEntitiesOfClass(com.antcolonies.savanna.curtain.LivingCurtain.class, about).size();
+            helper.assertTrue(queens == 1 && curtains == 1, queens + " queens and " + curtains + " curtains");
+            end(helper, here(helper).get(0));
+        });
+    }
+
+    /** Somebody looks in at the window: those held as numbers come in by the slopes, none appears in the room before his eyes. */
+    @GameTest(template = "arena", timeoutTicks = 2000, skyAccess = true)
+    public static void theNumbersComeInByTheSlopesWhileSomebodyLooksIn(GameTestHelper helper) {
+        flat(helper);
+        ServerLevel level = helper.getLevel();
+        helper.assertTrue(typed(helper, ASKS, "antcolonies driver show 40 4") == 1, "no show");
+        Colony colony = here(helper).get(0);
+        DriverPlan plan = home(colony).plan();
+        colony.population().setViewersForTests(java.util.List.of(plan.point(0.0, 1.2, 4.5)));
+        colony.population().setOnForTests(true);
+        java.util.Set<java.util.UUID> known = new java.util.HashSet<>();
+        colony.population().realMembers(level).forEach(ant -> known.add(ant.getUUID()));
+        helper.assertTrue(known.size() >= 40, "only " + known.size() + " real at once");
+        colony.population().addNewMembers(Caste.WORKER, level.getGameTime() - colony.profile().worker().nurseUntilTicks(), 20);
+        helper.onEachTick(() -> {
+            for (var ant : colony.population().realMembers(level)) {
+                if (known.add(ant.getUUID())) {
+                    int[] at = plan.local(ant.blockPosition());
+                    helper.assertTrue(at[0] < DriverPlan.X0 || at[0] > DriverPlan.X1, "one appeared in the room at " + java.util.Arrays.toString(at));
+                }
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(known.size() >= 60, "only " + known.size() + " of 60 have come out");
+            ColonyManager.get(level).kill(level, colony);
+        });
+    }
+
+    /** A slope of theirs that is broken away is made good; a pit dug where the second hole is only planned stays a pit, and a torch stays a torch. */
+    @GameTest(template = "arena", timeoutTicks = 1200, skyAccess = true)
+    public static void slopesAreMendedOnlyWhereTheyDug(GameTestHelper helper) {
+        Colony colony = arrive(helper, 21L, 20);
+        ServerLevel level = helper.getLevel();
+        home(colony).cutNow(level, 20);
+        DriverPlan plan = home(colony).plan();
+        int first = plan.firstHole(), second = 1 - first;
+        BlockPos broken = plan.ramp(first, 1), torch = plan.ramp(first, 0);
+        for (int n = 1; n < plan.ramps(second); n++) {
+            for (BlockPos at = plan.ramp(second, n); at.getY() < plan.ground().getY(); at = at.above()) {
+                level.setBlockAndUpdate(at, Blocks.AIR.defaultBlockState());
+            }
+        }
+        level.setBlockAndUpdate(broken, Blocks.AIR.defaultBlockState());
+        level.setBlockAndUpdate(torch, Blocks.TORCH.defaultBlockState());
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(level.getBlockState(broken).getBlock() instanceof com.antcolonies.block.SoilRampBlock, "the broken slope is not mended"))
+                .thenIdle(200).thenExecute(() -> {
+                    helper.assertTrue(level.getBlockState(torch).is(Blocks.TORCH), "the torch is gone");
+                    for (int n = 1; n < plan.ramps(second); n++) {
+                        helper.assertTrue(level.getBlockState(plan.ramp(second, n)).isAir(), "a slope came up in the pit");
+                    }
+                    ColonyManager.get(level).kill(level, colony);
+                }).thenSucceed();
+    }
 }

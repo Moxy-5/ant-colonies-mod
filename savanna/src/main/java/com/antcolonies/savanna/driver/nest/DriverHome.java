@@ -282,6 +282,9 @@ public final class DriverHome {
     private void look(ServerLevel level) {
         for (int i = 0; i < jobs.size(); i++) {
             states[i] = DriverSoil.state(level, jobs.get(i));
+            if (jobs.get(i).stage() > stage()) {
+                continue; // (what is only planned is anybody's ground: a player may dig a cellar there)
+            }
             if ((states[i] == State.DONE || states[i] == State.BLOCKED) && colony != null) {
                 DriverSoil.stopUp(level, jobs.get(i));
             }
@@ -817,6 +820,18 @@ public final class DriverHome {
             }
         }
         return room;
+    }
+
+    /** The foot of each open slope, two blocks of it: behind the room's side wall, where nobody at the window sees who comes. */
+    public List<BlockPos> waysIn(ServerLevel level) {
+        List<BlockPos> cells = new ArrayList<>();
+        for (int hole = DriverPlan.LEFT; hole <= DriverPlan.RIGHT && roomReady(); hole++) {
+            if (holeOpen(hole)) {
+                cells.add(plan.ramp(hole, 0));
+                cells.add(plan.ramp(hole, 1));
+            }
+        }
+        return cells;
     }
 
     /** Whether one can walk out by this hole. */

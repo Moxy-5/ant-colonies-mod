@@ -62,7 +62,7 @@ public final class DriverLifeCommands {
         }
         BlockPos from = plan.waitPlace().relative(plan.front(), FROM_AFAR);
         BlockPos ground = DriverHunt.groundAt(level, from);
-        Colony colony = DriverColonies.make(level, Vec3.atBottomCenterOf(ground == null ? plan.waitPlace() : ground), plan, ants == 0 ? ARRIVE : ants, ants > 0);
+        Colony colony = DriverColonies.make(level, ground == null ? DriverColonies.comesFrom(level, plan) : Vec3.atBottomCenterOf(ground), plan, ants == 0 ? ARRIVE : ants, ants > 0);
         if (colony == null) {
             source.sendFailure(Component.literal("Driver ants: the queen could not be made."));
             return 0;

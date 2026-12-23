@@ -932,6 +932,7 @@ shelinesthenestandhetopsitupbeforeheregg 0.41
 shepherdstreesstandoverthegoldplains 0.33
 shesitsonhereggturnsitandstandsuptogo 0.42
 siltingoxbowis24acrossandthreedeep 0.01
+slopesaremendedonlywheretheydug 0.06
 smallcreaturesturngentlyastheywalk 1.23
 smallcreatureswalkattheirclipspaces 0.42
 smokepartsthewallandcalmsit 0.35
@@ -1048,6 +1049,7 @@ thenestgrowsdeeperonlyasthecolonygrows 6.85
 thenesthasfewerlevelswhenthesoilisthin 3.80
 thenestplanisthesameafterareload 0.02
 thenightendsfortermitesbeforedawn 0.00
+thenumberscomeinbytheslopeswhilesomebodylooksin 0.07
 theonetableleaveseveryanimalwhereitwas 0.00
 thepairbuildstheirneststickbystick 0.44
 thepairholdsoffthenestwhileaplayerstandsbyit 2.14
@@ -1060,6 +1062,7 @@ therulescatchahangingraidandsaveareport 0.08
 theschoolswimsonafterahunt 0.83
 theseabesideasavannastayssea 0.86
 theshieldbugflattensthenrunswhenkeptnear 0.09
+theshowtakesnochestandtellswhomitreplaces 0.05
 thesoilcrumblesandneedsground 0.00
 thespawnerleaveshalfofabreedingkindscounttobreeding 0.00
 thespiderrearsataplayerandbitesonewhostays 0.07

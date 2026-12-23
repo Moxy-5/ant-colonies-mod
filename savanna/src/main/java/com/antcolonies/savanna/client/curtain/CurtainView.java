@@ -46,6 +46,7 @@ final class CurtainView {
     boolean seen = true;
     /** How much of the young on the floor lies there (0 to 1): a small curtain's queen has few, and they grow in number one by one (Claude's picks). */
     float brood;
+    private boolean counted;
     private static final float ALL_BROOD_AT = 1000.0F, BROOD_A_TICK = 1.0F / 600.0F;
     private int unseen;
     private boolean near;
@@ -63,7 +64,6 @@ final class CurtainView {
         for (int i = 0; i < n; i++) {
             tone[i] = 0.90F + 0.22F * CurtainMotion.hash(i, 201);
         }
-        brood = broodWanted();
         countOpen();
         readLight();
     }
@@ -94,7 +94,8 @@ final class CurtainView {
         if ((curtain.tickCount & 7) == 0) {
             readLight();
         }
-        brood = Mth.approach(brood, broodWanted(), BROOD_A_TICK);
+        brood = counted ? Mth.approach(brood, broodWanted(), BROOD_A_TICK) : broodWanted(); // (made before the curtain has heard its number)
+        counted = true;
         findQueen(level);
         countOpen();
         boxes(level);
@@ -206,7 +207,7 @@ final class CurtainView {
 
     /** Whether the eye can see any of some points about the mass past the blocks that hide things. */
     private boolean look(Level level, Vec3 eye) {
-        if (eye.distanceToSqr(curtain.position()) < 9.0) {
+        if (eye.distanceToSqr(curtain.position()) < 9.0 || curtain.state().missing() != 0) { // (from above through one broken block it is all in sight)
             return true;
         }
         int seed = curtain.tickCount % 3;

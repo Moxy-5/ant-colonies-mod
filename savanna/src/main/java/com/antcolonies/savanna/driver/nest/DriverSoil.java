@@ -94,11 +94,14 @@ final class DriverSoil {
         com.antcolonies.cubes.GroundVersions.mark(level, under);
     }
 
-    /** A slope that was finished and is broken away (a player, a blast) is trodden up again, if the ground under it is sound. */
+    /** A slope that is broken away (a player, a blast) is trodden up again, if the ground under it is sound: only in empty air
+     * (never over a torch or a sign), and not while a player is by or anybody stands in it. */
     static boolean mend(ServerLevel level, DriverPlan.Job job) {
         BlockPos at = job.parts().get(0).block(), under = at.below();
-        if (job.high() == null || !DriverSite.isFree(level, at) || !DriverSite.isFree(level, at.above())
-                || !level.getBlockState(under).isCollisionShapeFullBlock(level, under)) {
+        if (job.high() == null || !level.getBlockState(at).isAir() || !DriverSite.isFree(level, at.above())
+                || !level.getBlockState(under).isCollisionShapeFullBlock(level, under)
+                || level.hasNearbyAlivePlayer(at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5, 4.0)
+                || !level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, new net.minecraft.world.phys.AABB(at)).isEmpty()) {
             return false;
         }
         level.setBlock(at, ramp(DriverSite.isSoil(level.getBlockState(under)) ? loose(CutSoils.soilAt(level, under)) : Blocks.DIRT.defaultBlockState(), job.high()), Block.UPDATE_ALL);

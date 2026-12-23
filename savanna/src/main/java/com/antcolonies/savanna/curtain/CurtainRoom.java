@@ -558,6 +558,23 @@ public final class CurtainRoom {
 
     // ---------------------------------------------------------------- into the world
 
+    /** How far from the window's foot anything of it lies, at most (blocks). */
+    public static final int REACH = 20;
+
+    /** Every block of the world this takes the place of, the dips it would fill included. */
+    public static List<BlockPos> takes(BlockPos ground, Direction front) {
+        Place at = new Place(ground.immutable(), front, front.getCounterClockWise());
+        List<BlockPos> all = new ArrayList<>();
+        for (int k = -DEEP; k <= DEEP; k++) {
+            for (int i = -WIDE; i < WIDE; i++) {
+                for (int j = -FILL; j <= HIGH && inside(i, k); j++) {
+                    all.add(at.block(i, j, k));
+                }
+            }
+        }
+        return all;
+    }
+
     private void put(ServerLevel level, Place at) {
         for (int k = -DEEP; k <= DEEP; k++) {
             for (int i = -WIDE; i < WIDE; i++) {
