@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 
 import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3f;
 
 import com.antcolonies.colony.Colony;
 import com.antcolonies.colony.ColonyManager;
@@ -13,6 +14,7 @@ import com.antcolonies.nav.Route;
 import com.antcolonies.savanna.driver.DriverClips;
 import com.antcolonies.savanna.driver.nest.DriverHome;
 import com.antcolonies.savanna.driver.nest.DriverPlan;
+import com.antcolonies.savanna.driver.nest.DriverStep;
 import com.antcolonies.savanna.driver.nest.SoilPile;
 import com.antcolonies.savanna.entity.DriverAntEntity;
 
@@ -35,6 +37,16 @@ public class DriverTrailGoal extends Goal {
     private static final int LEG_MOST = 2400, FAILS = 3;
     /** A crumb laid down lies there this long (ticks), then it is eaten and counts. */
     private static final int LIES = 100;
+    /** A crumb of prey, for the pile that draws it: a few bits of a termite, no heap (its size, 0 to 1). */
+    private static final float CRUMB = 0.006F;
+    /**
+     * The grubs in the room, as the curtain counts it (the queen's middle is 0, she lies along x): crumbs are laid along the
+     * edge of their heap, from here to there. The heap itself is drawn by {@code client/curtain/BroodHeap}: change both.
+     */
+    private static final double GRUBS_FROM = 0.28, GRUBS_TO = 0.80, GRUBS_EDGE = 0.70;
+    /** Her last little way to them (blocks a tick), and the longest she takes over it (ticks). */
+    private static final double STEP = 0.03;
+    private static final int STEPS = 80;
 
     private final DriverAntEntity ant;
     @Nullable
@@ -46,6 +58,11 @@ public class DriverTrailGoal extends Goal {
     private boolean done, walking;
     @Nullable
     private BlockPos goal;
+    /** Where she stands to lay the crumb down beside the grubs, and the way she faces. */
+    @Nullable
+    private Vec3 stand;
+    private float faces;
+    private int steps;
 
     public DriverTrailGoal(DriverAntEntity ant) {
         this.ant = ant;
@@ -148,7 +165,7 @@ public class DriverTrailGoal extends Goal {
             case PULL -> {
                 String clip = DriverClips.or(ant, "pick_up", "pull");
                 if (this.clip == 0 && ant.level() instanceof ServerLevel here) { // (she has found something: a crumb of prey before her jaws)
-                    SoilPile.put(here, ahead(), Blocks.MUD.defaultBlockState(), 0.25F, DriverClips.at(ant, DriverClips.Moment.PICK_UP));
+                    SoilPile.put(here, ahead(), Blocks.PACKED_MUD.defaultBlockState(), CRUMB, DriverClips.at(ant, DriverClips.Moment.PICK_UP));
                 }
                 if (played(clip, DriverClips.at(ant, DriverClips.Moment.PICK_UP))) {
                     goHome();
@@ -259,7 +276,14 @@ public class DriverTrailGoal extends Goal {
             done = true;
             return;
         }
+        if (!walking && beside(level)) {
+            walking = ant.getNavigator().moveTo(BlockPos.containing(stand.x, stand.y + 0.1, stand.z), 1.0);
+            if (walking) {
+                return;
+            }
+        }
         if (!walking) {
+            stand = null;
             // (not to a cell the queen lies in: her own point is near her front, her body goes on behind it)
             Vec3 at = plan.queenPlace().add(0.0, 0.1, 0.0), back = Vec3.directionFromRotation(0.0F, plan.queenYaw()).scale(-0.6);
             Set<BlockPos> hers = Set.of(BlockPos.containing(at), BlockPos.containing(at.add(back)).equals(BlockPos.containing(at)) ? plan.ground() : BlockPos.containing(at.add(back)));
@@ -275,19 +299,62 @@ public class DriverTrailGoal extends Goal {
             if (!walking) {
                 go(Leg.DROP);
             }
-        } else if (ant.getNavigator().isDone()) {
+        } else if (ant.getNavigator().isDone() && (stand == null || upToThem())) {
             go(Leg.DROP);
         }
     }
 
+    /** Picks a place at the edge of the grubs' heap; false while no curtain says where the room's middle is. */
+    private boolean beside(ServerLevel level) {
+        var curtain = DriverLife.of(colony).map(life -> life.curtain(level)).orElse(null);
+        steps = 0;
+        if (curtain == null) {
+            stand = null;
+            return false;
+        }
+        Vector3f at = new Vector3f((float) Mth.nextDouble(ant.getRandom(), GRUBS_FROM, GRUBS_TO), 0.0F, (float) (GRUBS_EDGE + reach())).rotateY(curtain.roomTurn());
+        Vector3f way = new Vector3f(0.0F, 0.0F, -1.0F).rotateY(curtain.roomTurn());
+        stand = curtain.position().add(at.x, at.y, at.z);
+        faces = (float) Math.toDegrees(Math.atan2(-way.x, way.z));
+        return true;
+    }
+
+    /** The last little way on her own feet, then she turns to them. True when she stands there, or has tried long enough. */
+    private boolean upToThem() {
+        if (++steps > STEPS) {
+            return true;
+        }
+        Vec3 way = stand.subtract(ant.position());
+        double far = way.horizontalDistance();
+        if (far > 0.02) {
+            DriverStep.toward(ant, stand, STEP);
+            turn(far > 0.1 ? (float) Math.toDegrees(Math.atan2(-way.x, way.z)) : faces);
+            return false;
+        }
+        ant.getNavigator().stepToward(ant.position(), 1.0); // (as one closed in: nobody shuffles her aside)
+        return turn(faces);
+    }
+
+    private boolean turn(float to) {
+        float now = Mth.approachDegrees(ant.yBodyRot, to, 15.0F);
+        ant.setYRot(now);
+        ant.setYBodyRot(now);
+        ant.setYHeadRot(now);
+        return Mth.degreesDifferenceAbs(now, to) < 2.0F;
+    }
+
     /** Where her jaws take up and lay down (clips.md, section 3). */
     private Vec3 ahead() {
+        return ant.position().add(Vec3.directionFromRotation(0.0F, ant.yBodyRot).scale(reach()));
+    }
+
+    private double reach() {
         double far = switch (ant.build()) {
             case SMALL -> 0.06;
             case MEDIUM -> 0.10;
             case SOLDIER -> 0.20;
         };
-        return ant.position().add(Vec3.directionFromRotation(0.0F, ant.yBodyRot).scale(far * ant.getLengthMm() / ant.build().commonest));
+        return far * ant.getLengthMm() / ant.build().commonest;
     }
 
     private void layDown(ServerLevel level) {
@@ -295,7 +362,7 @@ public class DriverTrailGoal extends Goal {
             return;
         }
         ant.setCarriedSeed(ItemStack.EMPTY);
-        SoilPile.put(level, ahead(), Blocks.MUD.defaultBlockState(), 0.25F, LIES);
+        SoilPile.put(level, ahead(), Blocks.PACKED_MUD.defaultBlockState(), CRUMB, LIES);
         brought();
     }
 }

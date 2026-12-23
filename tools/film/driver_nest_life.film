@@ -35,7 +35,7 @@ wait 5
 burst dusk_hole 140 1
 cmd tick unfreeze
 lens 60
-camera -4 -57.5 5 300 28
+camera -4 -57.5 5 278 34
 wait 500
 cmd tick freeze
 wait 5
@@ -49,10 +49,21 @@ wait 5
 burst dusk_window 140 1
 cmd tick unfreeze
 cmd antcolonies driver look
-wait 2400
+wait 2000
+lens 45
+camera 1.6 -59.95 0.6 150 40
+wait 5
+cmd tick freeze
+wait 5
+burst night_young 200 1
+cmd tick unfreeze
+lens 70
+camera 0 -60.35 1.6 180 0
+wait 5
 cmd tick freeze
 wait 5
 burst night_window 140 1
 cmd tick unfreeze
 cmd antcolonies driver look
+wait 20
 quit

@@ -33,7 +33,8 @@ PARTS = [
     ('driver_nest_life', r'dusk_hole_\d+', 0, 'Dusk: they set out'),
     ('driver_nest_life', r'dusk_trail_\d+', 0, 'The trail'),
     ('driver_nest_life', r'dusk_window_\d+', 0, 'The curtain thins while they hunt'),
-    ('driver_nest_life', r'night_window_\d+', 0, 'Night: they come home with food'),
+    ('driver_nest_life', r'night_young_\d+', 0, 'Night: food comes home and is laid down by the grubs'),
+    ('driver_nest_life', r'night_window_\d+', 0, 'Night at the window'),
 ]
 
 
