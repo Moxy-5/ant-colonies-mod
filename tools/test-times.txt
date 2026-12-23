@@ -450,7 +450,6 @@ aplayerrunningfromnineandahalfgetsaway 0.18
 aplayerrunningfromsixiscaughtonce 0.34
 aplayertooneariswarnedandstayingeruptsitcreativeunhurt 0.21
 aplayerwadingnearmakesthewaterbugdartandhangelsewhere 0.04
-apoolunderacrowniswatertothewaterbug 0.03
 aprideislaidwithitspanandkeptforgood 0.22
 apushedreedcolumnstayspushedwhiletouchedthensettles 0.15
 apythonbyafamilyswayhometakesapigletwalkinghome 0.46
@@ -964,7 +963,6 @@ thebeetlefliesupastepanddownagain 0.44
 thebeetlewalksatitsclipspace 0.41
 thecapoftennearaplayerwithstingersfirst 0.00
 thechaseendspast50blocksandthewallfillsathometouchy 0.05
-thecicadafallstothegroundunderacrown 0.01
 thecicadafliestoanothertree 0.25
 thecicadahushesandsingsagainforwhoeverkeepsstill 0.92
 thecicadaisstillatnightandleavesadeadtree 0.46
