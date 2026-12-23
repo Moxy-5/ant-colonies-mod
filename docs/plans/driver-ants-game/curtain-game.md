@@ -33,7 +33,9 @@ Walk up to the glass: a shiver runs over it, from the ant nearest to you, and a 
 - They go up and down only where `CurtainRoom` has a whole wall from floor to roof: the back's middle, the left side's front, the right side's front
   (`CurtainMotion.climb`). Another room needs its own places here.
 - Fright: down strand by strand in about a second and a half, home from 12 seconds on, all hanging after 40. The queen's court of 14 stays with her.
-- The shiver begins 3.6 blocks from the middle (about a block from the glass: nearer than 2.8 nobody can come). It trembles 3 times and draws in 2.7 times
+- **They look at you.** Soldiers within 1.5 blocks of where the shiver begins stop, lift their heads and open their jaws for about three seconds (the look session's `stare`), and
+  again with each smaller shiver. The game keeps ready clips for the way there and back, four for each pose.
+- The shiver begins 3.6 blocks from the middle (about a block from the glass: nearer than 2.8 nobody can come). It trembles 2.2 times and draws in twice
   as hard as the look session's numbers, which could hardly be seen from the glass. Each strand also swings a little for itself.
 - The queen lays three rounds, then rests one.
 - Young ones (grubs) in the mass are carried by a medium one when they move. They are never real.
@@ -49,6 +51,9 @@ that stood still, the crowd that ran in a ring, the fall as one block. What was 
 
 With Sodium 0.8.13 and Iris 1.8.14 the picture is the same as without. With a shader pack (Complementary Unbound) the ants are lit by the pack: darker, and without our shine, but
 right in place and shape.
+
+A second fault hunt found nine things, all mended: who comes and goes no longer blinks when night and day follow each other quickly, nobody walks upside down on the air of
+a hole in the roof (they go round it), a mended roof block during a change, a fright from far away, the clock under heavy load.
 
 ## Weak points
 - Ants on the floor and the roof walk through each other; nobody makes way.
