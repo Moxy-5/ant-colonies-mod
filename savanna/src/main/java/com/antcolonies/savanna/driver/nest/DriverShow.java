@@ -90,7 +90,10 @@ public final class DriverShow {
                 for (int y = DriverPlan.FLOOR; y <= top; y++) {
                     BlockPos at = plan.cell(x, y, z);
                     BlockState state = level.getBlockState(at);
-                    if (!DriverSite.isSoil(state) && !(pane && y <= DriverPlan.UPPER) && !DriverSite.isWood(state) || DriverSite.isWood(state) && z < FACE && y < 0) {
+                    // (the room's own walls are of one soil: a pale slab in the back wall draws the eye off the queen)
+                    boolean wall = y <= DriverPlan.UPPER && z < FACE && x >= DriverPlan.X0 - 1 && x <= DriverPlan.X1 + 1
+                            && (z == DriverPlan.Z0 - 1 || z >= DriverPlan.Z0 && (x == DriverPlan.X0 - 1 || x == DriverPlan.X1 + 1));
+                    if (wall || !DriverSite.isSoil(state) && !(pane && y <= DriverPlan.UPPER) && !DriverSite.isWood(state) || DriverSite.isWood(state) && z < FACE && y < 0) {
                         level.setBlock(at, soil, QUIET);
                     }
                 }

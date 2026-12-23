@@ -1,0 +1,77 @@
+# The queen goes into her new room: the first room dug in a hurry, then her walk, looked at every few seconds.
+cmd gamerule doDaylightCycle false
+cmd weather clear
+cmd time set noon
+view 6
+lens 70
+camera 0.5 -60 7 180 0
+wait 20
+cmd execute positioned 0 -60 6 rotated 180 0 run antcolonies driver show 0 5
+wait 40
+cmd tick sprint 6000
+wait 200
+cmd antcolonies driver hurry
+wait 40
+cmd antcolonies driver hurry
+wait 40
+cmd antcolonies driver hurry
+wait 40
+cmd antcolonies driver hurry
+wait 40
+cmd antcolonies driver hurry
+wait 40
+cmd antcolonies driver hurry
+wait 40
+cmd antcolonies driver hurry
+wait 40
+cmd antcolonies driver hurry
+wait 40
+cmd antcolonies driver hurry
+wait 40
+cmd antcolonies driver hurry
+wait 40
+cmd antcolonies driver hurry
+wait 40
+cmd antcolonies driver hurry
+wait 40
+camera 8.5 -54.5 -9 50 28
+wait 10
+cmd data get entity @e[type=antcolonies:driver_ant_queen,limit=1] Pos
+shot walk_0
+wait 200
+cmd data get entity @e[type=antcolonies:driver_ant_queen,limit=1] Pos
+shot walk_1
+wait 200
+cmd data get entity @e[type=antcolonies:driver_ant_queen,limit=1] Pos
+shot walk_2
+wait 200
+cmd data get entity @e[type=antcolonies:driver_ant_queen,limit=1] Pos
+shot walk_3
+wait 200
+cmd data get entity @e[type=antcolonies:driver_ant_queen,limit=1] Pos
+shot walk_4
+wait 200
+cmd data get entity @e[type=antcolonies:driver_ant_queen,limit=1] Pos
+shot walk_5
+wait 200
+cmd data get entity @e[type=antcolonies:driver_ant_queen,limit=1] Pos
+shot walk_6
+wait 200
+cmd data get entity @e[type=antcolonies:driver_ant_queen,limit=1] Pos
+shot walk_7
+wait 200
+cmd data get entity @e[type=antcolonies:driver_ant_queen,limit=1] Pos
+shot walk_8
+wait 200
+cmd data get entity @e[type=antcolonies:driver_ant_queen,limit=1] Pos
+shot walk_9
+wait 200
+cmd antcolonies driver digging
+cmd tick sprint 6000
+wait 200
+cmd antcolonies driver digging
+cmd antcolonies driver look
+camera 0 -61.0 2.2 180 0
+wait 10
+shot room
+quit

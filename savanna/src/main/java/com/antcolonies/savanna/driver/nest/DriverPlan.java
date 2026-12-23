@@ -416,7 +416,7 @@ public record DriverPlan(BlockPos ground, Direction front, long seed, boolean le
     }
 
     private Job room(int stage, int x, int z, Direction from, Map<BlockPos, Long> edges) {
-        List<Part> parts = List.of(new Part(cell(x, FLOOR, z), CubeMask.FULL), new Part(cell(x, UPPER, z), CubeMask.FULL));
+        List<Part> parts = List.of(new Part(cell(x, FLOOR, z), CubeMask.FULL), new Part(cell(x, UPPER, z), ~vault(x, z)));
         List<Part> crumbs = new ArrayList<>();
         for (int y = FLOOR; y <= UPPER; y++) {
             for (Direction side : Direction.Plane.HORIZONTAL) {
@@ -428,6 +428,35 @@ public record DriverPlan(BlockPos ground, Direction front, long seed, boolean le
             }
         }
         return new Job(stage, Kind.ROOM, parts, List.copyOf(crumbs), from, null);
+    }
+
+    /**
+     * The soil they leave under the roof all round the room: no straight edge between wall and roof, the corners rounded, as
+     * a room is that was bitten out and not cut. Hardly any at the front, where one looks in and the curtain hangs. Nothing over the holes' own row at the sides, where they walk in.
+     */
+    private long vault(int x, int z) {
+        BlockPos block = cell(x, UPPER, z);
+        boolean way = z == Z0 && (x == X0 || x == X1);
+        long stays = 0;
+        for (int c = 0; c < 64; c++) {
+            Vec3 at = local(new Vec3(block.getX() + CubeMask.x(c) / 4.0 + 0.125, block.getY() + CubeMask.y(c) / 4.0 + 0.125, block.getZ() + CubeMask.z(c) / 4.0 + 0.125));
+            int down = (int) Math.floor((2.0 - at.y) * 4), side = (int) Math.floor((2.0 - Math.abs(at.x)) * 4), back = (int) Math.floor((at.z + 1.5) * 4),
+                    ahead = (int) Math.floor((1.5 - at.z) * 4);
+            if (!way && side + down < sag(at.z * 1.3, at.x < 0 ? 1 : 2) || back + down < sag(at.x * 1.3, 3) || ahead + down < sag(at.x * 1.3, 4) * 0.35
+                    || !way && Math.min(back, ahead) + side + down / 2 < sag(at.x < 0 ? 0.3 : 0.7, at.z < 0 ? 5 : 6) + 1) {
+                stays |= 1L << c;
+            }
+        }
+        return stays;
+    }
+
+    /** How many cubes deep the soil hangs along one edge of the roof, 0 to 3, slowly changing on the way along it. */
+    private double sag(double along, int edge) {
+        int at = (int) Math.floor(along);
+        double u = along - at;
+        u = u * u * (3 - 2 * u);
+        double a = RandomSource.create(seed * 31 + edge * 7919L + at * 104729L).nextDouble(), b = RandomSource.create(seed * 31 + edge * 7919L + (at + 1) * 104729L).nextDouble();
+        return 3.4 * (a * (1 - u) + b * u) - 0.2;
     }
 
     private static void take(List<Part> into, Map<BlockPos, Long> edges, BlockPos block) {

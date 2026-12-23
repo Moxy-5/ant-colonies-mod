@@ -159,7 +159,7 @@ public final class DriverHaulGoal extends Goal {
         switch (now) {
             case WALK -> {
                 BlockPos cell = cellOf(pile);
-                if (near(cell) && ant.onGround() && !ant.isClimbing() && (ant.getNavigator().isDone() || ant.blockPosition().equals(cell))) {
+                if (near(cell) && DriverStep.rests(ant) && !ant.isClimbing() && (ant.getNavigator().isDone() || ant.blockPosition().equals(cell))) {
                     ant.getNavigator().stop();
                     go(Do.STEP);
                 } else if (ticks > WALK_MOST) {
@@ -238,8 +238,10 @@ public final class DriverHaulGoal extends Goal {
                             toHeap(level);
                         }
                     }
-                } else if (ant.getNavigator().isDone() && ant.onGround()) {
-                    if (stands(level).stream().anyMatch(s -> ant.blockPosition().equals(s) || near(s) && ant.blockPosition().distManhattan(s) < 2)) {
+                } else if (ant.getNavigator().isDone() && DriverStep.rests(ant)) {
+                    // (her way may have ended on the loose soil beside it: near enough)
+                    if (Math.abs(ant.getY() - heapAt.getY()) < 1.3 && Math.hypot(ant.getX() - heapAt.getX() - 0.5, ant.getZ() - heapAt.getZ() - 0.5) < 1.4
+                            || stands(level).stream().anyMatch(s -> ant.blockPosition().equals(s) || near(s) && ant.blockPosition().distManhattan(s) < 2)) {
                         cameFrom = stands(level).stream().min(java.util.Comparator.comparingDouble(s -> s.distToCenterSqr(ant.position()))).orElse(null);
                         go(Do.EDGE);
                     } else if (ticks > 40) {

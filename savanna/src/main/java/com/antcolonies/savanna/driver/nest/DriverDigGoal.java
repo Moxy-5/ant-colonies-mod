@@ -132,7 +132,7 @@ public final class DriverDigGoal extends Goal {
         switch (now) {
             case WALK -> {
                 BlockPos cell = DriverFace.approach(home.plan(), home.job(place.job));
-                if (near(cell) && ant.onGround() && !ant.isClimbing() && (ant.getNavigator().isDone() || Math.hypot(ant.getX() - cell.getX() - 0.5, ant.getZ() - cell.getZ() - 0.5) < 0.35)) {
+                if (near(cell) && DriverStep.rests(ant) && !ant.isClimbing() && (ant.getNavigator().isDone() || Math.hypot(ant.getX() - cell.getX() - 0.5, ant.getZ() - cell.getZ() - 0.5) < 0.35)) {
                     ant.getNavigator().stop();
                     next(level);
                 } else if (ticks > WALK_MOST) {

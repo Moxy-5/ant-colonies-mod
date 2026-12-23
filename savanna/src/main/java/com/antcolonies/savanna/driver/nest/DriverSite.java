@@ -14,6 +14,9 @@ import com.antcolonies.colony.ColonyManager;
 import com.antcolonies.colony.LandReady;
 import com.antcolonies.cubes.CutSoilBlock;
 import com.antcolonies.cubes.CutSoils;
+import com.antcolonies.nav.AntPathFinder;
+import com.antcolonies.nav.CellMap;
+import com.antcolonies.nav.LevelCellMap;
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.registry.TreeBlocks;
 
@@ -208,14 +211,32 @@ public final class DriverSite {
                 }
             }
         }
-        // the queen waits at the trunk's foot, on the front side if there is room, else behind
+        // the queen waits at the trunk's foot, on the front side if there is room, else behind, else out before the first
+        // hole: wherever she can walk to it from (big roots may fence a place in)
+        List<BlockPos> waits = new ArrayList<>();
         for (int z : new int[] {1, 2, 3, 4, 5, -2, -3, -4, -5}) {
             for (int x : new int[] {0, -1, 1, -2}) {
-                for (int y = 1; y >= -1; y--) {
-                    BlockPos wait = plan.cell(x, y, z);
-                    if (isFree(level, wait) && isFree(level, wait.above()) && level.getBlockState(wait.below()).isFaceSturdy(level, wait.below(), Direction.UP)) {
+                waits.add(plan.cell(x, 0, z));
+            }
+        }
+        for (int out = 3; out <= 6; out++) {
+            for (int side : new int[] {0, 1, -1, 2, -2}) {
+                waits.add(plan.mouth(plan.firstHole()).relative(plan.outward(plan.firstHole()), out).relative(front, side));
+            }
+        }
+        CellMap map = new LevelCellMap(level);
+        int asked = 0;
+        for (BlockPos at : waits) {
+            for (int y = 1; y >= -1; y--) {
+                BlockPos wait = at.above(y);
+                if (isFree(level, wait) && isFree(level, wait.above()) && level.getBlockState(wait.below()).isFaceSturdy(level, wait.below(), Direction.UP)) {
+                    if (asked++ > 20) {
+                        return "5 no place from which the queen could walk to the hole";
+                    }
+                    if (AntPathFinder.find(map, wait, plan.mouth(plan.firstHole()), 1500) != null) {
                         return new DriverPlan(ground, front, seed, leftFirst, ramps[0], ramps[1], wait);
                     }
+                    break;
                 }
             }
         }

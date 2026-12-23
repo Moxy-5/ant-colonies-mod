@@ -14,12 +14,16 @@ import com.antcolonies.colony.LandReady;
 import com.antcolonies.cubes.CubeMask;
 import com.antcolonies.cubes.CutSoilBlock;
 import com.antcolonies.cubes.CutSoils;
+import com.antcolonies.nav.AntPathFinder;
+import com.antcolonies.nav.LevelCellMap;
+import com.antcolonies.nav.Route;
 
 import org.jetbrains.annotations.Nullable;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -36,12 +40,17 @@ import net.minecraft.world.phys.AABB;
 final class DriverHeap {
     /** How high it may get in a column (cubes), and how far from the trunk's middle it lies (blocks). */
     private static final int HIGHEST = 5;
-    private static final double INNER = 1.9, CREST = 3.7, OUTER = 7.4;
+    private static final double INNER = 1.9, CREST = 4.0, OUTER = 8.4;
 
     private final DriverPlan plan;
     /** The lowest open cell of each block column the heap may lie on. */
     private final List<BlockPos> bases = new ArrayList<>();
     private final Map<Long, BlockPos> byColumn = new HashMap<>();
+    /** How high each column of cubes may get: the heap runs out thin towards every free way, it never ends in a wall. */
+    private final Map<Long, Double> limits = new HashMap<>();
+    /** So many cubes higher everywhere, once it was full: soil always finds a place. */
+    private int higher;
+    private static final int HIGHER_MOST = 8 - HIGHEST;
 
     DriverHeap(DriverPlan plan, Collection<BlockPos> bases) {
         this.plan = plan;
@@ -54,6 +63,7 @@ final class DriverHeap {
     /** Looks where a heap can lie round this nest. */
     static DriverHeap round(ServerLevel level, DriverPlan plan) {
         List<BlockPos> bases = new ArrayList<>();
+        Set<Long> way = queensWay(level, plan);
         int far = (int) Math.ceil(OUTER) + 1;
         for (int x = -far; x <= far; x++) {
             for (int z = -far; z <= far; z++) {
@@ -61,6 +71,9 @@ final class DriverHeap {
                     continue;
                 }
                 BlockPos at = plan.cell(x, 0, z);
+                if (way.contains(column(at.getX(), at.getZ()))) {
+                    continue;
+                }
                 for (int y = 3; y >= -3; y--) {
                     BlockPos cell = at.above(y), under = cell.below();
                     if (!LandReady.at(level, cell) || !DriverSite.isFree(level, cell)) {
@@ -77,6 +90,21 @@ final class DriverHeap {
             }
         }
         return new DriverHeap(plan, bases);
+    }
+
+    /** The block columns she walks over from her waiting place to the first hole, and those beside: she climbs over no loose soil. */
+    private static Set<Long> queensWay(ServerLevel level, DriverPlan plan) {
+        Set<Long> way = new HashSet<>();
+        Route route = AntPathFinder.find(new LevelCellMap(level), plan.waitPlace(), plan.mouth(plan.firstHole()), 3000);
+        if (route != null) {
+            for (BlockPos cell : route.cells()) {
+                way.add(column(cell.getX(), cell.getZ()));
+                for (Direction side : Direction.Plane.HORIZONTAL) {
+                    way.add(column(cell.getX() + side.getStepX(), cell.getZ() + side.getStepZ()));
+                }
+            }
+        }
+        return way;
     }
 
     List<BlockPos> bases() {
@@ -151,6 +179,16 @@ final class DriverHeap {
      */
     @Nullable
     BlockPos next(ServerLevel level, BlockPos from, Predicate<BlockPos> may) {
+        BlockPos at = lowest(level, from, may);
+        while (at == null && higher < HIGHER_MOST && lowest(level, from, b -> true) == null) {
+            higher++;
+            at = lowest(level, from, may);
+        }
+        return at;
+    }
+
+    @Nullable
+    private BlockPos lowest(ServerLevel level, BlockPos from, Predicate<BlockPos> may) {
         BlockPos best = null;
         double least = Double.MAX_VALUE;
         for (BlockPos base : bases) {
@@ -159,7 +197,7 @@ final class DriverHeap {
             }
             int[] at = plan.local(base);
             int there = cubesOn(level, base);
-            if (there >= HIGHEST * 16 - 8) {
+            if (there >= room(base) - 6) {
                 continue;
             }
             double score = (there + 8) / (16.0 * weight(plan, at[0], at[2]) + 1.0) + Math.sqrt(base.distSqr(from)) * 0.22;
@@ -169,6 +207,50 @@ final class DriverHeap {
             }
         }
         return best;
+    }
+
+    /** How many cubes it holds without growing higher. */
+    int holds() {
+        return bases.stream().mapToInt(this::room).sum();
+    }
+
+    /** A heap on level open ground, on paper. */
+    static DriverHeap onPaper(DriverPlan plan) {
+        List<BlockPos> bases = new ArrayList<>();
+        for (int x = -10; x <= 10; x++) {
+            for (int z = -10; z <= 10; z++) {
+                if (weight(plan, x, z) > 0.0) {
+                    bases.add(plan.cell(x, 0, z));
+                }
+            }
+        }
+        return new DriverHeap(plan, bases);
+    }
+
+    /** How many cubes fit on a block column. */
+    private int room(BlockPos base) {
+        int all = 0;
+        for (int c = 0; c < 16; c++) {
+            all += limit(base.getX() * 4 + (c & 3), base.getZ() * 4 + (c >> 2));
+        }
+        return all;
+    }
+
+    private int limit(int cx, int cz) {
+        double slope = limits.computeIfAbsent((long) cx << 32 | cz & 0xffffffffL, k -> {
+            double near = 9.0;
+            for (int bx = (cx >> 2) - 2; bx <= (cx >> 2) + 2; bx++) {
+                for (int bz = (cz >> 2) - 2; bz <= (cz >> 2) + 2; bz++) {
+                    int[] at = plan.local(new BlockPos(bx, plan.ground().getY(), bz));
+                    if (!byColumn.containsKey(column(bx, bz)) && Math.hypot(at[0], at[2]) >= INNER) { // (it may lean on the trunk)
+                        near = Math.min(near, Math.hypot(Math.max(0, Math.max(bx * 4 - cx, cx - bx * 4 - 3)), Math.max(0, Math.max(bz * 4 - cz, cz - bz * 4 - 3))));
+                    }
+                }
+            }
+            double lump = noise(plan.seed() + 7, cx * 0.4, cz * 0.4);
+            return near * 0.9 + lump * 2.6 - 0.4;
+        });
+        return Mth.clamp((int) Math.floor(slope), 0, HIGHEST) + (slope >= 1.0 ? higher : 0);
     }
 
     /** Cells beside a column of the heap where a carrier can stand and let go: free, on whole ground. */
@@ -216,7 +298,7 @@ final class DriverHeap {
             }
             BlockPos on = byColumn.get(column(cx >> 2, cz >> 2));
             int y = height(level, heights, cx, cz) - on.getY() * 4;
-            if (y >= HIGHEST) {
+            if (y >= limit(cx, cz)) {
                 continue;
             }
             BlockPos block = on.above(y >> 2);
@@ -262,7 +344,12 @@ final class DriverHeap {
         while (cubes > 0) {
             BlockPos base = next(level, from, b -> !full.contains(b));
             if (base == null) {
-                return cubes;
+                if (higher >= HIGHER_MOST) {
+                    return cubes;
+                }
+                higher++;       // (no place left as high as it is: all of it may grow a cube)
+                full.clear();
+                continue;
             }
             int load = Math.min(8, cubes), laid = pour(level, base, null, soil, load, random);
             if (laid == 0) {

@@ -117,6 +117,8 @@ public final class DriverHome {
     private final List<Place> places = new ArrayList<>();
     /** The ants on their way to the heap with a load, and until when we wait to hear of them. */
     private final Map<UUID, Long> carrying = new HashMap<>();
+    /** Since when the queen has found no way to her finished room (0: she has one). */
+    private long shutOutSince;
     /** How each job stands, as looked at last (once a second, and after each strike). */
     private State[] states = {};
     private long lookedAt = Long.MIN_VALUE;
@@ -246,6 +248,7 @@ public final class DriverHome {
         }
         tellNest(level);
         freeTheCaught(level);
+        letTheQueenIn(level);
     }
 
     /** The colony is only numbers now: nothing is dug, it is made good when somebody comes back. */
@@ -839,6 +842,22 @@ public final class DriverHome {
         caught.keySet().retainAll(seen);
     }
 
+    /** Her room is ready and something has closed her way to it for a minute: she goes on from the hole's mouth. */
+    private void letTheQueenIn(ServerLevel level) {
+        com.antcolonies.entity.AbstractAntEntity queen = colony == null || !roomReady() ? null : colony.getQueen(level);
+        if (queen == null || !queen.getNavigator().hasFailed() || queen.position().distanceTo(plan.queenPlace()) < 1.5) {
+            shutOutSince = 0;
+        } else if (shutOutSince == 0) {
+            shutOutSince = level.getGameTime();
+        } else if (level.getGameTime() - shutOutSince > 1200) {
+            shutOutSince = 0;
+            Vec3 to = Vec3.atBottomCenterOf(plan.mouth(plan.firstHole()));
+            com.antcolonies.savanna.SavannaMod.LOGGER.info("[driver nest] the queen found no way from {} and is set at the hole, {}", queen.blockPosition().toShortString(), to);
+            queen.getNavigator().stop();
+            queen.moveTo(to.x, to.y, to.z);
+        }
+    }
+
     /** The nearest cell round this one where one can stand, null if there is none. */
     @Nullable
     private static Vec3 besideHer(com.antcolonies.nav.LevelCellMap map, BlockPos cell) {
@@ -890,8 +909,16 @@ public final class DriverHome {
             }
         }
         return "stage " + (stage + 1) + " of 4: " + done + " pieces dug, " + todo + " to dig" + (blocked > 0 ? ", " + blocked + " blocked by something they cannot dig" : "")
-                + "; " + places.size() + " dig, " + carrying.size() + " carry, " + piles.stream().mapToInt(p -> p.cubes).sum() + " cubes loose; dug " + dug + " cubes, on the heap " + laid
+                + "; " + places.size() + " dig, " + piles.stream().filter(p -> p.carrier != null).count() + " come for a load, " + carrying.size() + " carry, " + piles.stream().mapToInt(p -> p.cubes).sum() + " cubes loose; dug " + dug + " cubes, on the heap " + laid
                 + (roomReady() ? "; the room is ready" : "");
+    }
+
+    /** One digger and one carrier, for a camera to follow: those who are at work now. */
+    public List<UUID> atWork() {
+        List<UUID> all = new ArrayList<>();
+        all.add(places.stream().filter(p -> p.side >= 0).map(p -> p.digger).findFirst().orElse(null)); // (she has struck already)
+        all.add(carrying.isEmpty() ? null : carrying.keySet().iterator().next());
+        return all;
     }
 
     /** For the tests: cubes dug, on piles, laid on the heap, and lost. */

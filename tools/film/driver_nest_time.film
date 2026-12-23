@@ -1,0 +1,122 @@
+# How long twenty driver ants take for their first room, with nothing hurried: the game sped up, a line a minute.
+cmd gamerule doDaylightCycle false
+cmd weather clear
+cmd time set noon
+view 6
+lens 70
+camera 0.5 -60 7 180 0
+wait 20
+cmd execute positioned 0 -60 6 rotated 180 0 run antcolonies driver show 0 5
+wait 40
+camera 0 -61.0 2.2 180 0
+wait 10
+cmd tick sprint 1200
+wait 90
+cmd antcolonies driver digging
+cmd antcolonies driver point
+cmd tick sprint 1200
+wait 90
+cmd antcolonies driver digging
+cmd antcolonies driver point
+cmd tick sprint 1200
+wait 90
+cmd antcolonies driver digging
+cmd antcolonies driver point
+shot min_3
+cmd tick sprint 1200
+wait 90
+cmd antcolonies driver digging
+cmd antcolonies driver point
+cmd tick sprint 1200
+wait 90
+cmd antcolonies driver digging
+cmd antcolonies driver point
+cmd tick sprint 1200
+wait 90
+cmd antcolonies driver digging
+shot min_6
+cmd tick sprint 1200
+wait 90
+cmd antcolonies driver digging
+cmd tick sprint 1200
+wait 90
+cmd antcolonies driver digging
+cmd tick sprint 1200
+wait 90
+cmd antcolonies driver digging
+shot min_9
+cmd tick sprint 1200
+wait 90
+cmd antcolonies driver digging
+cmd tick sprint 1200
+wait 90
+cmd antcolonies driver digging
+cmd tick sprint 1200
+wait 90
+cmd antcolonies driver digging
+shot min_12
+cmd tick sprint 1200
+wait 90
+cmd antcolonies driver digging
+cmd tick sprint 1200
+wait 90
+cmd antcolonies driver digging
+cmd tick sprint 1200
+wait 90
+cmd antcolonies driver digging
+shot min_15
+cmd tick sprint 1200
+wait 90
+cmd antcolonies driver digging
+cmd tick sprint 1200
+wait 90
+cmd antcolonies driver digging
+cmd tick sprint 1200
+wait 90
+cmd antcolonies driver digging
+shot min_18
+cmd tick sprint 1200
+wait 90
+cmd antcolonies driver digging
+cmd tick sprint 1200
+wait 90
+cmd antcolonies driver digging
+cmd tick sprint 1200
+wait 90
+cmd antcolonies driver digging
+shot min_21
+cmd tick sprint 1200
+wait 90
+cmd antcolonies driver digging
+cmd tick sprint 1200
+wait 90
+cmd antcolonies driver digging
+cmd tick sprint 1200
+wait 90
+cmd antcolonies driver digging
+shot min_24
+cmd tick sprint 1200
+wait 90
+cmd antcolonies driver digging
+cmd tick sprint 1200
+wait 90
+cmd antcolonies driver digging
+cmd tick sprint 1200
+wait 90
+cmd antcolonies driver digging
+shot min_27
+cmd tick sprint 1200
+wait 90
+cmd antcolonies driver digging
+cmd tick sprint 1200
+wait 90
+cmd antcolonies driver digging
+cmd tick sprint 1200
+wait 90
+cmd antcolonies driver digging
+shot min_30
+cmd antcolonies driver look
+camera 8.5 -55.5 -6.5 48 22
+wait 10
+shot heap
+quit

@@ -108,4 +108,9 @@ public final class DriverStep {
         }
         return false;
     }
+
+    /** Whether she stands: on the ground, or holding on to loose soil, where nothing else carries her. */
+    static boolean rests(DriverAnt ant) {
+        return ant.onGround() || ant.getNavigator().getTunnelPose() != null;
+    }
 }

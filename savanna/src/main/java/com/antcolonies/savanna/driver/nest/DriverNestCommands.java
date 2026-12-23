@@ -58,14 +58,21 @@ public final class DriverNestCommands {
                                 .executes(c -> nest(c.getSource(), IntegerArgumentType.getInteger(c, "ants")))))
                         .then(Commands.literal("window").executes(c -> window(c.getSource())))
                         .then(Commands.literal("hurry").executes(c -> hurry(c.getSource())))
-                        .then(Commands.literal("digging").executes(c -> digging(c.getSource())))));
+                        .then(Commands.literal("digging").executes(c -> digging(c.getSource())))
+                        .then(Commands.literal("point").executes(c -> point(c.getSource())))));
     }
 
     private static int show(CommandSourceStack source, int ants, long seed, boolean empty) {
         ServerLevel level = source.getLevel();
         Direction ahead = Direction.fromYRot(source.getRotation().y);
-        BlockPos before = BlockPos.containing(source.getPosition()).relative(ahead, 6);
-        BlockPos foot = new BlockPos(before.getX(), Mth.floor(GroundTop.y(level, before.getX(), before.getZ())), before.getZ());
+        // (level with the player's own ground: where one stands already the new one takes its place)
+        BlockPos feet = BlockPos.containing(source.getPosition()), before = feet.relative(ahead, 6);
+        BlockPos foot = new BlockPos(before.getX(), Mth.floor(GroundTop.y(level, feet.getX(), feet.getZ())), before.getZ());
+        for (Colony old : java.util.List.copyOf(ColonyManager.get(level).getColonies())) {
+            if (old.getSpecies().equals(SavannaSpecies.DORYLUS) && old.getCenter().closerThan(foot, 24)) {
+                ColonyManager.get(level).kill(level, old);
+            }
+        }
         DriverShow.Shown shown = DriverShow.build(level, foot, ahead.getOpposite(), empty ? -1 : ants, seed);
         if (shown.home() == null) {
             source.sendFailure(Component.literal("Driver ants: " + shown.why()));
@@ -145,6 +152,29 @@ public final class DriverNestCommands {
             return none(source);
         }
         source.sendSuccess(() -> Component.literal("Driver ants: " + home.describe(source.getLevel())), false);
+        return 1;
+    }
+
+    /** Names one who digs "Digger" and one who carries "Carrier", for a film camera to follow, and says where they are. */
+    private static int point(CommandSourceStack source) {
+        DriverHome home = nearest(source);
+        if (home == null) {
+            return none(source);
+        }
+        String[] names = {"Digger", "Carrier"};
+        StringBuilder where = new StringBuilder("Driver ants:");
+        java.util.List<java.util.UUID> who = home.atWork();
+        for (net.minecraft.world.entity.Entity e : source.getLevel().getAllEntities()) {
+            for (int i = 0; i < 2; i++) {
+                if (e.getUUID().equals(who.get(i))) {
+                    e.setCustomName(Component.literal(names[i]));
+                    where.append(String.format(java.util.Locale.ROOT, " %s %.2f %.2f %.2f", names[i], e.getX(), e.getY(), e.getZ()));
+                } else if (e.getCustomName() != null && names[i].equals(e.getCustomName().getString())) {
+                    e.setCustomName(null);
+                }
+            }
+        }
+        source.sendSuccess(() -> Component.literal(where.toString()), false);
         return 1;
     }
 }
