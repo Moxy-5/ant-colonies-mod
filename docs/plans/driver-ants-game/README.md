@@ -6,7 +6,7 @@ Written 23 December 2026 by the session that led the driver ants until now, for 
 ## Where it stands, in five lines
 
 - The user chose the models (made by Astra), and ten animations exist as films. **No driver ant is in the game.**
-- The block that can be dug away cube by cube is built and tested. Its lag check was not finished on 23 December.
+- The block that can be dug away cube by cube is built and tested, and its lag check is good: 1,000 cut blocks cost next to nothing to draw. No insect has walked on one yet.
 - The rules for "does she fit" are finished. The walking in small tunnels is planned on paper, not built.
 - **Order, decided by the user on 22 December: driver ants get the cubes and the small tunnels first. Astra then takes the finished code for the termites and the Matabele and adjusts it.** Astra is back about 27 December.
 - Four sessions work now, side by side (parts 1 to 4 below). A fifth joins them. Then comes the home, then raids and moving, planned with the user.
@@ -77,7 +77,7 @@ From `docs/research/driver-ants.md`, where the sources are:
 | Branch | What | State |
 |---|---|---|
 | `claude/driver-ant-films` | this page, the plans, the models, the animation kit | start here |
-| `claude/cube-block-b1ca90` | the cube block, `CubeDig`, the fit rules inside it | tests pass; lag check open (`CutSoilBench.java` is not committed there) |
+| `claude/cube-block-b1ca90` | the cube block, `CubeDig`, the fit rules inside it | done (9e6b65446): tests and lag check good; its notes and numbers are in its own `docs/plans/half-tunnels.md`, "The cube block" |
 | `claude/fit-rules-3ab1eb` | the fit rules, final | done; the cube block's branch has all but a changed comment |
 | `claude/walking-scout-4608f5` | the walking plan | done; the plan is copied to `docs/plans/half-tunnels-walking.md` here |
 | `claude/ants-walks-597fe8`, `ants-standing-1a3e5d`, `ants-greeting-07f001`, `ants-guard-d05e87`, `ants-baby-81b689`, `ants-feeding-cd46d4`, `ants-queen-18d0a3`, `ants-digging-16fda5`, `ants-bite-024793`, `ants-hurt-138c9d` (all `claude/`) | the ten films: a tool, a note and an mp4 each, no other file | done, not merged |
@@ -132,7 +132,9 @@ Branch `driver-ants-tunnels`, from `claude/cube-block-b1ca90` (it holds the cube
 - Astra changed `AntNavigator` in two spots, a short reach down a wall (around lines 1370 to 1400), and `AbstractAntEntity` in twelve (around 3400 to 3445). Stay out of those lines, so that joining stays easy.
 - Until the driver ants exist, test with a Matabele minor (3 pixels wide). The small driver ant is far smaller (0.6 tall): check that nothing divides by, or rounds away, so small a body.
 - The way through must work for any insect at most 4 pixels wide and tall in its narrowest stance; the soldier is 4.4 wide with her legs out, so give her a tunnel width of her own in her body plan.
-- Do not commit the unfinished `CutSoilBench.java` from the other copy. If the cube block itself has a fault, say so rather than mend it here.
+- **Measure the walkers' cost:** asking Minecraft whether a box is free takes 1.4 microseconds in a cut tunnel and 0.26 in one of whole blocks. Small for one insect; try it with 100.
+- Until the chunk hook is there (step 7), a block that a player places or breaks does not move the ground's version (`GroundVersions.mark`).
+- If the cube block itself has a fault, say so rather than mend it here.
 - Tests, category `legs`: in by a door, round a bend, up a slope and a shaft, out again; saved and loaded inside a shaft; a tunnel filled ahead of her.
 - Done: a test command lays a bank of soil with a tunnel through it, and the user can watch an insect walk it from end to end.
 
@@ -153,7 +155,7 @@ Branch `driver-ants-home`, from `claude/driver-ant-films`. No game code. One pla
 
 Paste: *"Read `docs/plans/driver-ants-game/README.md` on origin/claude/driver-ant-films, the part 'After the four', and do it."*
 
-1. Check that the four branches are pushed and read their reports. Check the cube block's lag result; if it is not there, measure it before anything is dug by a colony: 1,000 cut blocks against 1,000 whole ones, by turns, more than once.
+1. Check that the four branches are pushed and read their reports. The cube block's lag is measured and good. One thing to keep an eye on when many ants dig: a few slow frames (28 to 115 ms) in one short run, not seen again in a longer one.
 2. Make one branch from `master`, join `claude/driver-ant-films`, `driver-ants-tunnels`, `driver-ants-bodies`, `driver-ants-clips`, `driver-ants-home`. `docs/plans/half-tunnels.md` was added to at its end on two of them: keep both. Look where shared lists were touched twice: `SavannaEntities`, `SavannaClientEvents`, `SavannaTests`, language files.
 3. Put them together: the soldier's tunnel width, driver ants in the test tunnel, the clips behind their reasons.
 4. `./gradlew build`; the categories `driver_ants` and `legs`; look at films yourself.
