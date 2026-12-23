@@ -12,7 +12,7 @@ final class ShaderPacks {
     private static Method inUse;
 
     static {
-        if (ModList.get().isLoaded("iris")) {
+        if (ModList.get().getModContainerById("iris").isPresent()) {
             try {
                 Class<?> api = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
                 iris = api.getMethod("getInstance").invoke(null);

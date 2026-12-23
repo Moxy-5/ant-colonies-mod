@@ -201,7 +201,7 @@ public class LivingCurtain extends Entity {
         BlockPos first = null;
         for (int i = 0; i < 20; i++) {
             BlockPos pos = watched(i);
-            if (!server.isLoaded(pos)) {
+            if (!com.antcolonies.colony.LandReady.at(server, pos)) {
                 return;
             }
             if (!server.getBlockState(pos).getCollisionShape(server, pos).isEmpty()) {

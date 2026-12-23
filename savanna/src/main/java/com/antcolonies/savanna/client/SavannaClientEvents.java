@@ -250,5 +250,8 @@ public class SavannaClientEvents {
         event.registerEntityRenderer(SavannaEntities.REMAINS.get(), RemainsRenderer::new);
         event.registerEntityRenderer(SavannaEntities.MATABELE_LARVA.get(), context -> new com.antcolonies.client.AntLarvaRenderer(context,
                 ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "textures/entity/matabele_larva.png"), SavannaEntities.MATABELE_DRAW_SIZE));
+        event.registerEntityRenderer(SavannaEntities.DRIVER_ANT_LARVA.get(), context -> new com.antcolonies.client.AntLarvaRenderer(context,
+                ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "textures/entity/matabele_larva.png"), SavannaEntities.DRIVER_DRAW_SIZE));
+        event.registerEntityRenderer(SavannaEntities.SOIL_PILE.get(), com.antcolonies.savanna.driver.nest.SoilPileRenderer::new);
     }
 }

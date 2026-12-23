@@ -18,7 +18,7 @@ import net.minecraft.world.level.Level;
  * sets writes itself in once a tick, and reads how the others stood the tick before, so the order they tick in does not
  * matter. One for each world, on the server thread only.
  */
-final class TunnelCrowd {
+public final class TunnelCrowd {
     /**
      * One body as it was last tick. {@code middle}: the middle of the tunnel where it is, whichever side of it it keeps to;
      * {@code pace}: how far along it went (blocks a tick); {@code lane}: how far to its own right of the middle it is;
@@ -41,7 +41,7 @@ final class TunnelCrowd {
     }
 
     /** Forgets every world (the server stopped: a body holds its insect, and so its world). */
-    static void clear() {
+    public static void clear() {
         CROWDS.clear();
     }
 
