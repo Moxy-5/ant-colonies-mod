@@ -25,8 +25,12 @@ import wrong_way as ww
 from driver_ants_walk import DOWN, TRIPOD, Walk, smooth
 
 ZERO = (0, 0, 0)
-track, ease, mix, pulse, angles = gd.track, gd.ease, gd.mix, cc.pulse, cc.angles
+track, ease, pulse, angles = gd.track, gd.ease, cc.pulse, cc.angles
 FAST = {**ww.FAST, 'soldier': .25 * da.PER_BLOCK}   # stage units a second
+
+
+def mix(a, b, k):
+    return gd.mix(a, b, k) if isinstance(a, (tuple, list)) else a + (b - a) * k
 
 
 def near(yaw, to):
@@ -237,3 +241,96 @@ class Loose(og.Small):
         self.legs(p, feet, high, {k: knees for k in da.LEGS})
         angles(p, feelers, 1.0)
         return p
+
+
+class Clinger(Loose):
+    """The stubborn one: she has something in her jaws that is stronger than she is. Her jaws are always at grip(t) (stage); behind them her body hangs, drags and swings
+    by itself (a weight on a string that stands on its hind feet), so whatever the beetle does is seen in her a moment later.
+
+    back(t): the heading in which the thing pulls her (her own when she hangs straight behind). words(t) -> all may be left out:
+        round  degrees she walks round her grip (+ to her right), strong 0..1 how much she wants to be there
+        trot   0..1: her feet run along; else they trail over the ground behind her.   plant 0..1: also the middle feet are on the ground, she stands
+        paddle 0..1: feet that are in the air run for nothing.   feelers, head, belly, jaws, up: as pose_at; tug 0..1: she pulls"""
+    LONG = 6.9                                      # from the middle of her chest to her jaws, own units
+    N = 240
+
+    def __init__(self, grip, back, seconds, words=lambda t: {}, label='stubborn', kind='small', t0=-1.2):
+        super().__init__(kind, label)
+        self.grip, self.back, self.words, self.t0 = grip, back, words, t0
+        s, n, L = self.size, self.N, self.LONG * self.size
+        G = grip(t0)
+        a = math.radians(back(t0))
+        c, v = [G[0] + math.sin(a) * L, 3 * s, G[2] + math.cos(a) * L], [0.0, 0.0, 0.0]
+        spots, swing = {}, {}
+        self.log = []
+        for i in range(round((seconds + .2 - t0) * n) + 1):
+            t = t0 + i / n
+            w, G = words(t), grip(t)
+            h = math.radians(back(t) + w.get('round', 0.0))
+            want = [G[0] + math.sin(h) * L, 0, G[2] + math.cos(h) * L]
+            k = 60 * w.get('strong', .15)
+            floor = max(3 * s, G[1] - 4.5 * s)
+            f = [k * (want[0] - c[0]) - 7 * v[0], 260 * (floor - c[1]) - 16 * v[1], k * (want[2] - c[2]) - 7 * v[2]]
+            v = [p + q / n for p, q in zip(v, f)]
+            was = list(c)
+            c = [p + q / n for p, q in zip(c, v)]
+            c[1] = max(c[1], 2.6 * s)
+            d = [p - q for p, q in zip(c, G)]
+            m = math.sqrt(sum(q * q for q in d))
+            c = [g + q * L / m for g, q in zip(G, d)]
+            v = [(p - q) * n for p, q in zip(c, was)]
+            yaw = math.degrees(math.atan2(c[0] - G[0], c[2] - G[2]))
+            pitch = math.degrees(math.asin(max(-1, min(1, (G[1] - c[1]) / L))))
+            for j, q in enumerate(da.LEGS):         # where each foot is on the ground
+                r = da.app(da.rot((0, yaw, 0)), [self.tip[q][0] * s, 0, (self.tip[q][2] * (1 - .25 * min(1, max(0, pitch / 45)))) * s])
+                home = (c[0] + r[0], c[2] + r[2])
+                at = spots.setdefault(q, home)
+                far = math.dist(at, home)
+                if q in swing:
+                    u, a0 = swing[q]
+                    u += 1 / n / .10
+                    to = (home[0] + .05 * v[0], home[1] + .05 * v[2])
+                    if u >= 1:
+                        spots[q] = to
+                        del swing[q]
+                    else:
+                        swing[q] = (u, a0)
+                        e = u * u * (3 - 2 * u)
+                        spots[q] = tuple(p + (o - p) * e for p, o in zip(a0, to))
+                elif w.get('trot', 0) > .5 or w.get('plant', 0) > .5:
+                    if far > (1.0 if w.get('trot', 0) > .5 else .8) * (1 + .12 * (j % 3)) and sum(1 for o in swing) < 3 and not ({q[0] + str(int(q[1]) + 1), q[0] + str(int(q[1]) - 1), ('r' if q[0] == 'l' else 'l') + q[1]} & set(swing)):
+                        swing[q] = (0.0, at)
+                elif far > 1.25:                    # it trails
+                    spots[q] = tuple(o + (p - o) * 1.25 / far for p, o in zip(at, home))
+            lift = {q: math.sin(math.pi * swing[q][0]) * .55 if q in swing else 0.0 for q in da.LEGS}
+            self.log.append((tuple(c), near(yaw, self.log[-1][1]) if self.log else yaw, pitch, {q: (*spots[q], lift[q]) for q in da.LEGS}))
+
+    def at_time(self, t):
+        x = min(max((t - self.t0) * self.N, 0), len(self.log) - 1.001)
+        i = int(x)
+        a, b, k = self.log[i], self.log[i + 1], x - i
+        return mix(a[0], b[0], k), mix(a[1], b[1], k), mix(a[2], b[2], k), {q: mix(a[3][q], b[3][q], k) for q in a[3]}
+
+    def pose(self, t):
+        s, w = self.size, dict(self.words(t))
+        c, yaw, pitch, spots = self.at_time(t)
+        for k in ('round', 'strong', 'trot'):
+            w.pop(k, 0)
+        plant, paddle, tug = w.pop('plant', 0.0), w.pop('paddle', 0.0), w.pop('tug', 0.0)
+        head = w.pop('head', ZERO)
+        up = ease(pitch, 14, 34)                    # how much of her front is off the ground
+        body = pitch * .84 + 6 * tug
+        turn, feet = da.mul(da.rot((0, yaw, 0)), da.rot((-body, 0, 0))), {}
+        for k in da.LEGS:
+            e = 1 if k[0] == 'l' else -1
+            air = {'1': ease(pitch, 8, 20), '2': ease(pitch, 16, 32) * (1 - plant), '3': 0.0}[k[1]]
+            x, z, h = spots[k]
+            run = math.sin(2 * math.pi * 4.6 * t + (0 if k in ('l1', 'r2', 'l3') else math.pi))
+            q = da.app(turn, [e * (abs(self.tip[k][0]) * .72 + .3 * paddle * run) * s, (-2.3 + .5 * paddle * run) * s, (self.tip[k][2] * .7 + (-.6 if k[1] == '1' else 1.0) - 1.1 * paddle * run) * s])
+            hang = tuple(i + j for i, j in zip(c, q))
+            hang = (hang[0], max(hang[1], self.ANKLE * s), hang[2])
+            feet[k] = (mix((x, self.ANKLE * s + h, z), hang, air), mix((0, 1, 0), tuple(da.app(turn, (0, .8, -.4))), air))
+        w.setdefault('belly', ZERO)
+        w['belly'] = (w['belly'][0] - .62 * body * up - 3 * tug, *w['belly'][1:])
+        w['waist'] = (-.30 * body * up, 0, 0)
+        return self.pose_at(yaw, body, w.pop('roll', 0.0), feet, jaws_at=self.grip(t), head=(head[0] + (pitch - body), *head[1:]), jaws=w.pop('jaws', -3), **w)

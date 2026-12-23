@@ -34,12 +34,12 @@ CHIN = (-2.0, -1.0, -1.85)                          # a folded feeler, from its 
 
 
 # --- the stage all scenes of this fight share: it sits at (0, 0), looks up the stream and half to the camera, which stands on the sunny side, at +x
-YAW = 220
+YAW, TURNED = 220, 158                              # how it sits at first, and after they have turned it round (rhino_pull)
 
 
-def LOC(n, f, up=None):
+def LOC(n, f, up=None, yaw=YAW):
     """A place in its own terms on the stage: n towards the camera (its own right side), f ahead of it."""
-    a = math.radians(YAW)
+    a = math.radians(yaw)
     x, z = -n * math.cos(a) - f * math.sin(a), n * math.sin(a) - f * math.cos(a)
     return (x, z) if up is None else (x, up, z)
 
