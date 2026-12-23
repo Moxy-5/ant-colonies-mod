@@ -306,3 +306,13 @@ class Trundle:
         w = 2 * math.pi * (self.beat(t) - .1)
         return dict(up=go * .16 * math.cos(2 * w), roll=2.6 * go * math.sin(w), yaw=1.8 * go * math.sin(w - .5), pitch=.8 * go * math.sin(2 * w + .6), neck=(.9 * go * math.sin(2 * w - .4), -1.6 * go * math.sin(w - .9), 0),
                     head=(1.4 * go * math.sin(2 * w - .9), -1.4 * go * math.sin(w - 1.3), 0))
+
+
+def stage_model(kind='rhino'):
+    """The model as the film's stage takes it (the other fights' kits have the same way in)."""
+    a = Rhino()
+    d = a.data()
+    for out, src in zip(d['bones'], a.bones):
+        out['pivot'], out['parent'], out['rotation'] = src['pivot'], src.get('parent'), src.get('rotation')
+    d['unit'] = a.size / da.SIZE.get(kind, 1.0) / da.PER_BLOCK
+    return d
