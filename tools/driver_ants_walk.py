@@ -1,11 +1,12 @@
 """The driver ants' walk, on any path. The feel is the user's and Astra's termite walk (Termites 2.0, tools/termite_movement.py on
 codex/astra-colonies): a foot that is down stays on its spot of the ground, the steps are not quite even, the feelers go into a turn first,
 then the head, then the body, and the belly comes last. New for the ants: quicker, a waist that bends in two places, and feelers that
-tap the ground ahead by turns, each held on its spot for a moment.   python tools/driver_ants_walk.py OUT [check|sheet|film|slow]  (film and slow can run side by side)
+tap the ground ahead by turns, each held on its spot for a moment.   python tools/driver_ants_walk.py OUT [check|sheet|film|slow] [small medium soldier queen] [halt]  (film and slow can run side by side)
 
     w = Walk(Ant('medium'), path)      path(t) -> (x, z, heading in degrees, + to her right as Actor.yaw), stage units
     pose = w.pose(t)                   also puts the ant in her place on the stage
 """
+import bisect
 import math
 import sys
 from pathlib import Path
@@ -15,7 +16,12 @@ import driver_ants as da  # noqa: E402
 
 TRIPOD = {'l1': 0, 'r2': 0, 'l3': 0, 'r1': .5, 'l2': .5, 'r3': .5}
 # period: seconds a stride; travel: how far a stride goes; lift: how high a foot comes; all but the period in her own model's units
-GAITS = {'medium': dict(period=.36, travel=7.3, lift=1.5, up=-.1)}
+# touch: where a feeler taps (outwards, forward of the middle of her), head: how low she carries it, heavy: how much it nods and swings
+# The medium worker's is the user's "perfect" (22 December): locked. The others are first settings on the same rules.
+GAITS = {'medium': dict(period=.36, travel=7.3, lift=1.5, up=-.1, touch=(2.6, 7.9), head=-7, chest=-3, heavy=1.0),
+         'small': dict(period=.25, travel=5.6, lift=1.2, up=-.1, touch=(2.1, 7.8), head=-7, chest=-3, heavy=.6),
+         'soldier': dict(period=.62, travel=7.0, lift=1.7, up=.1, touch=(3.2, 7.9), head=-5, chest=-3, heavy=1.7),
+         'queen': dict(period=1.1, travel=3.6, lift=.9, up=0.0, touch=(3.3, 13.4), head=-6, chest=0, heavy=.7)}
 DOWN = .58                                          # the part of a stride a foot is down: more than half, so three always are
 TAP = .18                                           # the same for a feeler's tip
 
@@ -26,15 +32,22 @@ def smooth(v):
 
 
 class Walk:
-    def __init__(self, ant, path, **gait):
-        self.a, self.path = ant, path
+    def __init__(self, ant, path, pace=None, **gait):
+        """pace(t): how much of her full walk she walks at t, 0 (standing, all feet down) to 1. Give heading_path the same one."""
+        self.a, self.path, self.pace = ant, path, pace
         self.g = {**GAITS.get(ant.name, {}), **gait}
         self.period = self.g['period']
         self.tip = {}
         for s in 'lr':
             b = ant.model.by[f'antenna_{da.SIDE[s]}_2']
-            far = min(b['cubes'], key=lambda c: c['origin'][2])
-            self.tip[s] = (b['name'], tuple(far['origin'][i] + far['size'][i] / 2 for i in range(3)))
+            ends = [tuple(c['origin'][i] + c['size'][i] / 2 for i in range(3)) for c in b['cubes']]
+            self.tip[s] = (b['name'], max(ends, key=lambda q: math.dist(q, b['pivot'])))     # the queen's are folded back
+
+        if pace:
+            self.t0, self.n, done = -2.0, 200, [-2.0 / self.period]
+            for i in range(32 * self.n):
+                done.append(done[-1] + max(0.0, pace(self.t0 + (i + .5) / self.n)) / self.n / self.period)
+            self.done = done
 
     @staticmethod
     def speed(ant, **gait):
@@ -43,9 +56,17 @@ class Walk:
 
     # --- the beat: strides done at t, a little uneven, and the time of a beat -------------------------------------------
     def strides(self, t):
+        if self.pace:
+            f = min(max((t - self.t0) * self.n, 0), len(self.done) - 1.001)
+            i = int(f)
+            return self.done[i] + (self.done[i + 1] - self.done[i]) * (f - i)
         return t / self.period + .024 / self.period * math.sin(3.3 * t)
 
     def when(self, n):
+        if self.pace:
+            i = min(max(bisect.bisect_left(self.done, n), 1), len(self.done) - 1)
+            a, b = self.done[i - 1], self.done[i]
+            return self.t0 + (i - 1 + (min(max((n - a) / (b - a), 0), 1) if b > a else 1)) / self.n
         t = n * self.period
         for _ in range(12):
             t = n * self.period - .024 * math.sin(3.3 * t)
@@ -81,19 +102,21 @@ class Walk:
         a, g, P = self.a, self.g, self.period
         now = self.path(t)
         a.at, a.yaw = (now[0], now[1]), now[2]
+        go = smooth(self.pace(t) / .3) if self.pace else 1.0     # stopping: a foot in the air comes down where it is
         feet = {}
         for k, off in TRIPOD.items():
             home = (a.tip[k][0], -a.tip[k][2])
             spot, v = self.stepped(t, off, DOWN, lambda s, home=home: self.out(self.path(s), home))
             x, f = self.back(now, spot)
-            feet[k] = (x - home[0], g['lift'] * math.sin(math.pi * v) ** 1.3, f - home[1])
+            feet[k] = (x - home[0], go * g['lift'] * math.sin(math.pi * v) ** 1.3, f - home[1])
         self.feet = feet
         ahead = lambda s: self.path(t + s * P)[2]  # noqa: E731    her heading so many strides from now
         beat = lambda k, late=0.0: math.sin(2 * math.pi * (k * (self.strides(t) - late) - .5 * DOWN))  # noqa: E731
         look = -.62 * (ahead(.75) - now[2])              # the kit's turns are + to her left
         trail = [now[2] - ahead(-.35), ahead(-.35) - ahead(-.8)]
+        h = g['heavy']
         kw = dict(up=g['up'] + .09 * beat(2), roll=.9 * beat(1), yaw=1.1 * beat(1, .1), feet=feet,
-                  chest=(-3, .3 * look, 0), head=(-7 + 1.1 * beat(2, .12), .7 * look - 1.6 * beat(1, .16), 0),
+                  chest=(g['chest'], .3 * look, 0), head=(g['head'] + 1.1 * h * beat(2, .12), .7 * look - 1.6 * h * beat(1, .16), 0),
                   waist=(0, .75 * trail[0] - 1.6 * beat(1, .15), 0), belly=(1.2 * beat(2, .2), .8 * trail[1] - 2.4 * beat(1, .27), 0))
         p = a.pose(**kw)
         self.missed = dict(a.missed)
@@ -105,8 +128,9 @@ class Walk:
             def spot(at, side=side):
                 st = self.path(at)
                 r = math.radians(.55 * (self.path(at + 1.1 * P)[2] - st[2]))
-                x, f = side * 2.6, 7.9
-                return self.out(st, (x * math.cos(r) - (f - 5) * math.sin(r), 5 + (f - 5) * math.cos(r) + x * math.sin(r)))
+                x, f = side * g['touch'][0], g['touch'][1]
+                m = f - 2.9                                    # the turn's middle: her head
+                return self.out(st, (x * math.cos(r) - (f - m) * math.sin(r), m + (f - m) * math.cos(r) + x * math.sin(r)))
             q, v = self.stepped(t, .30 + .5 * i, TAP, spot)     # each comes down just before the front foot on her other side
             x, f = self.back(now, q)
             rise = math.sin(math.pi * v)
@@ -150,7 +174,7 @@ class Walk:
         put(v)
 
 
-def heading_path(heading, speed, start=(0.0, 0.0), t0=-2.0, t1=20.0, n=200):
+def heading_path(heading, speed, start=(0.0, 0.0), t0=-2.0, t1=30.0, n=200, pace=None):
     """A path from her heading over time (degrees): she always walks the way she faces, and
     slower the harder she turns, or the feet on the outside would step past each other."""
     xs, zs, x, z = [], [], 0.0, 0.0
@@ -159,7 +183,7 @@ def heading_path(heading, speed, start=(0.0, 0.0), t0=-2.0, t1=20.0, n=200):
         zs.append(z)
         t = t0 + (i + .5) / n
         a, bend = math.radians(heading(t)), abs(heading(t + .1) - heading(t - .1)) * 5
-        go = speed * (1 - .5 * smooth(bend / 95)) / n
+        go = speed * (1 - .5 * smooth(bend / 95)) / n * (max(0.0, pace(t)) if pace else 1)
         x, z = x - math.sin(a) * go, z - math.cos(a) * go
     i0 = round(-t0 * n)
     ox, oz = xs[i0] - start[0], zs[i0] - start[1]
@@ -179,12 +203,18 @@ def heading(t):
     return 13 * math.sin(2.1 * (t - 1.4)) * smooth((t - 1.4) / .5) * smooth((4.4 - t) / .6) - 125 * smooth((t - 4.2) / 2.0)
 
 
-def walker(name='medium', head=heading, start=(-20, 42)):
+def walker(name='medium', head=heading, start=(-20, 42), pace=None):
     a = da.Ant(name)
-    return a, Walk(a, heading_path(head, Walk.speed(a), start))
+    slow = min(1.0, .36 / GAITS[name]['period'])     # about 22 degrees a stride is what the legs can turn: slow ones bend less
+    return a, Walk(a, heading_path(lambda t: slow * head(t), Walk.speed(a), start, pace=pace), pace)
 
 
-def check(seconds=SECONDS, fps=60, **kw):
+def halt(t):
+    """A pace with a stop in it: she stands from 3 to 4.2 seconds."""
+    return 1 - smooth((t - 2.6) / .4) + smooth((t - 4.2) / .4)
+
+
+def check(seconds=SECONDS, fps=30, **kw):
     a, w = walker(**kw)
     last, slide, down_min, low, tipmax, missed, turn = {}, 0.0, 6, 9.0, 0.0, {}, {}
     prev, near, cross = None, 99.0, -99.0
@@ -234,6 +264,7 @@ def follow(a, k=1.0):
     """The film's two cameras, going along with her: beside and in front, and from above."""
     x, z = a.at
     at = [x, 1.6, z]
+    k *= 4 if a.name == 'queen' else a.size / .62
     return [{'from': [x + 34 * k, 17 * k, z - 32 * k], 'to': at, 'fov': 20}, {'from': [x + .1, 60 * k, z + 3], 'to': at, 'fov': 20}]
 
 
@@ -272,6 +303,9 @@ def shoot(out, what, seconds=SECONDS, **kw):
 
 
 if __name__ == '__main__':
-    out, what = sys.argv[1], (sys.argv[2:] or ['check', 'sheet'])
-    for x in what:
-        check() if x == 'check' else shoot(out, x)
+    out = sys.argv[1]
+    names = [x for x in sys.argv[2:] if x in GAITS] or ['medium']
+    stop = {'pace': halt} if 'halt' in sys.argv else {}
+    for x in [x for x in sys.argv[2:] if x not in GAITS and x != 'halt'] or ['check', 'sheet']:
+        for who in names:
+            check(name=who, **stop) if x == 'check' else shoot(out, x, name=who, **stop)
