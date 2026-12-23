@@ -1,0 +1,84 @@
+<!doctype html><meta charset=utf-8><body style="margin:0;background:#000"><script>/*THREE*/</script><script>
+// The stage of the living curtain (tools/driver_ants_curtain_film.py). Everything is in blocks, y up, as in curtain.json.
+// The light on an ant is made as Minecraft's own entity light is (two fixed lights and a floor of 0.4), times the light that gets in to
+// her ("open"), plus the shine: a whitening of the faces that throw the light at the eye (the game can do it with its white overlay).
+const D=/*DATA*/0,W=D.w,H=D.h;
+const T3=THREE,M4=T3.Matrix4,V3=T3.Vector3,Q4=T3.Quaternion;
+const r=new T3.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setPixelRatio(D.ss||1);r.setSize(W,H);document.body.appendChild(r.domElement);
+r.outputEncoding=T3.LinearEncoding;
+const scene=new T3.Scene();scene.background=new T3.Color(D.sky||0x120c08);
+const cam=new T3.PerspectiveCamera(40,W/H,.01,60);
+const waits=[];
+const U={look:{value:new T3.Vector4(...(D.look||[1,.30,.62,1]))},warm:{value:new T3.Vector3(...(D.warm||[1,.95,.86]))},eye:{value:new V3()},lamp:{value:new T3.Vector4(0,1.2,3,9)}};
+const LIGHT=`
+ uniform vec4 look; uniform vec3 warm; uniform vec4 lamp;
+ float vanilla(vec3 n){vec3 a=normalize(vec3(.2,1.,-.7)),b=normalize(vec3(-.2,1.,.7));return min(1.,.4+.6*(max(0.,dot(a,n))+max(0.,dot(b,n))));}
+ float lampOn(vec3 p){return clamp(1.12-distance(p,lamp.xyz)/lamp.w,.16,1.);}`;
+function antMat(tex){return new T3.ShaderMaterial({uniforms:{map:{value:tex},...U},side:T3.DoubleSide,
+ vertexShader:`attribute vec2 info;varying vec2 vU;varying vec3 vN;varying vec3 vP;varying vec2 vI;
+  void main(){vU=uv;vI=info;vec4 p=modelMatrix*instanceMatrix*vec4(position,1.);vP=p.xyz;vN=normalize(mat3(instanceMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*p;}`,
+ fragmentShader:`uniform sampler2D map;uniform vec3 eye;varying vec2 vU;varying vec3 vN;varying vec3 vP;varying vec2 vI;${LIGHT}
+  void main(){vec4 c=texture2D(map,vU);if(c.a<.1)discard;vec3 n=normalize(vN),e=normalize(eye-vP);if(dot(n,e)<0.)n=-n;
+   float open=vI.x;float l=vanilla(n)*mix(1.-look.z,1.,open)*lampOn(vP);
+   vec3 toL=normalize(lamp.xyz-vP);vec3 up=normalize(vec3(0.,1.,.35));
+   float s=pow(max(0.,dot(n,normalize(toL+e))),10.)*.75+pow(max(0.,dot(n,normalize(up+e))),6.)*.55;
+   float rim=pow(1.-max(0.,dot(n,e)),3.)*.25;
+   float sh=clamp((s+rim)*look.y*open*vI.y,0.,.55);
+   vec3 col=c.rgb*look.x*l;col=mix(col,vec3(.78,.80,.86)*lampOn(vP),sh);
+   gl_FragColor=vec4(col*warm,1.);}`});}
+const roomMat=(tex)=>new T3.ShaderMaterial({uniforms:{map:{value:tex},...U},side:T3.DoubleSide,vertexColors:true,
+ vertexShader:`varying vec2 vU;varying vec3 vC;varying vec3 vP;void main(){vU=uv;vC=color;vP=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
+ fragmentShader:`uniform sampler2D map;varying vec2 vU;varying vec3 vC;varying vec3 vP;${LIGHT}
+  void main(){vec4 c=texture2D(map,vU);gl_FragColor=vec4(c.rgb*vC*lampOn(vP)*warm,1.);}`});
+// --- the bodies: one instanced mesh per size and bone
+const FV={west:[[1,1,1],[1,1,0],[1,0,0],[1,0,1]],east:[[0,1,0],[0,1,1],[0,0,1],[0,0,0]],north:[[1,1,0],[0,1,0],[0,0,0],[1,0,0]],
+ south:[[0,1,1],[1,1,1],[1,0,1],[0,0,1]],up:[[1,1,1],[0,1,1],[0,1,0],[1,1,0]],down:[[1,0,0],[0,0,0],[0,0,1],[1,0,1]]};
+const KIND={};
+for(const [name,a] of Object.entries(D.models)){
+ const im=new Image(),tex=new T3.Texture(im);tex.magFilter=tex.minFilter=T3.NearestFilter;tex.generateMipmaps=false;waits.push(new Promise(ok=>{im.onload=()=>{tex.needsUpdate=true;ok()}}));im.src=a.png;
+ const mat=antMat(tex),N=D.room_for[name]||1;
+ const k=KIND[name]={bones:a.bones,unit:a.unit,n:0,mesh:[],info:new T3.InstancedBufferAttribute(new Float32Array(N*2),2),index:{},N};
+ a.bones.forEach((b,i)=>k.index[b.name]=i);
+ a.bones.forEach((b,bi)=>{const P=[],Nn=[],Uv=[];
+  for(const q of b.cubes)for(const f in FV){const uv=q.uv[f];if(!uv)continue;const [u,v,us,vs]=uv;
+   const p=FV[f].map(([x,y,z])=>{const c=q.c[x*4+y*2+z];return [-c[0],c[1],c[2]]}),t=[[u+us,v],[u,v],[u,v+vs],[u+us,v+vs]];
+   const mid=[0,1,2].map(i=>q.c.reduce((s,c)=>s+(i?c[i]:-c[i]),0)/8),fm=[0,1,2].map(i=>p.reduce((s,c)=>s+c[i],0)/4);
+   const e1=[0,1,2].map(i=>p[1][i]-p[0][i]),e2=[0,1,2].map(i=>p[3][i]-p[0][i]);
+   let n=[e1[1]*e2[2]-e1[2]*e2[1],e1[2]*e2[0]-e1[0]*e2[2],e1[0]*e2[1]-e1[1]*e2[0]];const l=Math.hypot(...n)||1;
+   const s=(n[0]*(fm[0]-mid[0])+n[1]*(fm[1]-mid[1])+n[2]*(fm[2]-mid[2]))<0?-1:1;n=n.map(v=>v*s/l);
+   for(const i of (s>0?[0,1,2,0,2,3]:[0,2,1,0,3,2])){P.push(...p[i]);Nn.push(...n);Uv.push(t[i][0]/a.tw,1-t[i][1]/a.th);}}
+  if(!P.length){k.mesh.push(null);return;}
+  const g=new T3.BufferGeometry();g.setAttribute('position',new T3.Float32BufferAttribute(P,3));g.setAttribute('normal',new T3.Float32BufferAttribute(Nn,3));g.setAttribute('uv',new T3.Float32BufferAttribute(Uv,2));
+  g.setAttribute('info',k.info);const m=new T3.InstancedMesh(g,mat,N);m.frustumCulled=false;scene.add(m);k.mesh.push(m);});}
+// --- a pose: each frame's bone moves, worked out once, x turned round (the file's x is mirrored)
+const RAD=Math.PI/180;
+function boneMats(kind,frame){const k=KIND[kind],out=[];
+ k.bones.forEach((b,i)=>{const v=frame[b.name]||[0,0,0,0,0,0],p=b.pivot,rr=b.rotation||[0,0,0];
+  // file: X by -rx, Y by +ry, Z by -rz, in that order; mirrored in x: X stays, Y and Z change sign
+  const m=new M4().makeTranslation(-p[0]-v[3],p[1]+v[4],p[2]+v[5]);
+  m.multiply(new M4().makeRotationZ((v[2]+rr[2])*RAD)).multiply(new M4().makeRotationY(-(v[1]+rr[1])*RAD)).multiply(new M4().makeRotationX(-(v[0]+rr[0])*RAD));
+  m.multiply(new M4().makeTranslation(p[0],-p[1],-p[2]));
+  if(b.parent)m.premultiply(out[k.index[b.parent]]);out.push(m);});
+ return out;}
+const POSE={};
+for(const [kind,ps] of Object.entries(D.poses))if(KIND[kind]){POSE[kind]={};for(const [n,p] of Object.entries(ps))POSE[kind][n]={T:p.seconds,loop:p.loop!==false,f:p.frames.map(f=>boneMats(kind,f))};}
+function between(a,b,k,o){const x=a.elements,y=b.elements,z=o.elements;for(let i=0;i<16;i++)z[i]=x[i]+(y[i]-x[i])*k;return o;}
+const tmp=new M4(),sm=new M4(),one=new V3(1,1,1);
+function begin(){for(const k of Object.values(KIND))k.n=0;}
+/** Draws one body: kind, pose name, seconds into it, place, turn, light that gets in, shine, and (pose2, k) a blend towards another pose. */
+function put(kind,pose,t,at,q,open=1,shine=1,pose2=null,t2=0,mixk=0,scale=1){
+ const k=KIND[kind];if(!k||k.n>=k.N)return;const i=k.n++;const P=POSE[kind][pose];if(!P)throw new Error('no pose '+kind+' '+pose);
+ const u=k.unit*scale;sm.compose(at,q,one);sm.scale(new V3(u,u,u));
+ const pick=(P,t)=>{const n=P.f.length;let f=P.loop?((t/P.T)%1+1)%1*n:Math.min(.99999,Math.max(0,t/P.T))*(n-1);const a=Math.floor(f);return [P.f[a%n],P.f[(a+1)%n],f-a];};
+ const A=pick(P,t),B=mixk>0?pick(POSE[kind][pose2],t2):null,t4=put.t4||(put.t4=new M4());
+ k.mesh.forEach((m,b)=>{if(!m)return;between(A[0][b],A[1][b],A[2],tmp);if(B){between(B[0][b],B[1][b],B[2],t4);between(tmp,t4,mixk,tmp);}
+  tmp.premultiply(sm);m.setMatrixAt(i,tmp);});
+ k.info.setXY(i,open,shine);}
+function end(){for(const k of Object.values(KIND)){k.info.needsUpdate=true;for(const m of k.mesh)if(m){m.count=k.n;m.instanceMatrix.needsUpdate=true;m.visible=k.n>0;}}}
+/*ROOM*/
+/*ACTS*/
+function look(c){cam.fov=c.fov;cam.position.set(...c.from);cam.lookAt(...c.to);cam.updateProjectionMatrix();U.eye.value.set(...c.from);if(c.lamp)U.lamp.value.set(...c.lamp);if(c.look)U.look.value.set(...c.look);}
+window.ready=Promise.all(waits).then(()=>1);
+/** act: a function of this page's by name; arg: what it is told; cams: the views. */
+window.shot=(act,arg,cams)=>{begin();ACTS[act](arg);end();return cams.map(c=>{look(c);r.render(scene,cam);return r.domElement.toDataURL('image/jpeg',.94).slice(23);});};
+</script>
