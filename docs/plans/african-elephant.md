@@ -13,7 +13,7 @@ Fun first: every number here is a pick. Code: `AfricanElephantEntity` (its body,
   is done there; each of the others goes to a spot of its own round it, a calf wherever its mother is.
 - **Its day.** Feeding places within 56 blocks of home, one to two minutes at each: cropping grass (a tall one to a short one,
   the ground is never bared), tearing leaves from a crown over its head (the crown stays whole). At 10:00 to the water once
-  a day (looked for within 72 blocks), three drinks and a dust bath. Midday in the shade, fanning its ears. From 20:00 to
+  a day (looked for within 72 blocks): three drinks, a shower over its own back, and a dust bath while it is wet. Midday in the shade, fanning its ears. From 20:00 to
   4:00 it lies asleep, one grown one on its feet at a time.
 - **Its temper.** It notices a player at 16 blocks (8 when they crouch) and stares, ears out. At 9 (11 with calves) the cows
   close round the calves and the nearest grown one slaps its ears, stomps, rushes and stops short, and trumpets. Whoever then
@@ -31,6 +31,20 @@ Fun first: every number here is a pick. Code: `AfricanElephantEntity` (its body,
   elephants (calves on the way counted) live within 48 blocks. A calf is a teen after 8 days, grown after 16. A male calf
   has one chance in ten of growing into an old tusker.
 - **Its body** stays as a carcass of 100 bites; hyenas and vultures eat it, and it rots away in a day like the others.
+
+## Its trunk
+
+- **A clip moves the body, the trunk is laid live over it** (`client/trunk/TrunkPlay`), so its tip meets the real water, up to about
+  a block under the bank. Scenes are data: written and filmed in Python (`tools/elephant_trunk_scenes.py`, `tools/water_spray.py`),
+  then `python tools/water_spray.py bake` writes the two clips, `assets/antcolonies/trunk/african_elephant.json` and the test's
+  numbers. Change a scene there, never in the clip file. They are written for the bull and fitted to the cow and the tusker.
+- **The water** (`client/WaterJet`) knows no animal: `blow` once a client tick. Use it for every squirt and shower to come.
+- **To look at one**: `/summon antcolonies:african_elephant ~ ~ ~ {Led:1b,Doing:6b}` drinks over and over, `Doing:14b` showers. In
+  the running game: `tools/film/elephant_water.film`.
+- **Agreed next** (the user, 2026-12-23). Family: hello (trunk to the other's mouth), mom's touch, trunk wrestling. Calf and mud:
+  "what is this thing on my face?", the baby drink (kneels, drinks by mouth), mud bath. You and food: the sniff, taking any fruit
+  from a hand (only a calm one; it builds trust; filmed already, `apple`), picking figs, waterberries and doum nuts. Later:
+  spraying other elephants, carrying branches.
 
 ## How its size is handled
 

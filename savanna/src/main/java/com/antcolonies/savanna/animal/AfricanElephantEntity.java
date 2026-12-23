@@ -85,12 +85,14 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, HasLife {
     /** What it is doing (synced). Calm is standing, or on the move. */
     public static final byte CALM = 0, REST_DOWN = 1, REST = 2, REST_UP = 3, FEED = 4, BROWSE = 5, DRINK = 6, DUST = 7,
-            EAR_FAN = 8, ALERT = 9, TRUMPET = 10, FLARE = 11, GORE = 12, SHOVE = 13;
+            EAR_FAN = 8, ALERT = 9, TRUMPET = 10, FLARE = 11, GORE = 12, SHOVE = 13, SHOWER = 14;
     /** Each doing's clip, by its number (calm: standing, {@code idle}). */
     static final String[] DOING_CLIPS = {"idle", "rest_down", "rest", "rest_up", "feed_ground", "browse_high", "drink", "dust_bath",
-            "ear_fan", "mood_alert", "trumpet", "threat_flare", "tusk_gore", "tree_shove"};
+            "ear_fan", "mood_alert", "trumpet", "threat_flare", "tusk_gore", "tree_shove", "shower"};
     /** The clips' beats (clip ticks, Neon's card): the grass is plucked, the call, the dust thrown, the stomp, the tusks' hit, the push. */
     static final int PLUCK_AT = 28, CALL_AT = 6, DUST_AT = 34, STOMP_AT = 14, GORE_AT = 12, PUSH_AT = 16, FAN_AT = 2, SIGH_AT = 24;
+    /** Drinking and showering ({@code tools/water_spray.py}): the water sucked up, blown into its mouth and swallowed; blown over its back, twice. */
+    static final int SUCK_AT = 31, SQUIRT_AT = 85, GULP_AT = 115, BLOW_AT = 88, BLOW_AGAIN_AT = 112;
 
     /**
      * Its looks: each model, the share of a grown one's size the model is made at (the calf's 0.47), its box and eye height at
@@ -241,6 +243,8 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
     private long pushFrom = Long.MIN_VALUE;
     /** Led by a game test ("Led:1b"): its own goals are off, so only where it is sent moves it. */
     public boolean led;
+    /** Led, the doing it does over and over ("Led:1b,Doing:6b" drinks, 14b showers): to look at one, in the game or a film. */
+    private byte ledDoes;
 
     /** Where its eyes go (drawn only, {@code client/AfricanElephantModel}). */
     public final Attention attention = new Attention(20.0, AfricanElephantEntity::catchesEye);
@@ -582,6 +586,11 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
         return entityData.get(DATA_DOING);
     }
 
+    /** Counts its doings, so each is known from the one before (drawing only). */
+    public int doingId() {
+        return entityData.get(DATA_DOING_ID);
+    }
+
     /** Starts a doing and its clip; the one it is on already goes on, unless it is a one-shot that has played out (it plays again). */
     public void setDoing(byte doing) {
         byte now = doing();
@@ -875,6 +884,9 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
             findHome();
         }
         if (led) {
+            if (ledDoes != CALM && playedOut()) {
+                setDoing(ledDoes);
+            }
             return;
         }
         if (alarm != null && tickCount > alarmUntil + 5) {
@@ -892,7 +904,7 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
         }
     }
 
-    /** What its clips do at their own beats: the call, the stomp, the dust over its back, the drops off its trunk. */
+    /** What its clips do at their own beats: the call, the stomp, the dust over its back, the sounds of its water. */
     private void beats() {
         int t = clipTick();
         if (!(level() instanceof ServerLevel level)) {
@@ -928,12 +940,19 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
                     playSound(SoundEvents.SAND_FALL, 1.0F, 0.6F);
                 }
             }
+            // (the water itself is each player's own: client/trunk/TrunkPlay)
             case DRINK -> {
-                Vec3 tip = trunkTip();
-                if (t == 14) {
+                if (t == SUCK_AT || t == GULP_AT) {
                     playSound(SoundEvents.GENERIC_DRINK, 1.0F, 0.5F);
-                } else if (t > 40 && t < 60 && t % 4 == 0) {
-                    level.sendParticles(ParticleTypes.FALLING_WATER, tip.x, getY() + getBbHeight() * 0.45, tip.z, 3, 0.15, 0.1, 0.15, 0.0);
+                } else if (t == SQUIRT_AT) {
+                    playSound(SoundEvents.GENERIC_SPLASH, 0.35F, 1.3F);
+                }
+            }
+            case SHOWER -> {
+                if (t == SUCK_AT) {
+                    playSound(SoundEvents.GENERIC_DRINK, 1.0F, 0.5F);
+                } else if (t == BLOW_AT || t == BLOW_AGAIN_AT) {
+                    playSound(SoundEvents.GENERIC_SPLASH, 0.7F, 1.1F);
                 }
             }
             default -> {
@@ -1100,6 +1119,7 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
         }
         if (led) {
             tag.putBoolean("Led", true);
+            tag.putByte("Doing", ledDoes);
         }
     }
 
@@ -1120,6 +1140,10 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
         carrying = tag.contains("carrying") ? tag.getInt("carrying") : -1;
         pushFrom = tag.contains("push_from") ? tag.getLong("push_from") : Long.MIN_VALUE;
         led = tag.getBoolean("Led");
+        ledDoes = led ? (byte) Mth.clamp(tag.getByte("Doing"), CALM, DOING_CLIPS.length - 1) : CALM;
+        if (ledDoes != CALM) {
+            setDoing(ledDoes);
+        }
     }
 
     /** Sends a led one somewhere at a walk (tests). */

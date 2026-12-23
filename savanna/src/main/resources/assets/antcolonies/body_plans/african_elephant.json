@@ -128,6 +128,8 @@
    ["browse_high", "idle"],
    ["idle", "drink"],
    ["drink", "idle"],
+   ["idle", "shower"],
+   ["shower", "idle"],
    ["idle", "dust_bath"],
    ["dust_bath", "idle"],
    ["idle", "tusk_gore"],

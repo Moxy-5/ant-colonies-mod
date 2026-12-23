@@ -441,7 +441,7 @@ final class AfricanElephantGoals {
     /**
      * Its day with the herd. The leader's place and what is done there are hers ({@link AfricanElephantEntity#lead}); each goes
      * to a spot of its own round it (a bull 18 blocks off, a calf wherever its mother is), a little after the one before, and
-     * there does its part: feeding, drinking and dust bathing, standing in the shade fanning its ears, or lying asleep while
+     * there does its part: feeding, drinking, showering and dust bathing, standing in the shade fanning its ears, or lying asleep while
      * one of the grown ones stands watch.
      */
     static final class DayGoal extends ElephantGoal {
@@ -578,7 +578,7 @@ final class AfricanElephantGoals {
                     pause = 1;
                     return;
                 }
-                e.setDoing(acts < 3 ? AfricanElephantEntity.DRINK : AfricanElephantEntity.DUST);
+                e.setDoing(acts < 3 ? AfricanElephantEntity.DRINK : acts < 4 ? AfricanElephantEntity.SHOWER : AfricanElephantEntity.DUST);   // (wet, the dust sticks)
                 acts++;
                 pause = 30 + e.getRandom().nextInt(60);
             } else if (does == Does.FEED) {

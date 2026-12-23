@@ -192,42 +192,97 @@ def back_height(el, cell=2.0, jaw=False):
 
 
 class Shower:
-    """It has filled its trunk; swings it up over its head and blows the water over its own back, twice, side to side."""
-    length, zoom, look = 6.0, 1.0, ([0, 62, -14], [10, 62, 66])
+    """It fills its trunk as for a drink, swings it up over its head and blows the water over its own back, twice, side to side."""
+    UP = 2.65                                              # when the shower's own part begins, its trunk full
+    length, zoom, look = 6.0 + UP, 1.0, ([0, 62, -14], [10, 62, 66])
     BLOW = ((1.75, 2.7), (2.95, 3.7))
-    aim = [(0.00, [0, 14, -50, 17, 0, 0, -1, -.45, 1.0, .5, 0, 0]),
-           (0.40, [0, 9, -60, -10, 0, 0, -1, -.4, .9, .35, 1, 0]),
-           (1.65, [-5, 84, -62, -222, -.15, 0, -.2, -1, 1.1, .5, 1, 1]),
-           (2.65, [6, 85, -61, -226, .2, 0, -.2, -1, 1.1, .5, 1, 1]),
-           (3.65, [-6, 84, -62, -224, -.2, 0, -.2, -1, 1.1, .5, 1, 1]),
-           (4.75, [0, 24, -84, -60, 0, 0, -1, -.9, 1.0, .5, 1, 0]),
-           (5.65, [0, 14, -50, 17, 0, 0, -1, -.45, 1.0, .5, 0, 0])]
+    aim = ets.Drink.aim[:4] + [
+        (UP + 1.65, [-5, 84, -62, -222, -.15, 0, -.2, -1, 1.1, .5, 1, 1]),
+        (UP + 2.65, [6, 85, -61, -226, .2, 0, -.2, -1, 1.1, .5, 1, 1]),
+        (UP + 3.65, [-6, 84, -62, -224, -.2, 0, -.2, -1, 1.1, .5, 1, 1]),
+        (UP + 4.75, [0, 24, -84, -60, 0, 0, -1, -.9, 1.0, .5, 1, 0]),
+        (UP + 5.65, [0, 14, -50, 17, 0, 0, -1, -.45, 1.0, .5, 0, 0])]
+    speed, tight = 118.0, 1.0
+
+    def swell(self, t, i):
+        return ets.Drink.swell(self, t, i) if t < 4.0 else 0.0
 
     def hard(self, t):
-        return max(smooth((t - a) / .07) * (1 - smooth((t - b + .3) / .3)) for a, b in self.BLOW)
+        t -= self.UP
+        return max([smooth((t - a) / .07) * (1 - smooth((t - b + .3) / .3)) for a, b in self.BLOW] + [.045 * (.5 < t < .8)])
 
     def head(self, t):
+        fill, t = t, t - self.UP
+        dip = keyed([(0, 0), (1.2, 1), (3.05, 1), (4.0, 0)], fill)
+        draw = math.sin((fill - 1.5) * 1.9 * 2 * math.pi) * smooth((fill - 1.5) / .3) * (1 - smooth((fill - 2.8) / .3))
         up = keyed([(.4, 0), (1.6, 1), (3.65, 1), (4.8, 0)], t)
         sway = keyed([(1.0, 0), (1.7, -1), (2.65, 1), (3.65, -1), (4.4, 0)], t)
         shake = math.sin((t - 4.6) * 26) * bump(t, 4.55, 5.75)
         flap = bump(t, 1.6, 2.45) + bump(t, 2.75, 3.55)
-        shut = smooth((t - 1.8) / .15) * (1 - smooth((t - 4.0) / .3)) * .8 + bump(t, 4.75, 5.05) * .8
-        ear = 9 * up + 13 * flap + 14 * shake
-        return {'neck': ((-6 * up, 3 * sway, 0),), 'head': ((-9 * up, 4 * sway + 5 * shake, 3 * sway + 4 * shake),),
-                'jaw': ((11 * up, 0, 0),), 'ear_l': ((0, ear, 0),), 'ear_r': ((0, -(9 * up + 13 * flap - 14 * shake), 0),),
+        shut = max(bump(fill, .95, 1.25), smooth((t - 1.8) / .15) * (1 - smooth((t - 4.0) / .3)) * .8 + bump(t, 4.75, 5.05) * .8)
+        ear = 7 * dip + 9 * up + 13 * flap
+        return {'neck': ((6 * dip - 6 * up, 3 * sway, 0),), 'head': ((8 * dip + .8 * draw - 9 * up, 4 * sway + 5 * shake, 3 * sway + 4 * shake),),
+                'jaw': ((11 * up, 0, 0),), 'chest': ((.7 * draw, 0, 0),), 'ear_l': ((0, ear + 14 * shake, 0),), 'ear_r': ((0, 14 * shake - ear, 0),),
                 'lid_l': ((0, 0, 0), (0, -3.1 * shut, 0)), 'lid_r': ((0, 0, 0), (0, -3.1 * shut, 0))}
 
     def props(self, el):
-        return Water(self.length, trunk_nozzle(el, self, self.hard), back_height(el), speed=118.0).actors()
+        return Water(self.length, trunk_nozzle(el, self, self.hard), back_height(el), speed=self.speed, tight=self.tight).actors()
 
+
+def bake():
+    """What the game plays. The clips hold the body only (their trunk idles); TrunkScene.java lays the trunk over them, live."""
+    import json
+    el, assets = ets.Elephant(), ets.GEO.parent.parent
+    file = assets / 'animations/entity/african_elephant.animation.json'
+    clips, out = json.load(open(file, encoding='utf-8')), {}
+    for name, scene in (('drink', ets.Drink()), ('shower', Shower())):
+        n = round(scene.length * 20)
+        poses, bones = [el.body(scene, i / 20) for i in range(n + 1)], {}
+        for bone in clips['animations']['idle']['bones']:
+            for c, channel in ((0, 'rotation'), (1, 'position')):
+                vals = [[round(v, 3) + 0.0 for v in p.get(bone, ((0, 0, 0), (0, 0, 0)))[c]] for p in poses]
+                keep, last = [0], 0                        # only the keys a straight line between the others would miss
+                for i in range(2, n + 1):
+                    if any(abs(vals[last][j] + (vals[i][j] - vals[last][j]) * (m - last) / (i - last) - vals[m][j]) > .03 for m in range(last + 1, i) for j in range(3)):
+                        last = i - 1
+                        keep.append(last)
+                if channel == 'rotation' or any(any(v) for v in vals):
+                    bones.setdefault(bone, {})[channel] = {f'{i / 20:g}': vals[i] for i in keep + [n]}
+        clips['animations'][name] = {'animation_length': n / 20, 'bones': bones}
+        out[name] = {'length': n / 20, 'speed': getattr(scene, 'speed', 112.0), 'tight': getattr(scene, 'tight', .55),
+                     'mouth': getattr(scene, 'MOUTH', None), 'keys': [[round(t, 3), *v, 1 if v[1] < 10 and v[10] else 0] for t, v in scene.aim],
+                     'hard': [round(scene.hard(i / 20), 3) for i in range(n + 1)],
+                     'swell': [[round(scene.swell(i / 20, b), 3) for b in range(7)] for i in range(n + 1)]}
+    file.write_text(json.dumps(clips, indent=1), encoding='utf-8', newline='\r\n')      # (as the file is kept)
+    (assets / 'trunk').mkdir(exist_ok=True)
+    (assets / 'trunk/african_elephant.json').write_text('{' + ',\n'.join(f'"{k}": {json.dumps(v)}' for k, v in out.items()) + '}\n', encoding='utf-8', newline='\n')
+    r, gold = random.Random(3), []                         # the same sums in Java are held to these (TrunkReachTest)
+    for form in ('african_elephant', 'african_elephant_cow', 'african_elephant_tusker'):
+        trunk = ets.Elephant(form).trunk
+        for _ in range(12):
+            way, a = unit([r.uniform(-1, 1) for _ in range(3)]), trunk.piv[0]
+            at = vadd(a, [c * trunk.length * r.uniform(.4, 1.35) for c in unit([r.uniform(-.4, .4), r.uniform(-1, .6), r.uniform(-1, .1)])])
+            ask = [at, way, [r.uniform(-.2, .2), r.uniform(-1, 0), r.uniform(-1.5, -.3)], r.uniform(.9, 1.2), r.uniform(.35, .5)]
+            pose = trunk.reach(*ask)
+            gold.append({'form': form, 'ask': ask, 'pose': [c for b in ets.BONES for ch in ('rotation', 'position') for c in pose[b][ch]], 'tip': trunk.tip(pose)})
+    test = ets.GEO.parents[5] / 'test/resources/trunk_reach.json'
+    test.write_text(json.dumps(gold), encoding='utf-8', newline='\n')
+    print('wrote', file.name, {k: len(json.dumps(clips['animations'][k])) // 1024 for k in out}, 'KB;', test)
+
+
+ets.SCENES['shower'] = Shower
 
 if __name__ == '__main__':
-    ets.SCENES['shower'] = Shower
+    if sys.argv[1] == 'bake':
+        bake()
+        sys.exit()
     which, folder = sys.argv[1], sys.argv[2]
-    el, scene, cast = ets.actors(which)
+    form = next((f'african_elephant_{f}' for f in ('cow', 'tusker') if f in sys.argv), 'african_elephant')
+    el, scene, cast = ets.actors(which, form)
+    which += form[16:]
     ets.LOOK_AT[:] = scene.look
     if '--stills' in sys.argv:
-        hf.stills(cast, [.4, 1.0, 1.4, 1.85, 2.05, 2.3, 2.6, 3.05, 3.3, 3.7, 4.0, 5.0], f'{folder}/{which}.png', cams=((1, .1, -.12),), cols=4,
+        hf.stills(cast, [1.2, 2.4, 3.4, 3.8, 4.2, 4.6, 5.0, 5.4, 5.9, 6.3, 6.9, 7.7], f'{folder}/{which}.png', cams=((1, .1, -.12),), cols=4,
                   w=640, h=520, zoom=scene.zoom)
     else:
         hf.film(cast, scene.length, f'{folder}/{which}.mp4', cams=((1, .12, -.15), (.75, .3, -.85)), slow=3, w=720, h=600, zoom=scene.zoom, title='NOT FINISHED')

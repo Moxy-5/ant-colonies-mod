@@ -1,7 +1,8 @@
 """The elephant's trunk scenes, first the films (2026-12-23): 'drink' and 'apple'. Look: the real elephants of Kruger and of
 Dagenais 2021. The body is the idle clip's; here live the head, jaw, ears, lids and the reaching trunk (trunk_kit.Trunk).
 
-    python tools/elephant_trunk_scenes.py drink|apple <folder> [--stills]
+    python tools/elephant_trunk_scenes.py drink|apple <folder> [--stills] [cow|tusker]
+    python tools/water_spray.py bake                       # writes what the game plays: the two clips, the trunk's keys, the sums' test
 """
 import base64
 import io
@@ -66,9 +67,16 @@ class Elephant:
         self.raw = json.load(open(GEO / f'{form}.geo.json', encoding='utf-8'))['minecraft:geometry'][0]['bones']
         self.piv = {b['name']: b['pivot'] for b in self.raw}
         self.parent = {b['name']: b.get('parent') for b in self.raw}
-        self.form, self.animal = form, cc.Animal('african_elephant_calf' if form.endswith('calf') else 'african_elephant')
+        self.form, self.animal = form, cc.Animal('african_elephant_calf' if form.endswith('calf') else 'african_elephant', model=form)
         self.idle = cc.Played(self.animal, 'idle')
         self.trunk, self.known = Trunk(self.raw), {}
+        self.big = (self.piv['jaw'][2] - self.piv['trunk_1'][2]) / 8.8        # its head's size, and its trunk's height, of the bull's
+        self.high = self.piv['trunk_1'][1] / 54.2
+
+    def fit(self, p, on_head):
+        """A place in a scene (they are written for the bull) on this one's body; TrunkScene.java does the same."""
+        a = self.piv['trunk_1']
+        return [p[0] * self.big, a[1] + (p[1] - 54.2) * self.big if on_head else p[1] * self.high, a[2] + (p[2] + 52.2) * self.big]
 
     def frame(self, pose, bone):
         """(turn, shift) of a bone in the world for this pose."""
@@ -102,7 +110,8 @@ class Elephant:
             R, T = self.frame(pose, 'head')
             inv, a, on = transpose(R), math.radians(k[3]), k[11]      # curl: 0 hangs down, -90 forward, 90 back, 180 up under itself
             way = unit([k[4], -math.cos(a), math.sin(a)])
-            laid = self.trunk.reach(k[0:3] if on else mat_vec(inv, vsub(k[0:3], T)), way if on else mat_vec(inv, way), k[5:8], k[8], k[9])
+            at = self.fit(k[0:3], on)
+            laid = self.trunk.reach(at if on else mat_vec(inv, vsub(at, T)), way if on else mat_vec(inv, way), k[5:8], k[8], k[9])
             v = [c for b in BONES for ch in (laid[b]['rotation'], laid[b]['position']) for c in ch]
         self.known[scene, j, t] = v
         return v
@@ -238,7 +247,7 @@ class Drink:
 
         def mouth(t):
             R, T = el.frame(el.body(self, t), 'head')
-            return vadd(mat_vec(R, self.MOUTH), T), 3.6
+            return vadd(mat_vec(R, el.fit(self.MOUTH, True)), T), 3.6
         tip = water_spray.trunk_nozzle(el, self, self.hard)
 
         def nozzle(t):
@@ -328,12 +337,14 @@ def actors(name, form='african_elephant'):
 
 if __name__ == '__main__':
     which, folder = sys.argv[1], sys.argv[2]
-    el, scene, cast = actors(which)
+    form = next((f'african_elephant_{f}' for f in ('cow', 'tusker') if f in sys.argv), 'african_elephant')
+    which_file = which + form[16:]
+    el, scene, cast = actors(which, form)
     if '--stills' in sys.argv:
         n = 12
         LOOK_AT[:] = scene.look
-        hf.stills(cast, [round(scene.length * k / n, 2) for k in range(n)] if which != "drink" else [.8, 1.7, 2.2, 3.4, 3.7, 4.3, 4.4, 4.6, 4.9, 5.2, 5.5, 5.9], f'{folder}/{which}.png', cams=((1, .1, -.12),), cols=4,
+        hf.stills(cast, [round(scene.length * k / n, 2) for k in range(n)] if which != "drink" else [.8, 1.7, 2.2, 3.4, 3.7, 4.3, 4.4, 4.6, 4.9, 5.2, 5.5, 5.9], f'{folder}/{which_file}.png', cams=((1, .1, -.12),), cols=4,
                   w=470, h=350, zoom=1 if LOOK_AT else scene.zoom)
     else:
         LOOK_AT[:] = scene.look
-        hf.film(cast, scene.length, f'{folder}/{which}.mp4', cams=((1, .1, -.12), (.7, .2, -.9)), slow=3, w=720, h=600, title='NOT FINISHED')
+        hf.film(cast, scene.length, f'{folder}/{which_file}.mp4', cams=((1, .1, -.12), (.7, .2, -.9)), slow=3, w=720, h=600, title='NOT FINISHED')

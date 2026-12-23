@@ -1,5 +1,7 @@
 package com.antcolonies.savanna.client;
 
+import javax.annotation.Nullable;
+
 import com.antcolonies.savanna.registry.SavannaParticles;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
@@ -15,30 +17,65 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * Water thrown through the air, drawn as solid little boxes lying along their flight: a {@link Piece} of a stream or a loose {@link Bead}. Made by
- * {@link WaterJet}. The picture is grey; the colour is the biome's water, paled towards white as thin water is.
+ * One bit of blown water ({@link WaterJet}): a little box lying along its flight. A rope tears into drops, a drop falls and
+ * splashes where it lands, mist hangs and fades. The picture is grey; the colour is the biome's water, paled as thin water is.
  */
-abstract class WaterJetParticle extends TextureSheetParticle {
-    /** How far the biome's water colour is paled (0 its own, 1 white), for the darker and the lighter bits (my picks). */
-    private static final float PALE = 0.45F, PALER = 0.75F;
+final class WaterJetParticle extends TextureSheetParticle {
+    /** Its spread, half its size (blocks, for a bull) and its pace (a share of the water's), from least to most. */
+    enum Kind {
+        ROPE(0.06, 0.035, 0.085, 0.88, 1.06), DROP(0.18, 0.013, 0.042, 0.5, 1.08), MIST(0.19, 0.06, 0.22, 0.35, 0.98);
+
+        final double spread, small, large, slow, quick;
+
+        Kind(double spread, double small, double large, double slow, double quick) {
+            this.spread = spread;
+            this.small = small;
+            this.large = large;
+            this.slow = slow;
+            this.quick = quick;
+        }
+    }
+
+    /** The fall's pull (blocks a tick, each tick), and how far the water's colour is paled (0 its own, 1 white): my picks. */
+    private static final double PULL = 0.034;
+    private static final float[] PALE = {0.55F, 0.75F, 0.92F};
     private static final Vec3 UP = new Vec3(0, 1, 0), EAST = new Vec3(1, 0, 0);
     private static SpriteSet sprites;
 
-    final float half;
+    private Kind kind;
+    private float half;
+    private final double size, tears;
+    @Nullable
+    private final Vec3 mouth;
+    @Nullable
+    private final WaterJet.Back back;
+    /** Thrown up by another bit: it does not splash again. */
+    private final boolean second;
 
-    private WaterJetParticle(ClientLevel level, Vec3 at, float half, boolean light) {
+    WaterJetParticle(ClientLevel level, Vec3 at, Vec3 speed, float half, Kind kind, double size, @Nullable Vec3 mouth, @Nullable WaterJet.Back back, boolean second) {
         super(level, at.x, at.y, at.z);
         this.half = half;
+        this.kind = kind;
+        this.size = size;
+        this.mouth = mouth;
+        this.back = back;
+        this.second = second;
+        hasPhysics = false;                                  // (its own small check of what it lands on: Minecraft's costs ten times that)
         setSize(half * 2, half * 2);
+        setParticleSpeed(speed.x, speed.y, speed.z);
         pickSprite(sprites);
         int water = BiomeColors.getAverageWaterColor(level, BlockPos.containing(at));
-        float pale = light ? PALER : PALE;
+        float pale = kind == Kind.MIST ? 0.95F : PALE[random.nextInt(PALE.length)];
         setColor(Mth.lerp(pale, (water >> 16 & 255) / 255F, 1), Mth.lerp(pale, (water >> 8 & 255) / 255F, 1), Mth.lerp(pale, (water & 255) / 255F, 1));
-        alpha = 0.9F;
+        alpha = kind == Kind.MIST ? 0.2F : 0.92F;
+        lifetime = kind == Kind.MIST ? 7 + random.nextInt(9) : 70;
+        tears = 1.4 + random.nextDouble() * 3.4;
     }
 
     /** The pictures are loaded (they are signed up with the particle type before any world is). */
@@ -49,23 +86,130 @@ abstract class WaterJetParticle extends TextureSheetParticle {
     /** Signs up the picture; the {@code /particle} command gives a loose drop. */
     static ParticleProvider<SimpleParticleType> pictures(SpriteSet set) {
         sprites = set;
-        return (type, level, x, y, z, xd, yd, zd) -> new Bead(level, new Vec3(x, y, z), new Vec3(xd, yd, zd), 0.045F, true);
+        return (type, level, x, y, z, xd, yd, zd) -> new WaterJetParticle(level, new Vec3(x, y, z), new Vec3(xd, yd, zd), 0.045F, Kind.DROP, 1, null, null, false);
     }
 
     @Override
     public ParticleRenderType getRenderType() {
-        return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
+        return kind == Kind.MIST ? SunbeamParticle.GLOW : ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;     // (mist hides nothing behind it)
+    }
+
+    @Override
+    public void tick() {
+        xo = x;
+        yo = y;
+        zo = z;
+        if (++age >= lifetime) {
+            remove();
+            return;
+        }
+        boolean mist = kind == Kind.MIST;
+        double fast = Math.sqrt(xd * xd + yd * yd + zd * zd), wide = Math.max(0.0125, half / size);
+        double keeps = mist ? 0.83 : Math.max(0.6, 1 - 0.00151 / wide * fast);        // small and fast it is slowed most
+        xd *= keeps;
+        yd = yd * keeps - PULL * size * (mist ? 0.22 : 1);
+        zd *= keeps;
+        Vec3 from = new Vec3(x, y, z), to = from.add(xd, yd, zd);
+        if (kind == Kind.ROPE && age > tears) {
+            bits(from, 2, 0.62F, 0.04, new Vec3(xd, yd, zd), false);
+            kind = Kind.DROP;
+            half *= 0.75F;
+        }
+        if (mouth != null && drunk(from, to)) {
+            return;
+        }
+        if (back != null && back.holds(to)) {
+            splash(new Vec3(to.x, back.at().y + back.high() + 0.02, to.z));
+            return;
+        }
+        setPos(to.x, to.y, to.z);
+        land(to);
+    }
+
+    /** Into the mouth: most goes down, some spatters off the tongue; what misses it bursts on the lips and cheeks. */
+    private boolean drunk(Vec3 from, Vec3 to) {
+        Vec3 step = to.subtract(from);
+        double along = Mth.clamp(mouth.subtract(from).dot(step) / Math.max(1.0E-9, step.lengthSqr()), 0, 1);
+        double near = from.add(step.scale(along)).distanceTo(mouth), reach = 0.225 * size;
+        boolean in = near < reach, missed = !in && !second && to.y > mouth.y + 0.1 * size && to.distanceTo(mouth) < size;
+        if (!in && !missed) {
+            return false;
+        }
+        remove();
+        if (kind != Kind.MIST && !second && random.nextFloat() < (in ? 0.3F : 0.6F)) {
+            bits(in ? mouth : new Vec3(to.x, mouth.y, to.z), 2, 0.7F, 0.08, new Vec3(0, -0.035 * size, 0), true);
+        }
+        return true;
+    }
+
+    private void land(Vec3 at) {
+        BlockPos here = BlockPos.containing(at);
+        BlockState state = level.getBlockState(here);
+        if (state.isAir()) {
+            return;
+        }
+        FluidState fluid = state.getFluidState();
+        if (!fluid.isEmpty()) {
+            double top = here.getY() + fluid.getHeight(level, here);
+            if (at.y <= top) {
+                remove();
+                if (fluid.is(FluidTags.WATER) && kind != Kind.MIST && random.nextInt(4) == 0) {
+                    Minecraft.getInstance().particleEngine.createParticle(SavannaParticles.KOPJE_POOL_RIPPLE.get(), at.x, top + 0.02, at.z, 0, 0, 0);
+                }
+            }
+            return;
+        }
+        VoxelShape shape = state.getCollisionShape(level, here);
+        if (!shape.isEmpty() && at.y <= here.getY() + shape.max(net.minecraft.core.Direction.Axis.Y)) {
+            splash(new Vec3(at.x, here.getY() + shape.max(net.minecraft.core.Direction.Axis.Y) + 0.02, at.z));
+        }
+    }
+
+    private void splash(Vec3 at) {
+        remove();
+        if (!second && kind != Kind.MIST && half > 0.016 * size && random.nextFloat() < 0.45F) {
+            bits(at, 1 + random.nextInt(2), 0.6F, 0.045, new Vec3(xd * 0.22, (0.06 + random.nextDouble() * 0.09) * size, zd * 0.22), true);
+        }
+    }
+
+    private void bits(Vec3 at, int many, float share, double thrown, Vec3 way, boolean last) {
+        double by = thrown * size;
+        for (int i = 0; i < many; i++) {
+            Vec3 v = way.add(random.nextGaussian() * by, random.nextGaussian() * by, random.nextGaussian() * by);
+            WaterJet.add(new WaterJetParticle(level, at, v, Math.max(0.012F, half * share * (0.7F + random.nextFloat() * 0.5F)), Kind.DROP, size, last ? null : mouth, last ? null : back, last));
+        }
+    }
+
+    @Override
+    public void render(VertexConsumer buffer, Camera camera, float partialTicks) {
+        Vec3 at = new Vec3(Mth.lerp(partialTicks, xo, x), Mth.lerp(partialTicks, yo, y), Mth.lerp(partialTicks, zo, z));
+        double thick = half, longer = 0;
+        Vec3 way = UP;
+        if (kind == Kind.MIST) {
+            double f = Math.min(1, (age + partialTicks) / lifetime);
+            thick = half * Math.min(1, 0.35 + 3 * f) * Math.pow(1 - f, 0.6);
+        } else {
+            Vec3 speed = new Vec3(xd, yd, zd);
+            double fast = speed.length();
+            if (fast > 1.0E-3) {
+                way = speed.scale(1 / fast);
+                longer = fast * (kind == Kind.ROPE ? 0.28 : 0.1);         // drawn out along its flight, thinner as it is longer
+            }
+            thick *= 0.85;
+        }
+        Vec3 l = way.scale(half * (kind == Kind.MIST ? thick / half : 1) + longer);
+        box(buffer, camera, at.subtract(l), at.add(l), thick, partialTicks);
     }
 
     /** A box from {@code tail} to {@code head}. */
-    final void box(VertexConsumer buffer, Camera camera, Vec3 tail, Vec3 head, float partialTicks) {
+    private void box(VertexConsumer buffer, Camera camera, Vec3 tail, Vec3 head, double thick, float partialTicks) {
         Vec3 middle = tail.add(head).scale(0.5).subtract(camera.getPosition()), way = head.subtract(tail);
         double length = way.length();
         if (length < 1.0E-4) {
             return;
         }
         Vec3 d = way.scale(1 / length), side = d.cross(Math.abs(d.y) > 0.99 ? EAST : UP).normalize(), up = side.cross(d);
-        Vec3 l = d.scale(length / 2), s = side.scale(half), u = up.scale(half);
+        Vec3 l = d.scale(length / 2), s = side.scale(thick), u = up.scale(thick);
         int light = getLightColor(partialTicks);
         face(buffer, middle, s, l, u, side.y, light);
         face(buffer, middle, s.reverse(), l.reverse(), u, -side.y, light);
@@ -87,86 +231,5 @@ abstract class WaterJetParticle extends TextureSheetParticle {
 
     private void corner(VertexConsumer buffer, Vec3 at, float u, float v, float shade, int light) {
         buffer.addVertex((float) at.x, (float) at.y, (float) at.z).setUv(u, v).setColor(rCol * shade, gCol * shade, bCol * shade, alpha).setLight(light);
-    }
-
-    /**
-     * A length of a stream: the water that left within a part of a tick. The next one follows on where it ends, so a squirt called every tick is one
-     * unbroken stream. It comes out of the start and goes into the end: nothing of it is ever drawn before the one or past the other.
-     */
-    static final class Piece extends WaterJetParticle {
-        private final WaterArc arc;
-        private final double lead, length;
-
-        /** It leaves {@code lead} ticks from now and is {@code length} ticks of flight long. */
-        Piece(ClientLevel level, WaterArc arc, double lead, double length, float half, boolean light) {
-            super(level, arc.from(), half, light);
-            this.arc = arc;
-            this.lead = lead;
-            this.length = length;
-            hasPhysics = false;
-            lifetime = Mth.ceil(arc.ticks() + lead + length);
-        }
-
-        @Override
-        public void tick() {
-            if (++age >= lifetime) {
-                remove();
-                return;
-            }
-            Vec3 at = arc.at(Mth.clamp(age - lead - length / 2, 0, arc.ticks()));
-            setPos(at.x, at.y, at.z);
-        }
-
-        @Override
-        public void render(VertexConsumer buffer, Camera camera, float partialTicks) {
-            double head = age + partialTicks - lead, tail = head - length;
-            if (head > 0 && tail < arc.ticks()) {
-                box(buffer, camera, arc.at(Math.max(0, tail)), arc.at(Math.min(arc.ticks(), head)), partialTicks);
-            }
-        }
-    }
-
-    /** A loose drop: it flies and falls, and where it lands it may splash: two crumbs hop off the ground, a ring spreads on water. */
-    static final class Bead extends WaterJetParticle {
-        private final boolean splashes;
-
-        Bead(ClientLevel level, Vec3 at, Vec3 speed, float half, boolean splashes) {
-            super(level, at, half, level.random.nextFloat() < 0.4F);
-            this.splashes = splashes;
-            setParticleSpeed(speed.x, speed.y, speed.z);
-            gravity = (float) (WaterArc.PULL / 0.04);
-            lifetime = 60;
-        }
-
-        @Override
-        public void tick() {
-            super.tick();
-            if (removed) {
-                return;
-            }
-            BlockPos here = BlockPos.containing(x, y, z);
-            FluidState fluid = level.getFluidState(here);
-            double top = here.getY() + fluid.getHeight(level, here);
-            if (!fluid.isEmpty() && y <= top) {
-                remove();
-                if (splashes && fluid.is(FluidTags.WATER)) {
-                    Minecraft.getInstance().particleEngine.createParticle(SavannaParticles.KOPJE_POOL_RIPPLE.get(), x, top + 0.02, z, 0, 0, 0);
-                }
-            } else if (onGround) {
-                remove();
-                for (int i = 0; splashes && i < 2; i++) {
-                    Vec3 hop = new Vec3((random.nextDouble() - 0.5) * 0.12, 0.08 + random.nextDouble() * 0.06, (random.nextDouble() - 0.5) * 0.12);
-                    Minecraft.getInstance().particleEngine.add(new Bead(level, new Vec3(x, y + 0.02, z), hop, half * 0.55F, false));
-                }
-            }
-        }
-
-        @Override
-        public void render(VertexConsumer buffer, Camera camera, float partialTicks) {
-            Vec3 head = new Vec3(Mth.lerp(partialTicks, xo, x), Mth.lerp(partialTicks, yo, y) + half, Mth.lerp(partialTicks, zo, z));
-            Vec3 speed = new Vec3(xd, yd, zd);
-            double fast = speed.length(), stretch = Math.max(half * 2, fast * 0.5);
-            box(buffer, camera, head.subtract(fast < 1.0E-3 ? UP.scale(stretch) : speed.scale(stretch / fast)), head, partialTicks);
-        }
     }
 }
