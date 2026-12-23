@@ -454,3 +454,12 @@ Small tunnels, larder, real prey and fights, biting the player, guards, real ant
 11. **Names in the curtain's code may change** before it is merged: only `DriverCurtain` may use them.
 
 **For the user in the morning:** how many ants shall be real, and whether real ants shall hang in the curtain.
+
+## 14. What came out differently (colony session, 23 December)
+
+- **At her side.** The clips fit from 0.38 to 0.74 behind the queen's middle, on both sides, so the eight places are there and not at her head. An ant walks the last 0.7 block by her own steps, turns square to the queen, and plays `press_feel`, then `press`; `press_clean` after an egg, `press_foot` when a sister pushes in on her left. Soldiers never press.
+- **Passing with a load.** Loaded: `pass_loaded`. Meeting a loaded one: `pass_smell`. Else `greet_pass`.
+- **A queen whose workers are all gone** dies after 1,200 seconds; a colony without its queen keeps its curtain until its last ant is gone.
+- **Before the room is ready** nobody goes farther than 5 blocks from the waiting place.
+- **Eggs** are drawn at a fifth of the shared size: `SpeciesBodies.eggs(species, size)`. Every other species keeps its own.
+- **The queen's way.** She walks in by herself in the game test. In the `show` bank she waits behind the tree, and the heap buried her there (her legs: "no start where it stands"): the heap must keep her place, and a way from it to the first hole, free.
