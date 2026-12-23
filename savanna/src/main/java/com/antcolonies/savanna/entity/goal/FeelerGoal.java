@@ -27,7 +27,7 @@ public class FeelerGoal extends Goal {
     private boolean lost;
     private boolean cleans;
     private Vec3 last;
-    private boolean wasInTunnel, wasFailed;
+    private boolean wasInTunnel, cameOut, wasFailed;
     private double airFrom = Double.NaN;
 
     public FeelerGoal(DriverAnt ant) {
@@ -52,7 +52,9 @@ public class FeelerGoal extends Goal {
             airFrom = Double.isNaN(airFrom) ? now.y : Math.max(airFrom, now.y);
         }
         boolean failed = ant.getNavigator().hasFailed();
-        lost |= wasInTunnel && !inTunnel && stands || failed && !wasFailed;
+        cameOut = !inTunnel && (cameOut || wasInTunnel); // (she touches the ground a tick after the tunnel let go of her)
+        lost |= cameOut && stands || failed && !wasFailed;
+        cameOut &= !stands;
         wasInTunnel = inTunnel;
         wasFailed = failed;
         if (ant.isInWater()) {

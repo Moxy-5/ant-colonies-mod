@@ -102,7 +102,7 @@ public final class TunnelWalk {
     private long knownAt;
     private int held, pushes;
     /** How far along its line it went this tick, and how fast its feet went over the soil: that is what the ones behind it go by. */
-    private double paceNow, feetPace;
+    private double feetPace;
     @Nullable
     private Pose pose;
     // --- the line being walked (null: none; it may still hold a pose, standing still in a tunnel) ---
@@ -167,6 +167,7 @@ public final class TunnelWalk {
 
     /** Stops where it is; the pose is kept. */
     void rest() {
+        follows = null;
         route = null;
         line = null;
         turnFrom = null;
@@ -197,7 +198,8 @@ public final class TunnelWalk {
 
     /** Which way its right is, {@code s} along the line. */
     private Vector3d right(double s) {
-        return line.at(s + 0.05).sub(line.at(s - 0.05)).cross(line.up(s)).normalize();
+        Vector3d right = line.at(s + 0.05).sub(line.at(s - 0.05)).cross(line.up(s));
+        return right.lengthSquared() < 1.0E-10 ? right.zero() : right.normalize(); // (where it turns straight back there is none)
     }
 
     /**
@@ -346,7 +348,10 @@ public final class TunnelWalk {
             points.add(new SpotLine.Point(new Vector3d(start).fma(0.01, forwardNow()), null));
         }
         Vector3d looks = forwardNow();
-        Vector3d first = new Vector3d(points.get(1).at()).sub(points.get(0).at());
+        Vector3d first = new Vector3d();
+        for (int k = 1; k < points.size() && first.lengthSquared() < 1.0E-8; k++) { // (it may stand on the first spot already)
+            first.set(points.get(k).at()).sub(points.get(0).at());
+        }
         if (pose == null) {
             pose = new Pose(new Vector3d(looks), new Vector3d(normal), 0, 0, 0, 0);
         }
@@ -387,6 +392,7 @@ public final class TunnelWalk {
         walked = 0;
         lane = inside ? Mth.clamp(aside.dot(right(0)), -room(), room()) : 0;
         greets = null;
+        follows = null;
         startOff = ant.position().subtract(position(0));
         endOff = out == null ? Vec3.ZERO : outside(end, position(line.length()));
         route = r;
@@ -675,7 +681,6 @@ public final class TunnelWalk {
             go *= 0.8;                          // (a sharp corner just past where that looked)
         }
         double s = Math.min(line.length(), walked + go);
-        paceNow = s - walked;
         feetPace = pace;
         walked = s;
         double stepped = sidestep(pace > 0 ? Math.min(TO_SIDE, 0.6 * pace) : 0);
@@ -686,7 +691,7 @@ public final class TunnelWalk {
         Vector3d head = direction(front, low(s + HEAD * length, half), s + CHEST * length);
         Vector3d tail = direction(low(s - GASTER * length, half), here, s);
         if (stepped != 0) {                     // (it looks where it goes: a little to the side it changes to)
-            chest.fma(stepped / Math.max(paceNow, 1.0E-6), right(s)).normalize();
+            chest.fma(stepped / Math.max(pace, 1.0E-6), right(s)).normalize();
         }
         up.fma(-up.dot(chest), chest);
         up = up.lengthSquared() < 1.0E-6 ? line.up(s) : up.normalize();
@@ -771,7 +776,7 @@ public final class TunnelWalk {
             }
             Vector3d ahead = line.at(walked + at + 0.05).sub(line.at(walked + at - 0.05)).normalize();
             if (other.forward().dot(ahead) < 0) {
-                comes = at > 0 ? Math.min(comes, at - both) : comes;
+                comes = at > 0 && !other.rests() ? Math.min(comes, at - both) : comes;
                 boolean sameSide = new Vector3d(other.forward()).cross(other.up()).dot(right) > 0.3 && Math.abs(at) < both;
                 double side = sideFor(other.ant());
                 wantedLane = Math.max(wantedLane, side);
@@ -896,6 +901,12 @@ public final class TunnelWalk {
             }
         }
         double step = sidestep(TO_SIDE);
+        // (After loading it takes where it lies for the middle: so it looks whether there is room.)
+        Vector3d beside = new Vector3d(here).add(aside).fma(0.05 - feetNow, pose.up).fma(step + Math.copySign(ant.getBbWidth() / 2, step), right);
+        if (step != 0 && isSoil(CutSoils.ground(ant.level()), beside)) {
+            lane -= step;
+            step = 0;
+        }
         Vec3 motion = new Vec3(right.x * step, right.y * step, right.z * step);
         note(true);
         aside.add(motion.x, motion.y, motion.z);
