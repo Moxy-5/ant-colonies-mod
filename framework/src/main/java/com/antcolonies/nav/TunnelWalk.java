@@ -92,14 +92,17 @@ public final class TunnelWalk {
     /** The one it greets now, how long it still stands before it, and until when at most. */
     @Nullable
     private AbstractAntEntity greets;
+    /** The one that goes the same way close in front of it, whose pace it keeps to. */
+    @Nullable
+    private AbstractAntEntity follows;
     private int stands;
     private long greetsUntil;
     /** Whom it greeted last, and when. */
     private int knows = -1;
     private long knownAt;
     private int held, pushes;
-    /** How far along its line it went this tick. */
-    private double paceNow;
+    /** How far along its line it went this tick, and how fast its feet went over the soil: that is what the ones behind it go by. */
+    private double paceNow, feetPace;
     @Nullable
     private Pose pose;
     // --- the line being walked (null: none; it may still hold a pose, standing still in a tunnel) ---
@@ -155,6 +158,7 @@ public final class TunnelWalk {
         lane = 0;
         aside = new Vector3d();
         greets = null;
+        follows = null;
         pose = null;
         route = null;
         line = null;
@@ -196,10 +200,21 @@ public final class TunnelWalk {
         return line.at(s + 0.05).sub(line.at(s - 0.05)).cross(line.up(s)).normalize();
     }
 
-    /** How far to its right it is {@code s} along: outside the doors it comes from and goes to the middle. */
+    /**
+     * How far to its right it is {@code s} along. Only between the doors: over a door's lip, or rolling over in a shaft, its
+     * right is no longer along the soil it stands on, and it would be pushed into it; so there it goes nearer to the middle.
+     */
     private Vector3d aside(double s) {
-        double much = lane * (fromOutside ? 1 - fade(s) : 1) * (toOutside ? 1 - fade(line.length() - s) : 1);
-        return right(s).mul(much);
+        double much = lane * (fromOutside ? 1 - fade(s - reached[0]) : 1) * (toOutside ? 1 - fade(reached[reached.length - 1] - s) : 1);
+        Vector3d right = right(s);
+        if (much != 0) {
+            CubeGround ground = CutSoils.ground(ant.level());
+            Vector3d low = line.at(s).fma(ant.getBbHeight() / 2.0 - feet(s), line.up(s));
+            while (Math.abs(much) > 0.005 && isSoil(ground, new Vector3d(low).fma(much + Math.copySign(ant.getBbWidth() / 2, much), right))) {
+                much *= 0.8;
+            }
+        }
+        return right.mul(much);
     }
 
     /** The insect's position {@code s} along the line. */
@@ -366,10 +381,10 @@ public final class TunnelWalk {
         if (out != null) {
             java.util.Arrays.fill(stepDone, door - next, stepDone.length, line.length());
         }
-        layFeet(ground);
-        walked = 0;
         fromOutside = !inside;
         toOutside = out != null;
+        layFeet(ground);
+        walked = 0;
         lane = inside ? Mth.clamp(aside.dot(right(0)), -room(), room()) : 0;
         greets = null;
         startOff = ant.position().subtract(position(0));
@@ -381,7 +396,7 @@ public final class TunnelWalk {
     /**
      * How far the soil is under the line, measured from it toward the feet, and before a step less and less, so that the way
      * up it is no steeper than {@link #FEET_STEEP} says (so never more than there really is). Where there is none it is
-     * {@link #FEET}, and so it comes to be toward the line's two ends, where she stands as outside.
+     * {@link #FEET}, and so it comes to be toward an end outside.
      */
     private void layFeet(CubeGround ground) {
         int n = (int) Math.ceil(line.length() / FEET_STEP) + 1;
@@ -395,7 +410,7 @@ public final class TunnelWalk {
             for (double back = 0.025; d < FEET_MOST && back > 0.005; back /= 2) { // (d: always in the soil)
                 d -= isSoil(ground, new Vector3d(at).fma(back - d, up)) ? back : 0;
             }
-            double end = Math.min(i, n - 1 - i) * FEET_STEP;
+            double end = Math.min(fromOutside ? i : n, toOutside ? n - 1 - i : n) * FEET_STEP;
             free[i] = d >= FEET_MOST ? FEET : Math.min(d - 0.006, FEET + Math.max(0, end - BLEND));
         }
         double steep = FEET_STEP * (ant.bodyLength() <= 0 ? FEET_LEAST_STEEP : Mth.clamp(FEET_STEEP / ant.bodyLength(), FEET_LEAST_STEEP, FEET_MOST_STEEP));
@@ -407,7 +422,8 @@ public final class TunnelWalk {
         }
         feet = new double[n];
         for (int i = 0; i < n; i++) {
-            feet[i] = Math.min(free[i], (free[Math.max(0, i - 1)] + free[i] + free[Math.min(n - 1, i + 1)]) / 3);
+            // (The least of three: a step's edge may lie between two of these places.)
+            feet[i] = Math.min(free[i], Math.min(free[Math.max(0, i - 1)], free[Math.min(n - 1, i + 1)]));
         }
     }
 
@@ -643,7 +659,7 @@ public final class TunnelWalk {
             if (turnTicks >= turnLength) {
                 turnFrom = null;
             }
-            paceNow = 0;
+            feetPace = 0;
             note(false);
             return Vec3.ZERO;
         }
@@ -654,8 +670,13 @@ public final class TunnelWalk {
         // The feet's pace is what is seen, and the line's middle is half a tunnel above them: over an edge they hardly
         // move while the body tips, in a corner they go the longer way round.
         double feet = low(walked + pace, half).distance(low(walked, half));
-        double s = Math.min(line.length(), walked + pace * Mth.clamp(pace / Math.max(1.0E-6, feet), 0.2, 1.3));
+        double go = pace * Mth.clamp(pace / Math.max(1.0E-6, feet), 0.2, 1.3);
+        while (go > 0.1 * pace && place(walked + go).distanceTo(place(walked)) > 1.3 * pace) {
+            go *= 0.8;                          // (a sharp corner just past where that looked)
+        }
+        double s = Math.min(line.length(), walked + go);
         paceNow = s - walked;
+        feetPace = pace;
         walked = s;
         double stepped = sidestep(pace > 0 ? Math.min(TO_SIDE, 0.6 * pace) : 0);
         double length = ant.bodyLength() > 0 ? ant.bodyLength() : ant.getBbWidth();
@@ -709,7 +730,7 @@ public final class TunnelWalk {
 
     private void note(boolean rests) {
         TunnelCrowd.of(ant.level()).note(new TunnelCrowd.Body(this, ant, middle(), new Vector3d(pose.forward), new Vector3d(pose.up),
-                paceNow, lane, rests), ant.level().getGameTime());
+                feetPace, lane, rests), ant.level().getGameTime());
     }
 
     /** A step to the side it wants to be on, {@code most} blocks at most; back to the middle it takes its time. */
@@ -731,6 +752,7 @@ public final class TunnelWalk {
         long now = ant.level().getGameTime();
         wantedLane = 0;
         share = 1;
+        follows = null;
         if (greets != null && now >= greetsUntil) {
             greets = null;
         }
@@ -774,9 +796,10 @@ public final class TunnelWalk {
                     resting = Math.min(resting, at - both);
                     pass = Math.max(pass, sideFor(other.ant()));
                 }
-            } else if (at > 0.03 || at > -0.03 && other.ant().getId() < ant.getId()) {
+            } else if (isBehind(other, at, both)) {
                 double gap = at - 0.9 * both;
                 if (gap < 0.06) {
+                    follows = other.ant();
                     double own = Math.max(1.0E-6, climbNow);
                     share = Math.min(share, Math.max(0, (other.pace() + 0.25 * Math.min(gap, 0.02)) / own));
                 }
@@ -799,6 +822,20 @@ public final class TunnelWalk {
             pushes--;
             share = 1;
         }
+    }
+
+    /**
+     * Whether it is behind this one, which goes the same way {@code at} blocks further on. Side by side in a bend each may
+     * have the other in front of it; then never both: the one that already waits for this one stays the one behind.
+     */
+    private boolean isBehind(TunnelCrowd.Body other, double at, double both) {
+        TunnelWalk its = other.walk();
+        if (its.follows == ant) {
+            return false;
+        }
+        double me = its.line == null ? Double.NaN : its.along(line.at(walked), both);
+        double ahead = Double.isNaN(me) ? at : (at - me) / 2;
+        return ahead > 0.03 || ahead > -0.03 && other.ant().getId() < ant.getId();
     }
 
     /** How far along its line from here (behind: negative) this place is; NaN if it is not on it or not near. */
@@ -842,7 +879,7 @@ public final class TunnelWalk {
 
     /** Resting in a tunnel: the motion that makes room for one that comes by, a few steps to its right. */
     Vec3 makeRoom() {
-        paceNow = 0;
+        feetPace = 0;
         wantedLane = lane;                      // (nobody: it stays where it is)
         Vector3d here = middle(), right = new Vector3d(pose.forward).cross(pose.up);
         for (TunnelCrowd.Body other : TunnelCrowd.of(ant.level()).near(ant, here, AHEAD, ant.level().getGameTime())) {

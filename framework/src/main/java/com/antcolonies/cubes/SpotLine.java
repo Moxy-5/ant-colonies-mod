@@ -109,7 +109,9 @@ public final class SpotLine {
             first = across(Math.abs(t[0].y) < STEEP ? new Vector3d(0, 1, 0) : new Vector3d(1, 0, 0), t[0]);
         }
         if (u[0] != null && u[0].dot(first) < START_AGREES) {
-            for (int k = 1; k < n && walked[k] < START_TURN; k++) {
+            // (On a short line, out of a hole in a floor, it is all there is; but the end stays as it was asked for.)
+            int last = walked[n - 1] > ROLL ? n - 1 : n;
+            for (int k = 1; k < last && walked[k] < START_TURN; k++) {
                 u[k] = null;
             }
         }
