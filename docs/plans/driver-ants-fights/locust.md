@@ -44,9 +44,30 @@ The film: `Blockbench/Driver-ant-films/films/fight_locust.mp4` (`python tools/mo
 
 - The bent feeler is too small to see: hardly anyone will notice that the kicked ant and the ant with the leg are the same one.
 - Between the kill and the cutting up time jumps: the far wings are gone and a second soldier is there.
-- The soldier's head hides the cut through the hind leg. What becomes of the body is not shown.
+- The soldier's head hides the cut through the hind leg. What becomes of the body is not shown (the user: fine for the film; see the rule for the game below).
 
 ## If it goes into the game
+
+**The user's rule (2026-12-23): in the game they really take each part of the locust back to the nest.** The film does not have to
+show it; the game has to do it. Nothing of it fades away or is left lying.
+
+The 13 parts: two big hind legs, four small legs, two green wing covers, two yellow wings, the head, the chest, the belly.
+
+- `_locust.py` has a model for every part except the chest (`KINDS`; a small leg serves for the front and the middle one). The chest
+  is still to be cut out.
+- The game today (`DriverTrailGoal`): no prey is caught; each ant turns round at the trail's end with a crumb, and the food is one number.
+
+How it could work (Claude's proposal, not built):
+
+- The dead locust keeps a list of the parts still on it, saved with the world. A part cut off is gone from the body and is in
+  somebody's jaws, or lies on the ground.
+- Small parts go home with one ant; the big legs, the chest and the belly with two or more.
+- The colony's food goes up when a part arrives, by what that part is worth, not at the kill.
+- A carrier who dies or is stopped drops her part, and another ant picks it up. The hunt does not go home for good while a part is left.
+- With no player near, the parts still left are counted in one by one, so none is lost and none counts twice.
+- One game test: a locust is killed, and all 13 parts reach the nest, also when a carrier dies on the way and after save and load.
+
+The moments from the film worth having:
 
 - Holding still is a real defence: an ant's nose for prey could skip a locust that has not moved for a while, until something touches it.
 - The kick (one ant thrown, unhurt) and the leap in a random direction, now and then into the column, are the two moments worth having; the hind legs held first is a third.
