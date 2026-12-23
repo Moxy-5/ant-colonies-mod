@@ -1,6 +1,6 @@
 """Black Rhinoceros (Diceros bicornis): the model, from the user's sheet (references/inspiration/black_rhino_sheet.png).
 
-STAGE: plain 3D shape (clay colours, no paint, no clips, not in the game). The next stages are detail, paint, clips.
+STAGE: the 3D shape with its details (clay colours, no paint, no clips, not in the game). Next: paint, then clips.
 
     python tools/black_rhino_models.py                     sizes, box count, face clashes
     python tools/workshop.py angles black_rhino --now      the model beside the picture from the picture's own angles
@@ -269,24 +269,33 @@ def head_parts():
     face = taper((0, HEAD[1] - 1.05, HEAD[2] - 5.0), (7.0, 5.75), (0, HEAD[1] - 3.05, HEAD[2] - 21.0), (4.8, 3.5),
                  "hide", deep=(0.0, 1.0, 0.0))
 
-    def on_face(up0, up1, fwd0, fwd1, sunk, proud, part):
-        """A flat piece lying on the side of the face."""
+    def on_face(up0, up1, fwd0, fwd1, sunk, proud, part, dip=0):
+        """A flat piece lying on the side of the face, its front end dipping by dip degrees."""
         mid = (fwd0 + fwd1) / 2
         b = hbox(side(mid) - sunk, side(mid) + proud, up0, up1, fwd0, fwd1, part)
+        b = b.turned(tilt(dip), b.c) if dip else b
         return b.turned(cheek, (side(mid), HEAD[1], HEAD[2] - mid))
 
     skull = face + [
         hbox(-7.0, 7.0, -8.6, 4.9, -1.5, 6.4, "hide"),                    # back of the head and the jaw's root
         hbox(-6.3, 6.3, 3.5, 9.4, -2.2, 4.7, "hide"),                     # the crown, a step above the face
         hbox(-4.9, 4.9, -6.4, 1.0, 13.5, 21.4, "plate"),                  # the blunt nose under the front horn
-        hbox(-3.0, 3.0, -7.0, -4.6, 18.6, 21.8, "plate"),                 # the upper lip, narrowing to
-        hbox(-1.8, 1.8, -8.2, -6.6, 18.9, 21.65, "plate"),                # its pointed, grasping tip
+        hbox(-1.5, 1.5, -8.5, -5.0, 18.9, 21.2, "plate"),                 # the upper lip: under the nose it narrows to
         hbox(-4.0, 4.0, -7.0, -6.0, 6.0, 18.4, "dark"),                   # the mouth's roof
-    ] + both([on_face(1.25, 2.1, 8.6, 12.9, 1.5, 0.5, "hide"),            # brow
-                on_face(-6.2, -1.6, 17.2, 20.9, 2.0, 0.3, "plate"),         # nostril's pad
-                on_face(-4.8, -2.7, 18.3, 20.0, 1.0, 0.42, "dark")])        # nostril
+    ]
+    lip = side_slab((1.5, HEAD[1] - 8.5), (4.6, HEAD[1] - 6.0), HEAD[2] - 21.15, HEAD[2] - 18.95, 1.8, "plate")
+    skull += both([lip])                                                    # a hanging, grasping point
+    skull += both([
+        on_face(1.2, 2.1, 8.7, 12.9, 1.5, 0.62, "hide", 7),                 # the brow, low toward the nose
+        on_face(-1.85, -1.2, 9.2, 12.3, 1.0, 0.4, "hide", -4),              # the lower lid
+        on_face(-5.0, -2.3, 17.5, 19.7, 1.0, 0.15, "dark"),                 # the nostril, sunk in a thick rim
+        on_face(-2.45, -1.6, 16.8, 20.2, 1.2, 0.8, "plate", 5),
+        on_face(-5.6, -4.8, 17.0, 20.1, 1.2, 0.5, "plate"),
+        on_face(-5.2, -2.0, 16.9, 17.65, 1.2, 0.55, "plate"),
+        on_face(-5.2, -2.0, 19.5, 20.2, 1.2, 0.6, "plate")])
     jaw = [hbox(-6.0, 6.0, -9.3, -5.8, 0.5, 9.5, "fold"),
-           hbox(-4.6, 4.6, -9.0, -6.9, 9.0, 18.0, "fold")]
+           hbox(-4.6, 4.6, -9.0, -6.9, 9.0, 16.8, "fold"),
+           hbox(-3.5, 3.5, -8.75, -7.0, 16.0, 18.6, "fold")]                # the lower lip, tucked behind the upper
     eye = [on_face(-1.3, 1.1, 9.5, 12.1, 1.0, 0.18, "dark"), on_face(0.0, 0.8, 10.6, 11.4, 0.5, 0.3, "glint")]
 
     # The horns, from real black rhinos: the front one swells from a broad foot, pushes forward, then sweeps up to a
@@ -320,15 +329,15 @@ def ear():
     back = tuple(cross(wide, up))                           # away from the opening
     # made upright at the origin (x across, y up the ear, z to its back), then set on the head
     cup = taper((0.0, -1.6, 0.4), (1.5, 1.1), (0.1, 4.2, 1.2), (2.9, 0.6), "hide")
-    cup += taper((0.1, 4.0, 1.2), (2.9, 0.6), (0.2, 8.3, 1.2), (2.7, 0.5), "hide")
+    cup += taper((0.1, 4.0, 1.2), (2.9, 0.6), (0.2, 8.2, 1.2), (2.7, 0.5), "hide")
     cup += taper((0.0, 0.6, 0.4), (1.3, 0.3), (0.1, 4.3, 0.55), (2.4, 0.3), "ear_in")
-    cup += taper((0.1, 4.1, 0.55), (2.4, 0.3), (0.2, 7.9, 0.55), (2.3, 0.3), "ear_in")
-    for low, high in (((1.5, 0.2), (3.15, 4.4)), ((3.15, 4.2), (3.0, 9.0))):
+    cup += taper((0.1, 4.1, 0.55), (2.4, 0.3), (0.2, 7.95, 0.55), (2.3, 0.3), "ear_in")
+    for low, high in (((1.5, 0.2), (3.15, 4.4)), ((3.15, 4.2), (3.0, 8.7))):
         cup.append(side_slab(low, high, -1.5, 1.6, 0.95, "fold"))
-    for low, high in (((1.5, 0.2), (3.0, 4.2)), ((3.0, 4.0), (2.6, 8.0))):
+    for low, high in (((1.5, 0.2), (3.0, 4.2)), ((3.0, 4.0), (2.6, 7.6))):
         cup.append(side_slab(low, high, -1.4, 1.5, 0.95, "fold").mirrored())
     cup += [Box((0.0, 0.3, 0.0), (1.4, 0.7, 1.3), "fold"),
-            Box((0.2, 8.2, 0.2), (2.75, 0.45, 1.25), "fold").turned(from_axes((0.985, 0.174, 0), (-0.174, 0.985, 0), (0, 0, 1)), (0.2, 8.2, 0.2))]
+            Box((0.2, 8.2, 0.09), (2.78, 0.5, 1.62), "fold").turned(from_axes((0.985, 0.174, 0), (-0.174, 0.985, 0), (0, 0, 1)), (0.2, 8.2, 0.09))]
     m = from_axes(wide, up, back)
     at = tuple(b + (a - b) * HEAD_SIZE for a, b in zip(root, HEAD))
     out = []
@@ -340,19 +349,22 @@ def ear():
 
 
 def foot(x0, x1, z0, z1, leg_z0):
-    """A round pad flaring out from the leg, with three broad nails: one in front, one on each front corner."""
+    """A round pad flaring out from the leg, with three broad nails: one in front, one on each front corner, set back so
+    the toes stand in a curve."""
     mid = (x0 + x1) / 2
     third = (x1 - x0) * 0.2
     low, high = (3.35, z0 + 0.7), (6.6, leg_z0 - 0.05)      # the slope from the leg down to the nails, (up, z)
     up = unit((0.0, high[0] - low[0], high[1] - low[1]))
     slope_at = (mid, (low[0] + high[0]) / 2 - up[2] * 1.5, (low[1] + high[1]) / 2 + up[1] * 1.5)
-    return [box(x0, x1, 0.0, 3.5, z0 + 0.5, z1, "hide"),
-            box(mid - third, mid + third, 0.02, 3.0, z0, z0 + 2.0, "nail"),
-            box(x0 - 0.25, mid - third - 0.6, 0.02, 2.7, z0 + 0.25, z0 + 4.6, "nail"),
-            box(mid + third + 0.6, x1 + 0.25, 0.02, 2.7, z0 + 0.25, z0 + 4.6, "nail")
-            ] + [Box(slope_at, [mid - x0 - 0.35, math.dist(low, high) / 2, 1.5], "hide",
-                      ((1.0, 0.0, 0.0), tuple(up), tuple(cross((1.0, 0.0, 0.0), up)))),
-                 box(x0 + 0.3, x1 - 0.3, 3.0, 4.6, leg_z0 + 0.1, z1 - 0.25, "hide")]
+
+    return [box(x0, x1, 0.0, 3.5, z0 + 1.5, z1 - 1.0, "hide"),
+            box(x0 + 1.1, x1 - 1.1, 0.01, 3.45, z0 + 0.7, z1, "hide"),      # the heel's corners taken off
+            box(mid - third, mid + third, 0.02, 3.1, z0, z0 + 2.4, "nail"),
+            box(x0 - 0.3, mid - third - 0.55, 0.02, 2.75, z0 + 0.8, z0 + 4.8, "nail"),
+            box(mid + third + 0.55, x1 + 0.3, 0.02, 2.75, z0 + 0.8, z0 + 4.8, "nail"),
+            Box(slope_at, [mid - x0 - 0.35, math.dist(low, high) / 2, 1.5], "hide",
+                ((1.0, 0.0, 0.0), tuple(up), tuple(cross((1.0, 0.0, 0.0), up)))),
+            box(x0 + 0.3, x1 - 0.3, 3.0, 4.6, leg_z0 + 0.1, z1 - 0.25, "hide")]
 
 
 def build():
@@ -407,14 +419,18 @@ def build():
         bone("ear_left", "head", ear_at, ear_boxes),
         bone("ear_right", "head", mir(ear_at), [b.mirrored() for b in ear_boxes]),
     ]
-    # the tail: out from the rump, then hanging, a dark tuft at its end
-    def tail_piece(p, q, w, part):
+    # the tail: out from the rump, then hanging, slimmer piece by piece to a flat brush of dark bristles
+    def tail_piece(p, q, w, part, x=0.0, deep=None):
         up = unit((0.0, p[0] - q[0], p[1] - q[1]))
-        return Box((0, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2), (w, math.dist(p, q) / 2, w), part,
+        return Box((x, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2), (w, math.dist(p, q) / 2, deep or w), part,
                    ((1.0, 0.0, 0.0), tuple(up), tuple(cross((1.0, 0.0, 0.0), up))))
-    bones += [bone("tail_1", "hips", (0, 33.6, 23.6), [tail_piece((34.4, 23.2), (24.4, 27.8), 1.5, "hide")]),
-              bone("tail_2", "tail_1", (0, 24.8, 27.6), [tail_piece((25.2, 27.55), (17.2, 28.2), 1.15, "hide")]),
-              bone("tail_3", "tail_2", (0, 17.4, 28.2), [tail_piece((17.6, 28.2), (13.8, 28.3), 1.4, "tuft")])]
+    brush = [tail_piece((17.9, 28.2), (13.0, 28.35), 0.75, "tuft", 0.0, 0.8)]
+    brush += both([tail_piece((17.0, 28.2), (13.9, 28.3), 0.42, "tuft", 1.1, 0.62)])
+    brush += both([tail_piece((16.0, 28.2), (12.3, 28.3), 0.3, "tuft", 0.45, 0.5)])
+    bones += [bone("tail_1", "hips", (0, 33.6, 23.6), [tail_piece((34.6, 23.1), (30.2, 25.1), 1.85, "hide", 0.0, 1.6),
+                                                       tail_piece((31.2, 24.7), (24.4, 27.8), 1.45, "hide")]),
+              bone("tail_2", "tail_1", (0, 24.8, 27.6), [tail_piece((25.2, 27.55), (17.2, 28.2), 1.05, "hide")]),
+              bone("tail_3", "tail_2", (0, 17.4, 28.2), brush)]
 
     front_leg = {
         1: ((8.0, 21.0, -14.7), [box(3.5, 12.5, 8.4, 24.0, -19.9, -9.6, "hide")]),
