@@ -15,12 +15,14 @@ A file tools/march_moments/<name>.py has
     IN, OUT   {actor: speed} in blocks a second as she comes in and goes out (0: she stands; not named: 0). On the way she walks at HURRY's gait
     scene()   -> (actors, pose_at, seconds)   as in tools/driver_ants_walks.py: pose_at(t) puts every actor in her place (at, yaw, lift) and gives {label: pose}
     marks     optional {name: second}
+    HANDS     optional: how many programs work it out side by side, for a long scene
 Stage units, y 0 the ground, everybody marches towards -z; the first actor's place at t = 0 is where the moment is put on the way, best (0, 0).
 """
 import importlib
 import json
 import math
 import sys
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 TOOLS = Path(__file__).resolve().parent
@@ -42,21 +44,45 @@ def names():
     return sorted(p.stem for p in (TOOLS / 'march_moments').glob('*.py') if not p.stem.startswith('_'))
 
 
-def data(name):
-    """Every picture of it, small: per actor the bones that ever move, six numbers each, and her place [x, y, z in blocks, yaw in degrees]."""
-    m = load(name)
-    actors, pose_at, seconds = m.scene()
-    n = round(seconds * FPS) + 1
-    out = {a.label: {'kind': a.name, 'size': a.size / da.SIZE.get(a.name, 1.0), 'bones': {}, 'at': []} for a in actors}
-    for i in range(n):
+READY = {}                                          # a scene once built is kept: a long one is asked for in many parts
+
+
+def some(job):
+    """Some pictures of a scene, one after the other: [{label: (place, {bone: six numbers})}]."""
+    name, first, last = job
+    if name not in READY:
+        READY[name] = load(name).scene()
+    actors, pose_at, _ = READY[name]
+    out, u = [], 1 / da.PER_BLOCK
+    for i in range(first, last):
         ps = pose_at(i / FPS)
-        for a in actors:
-            o, p = out[a.label], cf.as_lab(ps.get(a.label, {}))
-            u = 1 / da.PER_BLOCK
-            o['at'].append([round(a.at[0] * u, 5), round(a.lift * u, 5), round(a.at[1] * u, 5), round(a.yaw, 2)])
-            for b, (r, q, z) in p.items():                                  # (a size of its own, three more numbers, only where a bone has one: wings that unfold)
-                o['bones'].setdefault(b, [[0] * 6 for _ in range(i)]).append([*(round(v, 2) for v in r), *(round(v, 3) for v in q), *(round(v, 3) for v in z if any(abs(w - 1) > 1e-3 for w in z))])
-            for b, l in o['bones'].items():
+        out.append({a.label: ([round(a.at[0] * u, 5), round(a.lift * u, 5), round(a.at[1] * u, 5), round(a.yaw, 2)],
+                              {b: [*(round(v, 2) for v in r), *(round(v, 3) for v in q), *(round(v, 3) for v in z if any(abs(w - 1) > 1e-3 for w in z))] for b, (r, q, z) in cf.as_lab(ps.get(a.label, {})).items()}) for a in actors})
+    return out
+
+
+def data(name):
+    """Every picture of it, small: per actor the bones that ever move, six numbers each, and her place [x, y, z in blocks, yaw in degrees].
+    A scene that says HANDS = n is worked out by n programs side by side (its pose_at must need nothing but t)."""
+    m = load(name)
+    actors, _, seconds = m.scene()
+    n, hands = round(seconds * FPS) + 1, getattr(m, 'HANDS', 1)
+    if hands > 1:
+        k = 6 * hands
+        with ProcessPoolExecutor(hands) as ex:
+            pictures_ = [p for l in ex.map(some, [(name, n * i // k, n * (i + 1) // k) for i in range(k)]) for p in l]
+    else:
+        pictures_ = some((name, 0, n))
+    out = {a.label: {'kind': a.name, 'size': a.size / da.SIZE.get(a.name, 1.0), 'bones': {}, 'at': []} for a in actors}
+    for i, ps in enumerate(pictures_):
+        for label, (at, bones) in ps.items():
+            o = out[label]
+            o['at'].append(at)
+            for b, v in bones.items():
+                if b not in o['bones']:
+                    o['bones'][b] = [[0] * 6 for _ in range(i)]
+                o['bones'][b].append(v)
+            for l in o['bones'].values():
                 if len(l) <= i:
                     l.append([0] * 6)
     for o in out.values():

@@ -37,6 +37,14 @@ def kit(name):
     return TOOLS / 'march_moments' / f"_{name.split('_')[0]}.py"
 
 
+def room(kind):
+    """How many of a kind there can be at once, where its kit says so (ROOM = {'armored_drop': 150})."""
+    if not kit(kind).exists():
+        return None
+    import march_moments  # noqa: F401  (it knows the way there)
+    return getattr(importlib.import_module(kit(kind).stem), 'ROOM', {}).get(kind)
+
+
 def moments(names):
     """These little scenes made by hand (march_moments.py NAME data), worked out once and kept beside this machine's other temporary files."""
     keep = Path(tempfile.gettempdir()) / 'march_moments_data'
@@ -44,7 +52,7 @@ def moments(names):
     out, work = {}, []
     for n in sorted({n.rstrip('~') for n in names}):
         src, f = TOOLS / 'march_moments' / f'{n}.py', keep / f'{n}.json'
-        if not f.exists() or f.stat().st_mtime < max(p.stat().st_mtime for p in (src, kit(n)) if p.exists()):
+        if not f.exists() or f.stat().st_mtime < max(p.stat().st_mtime for p in (src, *src.parent.glob(kit(n).stem + '*.py'))):
             t = f.with_suffix('.' + str(os.getpid()))
             work.append((n, t, f, subprocess.Popen([sys.executable, str(TOOLS / 'march_moments.py'), n, 'data', str(t)], stdout=subprocess.DEVNULL)))
         out[n] = f
@@ -105,7 +113,7 @@ def stage(size, ss, names=()):
                 if a['kind'] not in s.data['models']:
                     from moving_house_stage_test import model
                     s.data['models'][a['kind']] = model(a['kind']) if a['kind'].startswith('callow') else extra(n.rstrip('~'), a['kind'])
-                    s.data['room_for'][a['kind']] = 60 if kit(a['kind']).exists() and '_' in a['kind'] else 12
+                    s.data['room_for'][a['kind']] = room(a['kind']) or (60 if kit(a['kind']).exists() and '_' in a['kind'] else 12)
                 if a['kind'].startswith('callow') and a['size'] < .8:          # told in soldiers' units
                     a['size'] /= {'callow_small': .45, 'callow_medium': .62}.get(a['kind'], 1)
                 if a['kind'] == 'egg':                                          # its own size is in its unit already
