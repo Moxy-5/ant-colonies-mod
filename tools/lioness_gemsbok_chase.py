@@ -22,12 +22,12 @@ LEN = 3.2
 NAME = "lioness_gemsbok_chase"
 STEP = 0.0025
 # its way: where it heads (degrees, + left) and how fast (px a second); it breaks off to the right under her paw
-HEAD = hk.track({0.0: 30, 1.16: 30, 1.46: -40, 1.98: -40, 2.42: 4, 2.62: 0, LEN: 0})
+HEAD = hk.track({0.0: 30, 1.08: 30, 1.40: -40, 1.98: -40, 2.42: 4, 2.62: 0, LEN: 0})
 FAST = hk.track({0.0: 132, 1.0: 138, 1.28: 112, 1.6: 122, 2.2: 138, LEN: d.RUN})
 # how far she is behind it on its way (seconds): she gains, she is there, she has shot past, she cuts the corner
 GAP = hk.track({0.0: 0.72, 1.12: 0.38, 1.40: 0.44, 1.78: 0.60, 2.3: 0.53, LEN: 47.0 / d.RUN, LEN + 0.5: 47.0 / d.RUN - 0.17})
 WIDE = hk.track({0.0: -5, 0.9: 1, 1.30: 6, 1.62: 17, 2.0: 11, 2.45: -3, 2.8: 1, LEN: 0})  # and how far out to the left of it (px)
-HIT = 1.14                                                           # her paw goes by, a hand behind its tail
+HIT = 1.16                                                           # her paw goes by, a hand behind its tail
 
 
 def _way():
@@ -138,12 +138,12 @@ def at_l(t):
     hk.add(p, "chest", rotation=[0, 0.15 * look, 0])
     hk.add(p, "neck", rotation=[3 * low, 0.40 * look, 0])
     hk.add(p, "head", rotation=[-3 * low, 0.35 * look, -0.8 * r])
-    w = env(t, HIT - 0.20, HIT - 0.09, HIT + 0.03, HIT + 0.20)       # the paw: back beside her ear, out, and across
+    w = env(t, HIT - 0.24, HIT - 0.12, HIT + 0.09, HIT + 0.27)       # the paw: back beside her ear, out, and across
     k = hk.ss(HIT - 0.10, HIT + 0.03, t)
-    for b, v in zip(L.seg["fl"], ((-58 - 44 * k, 0, 34 - 52 * k), (-60 + 56 * k, 0, 0), (40 - 48 * k, 0, 0))):
+    for b, v in zip(L.seg["fl"], ((-78 - 34 * k, 0, 44 - 78 * k), (-60 + 54 * k, 0, 0), (40 - 48 * k, 0, 0))):
         had = p.setdefault(b, {}).setdefault("rotation", [0.0] * 3)
         p[b]["rotation"] = [x + w * (y - x) for x, y in zip(had, v)]
-    hk.add(p, "chest", rotation=[-9 * w, (12 - 26 * k) * w, 0])
+    hk.add(p, "chest", rotation=[-15 * w, (14 - 30 * k) * w, 0])
     hk.add(p, "jaw", rotation=[20 * w, 0, 0])
     for i, m in enumerate((10, 12, 14, 16, 18)):                     # her tail goes the other way than she does
         late = max(0.0, t - 0.04 * i)

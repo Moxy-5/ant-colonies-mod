@@ -137,3 +137,19 @@ Nobody runs round anybody: the gemsbok turns round to HER, without any hurry, an
 
 **What the first critics changed** (they saw the nailed version; what they said of the rest still held): the fall is now three uneven pulls and then a real fall round the two near hooves, with
 her paws on it until it lands and her rump sliding back; its head leads its turn; she drops off quicker and backs away while it is still turning; the hang has tugs in it; its body jolts forward when she lands on it.
+
+### The user on the first whole version (22 December), and what it became
+
+> "I like it and ill let you finish it but its simply not aggresive enough and she should hold there neck down with her mouth and we can also do a chase sequence as well"
+
+- **Two scenes that play as one.** `lioness_gemsbok_chase` (3.2 s, `tools/lioness_gemsbok_chase.py`) ends exactly where `lioness_gemsbok_pulldown` (`tools/lioness_gemsbok_duet.py`) begins, both in full
+  gallop. The look round and the stalk at the start are gone: the game has the creep already, and a gemsbok normally runs first and turns to fight when it is caught.
+- **For the game:** the chase needs a long strip of flat ground (17 blocks from the stage's middle, only where their bodies pass). Where there is none, run both with the game's own legs in the loops
+  `gallop_hunt` and `duet_lioness_b_flee` (the gallops, with the faces of the hunt) and start the pull-down 47 px behind it. The two have to be started one after the other by the code; nothing plays them yet.
+- **The chase:** she gains, her paw goes by behind its tail, it breaks off to the right, she shoots past, cuts the corner. Both run in their own gallop clips, played as fast as the ground passes; the way, the
+  lean, the faces and the paw are the scene's.
+- **Harder:** paws and teeth in the rump at a run, a plunge and a haul back; a feint and a snap at its face while it aims; a blow that knocks its horns aside; no wait before she goes up; her teeth stay in it all
+  the way down and she backs off with it, hauling, so it comes down in front of her and not under her.
+- **The neck:** from 0.4 s after it lands her teeth are in it and stay there about three seconds. It heaves three times, each less, she drives it down again and shakes it. Her right paw is on its shoulder.
+- **Its head lies tucked** (nose to the chest): so both horns point away past her left side. Thrown back, as first made, one horn always ran through her cheek; no small turn cured that.
+- **Too close makes a hump:** from her hips to her teeth she is 40 px long. Set nearer to what she bites, her neck folds and her back bunches up. Every bite here is posed at about that length.
