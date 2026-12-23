@@ -462,4 +462,9 @@ Small tunnels, larder, real prey and fights, biting the player, guards, real ant
 - **A queen whose workers are all gone** dies after 1,200 seconds; a colony without its queen keeps its curtain until its last ant is gone.
 - **Before the room is ready** nobody goes farther than 5 blocks from the waiting place.
 - **Eggs** are drawn at a fifth of the shared size: `SpeciesBodies.eggs(species, size)`. Every other species keeps its own.
-- **The queen's way.** She walks in by herself in the game test. In the `show` bank she waits behind the tree, and the heap buried her there (her legs: "no start where it stands"): the heap must keep her place, and a way from it to the first hole, free.
+- **Where the queen waits.** Outside her first hole, not behind the tree as in 2.5: behind it the heap buried her and no way led to the hole. So the colony's middle lies two blocks out from the mouth. The heap keeps off that place.
+- **Before the room is dug** no ant looks for a way inside: those searches could only fail, and cost the most of all her thinking.
+- **The curtain begins empty** and fills once the queen lies in her place. Its file (a third of a second to read) is read beside the game, not in it.
+- **At dusk** about 68 of the 80 real ants of a big colony go out on one trail, and the curtain thins.
+- **In real savanna** (`./gradlew runFilm -PfilmScene=<scene> -PfilmLand=20261223`, a normal world of that seed): of 25 spots, 56 blocks apart, 2 took a nest at once; 16 had no tree on soil within 16 blocks; 7 lay too near another colony. A spot beside a tree and away from the mounds takes one. Under a wild tree at -1910 71 -2146 all of it ran by itself: walking in, digging, the queen lying down, the hunt at dusk.
+- **What it costs.** With 80 real ants the colony takes about 3 of a tick's 50 milliseconds.
