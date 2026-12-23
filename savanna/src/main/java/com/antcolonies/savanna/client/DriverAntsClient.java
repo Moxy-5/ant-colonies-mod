@@ -1,13 +1,21 @@
 package com.antcolonies.savanna.client;
 
 import com.antcolonies.client.AntRenderer;
+import com.antcolonies.client.CarriedLoadLayer;
 import com.antcolonies.client.InsectModel;
+import com.antcolonies.client.LoadLooks;
+import com.antcolonies.entity.load.FrameworkLoads;
+import com.antcolonies.entity.load.LoadKind;
 import com.antcolonies.savanna.SavannaMod;
+import com.antcolonies.savanna.driver.nest.SoilPileRenderer;
 import com.antcolonies.savanna.entity.DriverAnt;
 import com.antcolonies.savanna.client.curtain.CurtainRenderer;
 import com.antcolonies.savanna.entity.DriverAntEntity;
 import com.antcolonies.savanna.registry.SavannaEntities;
 import com.antcolonies.savanna.species.InsectSizes;
+import com.mojang.blaze3d.vertex.PoseStack;
+
+import software.bernie.geckolib.cache.object.GeoBone;
 
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -38,6 +46,23 @@ public final class DriverAntsClient {
     private static <T extends DriverAnt> AntRenderer<T> renderer(EntityRendererProvider.Context context, String name, float far) {
         ResourceLocation model = ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, name);
         AntRenderer<T> renderer = new AntRenderer<>(context, new InsectModel<T>(model)) {
+            /** Her load sits right between her jaws. */
+            @Override
+            protected CarriedLoadLayer<T> loadLayer(EntityRendererProvider.Context itsContext) {
+                return new CarriedLoadLayer<>(this, itsContext) {
+                    @Override
+                    protected void toBone(PoseStack poseStack, GeoBone bone) {
+                        // (GeckoLib has done it)
+                    }
+
+                    @Override
+                    protected LoadLooks.Look lookOf(LoadKind kind, EntityRendererProvider.Context c) {
+                        return kind == FrameworkLoads.SOIL ? (pose, carrier, load, buffers, light, overlay) -> SoilPileRenderer.clod(pose, buffers, load.block(), light)
+                                : super.lookOf(kind, c);
+                    }
+                };
+            }
+
             /** One who hangs in a living curtain, or the queen under it, is drawn with its other ants ({@code client/curtain}). */
             @Override
             public boolean shouldRender(T ant, Frustum frustum, double x, double y, double z) {

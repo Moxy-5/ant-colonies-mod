@@ -52,8 +52,8 @@ public final class SoilPile extends Entity {
     private int message, brokeAt = -100;
 
     // --- what a player's game draws ---
-    /** A bit of soil on its way: from, to, how high its way bends, when it sets off and lands (this entity's ticks), how big (blocks). */
-    public record Flying(Vec3 from, Vec3 to, double arch, float starts, float lands, float size, float spin, boolean falls, int tile) {
+    /** A bit of soil on its way: from, to, how high its way bends, when it sets off and lands (this entity's ticks), how big (blocks), and until when it lies there. */
+    public record Flying(Vec3 from, Vec3 to, double arch, float starts, float lands, float size, float spin, boolean falls, int tile, float gone) {
     }
 
     /** Cubes that are cracking: each cube's lowest corner, when it began and when it breaks. */
@@ -64,6 +64,8 @@ public final class SoilPile extends Entity {
     @Nullable
     private Cracks cracks;
     private float shownSize, shownSizeO;
+    @Nullable
+    private Vec3 shownAt, shownAtO;
     private BlockState thrown = Blocks.DIRT.defaultBlockState();
 
     public SoilPile(EntityType<? extends SoilPile> type, Level level) {
@@ -164,6 +166,7 @@ public final class SoilPile extends Entity {
             CompoundTag tag = entityData.get(DATA_CRACKS);
             List<Vec3> cubes = read(tag);
             cracks = cubes.isEmpty() ? null : new Cracks(cubes, look(), tickCount + tag.getInt("First"), tickCount + tag.getInt("In"));
+            scratches();
         } else if (DATA_BREAK.equals(key) && tickCount > 0) { // (not the last one, when a player only comes near)
             cracks = null;
             thrown = net.minecraft.world.level.block.Block.stateById(entityData.get(DATA_BREAK).getInt("Soil"));
@@ -181,8 +184,8 @@ public final class SoilPile extends Entity {
     }
 
     /**
-     * The cubes fall as lumps, the lowest first, and crumble on the ground before the wall; from there her front legs throw
-     * the crumbs low under her belly onto the heap, a handful a stroke. No whole cube ever flies.
+     * The cubes fall as lumps, the lowest first, and lie on the ground before the wall until her front legs throw them low
+     * under her belly onto the heap, smaller, with a handful of crumbs a stroke. No whole cube ever flies.
      */
     private void throwCrumbs(List<Vec3> cubes, ListTag stand) {
         if (cubes.isEmpty() || stand.size() < 3) {
@@ -203,20 +206,43 @@ public final class SoilPile extends Entity {
                 float takes = (float) Math.sqrt(2.0 * fall / 0.045) + 0.5F;   // (a little slower than Minecraft's own falling, so the eye follows)
                 Vec3 to = new Vec3(from.x + back.x * (0.03 + 0.10 * random.nextDouble() * Math.min(1, up + 0.3)) + across.x * (random.nextDouble() - 0.5) * 0.08, floor,
                         from.z + back.z * (0.03 + 0.10 * random.nextDouble() * Math.min(1, up + 0.3)) + across.z * (random.nextDouble() - 0.5) * 0.08);
-                flying.add(new Flying(from, to, 0.0, starts, starts + takes, 0.045F + 0.035F * random.nextFloat(), random.nextFloat() * 50 - 25, true, random.nextInt(64)));
+                float size = 0.04F + 0.03F * random.nextFloat(), spin = random.nextFloat() * 50 - 25;
+                int tile = random.nextInt(64);
+                float swept = Math.max(starts + takes + 1.0F, tickCount + 3 + random.nextInt(THROWS) * THROWS_EVERY + random.nextFloat() * 1.6F);
+                flying.add(new Flying(from, to, 0.0, starts, starts + takes, size, spin, true, tile, swept));
+                flying.add(new Flying(to, onHeap(random), 0.02 + 0.03 * random.nextDouble(), swept, swept + 5.0F + 3.5F * random.nextFloat(), size * 0.62F, spin, false, tile, 0));
             }
         }
-        int handful = Mth.clamp(4 + 3 * cubes.size(), 5, 14);
+        int handful = Mth.clamp(3 + cubes.size(), 4, 8);
         for (int t = 0; t < THROWS; t++) {
             for (int i = 0; i < handful; i++) {
-                double side = (random.nextDouble() - 0.5), wide = 0.05 + 0.03 * shownSize;
+                double side = random.nextDouble() - 0.5;
                 Vec3 from = foot.add(across.scale(side * 0.06)).add(0, 0.01 + 0.02 * random.nextDouble(), 0);
-                double r = Math.sqrt(random.nextDouble()) * wide, a = random.nextDouble() * Math.PI * 2;
-                Vec3 to = new Vec3(getX() + r * Math.cos(a), getY() + 0.03 * shownSize, getZ() + r * Math.sin(a));
                 float starts = tickCount + 2 + t * THROWS_EVERY + random.nextFloat() * 1.6F;
-                flying.add(new Flying(from, to, 0.035 + 0.035 * random.nextDouble(), starts, starts + 5.0F + 3.5F * random.nextFloat(),
-                        0.014F + 0.020F * random.nextFloat(), random.nextFloat() * 80 - 40, false, random.nextInt(64)));
+                flying.add(new Flying(from, onHeap(random), 0.035 + 0.035 * random.nextDouble(), starts, starts + 5.0F + 3.5F * random.nextFloat(),
+                        0.014F + 0.020F * random.nextFloat(), random.nextFloat() * 80 - 40, false, random.nextInt(64), 0));
             }
+        }
+    }
+
+    private Vec3 onHeap(RandomSource random) {
+        double r = Math.sqrt(random.nextDouble()) * (0.05 + 0.03 * shownSize), a = random.nextDouble() * Math.PI * 2;
+        return new Vec3(getX() + r * Math.cos(a), getY() + 0.03 * shownSize, getZ() + r * Math.sin(a));
+    }
+
+    /** While her front legs work at the wall little crumbs trickle down where she scratches. */
+    private void scratches() {
+        if (cracks == null) {
+            return;
+        }
+        RandomSource random = RandomSource.create(entityData.get(DATA_CRACKS).getInt("N") * 17L + getId());
+        Vec3 cube = cracks.cubes().get(0).add(0.125, 0, 0.125), ahead = new Vec3(cube.x - getX(), 0, cube.z - getZ()).normalize();
+        Vec3 face = new Vec3(cube.x, getY(), cube.z).subtract(ahead.scale(0.16)), across = new Vec3(-ahead.z, 0, ahead.x);
+        for (int i = 0; i < 12; i++) {
+            Vec3 from = face.add(across.scale((random.nextDouble() - 0.5) * 0.16)).add(0, 0.05 + 0.08 * random.nextDouble(), 0);
+            Vec3 to = new Vec3(from.x, getY(), from.z).subtract(ahead.scale(0.02 + 0.05 * random.nextDouble()));
+            float starts = Mth.lerp(random.nextFloat(), cracks.starts(), cracks.ends()), takes = 3.0F + 1.5F * random.nextFloat();
+            flying.add(new Flying(from, to, 0.0, starts, starts + takes, 0.010F + 0.012F * random.nextFloat(), random.nextFloat() * 80 - 40, true, random.nextInt(64), cracks.ends() + 4));
         }
     }
 
@@ -233,6 +259,11 @@ public final class SoilPile extends Entity {
         return thrown;
     }
 
+    /** Where the heap itself is drawn. */
+    public Vec3 drawnAt(float part) {
+        return shownAt == null ? position() : shownAtO == null ? shownAt : shownAtO.lerp(shownAt, part);
+    }
+
     /** How big it is drawn, 0 to 1: it grows and shrinks softly. */
     public float drawnSize(float part) {
         return Mth.lerp(part, shownSizeO, shownSize);
@@ -245,7 +276,11 @@ public final class SoilPile extends Entity {
             shownSizeO = shownSize;
             float to = entityData.get(DATA_SIZE);
             shownSize = tickCount <= 1 ? to : shownSize + Mth.clamp(to - shownSize, -0.12F, 0.02F);
-            flying.removeIf(f -> f.lands() + 14 < tickCount);
+            flying.removeIf(f -> Math.max(f.lands() + 4, f.gone()) < tickCount);
+            shownAtO = shownAt;
+            Vec3 off = shownAt == null ? Vec3.ZERO : position().subtract(shownAt);
+            // (a small heap goes on with its digger: pushed, not set there)
+            shownAt = shownAt == null || off.length() < 0.015 || off.length() > 1.0 ? position() : shownAt.add(off.scale(0.015 / off.length()));
             if (cracks != null && cracks.ends() + 6 < tickCount) {
                 cracks = null;                  // (she was called away)
             }

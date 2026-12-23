@@ -36,20 +36,19 @@ import net.minecraft.world.phys.Vec3;
 public class LivingCurtain extends Entity {
     /** Ants at night for every hundred by day: the others are out hunting (Claude's pick). */
     public static final float NIGHT = 0.35F;
+    /** So many a new curtain has: the great one, that takes the queen in (Claude's pick). */
+    public static final int FIRST = 2000;
     public static final int MOST = 5000, MOST_REAL = 150;
     /** Real ants put in a tick, so a big number does not stall one. */
     private static final int A_TICK = 10;
-    /** Ticks until all are back up under a mended roof block. */
-    private static final int MENDING = 300;
-
     private static final EntityDataAccessor<CompoundTag> DATA_STATE = SynchedEntityData.defineId(LivingCurtain.class, EntityDataSerializers.COMPOUND_TAG);
 
     /** Told when a curtain comes into or leaves a player's game (set by the client's setup; nothing on a server). */
     public static Consumer<LivingCurtain> clientJoined = c -> { }, clientLeft = c -> { };
 
-    private int ants = 1000, real;
+    private int ants = FIRST, real;
     private boolean night;
-    private CurtainState state = CurtainState.still(1000);
+    private CurtainState state = CurtainState.still(FIRST);
     /** Places whose real ant was struck, killed or taken. */
     private BitSet gone = new BitSet();
     private BitSet realSlots = new BitSet();
@@ -69,6 +68,14 @@ public class LivingCurtain extends Entity {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(DATA_STATE, new CompoundTag());
+    }
+
+    /** The colony whose queen it hangs over: gone with it, whoever ended it and wherever the players were. Null: nobody's. */
+    @org.jetbrains.annotations.Nullable
+    private java.util.UUID colony;
+
+    public void belongTo(java.util.UUID colony) {
+        this.colony = colony;
     }
 
     // ---------------------------------------------------------------- what it is told
@@ -131,13 +138,18 @@ public class LivingCurtain extends Entity {
     }
 
     private void change() {
-        if (level().isClientSide || state.dropping()) {
-            return;                             // (after a fright the curtain comes back at the number then wanted)
+        if (level().isClientSide) {
+            return;
+        }
+        if (state.dropping()) {
+            publish(state);                     // after a fright the curtain comes back at the number then wanted
+            return;
         }
         int now = state.to();
         long time = level().getGameTime();
         if (wanted() != now && motion().settled(time)) {    // (else when all are where they were going: tick())
-            publish(new CurtainState(now, wanted(), time, CurtainState.NEVER, new Vector3f(), state.missing(), 0, 0, 0, state.passingFrom()));
+            publish(new CurtainState(now, wanted(), time, CurtainState.NEVER, new Vector3f(), state.missing(), 0, state.mendedAt(), state.passingFrom(),
+                    state.from(), state.from() == state.to() ? CurtainState.NEVER : state.changeAt()));
         } else {
             publish(state);
         }
@@ -154,12 +166,20 @@ public class LivingCurtain extends Entity {
 
     /** Frightens it: everybody lets go, those nearest {@code from} (in the world) first. */
     public void frighten(Vec3 from) {
+        frighten(from, state.missing());
+    }
+
+    /** {@code missing}: the roof's blocks gone by now, the ones that made the fright among them. */
+    private void frighten(Vec3 from, int missing) {
         if (level().isClientSide || state.dropping()) {
             return;
         }
         Vector3f point = toRoom(from);
-        publish(new CurtainState(state.from(), state.to(), state.changeAt(), level().getGameTime(), point, state.missing(), state.fell(), state.mended(), state.mendedAt(),
-                state.passingFrom()));
+        if (point.length() > 4.0F) {
+            point.normalize(4.0F);              // (each lets go the later the further off she is: from afar it is only a side)
+        }
+        publish(new CurtainState(state.from(), state.to(), state.changeAt(), level().getGameTime(), point, missing, state.missing(),
+                state.mendedAt(), state.passingFrom(), state.wasFrom(), state.wasAt()));
     }
 
     // ---------------------------------------------------------------- the room's own directions
@@ -195,15 +215,19 @@ public class LivingCurtain extends Entity {
         if (!(level() instanceof ServerLevel server)) {
             return;
         }
+        if (colony != null && tickCount % 100 == 50 && com.antcolonies.colony.ColonyManager.get(server).getColony(colony) == null) {
+            discard();
+            return;
+        }
         if (tickCount % 5 == 1) {
             watchRoom(server);
         }
         long time = level().getGameTime();
         if (state.dropping() && time - state.dropAt() > CurtainMotion.DROP_OVER * 20.0F) {
             int home = state.to();
-            publish(new CurtainState(home, home, time, CurtainState.NEVER, new Vector3f(), state.missing(), 0, 0, 0, time));
+            publish(new CurtainState(home, home, time, CurtainState.NEVER, new Vector3f(), state.missing(), 0, CurtainState.whole(), time));
             change();
-        } else if (tickCount % 10 == 2 && wanted() != state.to()) {
+        } else if (tickCount % 10 == 2 && wanted() != state.to() && motion().settled(time)) {
             change();
         }
         keepReal(server);
@@ -211,6 +235,10 @@ public class LivingCurtain extends Entity {
 
     /** The roof's blocks (12) and the window's (4 wide, 2 high): any of them broken is a fright. */
     private void watchRoom(ServerLevel server) {
+        long time = level().getGameTime();
+        if (state.dropping() && time - state.dropAt() > CurtainMotion.CALM * 20.0F) {
+            return;                             // the first are home again: what breaks now is noticed when all are
+        }
         int now = 0;
         BlockPos first = null;
         for (int i = 0; i < 20; i++) {
@@ -227,17 +255,29 @@ public class LivingCurtain extends Entity {
         int roof = (1 << 12) - 1, missing = ~now & roof;
         boolean broken = first != null;
         stood = now;
-        if (missing != state.missing()) {
-            long time = level().getGameTime();
-            int mended = state.missing() & ~missing;
-            if (state.mended() != 0 && time - state.mendedAt() < MENDING) {
-                mended |= state.mended() & ~missing;    // those still climbing in under an earlier one
+        if (state.dropping()) {
+            missing |= state.missing();         // mended during a fright: they come back to it after it
+            if (missing != state.missing()) {
+                publish(new CurtainState(state.from(), state.to(), state.changeAt(), state.dropAt(), state.dropPoint(), missing, state.before(), state.mendedAt(),
+                        state.passingFrom(), state.wasFrom(), state.wasAt()));
             }
-            publish(new CurtainState(state.from(), state.to(), state.changeAt(), state.dropAt(), state.dropPoint(), missing,
-                    state.dropping() ? 0 : missing & ~state.missing(), state.dropping() ? 0 : mended, time, state.passingFrom()));
+            return;
+        }
+        if ((state.missing() & ~missing) != 0) {
+            long[] mended = state.mendedAt().clone();
+            for (int i = 0; i < mended.length; i++) {
+                if (((state.missing() & ~missing) >> i & 1) != 0) {
+                    mended[i] = time;
+                }
+            }
+            publish(new CurtainState(state.from(), state.to(), state.changeAt(), CurtainState.NEVER, new Vector3f(), state.missing() & missing, 0, mended,
+                    state.passingFrom(), state.wasFrom(), state.wasAt()));
         }
         if (broken) {
-            frighten(Vec3.atCenterOf(first));
+            frighten(Vec3.atCenterOf(first), missing);
+        } else if (missing != state.missing()) {
+            publish(new CurtainState(state.from(), state.to(), state.changeAt(), CurtainState.NEVER, new Vector3f(), missing, 0, state.mendedAt(), state.passingFrom(),
+                    state.wasFrom(), state.wasAt()));
         }
     }
 
@@ -361,10 +401,11 @@ public class LivingCurtain extends Entity {
             tag.putFloat("DropZ", state.dropPoint().z);
         }
         tag.putInt("Missing", state.missing());
-        tag.putInt("Fell", state.fell());
+        tag.putInt("Before", state.before());
         tag.putLong("PassingFrom", state.passingFrom());
-        tag.putInt("Mended", state.mended());
-        tag.putLong("MendedAt", state.mendedAt());
+        tag.putInt("WasFrom", state.wasFrom());
+        tag.putLong("WasAt", state.wasAt());
+        tag.putLongArray("MendedAt", state.mendedAt());
         tag.putLongArray("Gone", gone.toLongArray());
         return tag;
     }
@@ -375,10 +416,12 @@ public class LivingCurtain extends Entity {
         real = Mth.clamp(tag.getInt("Real"), 0, Math.min(MOST_REAL, ants));
         night = tag.getBoolean("Night");
         stateId = tag.getInt("StateId");
+        long[] mended = tag.getLongArray("MendedAt");
         state = new CurtainState(Mth.clamp(tag.getInt("From"), 0, MOST), Mth.clamp(tag.getInt("To"), 0, MOST), tag.getLong("ChangeAt"),
                 tag.contains("DropAt") ? tag.getLong("DropAt") : CurtainState.NEVER,
-                new Vector3f(tag.getFloat("DropX"), tag.getFloat("DropY"), tag.getFloat("DropZ")), tag.getInt("Missing"), tag.getInt("Fell"), tag.getInt("Mended"),
-                tag.getLong("MendedAt"), tag.contains("PassingFrom") ? tag.getLong("PassingFrom") : CurtainState.NEVER);
+                new Vector3f(tag.getFloat("DropX"), tag.getFloat("DropY"), tag.getFloat("DropZ")), tag.getInt("Missing"), tag.getInt("Before"),
+                mended.length == CurtainState.COLUMNS * CurtainState.ROWS ? mended : CurtainState.whole(), tag.contains("PassingFrom") ? tag.getLong("PassingFrom") : CurtainState.NEVER,
+                Mth.clamp(tag.getInt("WasFrom"), 0, MOST), tag.contains("WasAt") ? tag.getLong("WasAt") : CurtainState.NEVER);
         gone = BitSet.valueOf(tag.getLongArray("Gone"));
         realSlots = most == 0 ? new BitSet() : CurtainPlan.current().real(ants, real);
     }
@@ -413,12 +456,18 @@ public class LivingCurtain extends Entity {
     protected void readAdditionalSaveData(CompoundTag tag) {
         if (tag.contains("Curtain")) {
             read(tag.getCompound("Curtain"));
+            stood = tag.contains("Stood") ? tag.getInt("Stood") : -1;
         }
+        colony = tag.hasUUID("Colony") ? tag.getUUID("Colony") : null;
     }
 
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
         tag.put("Curtain", write());
+        if (colony != null) {
+            tag.putUUID("Colony", colony);
+        }
+        tag.putInt("Stood", stood);
     }
 
     // ---------------------------------------------------------------- nothing touches the mass itself

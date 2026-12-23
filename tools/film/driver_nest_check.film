@@ -1,0 +1,95 @@
+# The film of the digging for the user (tools/burst_film.py joins it): three ants digging close up, a carrier, the room
+# growing behind the glass, the queen walking in, the finished nest lived in. Pictures: run-film/screenshots/driver_nest_final/
+cmd gamerule doDaylightCycle false
+cmd weather clear
+cmd time set noon
+view 6
+lens 70
+camera 0.5 -60 7 180 0
+wait 20
+cmd execute positioned 0 -60 6 rotated 180 0 run antcolonies driver show 0 5
+wait 40
+camera 10 -53.5 -8 52 24
+wait 10
+shot place
+cmd tick sprint 2400
+wait 160
+cmd antcolonies driver point
+wait 5
+aim Digger
+cam top 0.7 0.85 0.1
+lens 45
+wait 5
+cmd tick freeze
+burst slope 120 1
+cmd tick unfreeze
+cam off
+aim off
+cmd antcolonies driver hurry
+wait 40
+cmd antcolonies driver hurry
+wait 40
+cmd antcolonies driver hurry
+wait 40
+cmd antcolonies driver hurry
+wait 40
+cmd antcolonies driver hurry
+wait 40
+cmd tick sprint 1800
+wait 140
+cmd antcolonies driver digging
+cmd antcolonies driver point
+wait 5
+aim Digger
+cam west -0.75 0.3 0.45
+cam north 0.4 0.3 -0.75
+cam east 0.7 0.3 0.35
+lens 40
+wait 5
+cmd tick freeze
+burst dig 200 1
+cmd tick unfreeze
+cam off
+aim off
+lens 70
+cmd antcolonies driver point
+wait 5
+aim Carrier
+cam side 0.4 0.4 0.4
+cam over -0.35 0.5 0.4
+lens 45
+wait 5
+cmd tick freeze
+burst carry 100 1
+cmd tick unfreeze
+cam off
+aim off
+lens 70
+camera 0 -61.0 1.9 180 0
+wait 10
+cmd tick freeze
+burst glass 20 1
+cmd tick unfreeze
+cmd antcolonies driver hurry
+wait 40
+cmd antcolonies driver hurry
+wait 40
+cmd antcolonies driver hurry
+wait 5
+cmd data merge entity @e[type=antcolonies:driver_ant_queen,limit=1] {CustomName:'"Queen"'}
+lens 60
+wait 620
+aim Queen
+cam slope 1.7 1.5 0.3
+wait 5
+cmd tick freeze
+burst queen 420 2
+cmd tick unfreeze
+cam off
+aim off
+lens 70
+camera 0 -61.0 1.9 180 0
+wait 900
+shot home
+cmd antcolonies driver look
+quit

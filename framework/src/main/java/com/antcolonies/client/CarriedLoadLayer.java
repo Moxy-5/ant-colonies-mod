@@ -5,6 +5,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 
+import org.jetbrains.annotations.Nullable;
+
 import com.antcolonies.entity.AbstractAntEntity;
 import com.antcolonies.entity.body.BodyPlans;
 import com.antcolonies.entity.load.CarriedLoad;
@@ -40,6 +42,22 @@ public class CarriedLoadLayer<T extends AbstractAntEntity> extends GeoRenderLaye
         this.context = context;
     }
 
+    /** How a kind of load is drawn; null: not at all. */
+    @Nullable
+    protected LoadLooks.Look lookOf(LoadKind kind, EntityRendererProvider.Context context) {
+        Function<EntityRendererProvider.Context, LoadLooks.Look> maker = LoadLooks.makerOf(kind);
+        return maker == null ? null : maker.apply(context);
+    }
+
+    /**
+     * Puts the pose on the hold bone. GeckoLib has done so already, so this moves the load on a second time: about a head
+     * too far ahead (the same mistake as docs/BUGS.md 78). The insects drawn so far keep it until their looks are gone
+     * over; a new species leaves it out.
+     */
+    protected void toBone(PoseStack poseStack, GeoBone bone) {
+        RenderUtil.translateAndRotateMatrixForBone(poseStack, bone);
+    }
+
     @Override
     public void renderForBone(PoseStack poseStack, T ant, GeoBone bone, RenderType renderType, MultiBufferSource bufferSource,
             VertexConsumer buffer, float partialTick, int packedLight, int packedOverlay) {
@@ -47,15 +65,12 @@ public class CarriedLoadLayer<T extends AbstractAntEntity> extends GeoRenderLaye
         if (load.isEmpty() || !BodyPlans.isHoldBone(bone.getName())) {
             return;
         }
-        LoadLooks.Look look = looks.computeIfAbsent(load.kind(), kind -> {
-            Function<EntityRendererProvider.Context, LoadLooks.Look> maker = LoadLooks.makerOf(kind);
-            return Optional.ofNullable(maker == null ? null : maker.apply(context));
-        }).orElse(null);
+        LoadLooks.Look look = looks.computeIfAbsent(load.kind(), kind -> Optional.ofNullable(lookOf(kind, context))).orElse(null);
         if (look == null) {
             return;
         }
         poseStack.pushPose();
-        RenderUtil.translateAndRotateMatrixForBone(poseStack, bone);
+        toBone(poseStack, bone);
         poseStack.pushPose();
         // To the hold bone's pivot (the bones are drawn in the model's own space, in pixels).
         poseStack.translate(bone.getPivotX() / 16.0F, bone.getPivotY() / 16.0F, bone.getPivotZ() / 16.0F);

@@ -7,7 +7,6 @@ import org.jetbrains.annotations.Nullable;
 import com.antcolonies.colony.Caste;
 import com.antcolonies.colony.Colony;
 import com.antcolonies.colony.ColonyManager;
-import com.antcolonies.colony.GroundTop;
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.SavannaSpecies;
 import com.antcolonies.savanna.driver.nest.DriverHome;
@@ -62,7 +61,8 @@ public final class DriverLifeCommands {
             return 0;
         }
         BlockPos from = plan.waitPlace().relative(plan.front(), FROM_AFAR);
-        Colony colony = DriverColonies.make(level, new Vec3(from.getX() + 0.5, GroundTop.y(level, from.getX(), from.getZ()), from.getZ() + 0.5), plan, ants == 0 ? ARRIVE : ants, ants > 0);
+        BlockPos ground = DriverHunt.groundAt(level, from);
+        Colony colony = DriverColonies.make(level, Vec3.atBottomCenterOf(ground == null ? plan.waitPlace() : ground), plan, ants == 0 ? ARRIVE : ants, ants > 0);
         if (colony == null) {
             source.sendFailure(Component.literal("Driver ants: the queen could not be made."));
             return 0;
@@ -75,7 +75,9 @@ public final class DriverLifeCommands {
 
     @Nullable
     private static Colony nearest(CommandSourceStack source) {
-        return ColonyManager.get(source.getLevel()).findNearest(BlockPos.containing(source.getPosition()), REACH, SavannaSpecies.DORYLUS);
+        BlockPos at = BlockPos.containing(source.getPosition()); // (a colony without a queen too)
+        return ColonyManager.get(source.getLevel()).getColonies().stream().filter(colony -> colony.getSpecies().equals(SavannaSpecies.DORYLUS) && colony.getCenter().closerThan(at, REACH))
+                .min(java.util.Comparator.comparingDouble(colony -> colony.getCenter().distSqr(at))).orElse(null);
     }
 
     private static int tell(CommandSourceStack source, Consumer<Colony> what) {
@@ -97,8 +99,8 @@ public final class DriverLifeCommands {
         var queen = colony.getQueen(level);
         return "Driver ants at " + colony.getCenter().toShortString() + ": " + members + " workers, " + real + " of them real; the room is "
                 + (home.roomReady() ? "ready (stage " + home.stage() + ")" : "not dug yet") + "; "
-                + (queen == null ? "no queen in sight" : home.roomReady() && home.plan() != null && queen instanceof com.antcolonies.savanna.entity.DriverAntQueenEntity one && DriverQueenGoal.liesAt(one, home.plan()) ? "the queen lies in her place" : "the queen is at " + queen.blockPosition().toShortString())
-                + "; food " + DriverFood.of(colony).map(DriverFood::count).orElse(0) + "; " + colony.brood().countEggs(level) + " eggs, " + colony.brood().countLarvae(level) + " grubs; "
+                + (queen == null ? "no queen in sight" : home.roomReady() && home.plan() != null && queen instanceof com.antcolonies.savanna.entity.DriverAntQueenEntity one && DriverQueenGoal.liesAt(one, home.plan()) ? "the queen lies in her place" : "the queen is at " + queen.blockPosition().toShortString() + (queen instanceof com.antcolonies.savanna.entity.DriverAntQueenEntity one ? " (" + DriverQueenGoal.describe(one) + ")" : ""))
+                + "; food " + DriverFood.of(colony).map(DriverFood::count).orElse(0) + "; " + colony.brood().countEggs(level) + " eggs, " + colony.brood().countLarvae(level) + " grubs; " + DriverNapGoal.asleep(level, colony) + " asleep; "
                 + DriverHunt.of(colony).map(DriverHunt::describe).orElse("") + "; "
                 + DriverLife.of(colony).map(life -> life.curtain(level)).map(curtain -> curtain.ants() + " ants in the curtain").orElse("no curtain");
     }

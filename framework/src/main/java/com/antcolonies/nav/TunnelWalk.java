@@ -102,7 +102,7 @@ public final class TunnelWalk {
     private long knownAt;
     private int held, pushes;
     /** How far along its line it went this tick, and how fast its feet went over the soil: that is what the ones behind it go by. */
-    private double feetPace;
+    private double linePace;
     @Nullable
     private Pose pose;
     // --- the line being walked (null: none; it may still hold a pose, standing still in a tunnel) ---
@@ -665,7 +665,7 @@ public final class TunnelWalk {
             if (turnTicks >= turnLength) {
                 turnFrom = null;
             }
-            feetPace = 0;
+            linePace = 0;
             note(false);
             return Vec3.ZERO;
         }
@@ -681,7 +681,7 @@ public final class TunnelWalk {
             go *= 0.8;                          // (a sharp corner just past where that looked)
         }
         double s = Math.min(line.length(), walked + go);
-        feetPace = pace;
+        linePace = s - walked;                  // (over an edge she hardly goes on: the one behind must not climb into her)
         walked = s;
         double stepped = sidestep(pace > 0 ? Math.min(TO_SIDE, 0.6 * pace) : 0);
         double length = ant.bodyLength() > 0 ? ant.bodyLength() : ant.getBbWidth();
@@ -735,7 +735,7 @@ public final class TunnelWalk {
 
     private void note(boolean rests) {
         TunnelCrowd.of(ant.level()).note(new TunnelCrowd.Body(this, ant, middle(), new Vector3d(pose.forward), new Vector3d(pose.up),
-                feetPace, lane, rests), ant.level().getGameTime());
+                linePace, lane, rests), ant.level().getGameTime());
     }
 
     /** A step to the side it wants to be on, {@code most} blocks at most; back to the middle it takes its time. */
@@ -802,11 +802,11 @@ public final class TunnelWalk {
                     pass = Math.max(pass, sideFor(other.ant()));
                 }
             } else if (isBehind(other, at, both)) {
-                double gap = at - 0.9 * both;
+                double gap = at - both - GAP;
                 if (gap < 0.06) {
                     follows = other.ant();
                     double own = Math.max(1.0E-6, climbNow);
-                    share = Math.min(share, Math.max(0, (other.pace() + 0.25 * Math.min(gap, 0.02)) / own));
+                    share = Math.min(share, Math.max(0, (other.pace() + 0.25 * Math.min(gap, 0.06)) / own));
                 }
             }
         }
@@ -884,7 +884,7 @@ public final class TunnelWalk {
 
     /** Resting in a tunnel: the motion that makes room for one that comes by, a few steps to its right. */
     Vec3 makeRoom() {
-        feetPace = 0;
+        linePace = 0;
         wantedLane = lane;                      // (nobody: it stays where it is)
         Vector3d here = middle(), right = new Vector3d(pose.forward).cross(pose.up);
         for (TunnelCrowd.Body other : TunnelCrowd.of(ant.level()).near(ant, here, AHEAD, ant.level().getGameTime())) {

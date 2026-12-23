@@ -29,6 +29,9 @@ public final class SoilPileRenderer extends EntityRenderer<SoilPile> {
     /** Where each lump lies (x, z in half widths, y in heights) and how big it is, the lowest first. The same for all. */
     private static final float[][] MOUND = new float[LUMPS][];
 
+    /** The lumps of a clod: x, y, z, size (blocks of the model), turn, picture. */
+    private static final float[][] CLOD = {{0, 0, 0, 0.115F, 24, 9}, {0.055F, 0.03F, -0.045F, 0.075F, 61, 30}, {-0.06F, -0.02F, -0.05F, 0.07F, -35, 44}, {-0.01F, 0.06F, 0.02F, 0.065F, 10, 17}};
+
     static {
         RandomSource random = RandomSource.create(7);
         for (int i = 0; i < LUMPS; i++) {
@@ -57,13 +60,20 @@ public final class SoilPileRenderer extends EntityRenderer<SoilPile> {
             float grown = (float) Math.cbrt(size), wide = WIDE * grown, high = HIGH * grown;
             TextureAtlasSprite sprite = sprite(pile.look());
             int tint = tint(pile, pile.look());
-            int lumps = Math.max(6, Math.round(LUMPS * grown * grown));
-            for (int i = 0; i < lumps; i++) {
-                float[] m = MOUND[(int) ((i + 0.5F) * LUMPS / lumps)];
+            float share = Math.max(0.07F, grown * grown);
+            Vec3 heap = pile.drawnAt(part).subtract(at);
+            for (int i = 0; i < LUMPS; i++) {
+                // (every lump has its own turn to come, so that the others lie still while the heap grows)
+                float in = Math.min(1.0F, (share - i * 0.618034F % 1.0F) * 20.0F);
+                if (in <= 0.0F) {
+                    continue;
+                }
+                float[] m = MOUND[i];
                 poses.pushPose();
+                poses.translate(heap.x, heap.y, heap.z);
                 poses.translate(m[0] * wide, m[1] * high + m[3] * 0.25F, m[2] * wide);
                 poses.mulPose(Axis.YP.rotationDegrees(m[4]));
-                lump(solid, poses, m[3] * (0.75F + 0.25F * grown), sprite, (int) m[5], light, tint);
+                lump(solid, poses, in * m[3] * (0.75F + 0.25F * grown), sprite, (int) m[5], light, tint);
                 poses.popPose();
             }
         }
@@ -77,9 +87,9 @@ public final class SoilPileRenderer extends EntityRenderer<SoilPile> {
                     continue;                   // (what has not set off yet is still part of what fell)
                 }
                 if (u > 1) {
-                    shrunk = 1.0F - (now - f.lands()) / (f.falls() ? 12.0F : 4.0F);
+                    shrunk = f.falls() ? 1.0F : 1.0F - (now - f.lands()) / 4.0F;
                     u = 1;
-                    if (shrunk <= 0) {
+                    if (shrunk <= 0 || f.falls() && now > f.gone()) {
                         continue;
                     }
                 }
@@ -122,7 +132,7 @@ public final class SoilPileRenderer extends EntityRenderer<SoilPile> {
         }
     }
 
-    private static TextureAtlasSprite sprite(BlockState state) {
+    static TextureAtlasSprite sprite(BlockState state) {
         return Minecraft.getInstance().getBlockRenderer().getBlockModelShaper().getParticleIcon(state);
     }
 
@@ -130,8 +140,22 @@ public final class SoilPileRenderer extends EntityRenderer<SoilPile> {
         return 0xFFFFFFFF;
     }
 
+    /** A clod in an ant's jaws: a few lumps like those of the heap, round the pose's middle. */
+    public static void clod(PoseStack poses, MultiBufferSource buffers, BlockState soil, int light) {
+        VertexConsumer solid = buffers.getBuffer(RenderType.entitySolid(InventoryMenu.BLOCK_ATLAS));
+        TextureAtlasSprite sprite = sprite(soil);
+        for (float[] l : CLOD) {
+            poses.pushPose();
+            poses.translate(l[0], l[1], l[2]);
+            poses.mulPose(Axis.YP.rotationDegrees(l[4]));
+            poses.mulPose(Axis.XP.rotationDegrees(l[4] * 0.6F));
+            lump(solid, poses, l[3], sprite, (int) l[5], light, 0xFFFFFFFF);
+            poses.popPose();
+        }
+    }
+
     /** One lump: a cube this big round the pose's middle, a piece of the soil's picture of its own size on each side. */
-    private static void lump(VertexConsumer into, PoseStack poses, float size, TextureAtlasSprite sprite, int tile, int light, int tint) {
+    static void lump(VertexConsumer into, PoseStack poses, float size, TextureAtlasSprite sprite, int tile, int light, int tint) {
         float px = Math.max(1.0F, Math.round(size * 16.0F)) / 16.0F, u = (tile & 7) / 8.0F * (1 - px), v = (tile >> 3) / 8.0F * (1 - px);
         float half = size / 2;
         for (Direction side : Direction.values()) {

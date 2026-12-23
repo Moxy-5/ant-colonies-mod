@@ -211,17 +211,25 @@ public final class DriverSite {
                 }
             }
         }
-        // the queen waits at the trunk's foot, on the front side if there is room, else behind, else out before the first
-        // hole: wherever she can walk to it from (big roots may fence a place in)
+        // the queen waits outside her first hole, a little to the side of the diggers' way, from there it is a few steps in;
+        // no room there: at the trunk's foot, in front or behind, or farther out. Always where she can walk to the hole from
+        // (big roots may fence a place in).
         List<BlockPos> waits = new ArrayList<>();
+        BlockPos mouth = plan.mouth(plan.firstHole());
+        Direction outward = plan.outward(plan.firstHole());
+        for (int out : new int[] {2, 3, 1}) {
+            for (int side : new int[] {1, 2, -1, 0}) {
+                waits.add(mouth.relative(outward, out).relative(front, side));
+            }
+        }
         for (int z : new int[] {1, 2, 3, 4, 5, -2, -3, -4, -5}) {
             for (int x : new int[] {0, -1, 1, -2}) {
                 waits.add(plan.cell(x, 0, z));
             }
         }
-        for (int out = 3; out <= 6; out++) {
+        for (int out = 4; out <= 6; out++) {
             for (int side : new int[] {0, 1, -1, 2, -2}) {
-                waits.add(plan.mouth(plan.firstHole()).relative(plan.outward(plan.firstHole()), out).relative(front, side));
+                waits.add(mouth.relative(outward, out).relative(front, side));
             }
         }
         CellMap map = new LevelCellMap(level);
@@ -233,7 +241,7 @@ public final class DriverSite {
                     if (asked++ > 20) {
                         return "5 no place from which the queen could walk to the hole";
                     }
-                    if (AntPathFinder.find(map, wait, plan.mouth(plan.firstHole()), 1500) != null) {
+                    if (AntPathFinder.find(map, wait, mouth, 1500) != null) {
                         return new DriverPlan(ground, front, seed, leftFirst, ramps[0], ramps[1], wait);
                     }
                     break;

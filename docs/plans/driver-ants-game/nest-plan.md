@@ -454,3 +454,23 @@ Small tunnels, larder, real prey and fights, biting the player, guards, real ant
 11. **Names in the curtain's code may change** before it is merged: only `DriverCurtain` may use them.
 
 **For the user in the morning:** how many ants shall be real, and whether real ants shall hang in the curtain.
+
+## 14. What came out differently (colony session, 23 December)
+
+- **At her side.** The clips fit from 0.38 to 0.74 behind the queen's middle, on both sides, so the eight places are there and not at her head. An ant walks the last 0.7 block by her own steps, turns square to the queen, and plays `press_feel`, then `press`; `press_clean` after an egg, `press_foot` when a sister pushes in on her left. Soldiers never press.
+- **Passing with a load.** Loaded: `pass_loaded`. Meeting a loaded one: `pass_smell`. Else `greet_pass`.
+- **A queen whose workers are all gone** dies after 1,200 seconds; a colony without its queen keeps its curtain until its last ant is gone.
+- **Before the room is ready** nobody goes farther than 5 blocks from the waiting place.
+- **Eggs** are drawn at a fifth of the shared size: `SpeciesBodies.eggs(species, size)`. Every other species keeps its own.
+- **Where the queen waits.** Outside her first hole, not behind the tree as in 2.5: behind it the heap buried her and no way led to the hole. So the colony's middle lies two blocks out from the mouth. The heap keeps off that place.
+- **Before the room is dug** no ant looks for a way inside: those searches could only fail, and cost the most of all her thinking.
+- **The curtain begins empty** and fills once the queen lies in her place. Its file (a third of a second to read) is read beside the game, not in it.
+- **At dusk** about 68 of the 80 real ants of a big colony go out on one trail, and the curtain thins.
+- **In real savanna** (`./gradlew runFilm -PfilmScene=<scene> -PfilmLand=20261223`, a normal world of that seed): of 25 spots, 56 blocks apart, 2 took a nest at once; 16 had no tree on soil within 16 blocks; 7 lay too near another colony. A spot beside a tree and away from the mounds takes one. Under a wild tree at -1910 71 -2146 all of it ran by itself: walking in, digging, the queen lying down, the hunt at dusk.
+- **What it costs.** With 80 real ants the colony takes about 3 of a tick's 50 milliseconds.
+- **Naps.** With nothing to do she folds her feelers and sinks down (`doze`), one in eight of the real ants at most; dusk wakes them all, a bump some. A soldier turns her head to who goes by (`notice`). Not played yet: turning an egg, feeding a grub mouth to mouth, cleaning a sister, waking a sister on purpose.
+- **Leaving and coming back** was filmed by day and in the middle of the hunt: the same ants, curtain and trail stood there again.
+- **A camera inside a solid block** sees no curtain: it is not drawn when soil hides it from the eye.
+- **Known, open:** a player who digs away the ground under the only slope, or under the queen, breaks the nest (told to the digging session); a flooded room drowns them; the hunting column is thin, for only 80 of the ants are real.
+- **Food.** She walks up to the edge of the grubs' heap, faces it and lays down a small bit of prey (a `SoilPile` of size 0.006: a digger's heap was as big as a soldier). Where the grubs are drawn stands in `client/curtain/BroodHeap`; `DriverTrailGoal` holds the same place: change both.
+- **The film** `Blockbench/Driver-ant-films/films/nest_in_game.mp4`: scenes `tools/film/driver_nest_wild`, `_start` and `_life`, joined by `python tools/driver_nest_film.py`.

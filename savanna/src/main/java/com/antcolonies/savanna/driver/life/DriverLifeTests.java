@@ -1,11 +1,24 @@
 package com.antcolonies.savanna.driver.life;
 
+import static com.antcolonies.gametest.TestScenes.SURFACE;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
 import com.antcolonies.colony.Caste;
 import com.antcolonies.colony.Colony;
 import com.antcolonies.colony.ColonyManager;
+import com.antcolonies.entity.AbstractAntEntity;
+import com.antcolonies.gametest.AwayKit;
+import com.antcolonies.gametest.TestClock;
+import com.antcolonies.gametest.TestIsolation;
+import com.antcolonies.gametest.TestScenes;
 import com.antcolonies.savanna.SavannaMod;
+import com.antcolonies.savanna.curtain.LivingCurtain;
 import com.antcolonies.savanna.driver.nest.DriverHome;
 import com.antcolonies.savanna.driver.nest.DriverPlan;
+import com.antcolonies.savanna.entity.DriverAntEntity;
 import com.antcolonies.savanna.entity.DriverAntQueenEntity;
 
 import net.minecraft.core.BlockPos;
@@ -13,7 +26,10 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -22,6 +38,12 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(SavannaMod.MODID)
 @PrefixGameTestTemplate(false)
 public class DriverLifeTests {
+    private static final int ANTS = 20;
+    /** Clock hours: the hunt sets out at 17:00 (day time 11000) and heads home at 4:18 (22300). */
+    private static final double BEFORE_DUSK = 16.8, DUSK = 17.0, FIRST_LIGHT = 4.3;
+    /** The open cell on the ground over the room's middle. The whole hunt has room before it: it goes 15 blocks out, and up to 16 to a side. */
+    private static final BlockPos GROUND = new BlockPos(20, SURFACE, 12);
+
     /** A queen and 20 workers are put down as one colony; saved and loaded it is the same colony, plan and food too. */
     @GameTest(template = "arena", timeoutTicks = 200, skyAccess = true)
     public static void aDriverAntColonyIsOneColonyAndSurvivesASave(GameTestHelper helper) {
@@ -47,5 +69,152 @@ public class DriverLifeTests {
             ColonyManager.get(helper.getLevel()).kill(helper.getLevel(), colony);
             helper.succeed();
         });
+    }
+
+    /** The nurses feed the queen, she lays an egg by herself, and it is hatched and fed till it is a worker more. */
+    @GameTest(template = "arena", timeoutTicks = 10000, skyAccess = true)
+    public static void theDriverAntQueenLaysAnEggThatBecomesAWorker(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        level.getServer().tickRateManager().setTickRate(2000.0F);
+        Colony[] colony = new Colony[1];
+        helper.startSequence().thenIdle(20).thenExecute(() -> colony[0] = livingInItsNest(helper)).thenWaitUntil(() -> {
+            // (an egg that lies in its place, its clock started, need not wait out its three minutes)
+            colony[0].brood().getEggs(level).stream().filter(egg -> egg.getHatchAt() > level.getGameTime()).forEach(egg -> egg.setHatchAt(level.getGameTime()));
+            helper.assertTrue(colony[0].getCount(Caste.WORKER) > ANTS, "no new worker; " + colony[0].brood().countEggs(level) + " eggs, "
+                    + colony[0].brood().getLarvae(level).stream().map(grub -> "a grub fed " + grub.getFed()).toList());
+        }).thenExecute(() -> end(helper, colony[0])).thenSucceed();
+    }
+
+    /** One hunt: nobody sets out before dusk, crumbs come in, and at first light everybody is home again. */
+    @GameTest(template = "arena", timeoutTicks = 16000, skyAccess = true)
+    public static void theDriverAntsHuntFromDuskAndAllComeHomeWithFood(GameTestHelper helper) {
+        helper.getLevel().getServer().tickRateManager().setTickRate(2000.0F);
+        TestClock clock = TestClock.still(helper, BEFORE_DUSK);
+        Colony[] colony = new Colony[1];
+        List<UUID> ants = new ArrayList<>();
+        int[] food = new int[1];
+        helper.startSequence().thenIdle(20).thenExecute(() -> {
+            colony[0] = livingInItsNest(helper);
+            ants.addAll(antsOf(helper, colony[0]));
+            while (colony[0].queenCare().feedQueen(helper.getLevel(), false)) {
+                // (the queen has eaten: what she takes from the food now is one piece an egg, less than comes in)
+            }
+            food[0] = DriverFood.of(colony[0]).orElseThrow().count();
+        }).thenIdle(100).thenExecute(() -> {
+            helper.assertTrue(!DriverHunt.of(colony[0]).orElseThrow().isOn(), "they hunt before dusk");
+            clock.skipTo(DUSK);
+        }).thenWaitUntil(() -> helper.assertTrue(outside(helper, colony[0], ants) >= 3, "nobody sets out at dusk; " + DriverHunt.of(colony[0]).orElseThrow().describe())).thenWaitUntil(() -> {
+            int now = DriverFood.of(colony[0]).orElseThrow().count();
+            helper.assertTrue(now > food[0], now + " food, it was " + food[0] + "; " + DriverHunt.of(colony[0]).orElseThrow().describe());
+        }).thenExecute(() -> clock.skipTo(FIRST_LIGHT))
+                .thenWaitUntil(() -> allAreHome(helper, colony[0], ants))
+                .thenExecute(() -> end(helper, colony[0])).thenSucceed();
+    }
+
+    /** The game is saved and loaded with many of them out on the hunt: everybody finds home, nobody is lost or counted twice. */
+    @GameTest(template = "arena", timeoutTicks = 12000, skyAccess = true)
+    public static void driverAntsLoadedInTheMiddleOfAHuntAllComeHome(GameTestHelper helper) {
+        helper.getLevel().getServer().tickRateManager().setTickRate(2000.0F);
+        TestClock clock = TestClock.still(helper, DUSK);
+        Colony[] colony = new Colony[1];
+        List<UUID> ants = new ArrayList<>();
+        helper.startSequence().thenIdle(20).thenExecute(() -> {
+            colony[0] = livingInItsNest(helper);
+            ants.addAll(antsOf(helper, colony[0]));
+        }).thenWaitUntil(() -> helper.assertTrue(outside(helper, colony[0], ants) >= 6, "only " + outside(helper, colony[0], ants) + " ants outside; "
+                + DriverHunt.of(colony[0]).orElseThrow().describe())).thenExecute(() -> {
+            colony[0] = savedAndLoaded(helper, colony[0]);
+            clock.skipTo(FIRST_LIGHT); // (else a new hunt sets out at once)
+        }).thenWaitUntil(() -> allAreHome(helper, colony[0], ants))
+                .thenExecute(() -> end(helper, colony[0])).thenSucceed();
+    }
+
+    /** The room is dug: the queen walks in from the trunk by herself and lies down; one living curtain hangs over her, the same one after a save and load, none when the colony is gone. */
+    @GameTest(template = "arena", timeoutTicks = 4000, skyAccess = true)
+    public static void aDriverAntNestHasOneCurtainAlsoAfterASaveAndNoneWhenTheColonyEnds(GameTestHelper helper) {
+        Colony[] colony = new Colony[1];
+        UUID[] first = new UUID[1];
+        helper.getLevel().getServer().tickRateManager().setTickRate(2000.0F);
+        helper.startSequence().thenIdle(20).thenExecute(() -> {
+            colony[0] = inItsNest(helper, false);
+            DriverHome.of(colony[0]).orElseThrow().cutNow(helper.getLevel(), ANTS);
+        }).thenWaitUntil(() -> helper.assertTrue(colony[0].getQueen(helper.getLevel()) instanceof DriverAntQueenEntity queen
+                && DriverQueenGoal.liesAt(queen, DriverHome.of(colony[0]).orElseThrow().plan()), "she does not lie in her place; " + DriverLifeCommands.describe(helper.getLevel(), colony[0])))
+                .thenWaitUntil(() -> helper.assertTrue(curtains(helper).size() == 1, curtains(helper).size() + " curtains over the queen, not 1"))
+                .thenExecute(() -> {
+                    first[0] = curtains(helper).get(0).getUUID();
+                    colony[0] = savedAndLoaded(helper, colony[0]);
+                }).thenIdle(60).thenExecute(() -> {
+                    helper.assertTrue(curtains(helper).size() == 1, curtains(helper).size() + " curtains after a save, not 1");
+                    LivingCurtain known = DriverLife.of(colony[0]).orElseThrow().curtain(helper.getLevel());
+                    helper.assertTrue(known != null && known.getUUID().equals(first[0]), "after a save the colony has another curtain");
+                    end(helper, colony[0]);
+                }).thenIdle(2)
+                .thenExecute(() -> helper.assertTrue(curtains(helper).isEmpty(), "a curtain still hangs, but the colony is gone")).thenSucceed();
+    }
+
+    // --- what the tests share ---
+
+    /** Deep soil, a finished nest in it that looks south, and a queen with her twenty at home. */
+    private static Colony livingInItsNest(GameTestHelper helper) {
+        return inItsNest(helper, true);
+    }
+
+    /** The same; {@code home} false: they stand before the trunk and nothing is dug. */
+    private static Colony inItsNest(GameTestHelper helper, boolean home) {
+        TestScenes.shapeGround(helper, 40, (x, z) -> 0);
+        DriverPlan plan = new DriverPlan(helper.absolutePos(GROUND), Direction.SOUTH, 11L, true, 4, 4, helper.absolutePos(GROUND.south()));
+        Colony colony = DriverColonies.make(helper.getLevel(), Vec3.atBottomCenterOf(plan.waitPlace()), plan, ANTS, home);
+        helper.assertTrue(colony != null, "no colony");
+        helper.assertTrue(!home || DriverHome.of(colony).orElseThrow().roomReady(), "the nest was not cut");
+        helper.assertTrue(antsOf(helper, colony).size() == ANTS, antsOf(helper, colony).size() + " real ants, not " + ANTS);
+        return colony;
+    }
+
+    private static List<UUID> antsOf(GameTestHelper helper, Colony colony) {
+        return TestIsolation.insectsOf(helper.getLevel(), colony, DriverAntEntity.class).stream().map(Entity::getUUID).toList();
+    }
+
+    private static List<LivingCurtain> curtains(GameTestHelper helper) {
+        return helper.getLevel().getEntitiesOfClass(LivingCurtain.class, new AABB(helper.absolutePos(GROUND)).inflate(8.0));
+    }
+
+    private static long outside(GameTestHelper helper, Colony colony, List<UUID> ants) {
+        return ants.stream().map(helper.getLevel()::getEntity).filter(ant -> ant != null && !colony.nest().isInside(helper.getLevel(), ant.blockPosition())).count();
+    }
+
+    /** Each of these ants lives and is in the nest, the hunt is over, and the colony counts them all. */
+    private static void allAreHome(GameTestHelper helper, Colony colony, List<UUID> ants) {
+        for (UUID id : ants) {
+            Entity ant = helper.getLevel().getEntity(id);
+            helper.assertTrue(ant != null && ant.isAlive(), "an ant is lost");
+            helper.assertTrue(colony.nest().isInside(helper.getLevel(), ant.blockPosition()), "an ant is not home, she is at " + helper.relativePos(ant.blockPosition()).toShortString()
+                    + " doing " + ((DriverAntEntity) ant).runningGoals());
+        }
+        helper.assertTrue(!DriverHunt.of(colony).orElseThrow().isOn(), "all are home and the hunt is not over");
+        int real = antsOf(helper, colony).size(), counted = colony.getCount(Caste.WORKER); // (a young one may have grown up meanwhile)
+        helper.assertTrue(real == counted && counted >= ANTS, counted + " workers counted, " + real + " are there");
+    }
+
+    /** The colony, its queen, its ants and its curtain are written down, taken out of the world and read back, as when the player quits and comes again. */
+    private static Colony savedAndLoaded(GameTestHelper helper, Colony colony) {
+        ServerLevel level = helper.getLevel();
+        List<Entity> all = new ArrayList<>(TestIsolation.insectsOf(level, colony, AbstractAntEntity.class));
+        all.addAll(curtains(helper));
+        List<CompoundTag> saved = new ArrayList<>();
+        for (Entity one : all) {
+            CompoundTag tag = new CompoundTag();
+            helper.assertTrue(one.save(tag), one + " is not saved");
+            saved.add(tag);
+        }
+        Colony back = Colony.load(colony.save());
+        all.forEach(Entity::discard);
+        ColonyManager.get(level).replaceForTests(back);
+        saved.forEach(tag -> AwayKit.loadAgain(level, tag));
+        return back;
+    }
+
+    private static void end(GameTestHelper helper, Colony colony) {
+        ColonyManager.get(helper.getLevel()).kill(helper.getLevel(), colony);
     }
 }

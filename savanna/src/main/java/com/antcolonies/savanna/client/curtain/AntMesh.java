@@ -61,7 +61,9 @@ final class AntMesh implements AutoCloseable {
                 return first;
             }
             double round = t / seconds;
-            return first + (loop ? (float) ((round - Math.floor(round)) * count) : (float) (Math.clamp(round, 0.0, 1.0) * (count - 1)));
+            // (rounding must not reach the frame after the last: it has no next one)
+            return loop ? Math.min(first + (float) ((round - Math.floor(round)) * count), Math.nextDown((float) (first + count)))
+                    : first + (float) (Math.clamp(round, 0.0, 1.0) * (count - 1));
         }
     }
 
@@ -176,12 +178,14 @@ final class AntMesh implements AutoCloseable {
      */
     private static final class Rounding {
         private final float[] middle = new float[3], half = new float[3];
-        private final boolean thin;
+        private final boolean thin, head;
         private final int shine;
 
         Rounding(String bone, List<float[]> faces) {
             thin = bone.contains("leg") || bone.contains("antenna");
-            shine = bone.contains("leg") ? 115 : bone.contains("thorax") || bone.contains("petiole") ? 153 : 255;
+            head = bone.contains("head");
+            shine = bone.contains("leg") ? 66 : bone.contains("thorax") || bone.contains("petiole") ? 153 : bone.contains("head") ? 158
+                    : bone.contains("mandible") ? 204 : 255;
             for (int i = 0; i < 3; i++) {
                 float lo = Float.MAX_VALUE, hi = -Float.MAX_VALUE;
                 for (float[] f : faces) {
@@ -204,7 +208,7 @@ final class AntMesh implements AutoCloseable {
                 if (!thin) {
                     float x = (f[4 + c * 5] - middle[0]) * 16.0F / half[0], y = (f[5 + c * 5] - middle[1]) * 16.0F / half[1],
                             z = (f[6 + c * 5] - middle[2]) * 16.0F / half[2];
-                    v.set((x * 1.2F + f[0] * 0.35F) / half[0], (y * 1.2F + f[1] * 0.35F) / half[1], (z * z * z * 1.6F + f[2] * 0.3F) / half[2]);
+                    v.set((x * 1.2F + f[0] * 0.35F) / half[0], (y * 1.2F + f[1] * 0.35F) / half[1], (z * z * z * 1.6F + f[2] * 0.3F) / half[2] * (head ? 0.5F : 1.0F));
                 }
                 if (v.lengthSquared() < 1.0E-8F) {
                     v.set(0, 1, 0);
@@ -293,6 +297,27 @@ final class AntMesh implements AutoCloseable {
             out.add(frame::get);
         }
         return new Frames(out, pose.seconds(), pose.loop());
+    }
+
+    /** In {@code count} steps from the frame of {@code a} at {@code part} of its round to the first of {@code b}; a second long. */
+    static Frames between(com.antcolonies.savanna.curtain.CurtainPlan.Pose a, float part, com.antcolonies.savanna.curtain.CurtainPlan.Pose b, int count) {
+        List<Posing> from = of(a).list(), to = of(b).list(), out = new ArrayList<>();
+        Posing first = from.get(Math.min(from.size() - 1, Math.round(part * from.size()))), last = to.get(0);
+        for (int i = 0; i < count; i++) {
+            float u = i / (count - 1.0F);
+            out.add(bone -> {
+                float[] p = first.of(bone), q = last.of(bone);
+                if (p == null && q == null) {
+                    return null;
+                }
+                float[] m = new float[6];
+                for (int k = 0; k < 6; k++) {
+                    m[k] = (p == null ? 0 : p[k]) * (1 - u) + (q == null ? 0 : q[k]) * u;
+                }
+                return m;
+            });
+        }
+        return new Frames(out, 1.0F, false);
     }
 
     /** One of the ant's own clips, {@link #RATE} steps a second. */

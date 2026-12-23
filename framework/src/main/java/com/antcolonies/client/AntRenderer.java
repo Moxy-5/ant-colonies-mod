@@ -102,8 +102,13 @@ public class AntRenderer<T extends AbstractAntEntity> extends BoneMeshRenderer<T
     public AntRenderer(EntityRendererProvider.Context context, GeoModel<T> model) {
         super(context, model);
         addRenderLayer(new YoungPaleLayer<>(this));
-        addRenderLayer(new CarriedLoadLayer<>(this, context));
+        addRenderLayer(loadLayer(context));
         addRenderLayer(new ClampedHeadLayer<>(this, context));
+    }
+
+    /** What draws the load in its jaws (asked once, while this renderer is made); a species may have its own. */
+    protected CarriedLoadLayer<T> loadLayer(EntityRendererProvider.Context context) {
+        return new CarriedLoadLayer<>(this, context);
     }
 
     /** Insects are drawn at the camera's own time in every frozen take (their films were approved so). */
@@ -196,6 +201,10 @@ public class AntRenderer<T extends AbstractAntEntity> extends BoneMeshRenderer<T
             // On a slope (a ramp): tilt with it, head up going uphill, leaning across it.
             float pitch = ant.getSlopePitch(partialTick);
             float roll = ant.getSlopeRoll(partialTick);
+            float sinks = ant.getSlopeSink(partialTick);
+            if (sinks != 0.0F) {
+                poseStack.translate(0.0F, -sinks / drawHeight(ant), 0.0F);
+            }
             if (pitch != 0.0F || roll != 0.0F) {
                 poseStack.mulPose(Axis.XP.rotationDegrees(pitch));
                 poseStack.mulPose(Axis.ZP.rotationDegrees(roll));

@@ -43,6 +43,17 @@ public record SpeciesBodies(Supplier<EntityType<AntLarvaEntity>> young, Supplier
         this(young, corpse, castes, youngLook, corpseLook, Map.of(), 1.0F);
     }
 
+    private static final Map<ResourceLocation, Float> EGG_SIZES = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** How big this species' eggs are drawn (1, the size they were made for, unless it says so: a tiny ant's egg is a grain). */
+    public static void eggs(ResourceLocation species, float size) {
+        EGG_SIZES.put(species, size);
+    }
+
+    public static float eggSize(ResourceLocation species) {
+        return EGG_SIZES.getOrDefault(species, 1.0F);
+    }
+
     /** Fills in a species' row (once, while the mod loads). */
     public static synchronized void register(ResourceLocation species, SpeciesBodies bodies) {
         BY_SPECIES.put(species, bodies);

@@ -69,7 +69,10 @@ public final class DriverHome {
 
     /** A pile of loose soil at a wall. */
     static final class Pile {
-        final int job, half;
+        static final int LEFT_BEHIND = 2;
+        final int job;
+        /** Whose it is, 0 or 1; {@link #LEFT_BEHIND} more: nobody's, she has gone on. */
+        int half;
         Vec3 at;
         int cubes;
         BlockState soil;
@@ -536,10 +539,14 @@ public final class DriverHome {
     private Pile pileBehind(ServerLevel level, Place place, DriverFace.Strike strike) {
         Vec3 behind = strike.stand().subtract(Vec3.directionFromRotation(0, strike.yaw()).scale(BEHIND));
         Pile pile = pileAt(place.job, place.half);
+        if (pile != null && pile.cubes >= LOAD && pile.at.distanceTo(behind) > 0.6) {
+            pile.half |= Pile.LEFT_BEHIND;
+            pile = null;
+        }
         if (pile == null) {
             pile = new Pile(place.job, place.half, behind, 0, DriverSoil.loose(CutSoils.soilAt(level, strike.cubes().get(0).block())));
             piles.add(pile);
-        } else if (pile.cubes < LOAD || pile.at.distanceTo(behind) > 0.6) {
+        } else if (pile.cubes < LOAD) {
             pile.at = behind;
         }
         return pile;
@@ -605,7 +612,7 @@ public final class DriverHome {
                 best = pile;
                 break;
             }
-            boolean over = states[pile.job] != State.OPEN || jobs.get(pile.job).stage() > stage();
+            boolean over = pile.half >= Pile.LEFT_BEHIND || states[pile.job] != State.OPEN || jobs.get(pile.job).stage() > stage();
             if (pile.carrier == null && pile.restUntil < now && (pile.cubes >= LOAD || over && pile.cubes > 0) && (best == null || pile.cubes > best.cubes)) {
                 best = pile;
             }
@@ -1118,7 +1125,7 @@ public final class DriverHome {
         for (Tag t : home.getList("Piles", Tag.TAG_COMPOUND)) {
             CompoundTag p = (CompoundTag) t;
             if (p.getInt("Job") >= 0 && p.getInt("Job") < jobs.size() && p.getInt("Cubes") > 0) {
-                piles.add(new Pile(p.getInt("Job"), p.getInt("Half") & 1, new Vec3(p.getDouble("X"), p.getDouble("Y"), p.getDouble("Z")), p.getInt("Cubes"),
+                piles.add(new Pile(p.getInt("Job"), p.getInt("Half") & 3, new Vec3(p.getDouble("X"), p.getDouble("Y"), p.getDouble("Z")), p.getInt("Cubes"),
                         DriverSoil.loose(NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), p.getCompound("Soil")))));
             }
         }

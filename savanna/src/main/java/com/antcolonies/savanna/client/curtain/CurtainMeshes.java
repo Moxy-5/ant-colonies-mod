@@ -93,6 +93,19 @@ final class CurtainMeshes {
         return true;
     }
 
+    /** From so many moments of a quiet pose there is a ready way to its staring twin. */
+    private static final int MOMENTS = 4;
+
+    /** Whether a soldier in this pose can look up at somebody. */
+    static boolean stares(Size size, String pose) {
+        return CurtainPlan.current().poses.getOrDefault(size, Map.of()).containsKey(pose + CurtainPlan.STARE);
+    }
+
+    /** The clip (a second long) from the pose at {@code round} (whole numbers are full rounds) to its staring twin. */
+    static String between(String pose, double round) {
+        return pose + "~" + Math.floorMod(Math.round(round * MOMENTS), MOMENTS);
+    }
+
     private BakedGeoModel model(String name) {
         BakedGeoModel model = GeckoLibCache.getBakedModels().get(AntMesh.geo(name));
         if (model != null) {
@@ -110,6 +123,12 @@ final class CurtainMeshes {
         }
         Map<String, AntMesh.Frames> poses = new LinkedHashMap<>();
         CurtainPlan.current().poses.getOrDefault(size, Map.of()).forEach((pose, p) -> poses.put(pose, AntMesh.of(p)));
+        for (String pose : List.copyOf(poses.keySet())) {
+            for (int m = 0; m < MOMENTS && size == Size.SOLDIER && stares(size, pose); m++) {
+                var own = CurtainPlan.current().poses.get(size);
+                poses.put(between(pose, m / (double) MOMENTS), AntMesh.between(own.get(pose), m / (float) MOMENTS, own.get(pose + CurtainPlan.STARE), 7));
+            }
+        }
         poses.put(WALK, walk == null ? STILL : AntMesh.of(walk, WALK_FRAMES));
         poses.put(STAND, idle == null ? STILL : AntMesh.of(idle));
         // with the queen: a small one feeds her, a medium one feels her over, a soldier stands guard

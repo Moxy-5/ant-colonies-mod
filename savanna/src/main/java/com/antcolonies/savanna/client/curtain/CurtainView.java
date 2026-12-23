@@ -6,6 +6,7 @@ import com.antcolonies.savanna.curtain.CurtainMotion;
 import com.antcolonies.savanna.curtain.CurtainPlan;
 import com.antcolonies.savanna.curtain.CurtainPlan.Slot;
 import com.antcolonies.savanna.curtain.LivingCurtain;
+import com.antcolonies.savanna.entity.DriverAntEntity;
 import com.antcolonies.savanna.entity.DriverAntQueenEntity;
 
 import net.minecraft.core.BlockPos;
@@ -26,7 +27,7 @@ final class CurtainView {
     private static final int NX = 6, NY = 4, NZ = 5;
     private static final float X0 = -2.5F, Y0 = -0.5F, Z0 = -2.0F;
     /** Somebody this near (blocks from the mass, level) makes it shiver; again only after they were this far. */
-    private static final double CLOSE = 2.6, OFF = 3.6;
+    private static final double CLOSE = 3.6, OFF = 4.6;
 
     final LivingCurtain curtain;
     final CurtainPlan plan = CurtainPlan.current();
@@ -40,11 +41,16 @@ final class CurtainView {
     DriverAntQueenEntity queen;
     /** Whether the last frame drew this curtain. */
     boolean drawn;
+    /** How many hang or are on their way. */
+    int hanging;
     boolean seen = true;
     private int unseen;
     private boolean near;
     /** Game time of the last shiver's start, and where it came from. */
     double shiverAt = -1.0E9;
+    private float shiverStrength = 1.0F;
+    /** In the game the look session's shiver could hardly be seen from the glass (Claude's pick: so much harder it trembles and draws in). */
+    private static final float TREMBLES = 2.2F, DRAWS = 2.0F;
     final Vector3f shiverFrom = new Vector3f();
 
     CurtainView(LivingCurtain curtain) {
@@ -66,7 +72,7 @@ final class CurtainView {
     /** Which two of the plan's counts the number hanging now lies between. */
     private void countOpen() {
         int[] counts = plan.counts;
-        int hanging = curtain.hangingNow();
+        hanging = curtain.hangingNow();
         openAt = 0;
         while (openAt < counts.length - 1 && hanging >= counts[openAt + 1]) {
             openAt++;
@@ -82,6 +88,7 @@ final class CurtainView {
         }
         findQueen(level);
         countOpen();
+        boxes(level);
         boolean canSee = look(level, eye);
         unseen = canSee ? 0 : unseen + 1;
         seen = unseen < 4;
@@ -98,11 +105,37 @@ final class CurtainView {
         }
         if (closest < CLOSE && !near) {
             near = true;
-            shiver(level.getGameTime(), curtain.toRoom(from));
+            shiver(level.getGameTime(), curtain.toRoom(from), 1.0F);
         } else if (closest > OFF) {
             near = false;
+        } else if (near && level.getGameTime() - shiverAt > 180 && closest < CLOSE) {
+            shiver(level.getGameTime(), curtain.toRoom(from), 0.45F);      // somebody is still there: a smaller one now and then
         }
     }
+
+    /** The real ants' boxes go where they are drawn, so that a blow aimed at one hits her. */
+    private void boxes(Level level) {
+        if (curtain.real() == 0) {
+            return;
+        }
+        CurtainMotion motion = curtain.motion();
+        double now = level.getGameTime();
+        for (DriverAntEntity ant : level.getEntitiesOfClass(DriverAntEntity.class, curtain.getBoundingBox().inflate(3.0, 2.5, 3.0), a -> a.curtain() == curtain.getId())) {
+            if (ant.curtainPlace() >= plan.slots.size()) {
+                continue;
+            }
+            motion.place(ant.curtainPlace(), now, SPOT);
+            if (SPOT.gait != CurtainMotion.Gait.GONE && SPOT.onMass > 0) {
+                float draw = drawnIn(SPOT.at, now) * SPOT.onMass;
+                CurtainRenderer.sway(plan.motion, SPOT.at, SPOT.turn, now / 20.0, SPOT.onMass);
+                CurtainRenderer.pull(plan.motion, SPOT.at, draw);
+                Vec3 at = curtain.toWorld(SPOT.turn.transform(new Vector3f(0, plan.slots.get(ant.curtainPlace()).size().middle, 0)).add(SPOT.at));
+                ant.setPos(at.x, at.y - ant.getBbHeight() / 2.0, at.z);
+            }
+        }
+    }
+
+    private static final CurtainMotion.Spot SPOT = new CurtainMotion.Spot();
 
     private void findQueen(Level level) {
         if ((curtain.tickCount & 15) == 0 || queen != null && queen.isRemoved()) {
@@ -114,9 +147,10 @@ final class CurtainView {
         }
     }
 
-    void shiver(double when, Vector3f from) {
-        if (when - shiverAt > 40) {
+    void shiver(double when, Vector3f from, float strength) {
+        if (when - shiverAt > 105) {            // (the last one has died out)
             shiverAt = when;
+            shiverStrength = strength;
             // it begins at the ant nearest to who came
             float nearest = Float.MAX_VALUE;
             for (Slot s : plan.slots.subList(0, Math.min(curtain.hangingNow(), plan.slots.size()))) {
@@ -139,10 +173,10 @@ final class CurtainView {
         return Math.max(0.0F, 1.0F - at.distance(shiverFrom) / plan.motion.shiverReach());
     }
 
-    /** How hard an ant at {@code at} trembles just now: 0 to 1. */
+    /** How hard an ant at {@code at} trembles just now (1: as the look session has it). */
     float shake(Vector3f at, double now) {
         float x = since(at, now) / plan.motion.shiverSeconds();
-        return x < 0 || x >= 1 ? 0.0F : Mth.sin(Mth.PI * (float) Math.pow(x, 0.45)) * left(at);
+        return x < 0 || x >= 1 ? 0.0F : Mth.sin(Mth.PI * (float) Math.pow(x, 0.45)) * left(at) * TREMBLES * shiverStrength;
     }
 
     /** How far the mass has drawn itself in there: quick to come, slow to go. */
@@ -151,7 +185,14 @@ final class CurtainView {
         if (u < 0 || u >= 1) {
             return 0.0F;
         }
-        return left(at) * (u < 0.12F ? Mth.sin(u / 0.12F * Mth.HALF_PI) : Mth.square(Mth.cos((u - 0.12F) / 0.88F * Mth.HALF_PI)));
+        return DRAWS * shiverStrength * left(at) * (u < 0.2F ? Mth.square(u / 0.2F) * (3.0F - 2.0F * u / 0.2F) : Mth.square(Mth.cos((u - 0.2F) / 0.8F * Mth.HALF_PI)));
+    }
+
+    /** Seconds since a soldier at {@code at} began to look up at who came: under 0, or past the whole of it, she does not. */
+    float stares(Vector3f at, double now) {
+        CurtainPlan.Stare stare = plan.motion.stare();
+        float x = since(at, now);
+        return x < 0 || at.distance(shiverFrom) > stare.reach() ? -1.0F : x - stare.after();
     }
 
     /** Whether the eye can see any of some points about the mass past the blocks that hide things. */

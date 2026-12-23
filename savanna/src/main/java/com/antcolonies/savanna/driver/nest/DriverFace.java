@@ -19,8 +19,8 @@ import net.minecraft.world.phys.Vec3;
  * One digger's half of a job, as she sees it: which cubes her next bite loosens and where she stands for it. Two dig side by
  * side at a block, each on her own two columns of cubes. Plain sums on the ground's cubes, so it can be tried without a world.
  *
- * <p>In a wall she takes the front layer of her half from the foot up: she strikes at the foot, and what hung above it comes
- * down with the next strikes. A slope's block she digs from above, its far end first, stepping back.
+ * <p>At a wall she strikes at the foot and goes in under it: the foot is always a little ahead of what hangs above, which comes
+ * down as she goes on. So she always stands right before soil. A slope's block she digs from above, its far end first, stepping back.
  */
 final class DriverFace {
     /** Her middle is this much to the side of her half's middle, towards the column she digs (blocks): one step of the side clip, halved. */
@@ -44,8 +44,16 @@ final class DriverFace {
         }
     }
 
+    /** The rows at the foot of a wall that go in even, and how much later each row above them goes (cubes of depth). */
+    private static final int FOOT = 2;
+    private static final double HANGS = 0.3;
+
     /** One cube: its block and bit, how far along (0 to 3, from the near side), which column (0 to 3 from her left), its row over the floor. */
     private record Cube(BlockPos block, long bit, int depth, int column, int row, Vec3 middle) {
+        /** When its turn comes at a wall, the lowest first. */
+        double turn() {
+            return depth + HANGS * Math.max(0, row - FOOT + 1);
+        }
     }
 
     private DriverFace() {
@@ -85,9 +93,9 @@ final class DriverFace {
             add(slope ? floor : wall, part.block(), left.applyAsLong(part.block()) & part.cubes(), facing(job), half, floorY);
         }
         if (!wall.isEmpty()) {
-            int front = wall.stream().mapToInt(Cube::depth).min().orElse(0);
-            wall.removeIf(c -> c.depth() != front);
-            return strike(plan, job, wall, half, many, reach, last, job.kind() == DriverPlan.Kind.BITES ? 0 : front, false);
+            // (all of the foot gone: she stands before the next block's)
+            int foot = wall.stream().filter(c -> c.row() < FOOT).mapToInt(Cube::depth).min().orElse(4);
+            return strike(plan, job, wall, half, many, reach, last, job.kind() == DriverPlan.Kind.BITES ? 0 : foot, false);
         }
         if (!floor.isEmpty()) {
             int far = floor.stream().mapToInt(Cube::depth).max().orElse(3);
@@ -98,18 +106,18 @@ final class DriverFace {
     }
 
     private static Strike strike(DriverPlan plan, DriverPlan.Job job, List<Cube> layer, int half, int many, double reach, int last, int front, boolean down) {
-        // the one farthest along of her two columns waits: from the foot up at a wall, from the top down in the ground
-        int[] next = {Integer.MAX_VALUE, Integer.MAX_VALUE};
+        // the one farthest along of her two columns waits
+        double[] next = {Double.MAX_VALUE, Double.MAX_VALUE};
         for (Cube c : layer) {
-            int side = c.column() & 1, row = down ? -c.row() : c.row();
-            next[side] = Math.min(next[side], row);
+            int side = c.column() & 1;
+            next[side] = Math.min(next[side], down ? -c.row() : c.turn());
         }
         int side = next[0] == next[1] ? last == 0 ? 1 : 0 : next[0] < next[1] ? 0 : 1;
         List<Cube> go = new ArrayList<>(layer);
         if (many < 4) {
             go.removeIf(c -> (c.column() & 1) != side);
         }
-        go.sort(Comparator.comparingInt((Cube c) -> down ? -c.row() : c.row()).thenComparingInt(c -> (c.column() & 1) == side ? 0 : 1));
+        go.sort(Comparator.comparingDouble((Cube c) -> down ? -c.row() : c.turn()).thenComparingInt(c -> (c.column() & 1) == side ? 0 : 1));
         Map<BlockPos, Long> cubes = new LinkedHashMap<>();
         Vec3 hit = Vec3.ZERO;
         int n = Math.min(many, go.size());

@@ -12,6 +12,8 @@ import com.antcolonies.entity.goal.GoInsideGoal;
 import com.antcolonies.entity.goal.WaitAtNestGoal;
 import com.antcolonies.savanna.SavannaSpecies;
 import com.antcolonies.savanna.curtain.LivingCurtain;
+import com.antcolonies.savanna.driver.life.DriverNapGoal;
+import com.antcolonies.savanna.driver.life.DriverNoticeGoal;
 import com.antcolonies.savanna.driver.life.DriverPressGoal;
 import com.antcolonies.savanna.driver.life.DriverRules;
 import com.antcolonies.savanna.driver.life.DriverTrailGoal;
@@ -117,9 +119,16 @@ public class DriverAntEntity extends DriverAnt implements ColonyBorn {
         goalSelector.addGoal(4, new FeedLarvaGoal(this));
         goalSelector.addGoal(4, new CarryEggGoal(this));
         goalSelector.addGoal(5, new DriverDigGoal(this));
-        goalSelector.addGoal(6, new GoInsideGoal(this));
+        goalSelector.addGoal(6, new GoInsideGoal(this) {
+            @Override
+            public boolean canUse() {
+                return DriverRules.hasRoom(DriverAntEntity.this) && super.canUse(); // (before it is dug there is no way in: a full search for nothing)
+            }
+        });
         goalSelector.addGoal(7, new WaitAtNestGoal(this));
         goalSelector.addGoal(8, new DriverPressGoal(this));
+        goalSelector.addGoal(8, new DriverNapGoal(this));
+        goalSelector.addGoal(8, new DriverNoticeGoal(this));
         walkAbout(1.6, 15, 5); // always in a hurry: she stands a second or two between strolls
     }
 
@@ -217,6 +226,11 @@ public class DriverAntEntity extends DriverAnt implements ColonyBorn {
     /** The curtain she hangs in, 0 when she is an ant like any other. */
     public int curtain() {
         return entityData.get(DATA_CURTAIN);
+    }
+
+    /** Her place in it. */
+    public int curtainPlace() {
+        return entityData.get(DATA_PLACE);
     }
 
     /** She lets go for good: her place stays empty, and she falls, lands and runs off. */

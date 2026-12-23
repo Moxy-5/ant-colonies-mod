@@ -63,7 +63,6 @@ public final class Crowd {
      */
     public static void clear() {
         CROWDS.clear();
-        TunnelCrowd.clear();
     }
 
     /** The grid of this world (made on first use). */

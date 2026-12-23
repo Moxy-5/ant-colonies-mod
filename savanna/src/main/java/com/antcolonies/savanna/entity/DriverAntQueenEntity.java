@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.entity;
 
+import com.antcolonies.savanna.driver.nest.DriverHome;
 import com.antcolonies.animal.HitChain;
 import com.antcolonies.colony.Colony;
 import com.antcolonies.colony.ColonyManager;
@@ -13,8 +14,10 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.entity.PartEntity;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * The driver ant queen, the largest ant alive: wingless, almost all belly, about 1.4 blocks long. She founds nothing by
@@ -28,6 +31,11 @@ public class DriverAntQueenEntity extends DriverAnt {
 
     /** Ticks until the egg of the clip she plays comes out; -1: none. */
     private int layIn = -1;
+    /** Not more than once in half a minute she turns to one that touches her head. */
+    private static final int FEELS_AGAIN = 600;
+    private int feltAt = -FEELS_AGAIN;
+    /** Her body from the tail to the neck, from her own point (blocks), and how fast one who walks into it is moved out (blocks a tick). */
+    private static final double TAIL = -0.85, NECK = 0.25, ASIDE = 0.02;
 
     public DriverAntQueenEntity(EntityType<? extends DriverAntQueenEntity> type, Level level) {
         super(type, level);
@@ -40,7 +48,7 @@ public class DriverAntQueenEntity extends DriverAnt {
         setPersistenceRequired();
     }
 
-    /** Once a second in a colony: unfed for days she dies; an egg that is due comes out as her clip lays it. */
+    /** Once a second in a colony: unfed for days, or left with nobody, she dies; an egg that is due comes out as her clip lays it. */
     private void care(ServerLevel server) {
         Colony colony = getColony();
         if (colony == null) {
@@ -50,18 +58,62 @@ public class DriverAntQueenEntity extends DriverAnt {
         if (layIn > 0 && --layIn == 0) {
             layIn = -1;
             colony.queenCare().layStreamEgg(server, getX(), getY(), getZ(), 0.0F);
-            DriverLife.of(colony).ifPresent(life -> life.beside(server)); // (from under her to its place at her side)
+            DriverLife.of(colony).ifPresent(life -> {
+                life.beside(server); // (from under her to its place at her side)
+                life.laid(server.getGameTime());
+            });
             ColonyManager.get(server).markChanged();
+        }
+        if (getNavigator().isDone()) {
+            keepOut(server);
         }
         if (tickCount % 20 != 0 || layIn >= 0) {
             return;
         }
-        if (colony.queenCare().queenStarves(server)) {
+        if (colony.queenCare().queenStarves(server) || DriverLife.of(colony).map(life -> life.leftAlone(server)).orElse(false)) {
             hurt(damageSources().starve(), 1000.0F);
         } else if (!isActing() && colony.queenCare().layInStream(server, 0.0F)) {
             act("lay");
             layIn = DriverClips.at(this, DriverClips.Moment.EGG_OUT);
+        } else if (!isActing() && getNavigator().isDone() && tickCount - feltAt > FEELS_AGAIN) {
+            touched(server);
         }
+    }
+
+    /** Nobody walks through her: who comes into her outline goes out of it again to the nearer side. (Those who press to her stand just outside.) */
+    private void keepOut(ServerLevel server) {
+        double yaw = Math.toRadians(yBodyRot), ax = -Math.sin(yaw), az = Math.cos(yaw);
+        DriverHome home = getColony() == null ? null : DriverHome.of(getColony()).orElse(null);
+        for (DriverAntEntity ant : server.getEntitiesOfClass(DriverAntEntity.class, getBoundingBox().inflate(1.0, 0.1, 1.0), ant -> ant.isAlive() && ant.curtain() == 0 && ant.onGround())) {
+            double dx = ant.getX() - getX(), dz = ant.getZ() - getZ(), along = dx * ax + dz * az, left = dx * az - dz * ax;
+            double half = ant.build() == DriverAntEntity.Build.SOLDIER ? 0.21 : 0.15;
+            if (home != null && home.isWorking(ant.getUUID())) {
+                continue; // (she digs or carries just there: her own steps bring her on)
+            }
+            if (along > TAIL && along < NECK && Math.abs(left) < half) {
+                double out = Math.min(ASIDE, half - Math.abs(left)) * (left >= 0 ? 1 : -1);
+                ant.move(MoverType.SELF, new Vec3(az * out, 0.0, -ax * out));
+            }
+        }
+    }
+
+    /** One of hers stands at her head: her feeler goes out to her, and slowly the head comes round. */
+    private void touched(ServerLevel server) {
+        double yaw = Math.toRadians(yBodyRot), ax = -Math.sin(yaw), az = Math.cos(yaw);
+        Vec3 head = position().add(ax * 0.5, 0.05, az * 0.5);
+        for (DriverAntEntity ant : server.getEntitiesOfClass(DriverAntEntity.class, AABB.ofSize(head, 0.6, 0.3, 0.6), ant -> ant.isAlive() && ant.curtain() == 0)) {
+            double left = (ant.getX() - getX()) * az - (ant.getZ() - getZ()) * ax;
+            if (Math.abs(left) > 0.08 && Math.abs(left) < 0.22) {
+                act(left > 0 ? "touched_l" : "touched_r");
+                feltAt = tickCount;
+                return;
+            }
+        }
+    }
+
+    @Override
+    protected boolean settlesOnSlopes() {
+        return true;
     }
 
     @Override

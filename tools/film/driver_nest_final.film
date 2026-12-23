@@ -55,8 +55,8 @@ lens 70
 cmd antcolonies driver point
 wait 5
 aim Carrier
-cam side 0.5 0.45 0.9
-cam over 0.9 0.8 -0.3
+cam side 0.4 0.4 0.4
+cam over -0.35 0.5 0.4
 lens 45
 wait 5
 cmd tick freeze

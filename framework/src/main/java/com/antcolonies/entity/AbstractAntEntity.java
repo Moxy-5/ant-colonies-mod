@@ -279,6 +279,8 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
     /** Client: how the drawn body tilts on a slope (a ramp): head up (pitch) and right side up (roll), in degrees. */
     private float slopePitch;
     private float slopePitchO;
+    private float slopeSink;
+    private float slopeSinkO;
     private float slopeRoll;
     private float slopeRollO;
     private float wallYaw;
@@ -2687,7 +2689,7 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
             edgeShift = edgeShiftO = null;
             edgeFading = false;
             edgeFromTilt = Float.NaN;
-            slopePitch = slopePitchO = slopeRoll = slopeRollO = 0.0F;
+            slopePitch = slopePitchO = slopeRoll = slopeRollO = slopeSink = slopeSinkO = 0.0F;
             faceAlong(tunnelPose.forward());
             return true;
         }
@@ -2797,7 +2799,12 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
         slopeRollO = slopeRoll;
         float pitch = 0.0F;
         float roll = 0.0F;
-        double[] rise = wallPose || getSurface() != Direction.DOWN ? null : slopeUnder();
+        slopeSinkO = slopeSink;
+        slopeSink = 0.0F;
+        double[] rise = null;
+        if (!wallPose && getSurface() == Direction.DOWN) {
+            rise = settlesOnSlopes() ? settle() : slopeUnder();
+        }
         if (rise != null) {
             double yaw = Math.toRadians(yBodyRot);
             double forwardX = -Math.sin(yaw);
@@ -2824,6 +2831,10 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
         if (!(state.getBlock() instanceof Slope slope)) {
             return null;
         }
+        return riseOf(slope, state, pos);
+    }
+
+    private double[] riseOf(Slope slope, BlockState state, BlockPos pos) {
         int last = Slope.COLUMNS - 1;
         int u = Mth.clamp(Mth.floor((getX() - pos.getX()) * Slope.COLUMNS), 0, last);
         int w = Mth.clamp(Mth.floor((getZ() - pos.getZ()) * Slope.COLUMNS), 0, last);
@@ -2835,6 +2846,44 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
         double east = (slope.surfaceHeight(state, u1, w) - slope.surfaceHeight(state, u0, w)) / ((u1 - u0) * columnPixels);
         double south = (slope.surfaceHeight(state, u, w1) - slope.surfaceHeight(state, u, w0)) / ((w1 - w0) * columnPixels);
         return new double[] {east, south};
+    }
+
+    /**
+     * Whether its body is drawn lying on a slope with its middle. The hitbox of a broad one rests on the highest step under
+     * it, so on a slope it stands over the ground, and near a block's edge it seems to stand on none.
+     */
+    protected boolean settlesOnSlopes() {
+        return false;
+    }
+
+    /** Client: finds the ground under the body's middle, sinks the drawn body onto it, and tells its rise ({@link #slopeUnder}). */
+    @Nullable
+    private double[] settle() {
+        BlockPos pos = blockPosition();
+        for (int down = 0; down < 2; down++, pos = pos.below()) {
+            BlockState state = level().getBlockState(pos);
+            if (state.getBlock() instanceof Slope slope) {
+                double[] rise = riseOf(slope, state, pos);
+                int last = Slope.COLUMNS - 1;
+                double x = (getX() - pos.getX()) * Slope.COLUMNS, z = (getZ() - pos.getZ()) * Slope.COLUMNS;
+                int u = Mth.clamp(Mth.floor(x), 0, last), w = Mth.clamp(Mth.floor(z), 0, last);
+                double ground = pos.getY() + slope.surfaceHeight(state, u, w) / (double) Slope.PIXELS
+                        + ((x - u - 0.5) * rise[0] + (z - w - 0.5) * rise[1]) / Slope.COLUMNS;
+                slopeSink = (float) Mth.clamp(getY() - ground, 0.0, 0.5);
+                return rise;
+            }
+            double top = state.getCollisionShape(level(), pos).max(Direction.Axis.Y);
+            if (top > 0.0) {
+                slopeSink = (float) Mth.clamp(getY() - pos.getY() - top, 0.0, 0.5);
+                return null;
+            }
+        }
+        return null;
+    }
+
+    /** Client: how far under its hitbox's foot the body is drawn on a slope (blocks). */
+    public float getSlopeSink(float partialTick) {
+        return Mth.lerp(partialTick, slopeSinkO, slopeSink);
     }
 
     /** Client: how far the drawn body tilts head up on a slope (degrees; negative = head down). */
