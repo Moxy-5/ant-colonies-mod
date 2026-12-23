@@ -43,7 +43,7 @@ WORKSHOP_PARTS = {
 }
 
 CLAY = {
-    "hide": (150, 134, 125), "plate": (156, 140, 130), "fold": (138, 122, 114), "groove": (72, 61, 57),
+    "hide": (150, 134, 125), "plate": (156, 140, 130), "fold": (138, 122, 114),
     "belly": (132, 117, 109), "horn": (205, 189, 160), "nail": (178, 158, 138), "ear_in": (66, 54, 52),
     "dark": (30, 25, 25), "glint": (236, 236, 236), "tuft": (62, 52, 50),
 }
@@ -178,18 +178,18 @@ def facet(a, b, c, d, middle, part, thick=None, point=False, near=0.0):
     return out
 
 
-def skin(near, far, part, thick=1.6, sides=None, cap=None):
+def skin(ring0, ring1, part, thick=1.6, sides=None, cap=None, near=None):
     """Skin stretched between two rings, each a half outline of (x, y, z) points from the throat up to the crest and
     mirrored to the other side. sides: which faces to make (0 the lowest); cap: "low", "high" or "both", the faces
-    across the middle under the throat and along the crest."""
-    middle = (0.0, mean(*near, *far)[1], mean(*near, *far)[2])
+    across the middle under the throat and along the crest. near: see facet."""
+    middle = (0.0, *mean(*ring0, *ring1)[1:])
     out = []
-    for i in sides if sides is not None else range(len(near) - 1):
-        out += both(facet(near[i], near[i + 1], far[i], far[i + 1], middle, part, thick, near=0.3))
+    for i in sides if sides is not None else range(len(ring0) - 1):
+        out += both(facet(ring0[i], ring0[i + 1], ring1[i], ring1[i + 1], middle, part, thick, near=0.3 if near is None else near))
     flip = lambda p: (-p[0], p[1], p[2])
     for end, name in ((0, "low"), (-1, "high")):
         if cap in (name, "both"):
-            out += facet(flip(near[end]), near[end], flip(far[end]), far[end], middle, part, thick, near=0.6)
+            out += facet(flip(ring0[end]), ring0[end], flip(ring1[end]), ring1[end], middle, part, thick, near=0.6 if near is None else near)
     return out
 
 
@@ -241,11 +241,6 @@ def loft_slab(near, far, z0, z1, thick, part):
     mid = [c - o * thick / 2 for c, o in zip(mean(*a, *b), out)]
     return Box(mid, [thick / 2, min(math.dist(*near), math.dist(*far)) / 2, math.dist(mean(*a), mean(*b)) / 2], part,
                (out, tuple(up), tuple(cross(out, up))))
-
-
-def roll(outline, z0, z1, lean):
-    """A heavy strap of skin round the neck, leaned by lean degrees (its foot toward the shoulders)."""
-    return [b.turned(tilt(lean), (0.0, 26.0, (z0 + z1) / 2)) for b in section(outline, z0, z1, "fold", thick=2.6)]
 
 
 def bone(name, parent, pivot, boxes=()):
@@ -375,24 +370,25 @@ def build():
 
     # shoulders: the hump over all, the big shoulder plates outside it
     chest = section([(8.5, 12.9), (12.0, 16.0), (12.6, 27.0), (9.9, 34.2), (6.2, hump)], -22.0, -7.0, "hide")
-    chest += [box(-6.5, 6.5, 16.5, 35.0, -26.0, -20.0, "hide")]
-    chest += roll([(5.4, 12.3), (9.4, 14.2), (11.7, 18.0), (12.2, 26.4), (9.5, 32.2)], -23.4, -20.6, 2)
     plates = [side_slab((14.8, 16.8), (13.9, 28.4), -23.2, -8.4, 5.0, "plate"),
               side_slab((13.9, 28.2), (10.3, 34.6), -22.9, -8.7, 5.0, "plate")]
     chest += both([b.turned(tilt(-4), (0.0, 26.0, -15.8)) for b in plates])
 
-    # the neck: one smooth piece from the ears up; below that the skin hangs in heavy rolls that wrap under the throat,
-    # a dark narrow crease before each, the deepest behind the jaw (the user's picture). The last roll is the chest's.
-    neck = section([(3.4, 17.0), (6.2, 19.6), (6.8, 25.5), (5.9, 30.5)], -30.2, -26.0, "groove", thick=3.0)
-    neck += section([(4.4, 15.0), (8.0, 18.2), (8.8, 26.0), (7.1, 30.8)], -27.4, -21.5, "groove", thick=3.0)
-    neck += roll([(3.6, 14.2), (6.8, 15.8), (8.8, 19.4), (9.4, 25.5), (8.6, 28.8), (7.2, 31.0)], -28.7, -26.45, 8)
-    neck += roll([(4.4, 13.1), (8.0, 14.9), (10.2, 18.6), (10.9, 25.8), (9.9, 29.6), (8.3, 31.7)], -26.0, -23.7, 5)
+    # the neck: one solid block widening from the head into the shoulders, with no slits in it (strips with dark gaps
+    # between looked like gills to the user). Its half outline inside the head and inside the shoulders; each edge of the
+    # one runs the same way as the other's, so every side of the neck is truly flat and the corners meet cleanly.
+    by_head = [(4.2, 16.2, -32.0), (6.8, 18.6, -32.0), (6.8, 28.6, -32.0), (4.6, 34.0, -32.0)]
+    by_chest = [(6.6, 14.1, -21.0), (11.0, 18.2, -21.0), (11.0, 28.6, -21.0), (6.8, 38.9, -21.0)]
+    neck = skin(by_head, by_chest, "hide", 4.0, cap="both", near=0.0)
+    neck += [box(-4.0, 4.0, 18.0, 32.5, -31.0, -21.4, "hide")]
     # the nape, hidden in the head and the hump at rest: it fills the gap that opens when the head goes down to graze
     neck += [box(-4.6, 4.6, 21.0, 31.8, -34.2, -27.0, "hide"), box(-3.7, 3.7, 24.0, 33.5, -33.4, -25.8, "hide")]
     chest += [box(-5.0, 5.0, 24.0, 36.0, -24.6, -19.8, "hide")]
-    crest = [((6.5, 30.6), (4.8, 34.4), -31.0), ((8.9, 31.1), (5.6, 37.0), -26.8), ((10.1, 32.5), (5.9, 39.6), -21.8)]
-    for near, far in zip(crest, crest[1:]):
-        neck += skin(*[[(*low, z), (*high, z)] for low, high, z in (near, far)], "hide", 2.0, cap="high")
+    # The one fold is the shoulders themselves lying over the end of the neck in a single thick step, like a sleeve: no
+    # collar between the two, a second line beside the first starts to look like gills again.
+    # loose skin sagging under the throat
+    sag = section([(2.8, 12.7), (5.0, 14.7), (5.6, 19.0)], -30.0, -21.6, "hide", thick=3.0)
+    neck += [b.turned(tilt(-13), (0.0, 13.0, -21.6)) for b in sag]
 
     h = head_parts()
     ear_boxes, ear_at = ear()
