@@ -546,7 +546,7 @@ class Walker:
         return (p[0], self.ground(p[0], p[2]) if self.ground else 0.0, p[2])
 
     def feet(self, t):
-        out, go = {}, smooth(self.speed(t) / GAIT[self.a.kind]['speed'] / .25)
+        out, go = {}, smooth(self.speed(t) / GAIT[self.a.kind]['speed'] / .12)
         self.up = {}
         for k, off in TRIPOD.items():
             ph = self.strides(t) + off
@@ -681,22 +681,154 @@ def crumb(label, colour=(150, 104, 74)):
     return Thing('crumb', [cube((-.01, -.01, -.01), (.01, .01, .01))], paint(colour), label)
 
 
+# --- what is carried home ----------------------------------------------------------------------------------------------
+def without(parts, pose):
+    """The spider's pose with these gone: legs ('l1' ...), 'fang_l', 'fang_r'."""
+    p = dict(cf.as_lab(pose))
+    for n in parts:
+        b = {'fang_l': 'fang_left', 'fang_r': 'fang_right'}.get(n, f'leg_{n}_femur')
+        p[b] = (p.get(b, ((0, 0, 0),))[0], (0, -2000, 0), ONE)
+    return p
+
+
+class Leg(Spider):
+    """One of its legs alone, with a pale cut face at the hip. put(hip, along, up, knee, ankle): the hip end's place, the way the thigh points, the way its upper side looks;
+    knee, ankle: degrees bent (0: straight as a pole). Then on_leg(...), tip(), joint() as for the whole spider (their first word is told by itself)."""
+
+    def __init__(self, leg='l1', label=None):
+        src = json.loads((cf.ASSETS / 'geo/entity/king_baboon_spider.geo.json').read_text(encoding='utf-8'))['minecraft:geometry'][0]
+        self.leg, self.name, self.label, self.size, self.hidden = leg, 'spider_leg_' + leg, label or 'leg_' + leg, S, set()
+        self.at, self.yaw, self.lift = (0.0, 0.0), 0.0, 0.0
+        w = 1 if leg[0] == 'l' else -1
+        bs = [json.loads(json.dumps(b)) for b in src['bones'] if b['name'].startswith(f'leg_{leg}_')]
+        x, y, z = bs[0]['pivot']
+        for b in bs:
+            b['rotation'] = [0, 0, 0]
+        bs[0].pop('parent', None)
+        c = bs[0]['cubes'][0]
+        e = c['origin'][0] + (0 if w > 0 else c['size'][0])
+        cut = {'origin': [min(e, e - .12 * w), c['origin'][1] + .15, c['origin'][2] + .15], 'size': [.12, c['size'][1] - .3, c['size'][2] - .3],
+               'uv': {f: {'uv': [500, 244], 'uv_size': [10, 10]} for f in ('east', 'west', 'north', 'south', 'up', 'down')}}
+        bs[0]['cubes'].append(cut)
+        self.bones, self.tw, self.th = bs, src['description']['texture_width'], src['description']['texture_height']
+        self.model = cf.lab.Model('driver_ant_piece', bones=bs)
+        self.pivot, self.rest = {b['name']: list(b['pivot']) for b in bs}, {b['name']: (0, 0, 0) for b in bs}
+        self.skin, self.toe = {}, {}
+        for b in PARTS:
+            self.skin[leg, b] = [c for c in self.model.by[f'leg_{leg}_{b}']['cubes'] if 'rotation' not in c and c is not cut]
+        c = max(self.model.by[f'leg_{leg}_tarsus']['cubes'], key=lambda c: w * (c['origin'][0] + (c['size'][0] if w > 0 else 0)))
+        self.toe[leg] = (c['origin'][0] + (c['size'][0] if w > 0 else 0), c['origin'][1] + c['size'][1] / 2, c['origin'][2] + c['size'][2] / 2)
+        self.long = abs(self.toe[leg][0] - x) * UNIT
+        self.png = _pale_corner()
+
+    @property
+    def texture(self):
+        png = self.png
+
+        class Held:
+            @staticmethod
+            def read_bytes():
+                return png
+        return Held
+
+    def put(self, hip, along, up=(0, 1, 0), knee=20.0, ankle=8.0):
+        w, n = 1 if self.leg[0] == 'l' else -1, f'leg_{self.leg}_'
+        a, u = unit((-along[0], along[1], along[2])), (-up[0], up[1], up[2])
+        u = unit(sub(u, mul(a, dot(u, a))))
+        x = mul(a, w)
+        r = da.tr([list(x), list(u), list(cross(x, u))])
+        q = _st(hip)
+        self.at, self.lift, self.yaw = (q[0], q[2]), q[1], 0.0
+        pv = self.pivot[n + 'femur']
+        p = {n + 'femur': (da.euler(r), tuple(-v for v in pv), ONE), n + 'tibia': ((0, 0, w * knee), (0, 0, 0), ONE), n + 'tarsus': ((0, 0, w * ankle), (0, 0, 0), ONE)}
+        return self.set(p)
+
+    def carry(self, a, b, up=(0, 1, 0), knee=20.0, ankle=8.0, ka=('femur', .12), kb=('tarsus', .5)):
+        """Lies so that its points ka and kb (part, k; on its middle line) are on the line from a to b, ka at a."""
+        def mid(part, k):
+            q, _, o = self.on_leg(self.leg, part, k, 0)
+            q2, _, o2 = self.on_leg(self.leg, part, k, 180)
+            return mix(q, q2, .5)
+        self.put(a, sub(b, a), up, knee, ankle)
+        d0, d1 = unit(sub(mid(*kb), mid(*ka))), unit(sub(b, a))
+        ax = cross(d0, d1)
+        al = sub(self.joint(self.leg, 'tibia'), self.joint(self.leg, 'femur'))
+        if length(ax) > 1e-9:
+            al = about(al, ax, math.degrees(math.atan2(length(ax), dot(d0, d1))))
+        self.put(a, al, up, knee, ankle)
+        return self.put(add(a, sub(a, mid(*ka))), al, up, knee, ankle)
+
+
+@functools.lru_cache(None)
+def _pale_corner():
+    im = Image.open(cf.ASSETS / 'textures/entity/king_baboon_spider.png').convert('RGBA')
+    box = im.crop((500, 244, 510, 254))
+    if any(px[3] for px in box.getdata()):
+        raise SystemExit('that corner of the spider\'s picture is not empty any more')
+    for y in range(10):
+        for x in range(10):
+            k = (x * 7 + y * 13 + x * y) % 5 - 2
+            im.putpixel((500 + x, 244 + y), (222 + 3 * k, 196 + 3 * k, 158 + 3 * k, 255))
+    f = io.BytesIO()
+    im.save(f, 'PNG')
+    return f.getvalue()
+
+
+class Fang(Spider):
+    """One fang alone. put(root, along, up): the place of its thick end, the way its point goes (its bow's middle line), the way its back looks. ends(): (thick end, point)."""
+
+    def __init__(self, side='left', label='fang'):
+        src = json.loads((cf.ASSETS / 'geo/entity/king_baboon_spider.geo.json').read_text(encoding='utf-8'))['minecraft:geometry'][0]
+        self.name, self.label, self.size, self.hidden = 'spider_fang', label, S, set()
+        self.at, self.yaw, self.lift = (0.0, 0.0), 0.0, 0.0
+        b = json.loads(json.dumps(next(b for b in src['bones'] if b['name'] == 'fang_' + side)))
+        b.pop('parent', None)
+        b['name'], b['rotation'] = 'fang', [0, 0, 0]
+        self.bones, self.tw, self.th = [b], src['description']['texture_width'], src['description']['texture_height']
+        self.model = cf.lab.Model('driver_ant_piece', bones=[b])
+        self.pivot, self.rest = {'fang': list(b['pivot'])}, {'fang': (0, 0, 0)}
+        pts = [[c['origin'][i] + c['size'][i] * j[i] for i in range(3)] for c in b['cubes'] for j in ((0, 0, 0), (0, 0, 1), (0, 1, 0), (0, 1, 1), (1, 0, 0), (1, 0, 1), (1, 1, 0), (1, 1, 1))]
+        self.point_ = max(pts, key=lambda p: math.dist(p, b['pivot']))
+        self.long = math.dist(self.point_, b['pivot']) * UNIT
+
+    def put(self, root, along, up=(0, 1, 0)):
+        pv = self.pivot['fang']
+        d0 = da.mk.unit(da.sub(self.point_, pv))
+        n0 = da.mk.unit([0, 1, 0])
+        A = _basis(d0, da.cross(d0, n0))
+        a, u = unit((-along[0], along[1], along[2])), (-up[0], up[1], up[2])
+        B = _basis(a, cross(a, u))
+        q = _st(root)
+        self.at, self.lift, self.yaw = (q[0], q[2]), q[1], 0.0
+        return self.set({'fang': (da.euler(da.mul(B, da.tr(A))), tuple(-v for v in pv), ONE)})
+
+    def ends(self):
+        return self.point('fang', self.pivot['fang']), self.point('fang', self.point_)
+
+
 # --- for the film ------------------------------------------------------------------------------------------------------
+def _named(a, bone):
+    """The stage gives bones called leg_ the least shine: the spider is hairy all over, so all its bones are called that there, but for the fangs."""
+    return 'leg_' + bone if a.name == 'king_baboon_spider' and not bone.startswith('fang') else bone
+
+
+def _plain(a):
+    return isinstance(a, (Spider, Thing))
+
+
 def stage_model(a):
-    """An actor's model as the stage takes it. (The stage gives bones called leg_ the least shine: the spider is hairy all over, so all its bones are called that there.)"""
+    """An actor's model as the stage takes it."""
     d = a.data()
-    pre = 'leg_' if a.name == 'king_baboon_spider' else ''
     for out, src in zip(d['bones'], a.bones):
-        out['name'], out['pivot'], out['rotation'] = pre + src['name'], src['pivot'], src.get('rotation')
-        out['parent'] = pre + src['parent'] if src.get('parent') else None
-    d['unit'] = a.size / PB if a.name in ('king_baboon_spider',) or isinstance(a, Thing) else da.SIZE[a.name] / PB
+        out['name'], out['pivot'], out['rotation'] = _named(a, src['name']), src['pivot'], src.get('rotation')
+        out['parent'] = _named(a, src['parent']) if src.get('parent') else None
+    d['unit'] = (a.size if _plain(a) else da.SIZE[a.name]) / PB
     return d
 
 
 def frame_of(a, pose):
     """An actor in this pose, for the film: ([x, y, z, yaw, size], {bone: six numbers})."""
     p = cf.as_lab(pose)
-    pre = 'leg_' if a.name == 'king_baboon_spider' else ''
-    k = getattr(a, 'scale', 1.0) if isinstance(a, Thing) else 1.0 if a.name == 'king_baboon_spider' else a.size / da.SIZE[a.name]
+    k = getattr(a, 'scale', 1.0) if _plain(a) else a.size / da.SIZE[a.name]
     w = _wo((a.at[0], a.lift, a.at[1]))
-    return [round(w[0], 5), round(w[1], 5), round(w[2], 5), round(a.yaw, 3), round(k, 4)], {pre + b: [*(round(v, 2) for v in r), *(round(v, 3) for v in q)] for b, (r, q, _) in p.items() if any(abs(v) > .004 for v in (*r, *q))}
+    return [round(w[0], 5), round(w[1], 5), round(w[2], 5), round(a.yaw, 3), round(k, 4)], {_named(a, b): [*(round(v, 2) for v in r), *(round(v, 3) for v in q)] for b, (r, q, _) in p.items() if any(abs(v) > .004 for v in (*r, *q))}
