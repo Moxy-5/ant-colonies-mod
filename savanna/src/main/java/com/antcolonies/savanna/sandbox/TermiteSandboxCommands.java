@@ -3,6 +3,7 @@ package com.antcolonies.savanna.sandbox;
 import java.nio.file.Path;
 import java.util.function.ToIntFunction;
 
+import com.antcolonies.colony.GroundTop;
 import com.antcolonies.colony.RoyalLineage;
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.sandbox.TermiteSandboxSession.Kind;
@@ -13,7 +14,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -153,7 +153,7 @@ public final class TermiteSandboxCommands {
         if (session.scene() != null) return look(source, session.visit(level, kind));
         BlockPos spawn = level.getSharedSpawnPos();
         int x = spawn.getX(), z = spawn.getZ() + 40;
-        int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        int surface = GroundTop.y(level, x, z);
         BlockPos origin = new BlockPos(x, surface + 13, z);
         var scene = kind.lineage() ? session.startLineage(level, origin, kind) : session.build(level, origin, kind);
         if (!kind.lineage()) level.setDayTime(18000);

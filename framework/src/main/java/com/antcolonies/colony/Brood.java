@@ -635,7 +635,7 @@ public class Brood {
         var area = colony.nestArea();
         var min = BlockPos.containing(area.minX, area.minY, area.minZ);
         var max = BlockPos.containing(area.maxX, area.maxY, area.maxZ);
-        if (!level.hasChunksAt(min, max)) return false;
+        if (!LandReady.box(level, min.getX(), min.getZ(), max.getX(), max.getZ())) return false;
         for (int x = min.getX() >> 4; x <= max.getX() >> 4; x++) {
             for (int z = min.getZ() >> 4; z <= max.getZ() >> 4; z++) {
                 if (!level.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.asLong(x, z))) return false;

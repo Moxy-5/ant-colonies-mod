@@ -9,6 +9,7 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 import com.antcolonies.colony.ColonyManager;
+import com.antcolonies.colony.LandReady;
 import com.antcolonies.colony.LineageBrood.Sex;
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.colony.Phase8Development;
@@ -116,7 +117,7 @@ public final class Phase8ResetFenceReplayTests {
         UUID dead = expected.getUUID("dead"), issued = expected.getUUID("issued");
         UUID foreign = expected.getUUID("foreign"), natal = expected.getUUID("natal");
         var targets = Set.of(dead, issued, foreign);
-        h.assertTrue(!BOOT.equals(expected.getUUID("boot")) && !level.hasChunkAt(site)
+        h.assertTrue(!BOOT.equals(expected.getUUID("boot")) && !LandReady.at(level, site)
                 && targets.stream().allMatch(id -> level.getEntity(id) == null)
                 && session.scene() == null && session.isRetired(natal)
                 && ColonyManager.get(level).getColony(natal) == null, "Not a new boot with a delayed remote chunk");

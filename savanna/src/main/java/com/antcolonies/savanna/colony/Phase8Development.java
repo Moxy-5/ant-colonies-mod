@@ -15,6 +15,7 @@ import com.antcolonies.colony.Brood;
 import com.antcolonies.colony.Caste;
 import com.antcolonies.colony.Colony;
 import com.antcolonies.colony.ColonyManager;
+import com.antcolonies.colony.LandReady;
 import com.antcolonies.colony.LineageBrood;
 import com.antcolonies.colony.RoyalLineage;
 import com.antcolonies.savanna.SavannaMod;
@@ -183,7 +184,7 @@ public final class Phase8Development implements Brood.LineageCare {
         if (arena == null || flightHost(level, colony, arena) == null) return List.of();
         var garden = colony.part(SavannaParts.FUNGUS_GARDEN).orElse(null);
         if (garden == null) return List.of();
-        return garden.getCombs(level).stream().filter(p -> level.hasChunkAt(p) && garden.hasLineageStarterSource(level, p))
+        return garden.getCombs(level).stream().filter(p -> LandReady.at(level, p) && garden.hasLineageStarterSource(level, p))
                 .sorted(Comparator.comparingDouble((BlockPos p) -> p.distSqr(colony.getCenter()))
                         .thenComparingLong(BlockPos::asLong)).limit(8).toList();
     }
@@ -481,7 +482,7 @@ public final class Phase8Development implements Brood.LineageCare {
 
     private boolean canStage(ServerLevel level, Issue request) {
         return !request.record.issued && level.getEntity(request.id) == null
-                && level.hasChunkAt(BlockPos.containing(request.at))
+                && LandReady.at(level, BlockPos.containing(request.at))
                 && (request.pending ? home.get(request.id) == request.record && allowsHome(level, request.id)
                         : newHomeAllowed(level, request.id, request.record.sex));
     }
@@ -563,7 +564,7 @@ public final class Phase8Development implements Brood.LineageCare {
                 ColonyManager.get(level).markChanged();
             } else if (!away && !adult.issued) {
                 for (BlockPos cell : colony.nest().getNurseryCells(level)) {
-                    if (!level.hasChunkAt(cell) || !level.getBlockState(cell).isAir()) continue;
+                    if (!LandReady.at(level, cell) || !level.getBlockState(cell).isAir()) continue;
                     if (issue(level, List.of(new Issue(id, adult, Vec3.atBottomCenterOf(cell), true)))) break;
                 }
             }
@@ -718,7 +719,7 @@ public final class Phase8Development implements Brood.LineageCare {
                         .thenComparingLong(BlockPos::asLong)).toList();
         for (BlockPos at : targets) {
             BlockPos floor = at.below();
-            if (!level.hasChunkAt(at) || !level.getBlockState(at).isAir() || !level.getFluidState(at).isEmpty()
+            if (!LandReady.at(level, at) || !level.getBlockState(at).isAir() || !level.getFluidState(at).isEmpty()
                     || !level.getBlockState(floor).isFaceSturdy(level, floor, Direction.UP)) continue;
             var delta = Vec3.atBottomCenterOf(at).subtract(body.position());
             var occupied = body.getBoundingBox().move(delta);
