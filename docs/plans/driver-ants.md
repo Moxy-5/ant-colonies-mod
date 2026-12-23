@@ -82,3 +82,16 @@ can (4.0 each), but then a big one is 5.6 long against the major soldier's 6.4. 
 **The order (the user, 23 December).** Nobody is shrunk: the Matabeles stay full size and draw their legs in underground (the user: "I love that idea"). First that walk, which is Claude's (agreed with
 Astra), then digging by cubes in today's tunnels, then the half-size tunnels. `Nest.java` and `DigGoal.java` wait until Claude and Astra have agreed on the shared methods. Nothing of it is in the game yet.
 Numbers and the agreement: `docs/reviews/half-tunnels-answer-to-astra.md`.
+
+## New order (the user, 22 December, after the six half-tunnel sessions): driver ants first
+
+The half-size tunnels are for the driver ants first. Astra then takes the finished code for the termites and the Matabele and adjusts it. This replaces "The order" above; the join with
+Termites 2.0 is no longer needed first. The legs-in walk, the termite bundle and the rescue wait on their branches for Astra.
+
+How it stays out of Astra's files (Claude's proposal, not started; waits for the user's go): the driver ants dig with a goal of their own on the cube block's `dig`, and hand their finished rooms to the shared
+nest with `Nest.settle`, as `MatabeleNest` does today. So `Nest.java` and `DigGoal.java` stay as they are.
+
+1. Side by side: the ants in the game (small, medium, soldier, queen, brood: models, sizes, spawn eggs, walk); the ten films as game clips; walking in half-size tunnels (`half-tunnels-walking.md`, its steps 1 to 5);
+   the home drawn out on paper (where, how deep, rooms, who digs what).
+2. The home: a queen and her first workers dig in at the foot of a tree, cube by cube; eggs, grubs, feeding. About 100 to 120 ants when grown.
+3. With the user: the raid, moving day, the living curtain, fights in tunnels.

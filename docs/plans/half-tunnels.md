@@ -28,3 +28,6 @@ Cubes stay off for every species until 7.
 
 ## Checks
 Pieces 3 and 4 are tested by plain unit tests. Game tests: a cube block survives save and load; an insect walks a half-size tunnel with a bend, a slope and a shaft; a rescue ends in the hurt room. Speed is measured with 100 insects.
+
+## Changed, 22 December: driver ants first
+The user: the driver ants get the cubes and the small tunnels first, then Astra takes this code over for the termites and the Matabele. So piece 7 is no longer the next step: see "New order" in `driver-ants.md`.
