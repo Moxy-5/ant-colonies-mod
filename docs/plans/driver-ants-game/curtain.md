@@ -5,7 +5,7 @@ What the user asked for: "make it look really good and realistic to the mod it d
 
 | Command | What it does |
 |---|---|
-| `python tools/driver_ants_curtain.py` | grows the curtain and writes `savanna/src/main/resources/assets/antcolonies/driver_ants/curtain.json` (one to two minutes) |
+| `python tools/driver_ants_curtain.py` | grows the curtain and writes `savanna/src/main/resources/assets/antcolonies/driver_ants/curtain.json` (about four minutes) |
 | `... again` | the ants of the last run, with the poses, the light, the climbers and the numbers of the movement made anew |
 | `... check` | looks the file over: order, claws in empty air, bodies in each other |
 | `... poses OUT.png` | every pose from her back and from her side |
@@ -33,8 +33,8 @@ Never edit the file by hand.
 | `unit` | blocks in one pixel of the model file, for each size |
 | `slots` | who hangs where, **in the order to draw them**: the first n are always a whole curtain, and `holds` only names earlier ones |
 | `poses` | `poses[size][pose]`: `seconds`, `loop`, `holds` (the claws that hold in this pose, her own left and right), `frames`: evenly spaced, `{bone: [rx, ry, rz, px, py, pz]}` as in a clip file; a bone that is not named has all zeros |
-| `walks` | for 100, 250, 500 and 1,000 ants: those who climb about over the others. `path`: closed, evenly in time, `[x, y, z, qx, qy, qz, qw]`; `seconds` for one round; `steps`: how many loops of the pose `climb` go into one round, so that the claws do not slide |
-| `roots` | the hanging roots they hang on, straight pieces: `from`, `to`, `thick` (blocks) |
+| `walks` | from 100, 175, 250, 375, 500, 625, 750, 875 and 1,000 ants on: those who climb about over the others (take the biggest number that is not above yours). `path`: closed, evenly in time, `[x, y, z, qx, qy, qz, qw]`; `seconds` for one round; `steps`: how many loops of the pose `climb` go into one round, so that the claws do not slide |
+| `roots` | the hanging roots they hang on, straight pieces: `from`, `to`, `thick` (blocks). **They sway with the ants** (the same `carried` for both ends), or the claws would slide on them |
 | `roof` | the height the topmost ants hold on to: 2.0 |
 | `motion` | the numbers of the movement (below) |
 | `counts` | the numbers of ants that `open` is worked out for |
@@ -73,3 +73,14 @@ All of it hangs from the roof, so everything is 0 there and grows with `h`, the 
 | breath | hundreds breathe and shift | the mass gets wider and narrower by a few hundredths, the wave going down it |
 | climbers | there is always somebody on her way | `walks` |
 | shiver | **somebody comes near or touches it** | from that place it runs through at `speed`: each trembles for `seconds`, and the whole mass draws itself in and up at once and lets itself down again over `slow` seconds |
+
+**The climbers' ways.** The tool makes a landscape of the front of the mass and one of its back (how far out the highest body is at each place, with the small holes closed) and lays smooth closed loops over it, long and thin, mostly up and down, with round ends no tighter than half an ant.
+Before, each way was felt out step by step round one rope, and the climbers flipped round on the spot at the top and bottom.
+
+## Checked
+
+`check` measures the written file. On the last growth: nobody hangs on a later one, nobody holds on with fewer than two claws, no body is deep in another (it had been 266 of 1,000 until the tool looked along the slanting way she comes in by).
+A helper measured the whole thing box by box. What it found and what was done: climbers flipping (new ways), roots standing still while the ants sway (they sway now), legs through heads, grubs and the roof (of the best places the one with the fewest is taken),
+soldiers waving legs in the air (they must have hold with four claws at least), the last of a chain reaching for a next one who is not there (she gets the pose `tail` or `reach`).
+
+Left as it is: in the thick of it legs still pass through legs and here and there through a body. Nobody can follow it there, and it would take a pose of her own for each of the thousand.

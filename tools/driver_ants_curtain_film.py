@@ -7,6 +7,7 @@ game can draw it: the chosen models in their own colours, Minecraft's own light 
 import base64
 import io
 import json
+import math
 import shutil
 import subprocess
 import sys
@@ -91,7 +92,10 @@ class Show:
         return self
 
     def __exit__(self, *_):
-        self.b.close()
+        try:
+            self.b.close()
+        except subprocess.TimeoutExpired:               # (it can hang when several run side by side: our own one, so it may be ended)
+            subprocess.run(['taskkill', '/T', '/F', '/PID', str(self.b.proc.pid)], capture_output=True)
         for _ in range(20):                             # (the browser lets go of its files a moment after it has gone)
             shutil.rmtree(self.tmp, ignore_errors=True)
             if not Path(self.tmp).exists():
@@ -234,20 +238,86 @@ def way(keys, t):
     return {'from': v[:3], 'to': v[3:6], 'fov': v[6], 'lamp': LAMP}
 
 
-DAY = [(0, [.9, 1.45, 5.9], [0, 1.0, 0], 34), (2.0, [.9, 1.45, 5.75], [0, 1.0, 0], 34), (8.5, [-.35, 1.30, 2.6], [0, 1.12, 0], 40), (13.0, [-.22, 1.22, 1.22], [0, 1.18, 0], 44),
-       (18.5, [.36, 1.12, .86], [.06, 1.10, .05], 44), (22.0, [.40, 1.10, .80], [.10, 1.08, .05], 44)]
+DAY = [(0, [.9, 1.45, 5.9], [0, 1.0, 0], 34), (2.0, [.9, 1.45, 5.75], [0, 1.0, 0], 34), (8.5, [-.35, 1.30, 2.6], [0, 1.12, 0], 40), (13.0, [-.22, 1.22, 1.30], [0, 1.18, 0], 44),
+       (16.5, [-.05, 1.20, 1.10], [.04, 1.12, 0], 44)]
 
 
 def data_():
     return json.loads(DATA.read_text(encoding='utf-8'))
 
 
+def turned(q, v):
+    x, y, z, w = q
+    m = [[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)], [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+         [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]]
+    return [sum(a * b for a, b in zip(r, v)) for r in m]
+
+
+def middle(d, s):
+    u = d['unit'][s['size']]
+    return [a + b for a, b in zip(s['at'], turned(s['turn'], [0, 3 * u, u]))]
+
+
+def worth_a_look(d):
+    """For the close film, whatever the curtain has grown to be: the end of the most lonely thin chain, a stretch of chain in front, and a soldier in front, with a grub near her if there is one."""
+    sl = d['slots']
+    mid, held = [middle(d, s) for s in sl], {h for s in sl for h in s['holds']}
+
+    def alone(i):                                       # how few there are round the lowest three of a chain
+        few, k = 0, i
+        for _ in range(3):
+            few += sum(math.dist(mid[k], m) < .16 for m in mid)
+            up = [h for h in sl[k]['holds'] if mid[h][1] > mid[k][1] + .06 and math.dist(mid[h], mid[k]) < .26]
+            if not up:
+                return 99
+            k = max(up, key=lambda h: mid[h][1] - 2 * abs(mid[h][0] - mid[k][0]))
+        lower = sum(m[1] < mid[i][1] + .03 and math.hypot(m[0] - mid[i][0], (m[2] - mid[i][2]) * .5) < .16 for m in mid) - 1     # (she herself)
+        return few + 6 * lower + 10 * max(0, -mid[i][2] - .05)
+    bars = [[(a + b) / 2 for a, b in zip(q['from'], q['to'])] for q in d['roots']]
+
+    def barred(p, up=.25, wide=.09):                    # a root between her and us
+        return sum(b[2] > p[2] - .04 and abs(b[0] - p[0]) < wide and -.12 < b[1] - p[1] < up for b in bars)
+    ends = sorted((i for i, s in enumerate(sl) if i not in held and s['size'] == 'medium' and s['pose'] not in ('roof', 'roof_b') and mid[i][1] < 1.35),
+                  key=lambda i: alone(i) + 6 * barred(mid[i], .3))
+    end = ends[0]
+    pair = next((i for i in ends[1:] if math.dist(mid[i], mid[end]) > .2), end)
+
+    def front(i):
+        return turned(sl[i]['turn'], [0, 1, 0])[2]
+    grubs = [m for m, s in zip(mid, sl) if s['size'] == 'grub']
+
+    def shown(i):                                       # a soldier: out in front, her head clear, a grub not far
+        head = turned(sl[i]['turn'], [0, 0, -1])
+        nose = [a + b * .16 for a, b in zip(mid[i], head)]
+        hidden = sum(m[2] > nose[2] and math.hypot(m[0] - nose[0], m[1] - nose[1]) < .10 for m in mid)
+        return hidden * .6 + 2 * barred(nose, .12, .12) - front(i) * 1.5 - sl[i]['open'][3] + .8 * min([math.dist(g, mid[i]) for g in grubs] + [1]) + (0 if .8 < mid[i][1] < 1.6 else 2)
+    soldier = min((i for i, s in enumerate(sl) if s['size'] == 'soldier'), key=shown)
+    return pair, mid[pair], mid[pair], mid[soldier]
+
+
 def moments(name, n):
-    """What each film shows at second t: (act, what it is told, [camera])."""
-    if name == 'day':                                   # somebody comes close: at 12 s the curtain feels it, and a shiver goes through
-        return 22.0, lambda t: ('day', {'t': t, 'n': n, 'shiver': {'t': 13.2, 'at': [-.25, 1.2, .7]}}, [way(DAY, t)]), None
+    """What each film shows at second t: (act, what it is told, [camera]), and the words."""
+    if name == 'close':                                 # one joins; how they hold on; a soldier
+        d = data_()
+        end, e, g, f = worth_a_look(d)
+        side = 1 if e[0] > 0 else -1
 
-
+        def moment(t):
+            told = {'t': t, 'n': n, 'joins': end, 't0': .8, 'side': [side * .5, 0, .86]}
+            if t < 8:
+                k = way([(0, [e[0] + side * .20, e[1] + .26, e[2] + .72], [e[0], e[1] + .20, e[2]], 40), (3.2, [e[0] + side * .16, e[1] + .06, e[2] + .60], [e[0], e[1] + .05, e[2]], 38),
+                         (8, [e[0] + side * .10, e[1] - .02, e[2] + .50], [e[0], e[1] + .03, e[2]], 36)], t)
+            elif t < 14:
+                k = way([(8, [g[0] - .16, g[1] + .16, g[2] + .56], [g[0], g[1] + .10, g[2]], 36), (14, [g[0] + .14, g[1] + .06, g[2] + .42], [g[0], g[1] + .07, g[2]], 36)], t)
+            else:
+                k = way([(14, [f[0] - .22, f[1] + .10, f[2] + .62], [f[0], f[1], f[2]], 38), (21, [f[0] + .10, f[1] + .02, f[2] + .46], [f[0], f[1] - .02, f[2]], 38)], t)
+            return 'close', told, [k]
+        return 21.0, moment, lambda t: ('One more joins: down over the others, and she hooks on at the end' if t < 8 else
+                                        "They hold on by the claws of their feet. Now and then one leg takes a new grip" if t < 14 else 'A soldier in the outside, her jaws open')
+    if name == 'day':                                   # somebody comes close: the curtain feels it, and a shiver goes through; at the end one long chain by herself
+        e = worth_a_look(data_())[1]
+        keys = DAY + [(21.5, [e[0] * .75, e[1] + .13, e[2] + .80], [e[0], e[1] + .12, e[2]], 40), (25, [e[0] * .8, e[1] + .10, e[2] + .72], [e[0], e[1] + .10, e[2]], 40)]
+        return 25.0, lambda t: ('day', {'t': t, 'n': n, 'shiver': {'t': 13.2, 'at': [-.25, 1.2, .7]}}, [way(keys, t)]), None
     if name == 'thickness':                             # the same curtain with 100, 250, 500 and 1,000 ants: each alone, far and near, then all four
         ns, each = (100, 250, 500, 1000), 6.0
 

@@ -52,7 +52,7 @@ for(const [name,a] of Object.entries(D.models)){
   const R=[],lo=[9e9,9e9,9e9],hi=[-9e9,-9e9,-9e9];for(let i=0;i<P.length;i++){lo[i%3]=Math.min(lo[i%3],P[i]);hi[i%3]=Math.max(hi[i%3],P[i]);}
   const thin=/leg|antenna/.test(b.name),half=[0,1,2].map(i=>(hi[i]-lo[i])/2||1),c0=[0,1,2].map(i=>(hi[i]+lo[i])/2);
   for(let i=0;i<P.length;i+=3){const d=[0,1,2].map(j=>(P[i+j]-c0[j])/half[j]),f=[0,1,2].map(j=>Nn[i+j]);const v=thin?f:[d[0]/half[0]*1.2+f[0]*.35/half[0],d[1]/half[1]*1.2+f[1]*.35/half[1],Math.pow(Math.abs(d[2]),3)*Math.sign(d[2])/half[2]*1.6+f[2]*.3/half[2]];
-   const l=Math.hypot(...v)||1;R.push(v[0]/l,v[1]/l,v[2]/l,/leg/.test(b.name)?.45:/thorax|petiole/.test(b.name)?.6:/head/.test(b.name)?.62:/mandible/.test(b.name)?.8:1);}
+   const l=Math.hypot(...v)||1;R.push(v[0]/l,v[1]/l,v[2]/l,/leg/.test(b.name)?.26:/thorax|petiole/.test(b.name)?.6:/head/.test(b.name)?.62:/mandible/.test(b.name)?.8:1);}
   const g=new T3.BufferGeometry();g.setAttribute('position',new T3.Float32BufferAttribute(P,3));g.setAttribute('normal',new T3.Float32BufferAttribute(Nn,3));g.setAttribute('uv',new T3.Float32BufferAttribute(Uv,2));
   g.setAttribute('round',new T3.Float32BufferAttribute(R,4));g.setAttribute('info',k.info);const m=new T3.InstancedMesh(g,mat,N);m.frustumCulled=false;scene.add(m);k.mesh.push(m);});}
 // --- a pose: each frame's bone moves, worked out once, x turned round (the file's x is mirrored)

@@ -31,12 +31,15 @@ function hang(n,t,dx=0,only=null,w=null){for(let i=0;i<Math.min(n,SL.length);i++
   here.x+=dx;const T=POSE[s.size][s.pose].T;put(s.size,s.pose,t+s.phase*T+e,here,turned,openAt(s,n),1);}}
 /** Those who climb about over the first n. */
 const qa=new Q4(),qb=new Q4(),va=new V3(),vb=new V3();
-function climbers(n,t,dx=0,many=99,sh=null){let key=COUNTS[0];for(const c of COUNTS)if(n>=c)key=c;(D.walks[key]||[]).slice(0,many).forEach((w,i)=>{const N=w.path.length,u=((t/w.seconds+i*.37)%1+1)%1*N,a=Math.floor(u)%N,b=(a+1)%N,k=u-Math.floor(u),A=w.path[a],B=w.path[b];
+function climbers(n,t,dx=0,many=99,sh=null){let key=0;for(const c in D.walks)if(n>=+c)key=+c;if(!key)return;(D.walks[key]||[]).slice(0,many).forEach((w,i)=>{const N=w.path.length,u=((t/w.seconds+i*.37)%1+1)%1*N,a=Math.floor(u)%N,b=(a+1)%N,k=u-Math.floor(u),A=w.path[a],B=w.path[b];
   va.set(A[0],A[1],A[2]).lerp(vb.set(B[0],B[1],B[2]),k);qa.set(A[3],A[4],A[5],A[6]).slerp(qb.set(B[3],B[4],B[5],B[6]),k);carried(va,t,here);pulled(here,shiver(va,t,sh).draw);here.x+=dx;
   put(w.size,w.pose,(t/w.seconds+i*.37)*w.steps*POSE[w.size][w.pose].T,here,qa,.95,1);});}
+/** The roots hang from the roof too: the ones the ants hold on to go with them. */
+const rp=new V3(),ROOT0=ROOTS_MOVE?ROOTS_MOVE.geometry.attributes.position.array.slice():null;
+function roots(t,sh=null,only=1){if(!ROOTS_MOVE)return;const a=ROOTS_MOVE.geometry.attributes.position;for(let i=0;i<ROOT0.length;i+=3){rp.set(ROOT0[i],ROOT0[i+1],ROOT0[i+2]);carried(rp,t,here);pulled(here,shiver(rp,t,sh).draw*only);a.array[i]=here.x;a.array[i+1]=here.y;a.array[i+2]=here.z;}a.needsUpdate=true;}
 const FLAT=(yaw)=>new Q4().setFromAxisAngle(new V3(0,1,0),yaw);
 function queen(t,x=0,z=.05,yaw=Math.PI*.5+.18){put('queen','idle',t,new V3(x,0,z),FLAT(yaw),.8,1);}
-ACTS.day=a=>{queen(a.t);hang(a.n,a.t,0,null,a.shiver);climbers(a.n,a.t,0,99,a.shiver);if(a.court!==false)court(a.t);};
+ACTS.day=a=>{queen(a.t);roots(a.t,a.shiver);hang(a.n,a.t,0,null,a.shiver);climbers(a.n,a.t,0,99,a.shiver);if(a.court!==false)court(a.t);};
 // --- on the floor round the queen: eggs and grubs in little heaps, and the small ones who look after them
 const BROOD=(()=>{const rnd=seeded(4711),out=[];for(const [cx,cz,n] of [[-.55,.42,7],[.45,.45,9],[.15,-.42,6],[-.95,-.05,4]])for(let i=0;i<n;i++){const a=rnd()*TAU,d=Math.sqrt(rnd())*.13;out.push({p:new V3(cx+d*Math.cos(a)*1.3,-.004+(d<.05?.03:0),cz+d*Math.sin(a)),yaw:rnd()*TAU,ph:rnd()});}return out;})();
 const NURSES=(()=>{const rnd=seeded(99),out=[];for(let i=0;i<16;i++){const b=BROOD[Math.floor(rnd()*BROOD.length)].p,a=rnd()*TAU,d=.13+rnd()*.1;out.push({size:rnd()<.7?'small':'medium',p:new V3(b.x+d*Math.cos(a)*1.4,0,b.z+d*Math.sin(a)),yaw:Math.atan2(d*Math.cos(a),d*Math.sin(a))+(rnd()-.5)*.8,ph:rnd()});}return out;})();
@@ -65,4 +68,4 @@ function joins(j,t,t0,o=new V3(0,0,1),pace=.24,n=1000){const s=SL[j],J=JOIN[j]||
 /** The ends of the long thin chains: slots nobody hangs on, the lowest first. */
 const ENDS=(()=>{const held=new Set();SL.forEach(s=>s.holds.forEach(h=>held.add(h)));return SL.map((s,i)=>i).filter(i=>!held.has(i)&&SL[i].layer==='core'&&SL[i].size!=='grub').sort((a,b)=>SL[a].mid.y-SL[b].mid.y);})();
 window.ends=()=>ENDS.map(i=>[i,SL[i].size,...SL[i].mid.toArray().map(v=>+v.toFixed(3))]);
-ACTS.close=a=>{queen(a.t);const j=a.joins;hang(a.n,a.t,0,i=>i!==j,a.shiver);climbers(a.n,a.t,0,99,a.shiver);if(j!=null)joins(j,a.t,a.t0,new V3(...(a.side||[0,0,1])));court(a.t);};
+ACTS.close=a=>{queen(a.t);roots(a.t,a.shiver);const j=a.joins;hang(a.n,a.t,0,i=>i!==j,a.shiver);climbers(a.n,a.t,0,99,a.shiver);if(j!=null)joins(j,a.t,a.t0,new V3(...(a.side||[0,0,1])));court(a.t);};
