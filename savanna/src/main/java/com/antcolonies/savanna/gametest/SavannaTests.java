@@ -49,7 +49,7 @@ public final class SavannaTests {
 
         // --- colonies: the termites and the Matabele ants ---
         // The legs: climbing, crawling through termite tunnels, reloads of climbing insects, the Matabele up a pillar.
-        TestFilter.addCategory("legs", TermiteClimbingTests.class, TermiteTunnelTests.class, MatabeleTests.class, LegsTests.class);
+        TestFilter.addCategory("legs", TermiteClimbingTests.class, TermiteTunnelTests.class, MatabeleTests.class, LegsTests.class, SmallTunnelTests.class);
         // The body (the animation engine): what the server decides about how a termite holds itself.
         TestFilter.addCategory("body", TermiteBodyTests.class, MatabeleBodyTests.class);
         // The termite mound: its blocks, the cathedral, doorways and chimney mouths, mending the nest.

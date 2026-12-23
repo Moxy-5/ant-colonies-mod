@@ -1,6 +1,12 @@
 package com.antcolonies.nav;
 
 import com.antcolonies.colony.LandReady;
+import com.antcolonies.cubes.CubeGround;
+import com.antcolonies.cubes.CubeMask;
+import com.antcolonies.cubes.CutSoilBlock;
+import com.antcolonies.cubes.CutSoils;
+import com.antcolonies.cubes.Spots;
+import com.antcolonies.entity.AbstractAntEntity;
 import org.jetbrains.annotations.Nullable;
 
 import net.minecraft.core.BlockPos;
@@ -26,6 +32,11 @@ public final class LevelCellMap implements CellMap {
     private final CollisionContext context;
     @Nullable
     private final Entity insect;
+    /** The ground by cubes, made when first asked for. */
+    @Nullable
+    private CubeGround cubes;
+    /** A side of a cut block still holds an insect with this many of its 16 squares left (a hole of a steep tunnel takes 6; a pick). */
+    private static final int HOLDS = 10;
 
     public LevelCellMap(Level level) {
         this(level, null);
@@ -67,6 +78,9 @@ public final class LevelCellMap implements CellMap {
         if (state.getBlock() instanceof ClimbShape shape && face.getAxis().isHorizontal()) {
             return shape.isClimbable(state);
         }
+        if (state.getBlock() instanceof CutSoilBlock) {
+            return CubeMask.count(CutSoils.remaining(level, pos) & Spots.side(face.getStepX(), face.getStepY(), face.getStepZ())) >= HOLDS;
+        }
         return state.isFaceSturdy(level, pos, face) && !state.getCollisionShape(level, pos, context).isEmpty();
     }
 
@@ -91,6 +105,27 @@ public final class LevelCellMap implements CellMap {
         }
         BlockState state = level.getBlockState(cell);
         return state.getBlock() instanceof Channel channel && channel.fits(insect) ? channel.openSides(level, cell, state) : 0;
+    }
+
+    private CubeGround cubes() {
+        if (cubes == null) {
+            cubes = CutSoils.ground(level);
+        }
+        return cubes;
+    }
+
+    @Override
+    public long[] ways(BlockPos cell) {
+        if (!(insect instanceof AbstractAntEntity ant) || !LandReady.at(level, cell) || !(level.getBlockState(cell).getBlock() instanceof CutSoilBlock)
+                || !ant.fitsSmallTunnels() || com.antcolonies.fight.HeldCells.barred(level, cell, insect)) {
+            return Spots.NONE;
+        }
+        return Spots.ways(Spots.at(cubes(), cell.getX(), cell.getY(), cell.getZ()));
+    }
+
+    @Override
+    public boolean hasDoor(BlockPos cell, long way, Direction side) {
+        return Spots.hasDoor(cubes(), cell.getX(), cell.getY(), cell.getZ(), way, side.getStepX(), side.getStepY(), side.getStepZ());
     }
 
     @Override

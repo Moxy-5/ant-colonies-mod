@@ -2461,6 +2461,31 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
         }
     }
 
+    /** Whether it goes along a tunnel dug by cubes, its place set exactly by {@link com.antcolonies.nav.TunnelWalk}. */
+    private boolean crawlsFree;
+
+    /** In such a tunnel its box meets no soil: the walk itself sees that the tunnel is free (a box turned on its side would catch). */
+    private void crawlFree(boolean free) {
+        if (free != crawlsFree) {
+            crawlsFree = free;
+            noPhysics = free || clampingOnId != null;
+        }
+    }
+
+    /**
+     * Whether it is small enough for the tunnels dug by cubes, half a block wide and high: by its body plan's {@code
+     * tunnel_width} if it has one, else by its box.
+     */
+    public boolean fitsSmallTunnels() {
+        com.antcolonies.entity.body.BodyPlans.Plan plan = com.antcolonies.entity.body.BodyPlans.of(
+                getType().builtInRegistryHolder().key().location().getPath());
+        double width = plan == null || Float.isNaN(plan.tunnelWidth()) ? Math.max(getBbWidth(), getBbHeight()) : plan.tunnelWidth() / 16.0 * getScale();
+        return width <= SMALL_TUNNEL_BODY;
+    }
+
+    /** The widest body (blocks) for those tunnels: a little over 4 pixels, so two can pass (a pick, the walking plan). */
+    private static final double SMALL_TUNNEL_BODY = 0.27;
+
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
@@ -2488,6 +2513,7 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
                 lookForNeighbours(serverLevel);
             }
         }
+        crawlFree(navigator.getTunnelPose() != null);
         if (navigator.isAttached()) {
             // Holding a wall or going round an edge: the navigator decides the exact motion along the surface.
             setDeltaMovement(navigator.getClimbMotion());
@@ -2586,6 +2612,7 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
         if (!level().isClientSide && isImmobile() && (wasAttached || navigator.isAttached() || navigator.isClimbing())) {
             // Frozen (paralysed, gripped, calling for help, carried, dead, knocked off its wall): its legs do not run, so they let go here.
             navigator.letGo();
+            crawlFree(false);
             wasAttached = false;
             lastClimbMotion = Vec3.ZERO;
         }
@@ -3080,7 +3107,18 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
             tag.putLong("HoldCell", hold.cell().asLong());
             tag.putByte("HoldSurface", (byte) hold.surface().get3DDataValue());
             tag.putBoolean("HoldChannel", hold.isChannel());
+            if (hold.isWay()) {
+                tag.putInt("HoldSpot", hold.spot());
+            }
             tag.putFloat("HoldHeading", navigator.getHeading());
+            com.antcolonies.nav.TunnelWalk.Pose held = navigator.getTunnelPose();
+            if (held != null) {
+                net.minecraft.nbt.ListTag way = new net.minecraft.nbt.ListTag();
+                for (double each : new double[] {held.forward().x, held.forward().y, held.forward().z, held.up().x, held.up().y, held.up().z}) {
+                    way.add(net.minecraft.nbt.DoubleTag.valueOf(each));
+                }
+                tag.put("HoldBody", way);
+            }
         }
     }
 
@@ -3113,8 +3151,17 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
             restlessness = tag.getFloat("Restlessness");
         }
         if (tag.contains("HoldCell") && tag.contains("HoldSurface")) {
-            navigator.restoreHold(new Foothold(BlockPos.of(tag.getLong("HoldCell")), Direction.from3DDataValue(tag.getByte("HoldSurface")),
-                    tag.getBoolean("HoldChannel")), tag.getFloat("HoldHeading"));
+            BlockPos cell = BlockPos.of(tag.getLong("HoldCell"));
+            navigator.restoreHold(tag.contains("HoldSpot") ? Foothold.way(cell, tag.getInt("HoldSpot"))
+                    : new Foothold(cell, Direction.from3DDataValue(tag.getByte("HoldSurface")), tag.getBoolean("HoldChannel")), tag.getFloat("HoldHeading"));
+            net.minecraft.nbt.ListTag way = tag.getList("HoldBody", net.minecraft.nbt.Tag.TAG_DOUBLE);
+            if (way.size() == 6) {
+                org.joml.Vector3d forward = new org.joml.Vector3d(way.getDouble(0), way.getDouble(1), way.getDouble(2));
+                org.joml.Vector3d up = new org.joml.Vector3d(way.getDouble(3), way.getDouble(4), way.getDouble(5));
+                if (Math.abs(forward.length() - 1) < 0.01 && Math.abs(up.length() - 1) < 0.01 && Math.abs(forward.dot(up)) < 0.01) {
+                    navigator.restoreTunnelPose(forward, up);
+                }
+            }
         }
     }
 

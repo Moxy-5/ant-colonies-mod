@@ -297,7 +297,11 @@ public class AntNavigator {
     /** The mind stepped it up to something on purpose ({@link #stepToward}) since its last walk: never shuffled away from it. */
     private boolean closedIn;
 
+    /** Its legs in tunnels dug by cubes. */
+    private final TunnelWalk tunnel;
+
     public AntNavigator(AbstractAntEntity ant) {
+        tunnel = new TunnelWalk(ant);
         this.ant = ant;
     }
 
@@ -430,6 +434,7 @@ public class AntNavigator {
         attached = false;
         exact = false;
         motion = Vec3.ZERO;
+        tunnel.end();
         startLeg();
     }
 
@@ -458,6 +463,7 @@ public class AntNavigator {
         route = null;
         failed = false;
         gaveUpOn = null;
+        tunnel.rest();
         startLeg();
     }
 
@@ -944,6 +950,11 @@ public class AntNavigator {
             if (channel.isValid(map) && goalTest.test(channel)) {
                 return true;
             }
+            for (long way : map.ways(cell)) {
+                if (goalTest.test(Foothold.way(cell, com.antcolonies.cubes.Spots.name(way)))) {
+                    return true;
+                }
+            }
             for (Direction surface : Direction.values()) {
                 Foothold hold = new Foothold(cell, surface, false);
                 if (hold.isValid(map) && goalTest.test(hold)) {
@@ -1041,7 +1052,9 @@ public class AntNavigator {
         if (route == null) {
             stepFrom = at;
             stepTo = null;
-            hold(map);
+            if (at == null || !at.isWay() || !holdInTunnel(map)) {
+                hold(map);
+            }
             return;
         }
         if (at == null) {
@@ -1064,6 +1077,10 @@ public class AntNavigator {
             }
             at = landed;
             stepTicks = 0;
+        }
+        if (next >= route.size() ? at.isWay() && !tunnel.walks(route) : at.isWay() || route.step(next).to().isWay()) {
+            crawlTunnel(map);
+            return;
         }
         if (next >= route.size()) {
             walkHold = at;
@@ -1119,6 +1136,116 @@ public class AntNavigator {
         }
         walkHold = holdOfStep();
         faceTheWayItGoes();
+    }
+
+    // --- Tunnels dug by cubes: one line from outside the door to outside the other (TunnelWalk) ---
+
+    /** One tick along the tunnel stretch of the route the insect is at, in or out of. */
+    private void crawlTunnel(CellMap map) {
+        if (next >= route.size()) {
+            endInTunnel(map);                   // (its goal was the way it is in already)
+            return;
+        }
+        if (!tunnel.walks(route)) {
+            stepFrom = at;
+            Direction from = at.isWay() ? Direction.DOWN : at.surface();
+            surface = from;
+            if (!tunnel.begin(map, route, next, at)) {
+                avoid.put(route.step(next).to(), ant.level().getGameTime() + AVOID_TICKS);
+                replan("the tunnel is not as planned at " + route.step(next).to());
+                return;
+            }
+        }
+        String shut = tunnel.blocked();
+        if (shut != null) {
+            replan("the way changed: " + shut);
+            return;
+        }
+        stepTo = route.step(next).to();
+        surface = Direction.DOWN;
+        attached = true;
+        exact = true;
+        motion = tunnel.tick(climbSpeed());
+        inChannel = tunnel.isInside();
+        while (next < route.size() && !tunnel.isTurning() && tunnel.isPast(next)) {
+            at = route.step(next).to();
+            next++;
+            replans = 0;
+            stepFrom = at;
+            if (!at.isWay()) {
+                break;
+            }
+        }
+        stepTicks = 0;
+        arriveTicks = 0;
+        // (Saved now it is held where it is: in the tunnel by the way, outside of it by nothing, it only drops to the floor.)
+        walkHold = at.isWay() ? at : next < route.size() && inChannel ? route.step(next).to() : null;
+        TunnelWalk.Pose held = tunnel.pose();
+        if (held != null && held.forward().x * held.forward().x + held.forward().z * held.forward().z > 0.1) {
+            setYaw((float) Math.toDegrees(Math.atan2(-held.forward().x, held.forward().z)));
+        }
+        if (!at.isWay() && tunnel.isDone()) {
+            // Outside: the usual legs go on from here, on the surface it stands on now.
+            surface = at.surface();
+            if (at.isWall()) {
+                Direction left = surface.getCounterClockWise();
+                heading = (float) Math.toDegrees(Math.atan2(held.forward().x * left.getStepX() + held.forward().z * left.getStepZ(), held.forward().y));
+            } else if (at.isCeiling()) {
+                ceilingRef = Direction.getNearest(-held.forward().x, 0.0, -held.forward().z);
+                heading = 0.0F;
+            }
+            tunnel.end();
+            exact = false;
+            inChannel = false;
+            startLeg();
+        } else if (next >= route.size() && tunnel.isDone()) {
+            endInTunnel(map);
+        }
+    }
+
+    /** Its walk ends in the tunnel: it holds still where it is. */
+    private void endInTunnel(CellMap map) {
+        route = null;
+        failed = false;
+        attached = true;
+        exact = true;
+        inChannel = true;
+        tunnel.rest();
+    }
+
+    /** Nothing to walk, in a tunnel: lies still where it is. False if there is no tunnel round it any more, or it fell. */
+    private boolean holdInTunnel(CellMap map) {
+        if (tunnel.pose() == null) {
+            if (!ant.onGround() && ant.tickCount > 2) {
+                return true;                    // (let go of, frozen or knocked: it falls first)
+            }
+            double yaw = Math.toRadians(ant.getYRot());
+            tunnel.restore(new TunnelWalk.Pose(new org.joml.Vector3d(-Math.sin(yaw), 0, Math.cos(yaw)), new org.joml.Vector3d(0, 1, 0), 0, 0, 0, 0));
+        }
+        Foothold here = tunnel.find(map);
+        if (here == null) {
+            at = null;
+            tunnel.end();
+            return false;
+        }
+        at = here;                              // (what its way is called changes when somebody digs in this block)
+        surface = Direction.DOWN;
+        attached = true;
+        exact = true;
+        inChannel = true;
+        tunnel.rest();
+        return true;
+    }
+
+    /** How the body is held in a tunnel dug by cubes, or on the way in or out of one; null anywhere else. */
+    @Nullable
+    public TunnelWalk.Pose getTunnelPose() {
+        return tunnel.pose();
+    }
+
+    /** After loading: held like this in its tunnel (with {@link #restoreHold}). */
+    public void restoreTunnelPose(org.joml.Vector3d forward, org.joml.Vector3d up) {
+        tunnel.restore(new TunnelWalk.Pose(forward, up, 0, 0, 0, 0));
     }
 
     /**
@@ -1264,6 +1391,7 @@ public class AntNavigator {
             case CRAWL_CEILING -> crawlCeiling(from, to);
             case UNDER_EDGE -> underEdge(from, to);
             case OUT_FROM_UNDER -> outFromUnder(from, to);
+            case CRAWL_SLOPE, CRAWL_STEEP, CRAWL_SHAFT -> true; // (never: crawlTunnel walks these)
             case CRAWL_CHANNEL -> crawlChannel(from.cell(), to.cell());
             case INTO_CHANNEL -> intoChannel(from, to.cell());
             case OUT_OF_CHANNEL -> outOfChannel(from.cell(), to);
@@ -2418,6 +2546,13 @@ public class AntNavigator {
     @Nullable
     private Foothold currentFoothold(CellMap map) {
         BlockPos feet = ant.blockPosition();
+        if (tunnel.pose() != null || map.ways(BlockPos.containing(ant.getX(), ant.getY() + ant.getBbHeight() / 2.0, ant.getZ())).length != 0) {
+            Foothold way = tunnel.find(map);
+            if (way != null) {
+                return way;
+            }
+            tunnel.end();
+        }
         double inChannelReach = Math.max(IN_THE_CHANNEL, channelWallOffset() + 2 * CHANNEL_GAP);
         if (map.channelSides(feet) != 0 && Math.abs(ant.getX() - (feet.getX() + 0.5)) < inChannelReach
                 && Math.abs(ant.getZ() - (feet.getZ() + 0.5)) < inChannelReach) {

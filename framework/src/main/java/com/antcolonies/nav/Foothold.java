@@ -1,5 +1,7 @@
 package com.antcolonies.nav;
 
+import com.antcolonies.cubes.Spots;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 
@@ -10,11 +12,20 @@ import net.minecraft.core.Direction;
  * {@link Direction#UP} = the ceiling (the underside of the block above: the insect hangs upside down).
  *
  * <p>Or the insect is inside a narrow channel through the block in that cell ({@link Channel}, a termite tunnel):
- * {@code inChannel}, and then the surface is always {@link Direction#DOWN} (the legs work out how the body lies in it).
+ * {@code spot} is {@link #CHANNEL}, and then the surface is always {@link Direction#DOWN} (the legs work out how the body
+ * lies in it). The same for a tunnel dug by cubes: {@code spot} is then what its way in this block is called ({@link
+ * Spots}, 0 to 63). {@link #NO_SPOT} everywhere else.
  */
-public record Foothold(BlockPos cell, Direction surface, boolean inChannel) {
+public record Foothold(BlockPos cell, Direction surface, int spot) {
+    public static final int NO_SPOT = -1;
+    public static final int CHANNEL = 64;
+
     public Foothold {
         cell = cell.immutable();
+    }
+
+    public Foothold(BlockPos cell, Direction surface, boolean inChannel) {
+        this(cell, surface, inChannel ? CHANNEL : NO_SPOT);
     }
 
     public Foothold(BlockPos cell, Direction surface) {
@@ -34,20 +45,35 @@ public record Foothold(BlockPos cell, Direction surface, boolean inChannel) {
         return new Foothold(cell, Direction.DOWN, true);
     }
 
+    /** On the way called {@code spot} through the block in this cell, a tunnel dug by cubes. */
+    public static Foothold way(BlockPos cell, int spot) {
+        return new Foothold(cell, Direction.DOWN, spot);
+    }
+
     public boolean isFloor() {
-        return surface == Direction.DOWN && !inChannel;
+        return surface == Direction.DOWN && !isChannel();
     }
 
     public boolean isWall() {
-        return surface.getAxis().isHorizontal() && !inChannel;
+        return surface.getAxis().isHorizontal() && !isChannel();
     }
 
     public boolean isCeiling() {
-        return surface == Direction.UP && !inChannel;
+        return surface == Direction.UP && !isChannel();
     }
 
+    /** Inside a block: in its channel, or on a way of a tunnel dug by cubes. */
     public boolean isChannel() {
-        return inChannel;
+        return spot != NO_SPOT;
+    }
+
+    /** On a way of a tunnel dug by cubes. */
+    public boolean isWay() {
+        return spot >= 0 && spot < CHANNEL;
+    }
+
+    public boolean inChannel() {
+        return isChannel();
     }
 
     /** A slope this low (in pixels, at its highest) leaves room for an insect over it in its own cell, even under a ceiling. */
@@ -63,7 +89,10 @@ public record Foothold(BlockPos cell, Direction surface, boolean inChannel) {
      * out of at least one side.
      */
     public boolean isValid(CellMap map) {
-        if (inChannel) {
+        if (isWay()) {
+            return Spots.named(map.ways(cell), spot) != 0;
+        }
+        if (isChannel()) {
             return map.channelSides(cell) != 0;
         }
         return isValid(map, cell, surface);
@@ -87,6 +116,6 @@ public record Foothold(BlockPos cell, Direction surface, boolean inChannel) {
 
     @Override
     public String toString() {
-        return cell.toShortString() + (inChannel ? " channel" : isFloor() ? " floor" : isCeiling() ? " ceiling" : " " + surface.getSerializedName() + " wall");
+        return cell.toShortString() + (isWay() ? " way " + spot : isChannel() ? " channel" : isFloor() ? " floor" : isCeiling() ? " ceiling" : " " + surface.getSerializedName() + " wall");
     }
 }
