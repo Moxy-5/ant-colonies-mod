@@ -237,8 +237,8 @@ class March {
       let v = a.top, cost = 0;
       if (home !== null && Math.abs(home) > T.half - hw && a.post) { /* on her way out to her post: beyond the edge */ }
       else {                                            // closed places ahead in this lane: like somebody who stands there
-        const step = DS * 2; for (let x = 0; x < far; x += step) if (T.room(a.s + a.len / 2 + x, d) < hw) { v = Math.min(v, Math.max(0, (x - .02) / R.look)); cost += .35 * (1 - x / far); break; }
-        const p = Math.max(T.detour(a.s + a.len / 2, d - hw), T.detour(a.s + a.len / 2, d + hw)); cost += R.detour * p + (p > 0 ? .05 : 0);
+        const step = DS * 2; for (let x = 0; x < far; x += step) if (T.room(a.nose + x, d) < hw) { v = Math.min(v, Math.max(0, (x - .02) / R.look)); cost += .35 * (1 - x / far); break; }
+        const p = Math.max(T.detour(a.nose, d - hw), T.detour(a.nose, d + hw)); cost += R.detour * p + (p > 0 ? .05 : 0);
       }
       let air = 1;
       for (const b of near) {
