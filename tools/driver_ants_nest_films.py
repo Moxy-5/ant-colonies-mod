@@ -259,9 +259,10 @@ def part_crumb(who='medium'):
     t0, L = .4, long(who, 'pick_up')
     w = Way(who, [(0, 0), (0, -30)])
     a = Actor(who, [(0, 'idle', (0, 0), 0), (t0, 'pick_up', (0, 0), 0), (t0 + L, w, 'carry')])
-    c = Thing('crumb', crumb('crumb', 2.0 * s * k), (0, .95 * s * k, ahead(who, 9.7)), [(a, t0 + nm_mark(who, 'pick_up', 'up'), 99)], 'load')
-    at = (0, 1.8, -5)
-    return Part(f'a crumb of food, {who}: feel, take, lift, and away', 2.6, [eye(SIDE, at, .55), eye(THREE, at, .55)], [a], [c])
+    g = 1.75 if who == 'soldier' else 1.0           # her jaws stand wide in `carry`: only a big piece fills them
+    c = Thing('crumb', crumb('crumb', 2.0 * s * k * g), (0, .95 * s * k * g, ahead(who, 9.7 if g == 1 else 10.6)), [(a, t0 + nm_mark(who, 'pick_up', 'up'), 99)], 'load')
+    at, n = ((0, 1.8, -5), .55) if who != 'soldier' else ((0, 2.4, -11), .8)
+    return Part(f'a crumb of food, {who}: feel, take, lift, and away', 2.6, [eye(SIDE, at, n), eye(THREE, at, n)], [a], [c])
 
 
 def grubs(place, n=3, seed=2, kind='grub'):
@@ -345,7 +346,7 @@ def part_press(clip, who, title, wait=.6):
     more = [presser('small' if who == 'medium' else 'medium', .74, 1, [], 'other', shift=2.1)]
     at = (a.plays[0][2][0] - 2.5, 2.4, a.plays[0][2][1])
     sec = wait + long(who, clip) + .4 if clip != 'press' else long(who, 'press')
-    return Part(title, sec, [eye((6, 16, -73), at, .5), eye((44, 34, -50), at, .52)], [queen(), a, *more])
+    return Part(title, sec, [eye((50, 50, 12), at, .5), eye((44, 34, -50), at, .52)], [queen(), a, *more])
 
 
 def part_touched():
@@ -533,8 +534,11 @@ def room():
     pair = [Actor('medium', [(0, 'idle', (gx, gz), 0), (1.0, 'groomed', (gx, gz), 0), (6.25, 'idle', (gx, gz), 0), (12.0, 'groomed', (gx, gz), 0), (17.25, 'idle', (gx, gz), 0)], label='still'),
             Actor('small', [(0, 'idle', (gx2, gz - 2.3), 90), (1.25, 'groom_sister', (gx2, gz - 2.3), 90), (6.05, 'idle', (gx2, gz - 2.3), 90), (12.25, 'groom_sister', (gx2, gz - 2.3), 90), (17.05, 'idle', (gx2, gz - 2.3), 90)], label='cleaner')]
     st = touch + .9
-    soldier = Actor('soldier', [(0, 'idle', (76, 30), 40), (st, 'notice_l' if False else 'notice_r', (76, 30), 40), (st + 2.85, 'idle', (76, 30), 40)], label='guard')
-    return dict(actors=[q, *court, sleeper, carrier, sister, *brood, nurse, fed, *pair, soldier], props=[food], heart=heart, stop=(stop, zc), bump=bump, lay=lay, end=end, touch=touch)
+    soldier = Actor('soldier', [(0, 'idle', (76, 30), 40), (st, 'notice_r', (76, 30), 40), (st + 2.85, 'idle', (76, 30), 40)], label='guard')
+    # and one who comes to the queen's head and touches her
+    come = Way('small', [(27, -16), (17.5, -26.4), (9.4, -27)])
+    asks = Actor('small', [(0, 'idle', (27, -16), 45), (20.22 - come.seconds, come), (20.22, 'wake_other', (9.4, -27), 90), (23.17, 'idle', (9.4, -27), 90)], label='asks')
+    return dict(actors=[q, *court, asks, sleeper, carrier, sister, *brood, nurse, fed, *pair, soldier], props=[food], heart=heart, stop=(stop, zc), bump=bump, lay=lay, end=end, touch=touch)
 
 
 def shot(title, a, b, view):
@@ -553,7 +557,7 @@ LIFE = {
     'l2': shot('one comes home with food', 5.2, 9.0, lambda r: ((10, 40, -66), (r['stop'][0] + 18, 2, r['stop'][1] - 1), 1.75)),
     'l3': shot('... and somebody was asleep there', 9.0, 13.4, lambda r: ((34, 30, -62), (r['stop'][0] - 4, 2, r['stop'][1] - 2), .95)),
     'l4': shot('the crumb is for the grubs', 13.4, 18.4, lambda r: ((62, 36, -30), (r['heart'][0] - 2, 1.5, r['heart'][1] + 3), 1.05)),
-    'l5': shot('the queen is cleaned, and touched', 18.4, 25.0, lambda r: ((58, 30, -48), (10, 5, -4), 1.9))}
+    'l5': shot('the queen is cleaned, and touched', 18.4, 25.0, lambda r: ((40, 34, -60), (8, 4, -17), 1.35))}
 
 if __name__ == '__main__':
     if sys.argv[1] == 'sheet':
