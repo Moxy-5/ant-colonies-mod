@@ -4,6 +4,7 @@ game can draw it: the chosen models in their own colours, Minecraft's own light 
     python tools/driver_ants_curtain_film.py still OUT.jpg [n]             the curtain from four places
     python tools/driver_ants_curtain_film.py day|thickness|close|dusk|drop   one film into Blockbench/Driver-ant-films/films/
 """
+import os
 import base64
 import io
 import json
@@ -67,14 +68,14 @@ class Show:
         for n in ('small', 'medium', 'soldier'):             # what they do on the ground
             poses[n] = dict(poses[n], **clip_frames(n, ('idle', 'walk', 'walk_fast'), 24))
         self.data = {'w': size[0], 'h': size[1], 'ss': ss, 'models': {n: model(n) for n in ('small', 'medium', 'soldier', 'grub', 'queen')}, 'poses': poses, 'room_for': room,
-                     'slots': data.get('slots', []), 'roots': data.get('roots', []), 'motion': data.get('motion', {}), 'walks': data.get('walks', {}), 'room': data.get('room'), **more}
+                     'slots': data.get('slots', []), 'roots': data.get('roots', []), 'motion': data.get('motion', {}), 'walks': data.get('walks', {}), 'counts': data.get('counts', [100, 250, 500, 1000]), 'room': data.get('room'), **more}
 
     def __enter__(self):
         self.tmp = tempfile.mkdtemp(prefix='curtain_')
         html = (TOOLS / 'driver_ants_curtain_page.html').read_text(encoding='utf-8')
         parts = {'/*THREE*/': (TOOLS / 'vendor/three.min.js').read_text(encoding='utf-8'), '/*DATA*/0': json.dumps(self.data, separators=(',', ':'))}
         for tag, name in (('/*ROOM*/', 'driver_ants_curtain_room.js'), ('/*ACTS*/', 'driver_ants_curtain_acts.js'), ('/*DROP*/', 'driver_ants_curtain_drop.js'), ('/*DUSK*/', 'driver_ants_curtain_dusk.js')):
-            parts[tag] = (TOOLS / name).read_text(encoding='utf-8')
+            parts[tag] = '' if os.environ.get('CURTAIN_PLAIN') and tag in ('/*DROP*/', '/*DUSK*/') else (TOOLS / name).read_text(encoding='utf-8')     # (plain: without the two scenes)
         for tag, text in parts.items():
             a, b = html.split(tag, 1)
             html = a + text + b
@@ -294,7 +295,7 @@ def worth_a_look(d):
         head = turned(sl[i]['turn'], [0, 0, -1])
         nose = [a + b * .16 for a, b in zip(mid[i], head)]
         hidden = sum(m[2] > nose[2] and math.hypot(m[0] - nose[0], m[1] - nose[1]) < .10 for m in mid)
-        return hidden * .6 + 2 * barred(nose, .12, .12) - front(i) * 1.5 - sl[i]['open'][3] + .8 * min([math.dist(g, mid[i]) for g in grubs] + [1]) + (0 if .8 < mid[i][1] < 1.6 else 2)
+        return hidden * .6 + 2 * barred(nose, .12, .12) - front(i) * 1.5 - sl[i]['open'][d['counts'].index(1000)] + .8 * min([math.dist(g, mid[i]) for g in grubs] + [1]) + (0 if .8 < mid[i][1] < 1.6 else 2)
     soldier = min((i for i, s in enumerate(sl) if s['size'] == 'soldier'), key=shown)
     return end, mid[end], mid[lone], [a + .10 * b for a, b in zip(mid[soldier], turned(sl[soldier]['turn'], [0, 0, -1]))]
 
@@ -302,11 +303,15 @@ def worth_a_look(d):
 def moments(name, n):
     """What each film shows at second t: (act, what it is told, [camera]), and the words."""
     if name == 'close':                                 # one joins; how they hold on; a soldier
+        n = min(n, 1000)                                # (the young nest's curtain: there one sees single ants best; the last shot is the great one, down at the queen)
         d = data_()
+        d['slots'] = d['slots'][:n]
         end, e, g, f = worth_a_look(d)
         side = 1 if e[0] > 0 else -1
 
         def moment(t):
+            if t >= 21:
+                return 'day', {'t': t, 'n': 2000}, [way([(21, [-.62, .74, 1.02], [-.05, .40, .02], 40), (28, [.30, .60, .92], [.12, .36, .02], 40)], t)]
             told = {'t': t, 'n': n, 'joins': end, 't0': .8, 'side': [side * .5, 0, .86], 'shiver': {'t': 16.4, 'at': [f[0], f[1], f[2] + .3]}}
             if t < 8:
                 k = way([(0, [e[0] + side * .20, e[1] + .26, e[2] + .72], [e[0], e[1] + .20, e[2]], 40), (3.2, [e[0] + side * .16, e[1] + .06, e[2] + .60], [e[0], e[1] + .05, e[2]], 38),
@@ -317,29 +322,28 @@ def moments(name, n):
             else:
                 k = way([(14, [f[0] - .22, f[1] + .10, f[2] + .62], [f[0], f[1], f[2]], 38), (21, [f[0] + .10, f[1] + .02, f[2] + .46], [f[0], f[1] - .02, f[2]], 38)], t)
             return 'close', told, [k]
-        return 21.0, moment, lambda t: ('One more joins: down over the others, and she hooks on at the end' if t < 8 else
-                                        "They hold on by the claws of their feet. Now and then one leg takes a new grip" if t < 14 else 'A soldier in the outside' if t < 16.4 else 'Somebody comes near: they tremble, and the soldiers open their jaws')
-    if name == 'day':                                   # somebody comes close: the curtain feels it, and a shiver goes through; at the end one long chain by herself
-        e = worth_a_look(data_())[2]
-        o = .09 if e[0] > 0 else -.09                   # the mass beside her, not the empty wall
-        keys = DAY + [(21.5, [e[0] * .8 - o, e[1] + .17, e[2] + .72], [e[0] - o, e[1] + .13, e[2]], 38), (25, [e[0] * .85 - o * .6, e[1] + .12, e[2] + .58], [e[0] - o * .6, e[1] + .10, e[2]], 38)]
+        return 28.0, moment, lambda t: ('One more joins: down over the others, and she hooks on at the end' if t < 8 else
+                                        "They hold on by the claws of their feet. Now and then one leg takes a new grip" if t < 14 else 'Soldiers hang on the outside' if t < 16.4 else 'Somebody comes near: they tremble, and the soldiers open their jaws' if t < 21 else
+                                        'The great curtain reaches down to the queen, and some lie on her back')
+    if name == 'day':                                   # somebody comes close: the curtain feels it, and a shiver goes through; at the end down to the queen
+        keys = DAY + [(20.5, [-.30, .80, 1.30], [.0, .62, 0], 42), (25, [-.62, .62, 1.16], [.02, .42, 0], 42)]      # and down to the queen
         return 25.0, lambda t: ('day', {'t': t, 'n': n, 'shiver': {'t': 13.2, 'at': [-.25, 1.2, .7]}}, [way(keys, t)]), None
-    if name == 'thickness':                             # the same curtain with 100, 250, 500 and 1,000 ants: each alone, far and near, then all four
-        ns, each = (100, 250, 500, 1000), 6.0
+    if name == 'thickness':                             # the same curtain from 100 to 2,000 ants: each alone, far and near, then four together
+        ns, each = (100, 250, 500, 1000, 2000), 5.6
 
         def moment(t):
-            if t < each * 4:
+            if t < each * 5:
                 i = int(t / each)
                 u = t - i * each
                 k = ease((u - 1.2) / 3.4)
-                c = way([(0, [.7, 1.3, 3.9], [0, 1.02, 0], 38), (1.2, [.62, 1.3, 3.7], [0, 1.02, 0], 38), (4.8, [.3, 1.2, 1.45], [0, 1.2, 0], 42), (6, [.27, 1.2, 1.38], [0, 1.2, 0], 42)], u)
+                c = way([(0, [.7, 1.25, 4.1], [0, .98, 0], 42), (2.4, [.62, 1.25, 3.9], [0, .98, 0], 42), (4.8, [.35, 1.1, 2.1], [0, 1.02, 0], 44), (5.6, [.32, 1.1, 2.0], [0, 1.02, 0], 44)], u)
                 return 'day', {'t': t, 'n': ns[i]}, [c]
-            c = dict(way([(0, [.75, 1.3, 3.3], [0, 1.02, 0], 38), (8, [-.75, 1.3, 3.3], [0, 1.02, 0], 38)], t - each * 4))
-            return [('day', {'t': t, 'n': k}, [c], f'{k:,} ants') for k in ns]
-        return each * 4 + 8, moment, lambda t: f'{ns[int(t / each)]:,} ants' if t < each * 4 else None
+            c = dict(way([(0, [.75, 1.25, 3.7], [0, .98, 0], 42), (8, [-.75, 1.25, 3.7], [0, .98, 0], 42)], t - each * 5))
+            return [('day', {'t': t, 'n': k}, [c], f'{k:,} ants') for k in ns[1:]]
+        return each * 5 + 8, moment, lambda t: f'{ns[int(t / each)]:,} ants' if t < each * 5 else None
 
 
-def make(name, n=1000, size=(1280, 720), at=None, out=None):
+def make(name, n=2000, size=(1280, 720), at=None, out=None):
     seconds, moment, words = moments(name, n)
     with Show(data_(), size, ss=1.5) as s:
         if at:                                          # only some moments, on one sheet

@@ -1,7 +1,7 @@
 // What the big crowd scenes share (the drop here, the evening in driver_ants_curtain_dusk.js): how big the ants are, the queen and the brood as things to go round,
 // the soil as a net to find ways on, the wall with an opening, soft shadows. soil(i,j,k): is that cube there in this scene.
 const antKit=soil=>{
-const UP=new V3(0,1,0),clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),soft=k=>{k=clamp(k);return k*k*(3-2*k);},lerp=(a,b,k)=>a+(b-a)*k;
+const v1=new V3(),v2=new V3(),v3=new V3(),UP=new V3(0,1,0),clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),soft=k=>{k=clamp(k);return k*k*(3-2*k);},lerp=(a,b,k)=>a+(b-a)*k;
 const wrap=a=>{while(a>Math.PI)a-=TAU;while(a<-Math.PI)a+=TAU;return a;};
 const ID=[],NAME={};const pid=n=>NAME[n]??(NAME[n]=ID.push(n)-1);
 // unit: blocks in a pixel; hl: half her length; th: how high her back is (who climbs on her stands there); r0, r1: her sides, and where a climber begins to rise
@@ -76,14 +76,60 @@ function shades(SN,to){const sg=new T3.PlaneGeometry(1,1);sg.rotateX(-Math.PI/2)
 const sM=new M4(),sQ=new Q4(),sP=new V3(),sS=new V3(),vv=new V3();
 function shadow(p,q,K,d){if(d<=.01)return;const i=SH.n++;if(i>=SH.dark.count){SH.n--;return;}sP.set(0,.0035,.5*K.u).applyQuaternion(q).add(p);sM.compose(sP,q,sS.set(K.u*13,1,K.u*22));SH.mesh.setMatrixAt(i,sM);SH.dark.setX(i,d*.55);}
 function queenShadow(){let i=SH.n++;sP.set(QP[0]+QT[0]*.2,.003,QP[1]+QT[1]*.2);sM.compose(sP,FLAT(QY),sS.set(.62,1,1.45));SH.mesh.setMatrixAt(i,sM);SH.dark.setX(i,.6);const j=SH.n++;sP.set(QP[0]-QT[0]*.38,.003,QP[1]-QT[1]*.38);sM.compose(sP,FLAT(QY),sS.set(.5,1,.7));SH.mesh.setMatrixAt(j,sM);SH.dark.setX(j,.4);}
-return {UP,clamp,soft,lerp,wrap,ID,pid,KS,yawOf,flat,frameQ,QY,QP,QT,queenAt,queenH,queenGap,ringAt,ringOf,HEAPS,heapGap,heapH,inSoil,FL,surface,wallWith,shades,SH,shadow,queenShadow,sM,sQ,sP,sS,vv};};
+// --- does anybody walk on air? How far each climber is, at every moment, from the next thing she could hold on to
+const solidGap=(p,o)=>{let b=9;const i=Math.floor(p.x*4),j=Math.floor(p.y*4),k=Math.floor(p.z*4);for(let a=i-1;a<=i+1;a++)for(let c=j-1;c<=j+1;c++)for(let e=k-1;e<=k+1;e++)if(soil(a,c,e)){const x=Math.max(a/4-p.x,0,p.x-(a+1)/4),y=Math.max(c/4-p.y,0,p.y-(c+1)/4),z=Math.max(e/4-p.z,0,p.z-(e+1)/4);const d=Math.hypot(x,y,z);if(d<b){b=d;if(o)o.set(p.x<a/4?x:-x,p.y<c/4?y:-y,p.z<e/4?z:-z);}}return b;};
+/** The nearest points of two pieces of line, a+s*u and b+t*v (s and t 0 to 1): the distance; g.s and g.t. */
+const segGap=(()=>{const d=new V3();return (a,u,b,v,g)=>{d.subVectors(a,b);const A=u.dot(u)||1e-12,E=v.dot(v)||1e-12,f=v.dot(d),c=u.dot(d),B=u.dot(v),n=A*E-B*B;let s=n>1e-12?clamp((B*f-c*E)/n):0,t=(B*s+f)/E;if(t<0){t=0;s=clamp(-c/A);}else if(t>1){t=1;s=clamp((B-c)/A);}g.s=s;g.t=t;return Math.hypot(d.x+u.x*s-v.x*t,d.y+u.y*s-v.y*t,d.z+u.z*s-v.z*t);};})();
+/** What hangs there at one moment, sorted into boxes: add(p,q,size) an ant, root(a,b,r); then gap(p,q,K): how far the line of her feet is from the next hanging body, root or soil (and to: which way). */
+function holdsNow(){const C=.22,m=new Map(),key=(i,j,k)=>i*73856093^j*19349663^k*83492791,put=(o)=>{const n=Math.ceil(o.u.length()/.12)+1,seen=new Set();for(let e=0;e<=n;e++){const k=key(Math.floor((o.a.x+o.u.x*e/n)/C),Math.floor((o.a.y+o.u.y*e/n)/C),Math.floor((o.a.z+o.u.z*e/n)/C));if(seen.has(k))continue;seen.add(k);let l=m.get(k);if(!l)m.set(k,l=[]);l.push(o);}};
+ const g={},a=new V3(),u=new V3(),e=new V3(),at=new V3(),near=new V3();
+ return {add(p,q,size,id=-1){const w=KIND[size].unit,hl=size==='grub'?4*w:KS[size].hl*.85,h=new V3(0,0,-hl).applyQuaternion(q),c=new V3(0,3*w,w).applyQuaternion(q).add(p);put({a:c.sub(h),u:h.multiplyScalar(2),r:2.4*w,id});},
+  root(p,q,r){put({a:p.clone(),u:q.clone().sub(p),r,id:-2});},
+  gap(p,q,K,to=null,skip=-9){e.set(0,0,-1).applyQuaternion(q);a.copy(p).addScaledVector(e,-K.hl*.7);u.copy(e).multiplyScalar(K.hl*1.4);let b=9;const i=Math.floor(p.x/C),j=Math.floor(p.y/C),k=Math.floor(p.z/C);
+   for(let x=i-1;x<=i+1;x++)for(let y=j-1;y<=j+1;y++)for(let z=k-1;z<=k+1;z++){const l=m.get(key(x,y,z));if(l)for(const o of l){if(o.id===skip)continue;const d=Math.max(0,segGap(a,u,o.a,o.u,g)-o.r);if(d<b){b=d;if(to){to.copy(o.a).addScaledVector(o.u,g.t);at.copy(a).addScaledVector(u,g.s);to.sub(at);}}}}
+   for(const w of [-1,0,1]){const d=solidGap(at.copy(p).addScaledVector(e,w*K.hl*.7),near);if(d<b){b=d;if(to)to.copy(near);}
+    if(at.y<.42)for(let n=0;n<9;n++){const f=n?.045:0,x=f*Math.cos(n*TAU/8),z=f*Math.sin(n*TAU/8),h=Math.max(queenH(at.x+x,at.z+z),heapH(at.x+x,at.z+z));if(h>.02){const y=Math.max(0,at.y-h),d=Math.hypot(f,y);if(d<b){b=d;if(to)to.set(x,-y,z);}}}}return b;}};}
+const claw=K=>6*K.u;                                    // so far from the line of her body her claws reach
+/** Over the film: at(t) gives {holds: holdsNow with all in it, walkers: [{i,size,p,q,x}]}. On a wall or the floor she may also run over the backs of others. */
+function onAir(t0,t1,dt,at){const o={looked:0,air:0,ants:new Set(),worst:0,list:[]},by=new Map();for(let t=t0;t<=t1;t+=dt){const {holds,walkers}=at(t);let backs=null;for(const w of walkers){o.looked++;const K=KS[w.size];let d=holds.gap(w.p,w.q,K,null,w.i)-claw(K);if(d>0&&solidGap(w.p)<.13){if(!backs){backs=holdsNow();for(const b of walkers)backs.add(b.p,b.q,b.size,b.i);}d=Math.min(d,backs.gap(w.p,w.q,K,null,w.i)-claw(K));}if(d>0){o.air++;o.ants.add(w.i);if(d>o.worst)o.worst=d;const e=by.get(w.i)||{i:w.i,size:w.size,n:0,d:0};e.n++;if(d>e.d){e.d=d;e.t=+t.toFixed(2);e.p=w.p.toArray().map(v=>+v.toFixed(2));e.x=w.x;}by.set(w.i,e);}}}
+ return {looked:o.looked,air:o.air,ants:o.ants.size,worst:+o.worst.toFixed(3),list:[...by.values()].sort((a,b)=>b.d-a.d).slice(0,14).map(e=>[e.t,e.i,e.size,+e.d.toFixed(3),e.n,...e.p,e.x])};}
+/** Those on their way keep in reach of what hangs there: how far each has to come nearer, picture by picture. now(f): as in onAir; back: Map of i to [first picture, V3...]. */
+function drawIn(f0,f1,now){const S=new Map(),all=[],to=new V3(),p=new V3();for(let f=f0;f<=f1;f++){const n=now(f);all.push(n);for(const w of n.walkers){let e=S.get(w.i);if(!e)S.set(w.i,e={f0:f,s:[],need:false});e.s[f-e.f0]=new V3();}}
+ for(let k=0;k<4;k++){const want=new Map();all.forEach((n,j)=>{for(const w of n.walkers){const e=S.get(w.i),K=KS[w.size],s=e.s[j+f0-e.f0],g=n.holds.gap(p.copy(w.p).add(s),w.q,K,to,w.i),far=claw(K)*(g>claw(K)*.6&&solidGap(p)<.13?.95:.62);if(g>far&&g<.5&&to.lengthSq()>1e-9){let l=want.get(w.i);if(!l)want.set(w.i,l=[]);l[j+f0-e.f0]=to.clone().multiplyScalar(Math.min(1,(g-far)/to.length()));}}});
+  if(!want.size)break;for(const [i,l] of want){const e=S.get(i),n=e.s.length;e.need=true;for(let a=0;a<n;a++){let m=0;const o=new V3();for(let b=-7;b<=7;b++){const v=l[a+b],w=1-Math.abs(b)/8;m+=w;if(v)o.addScaledVector(v,w);}if(e.s[a])e.s[a].addScaledVector(o,1.7/m);}}}
+ for(const [i,e] of [...S])if(!e.need)S.delete(i);else e.s=e.s.map((v,a)=>{const o=new V3();let m=0;for(let b=-2;b<=2;b++)if(e.s[a+b]){o.add(e.s[a+b]);m++;}return o.multiplyScalar(1/m);});return S;}
+/** The way up along one real chain: from slot s over the one that holds her, the one that holds that one, a root if they hang on one, to the roof. there(h, y): does slot h hang there when she comes by at height y.
+ *  Gives the line on the outside (from below to the roof) and which side that is. */
+const ROOTUP=(()=>{const l=D.roots.map(q=>({a:new V3(...q.from),b:new V3(...q.to),r:q.thick/2}));for(const o of l)o.up=l.find(e=>e!==o&&e.b.distanceTo(o.a)<.004)||null;return l;})();
+function rope(s,i,back,there,all){const out=new V3(back.x+s.p.x*.25,0,back.z+s.p.z*.6+.12).normalize(),side=new V3(out.z,0,-out.x),mid=h=>v3.set(0,3*KIND[h.size].unit,KIND[h.size].unit).applyQuaternion(h.q).add(h.p).clone();if(s.p.y>1.9)return {line:[],out};
+ const C=[mid(s)];let cur=s,g=0;while(g++<60){const at=C[C.length-1];if(at.y>1.9)break;let best=null,bd=9;for(const h of cur.holds||[]){const o=SL[h];if(!there(h,o.p.y)||o.size==='grub')continue;const m=mid(o);if(m.y<at.y+.015)continue;const d=Math.hypot(m.x-at.x,m.z-at.z)-.35*(m.y-at.y);if(d<bd){bd=d;best=[o,m];}}
+  if(best){C.push(best[1]);cur=best[0];continue;}
+  let rb=null,rd=.14;const q=new V3();for(const o of ROOTUP){if(o.a.y<at.y)continue;const u=v2.subVectors(o.b,o.a),k=clamp(v1.subVectors(at,o.a).dot(u)/u.lengthSq());q.copy(o.a).addScaledVector(u,k);const d=q.distanceTo(at);if(d<rd){rd=d;rb=[o,q.clone()];}}
+  if(rb){C.push(rb[1]);for(let o=rb[0],n=0;o&&n<40;o=o.up,n++)if(o.a.y>C[C.length-1].y)C.push(o.a.clone());break;}
+  let nb=null,nd=.2;for(const h of all){const o=SL[h];if(o===cur||o.size==='grub'||!there(h,o.p.y))continue;const m=mid(o);if(m.y<at.y+.04)continue;const d=m.distanceTo(at);if(d<nd){nd=d;nb=[o,m];}}
+  if(!nb)break;C.push(nb[1]);cur=nb[0];}
+ // the chain as one line, a point every .03 of height, a little smoothed; then outside of the bodies that lie there one on the other
+ const L=[];for(let y=s.p.y+.02,k=0;y<1.955;y+=.03){while(k<C.length-2&&C[k+1].y<y)k++;const a=C[k],b=C[Math.min(k+1,C.length-1)],u=b.y>a.y?clamp((y-a.y)/(b.y-a.y)):1;L.push({y,x:lerp(a.x,b.x,u),z:lerp(a.z,b.z,u)});}
+ for(let n=0;n<2;n++){const c=L.map(o=>({...o}));L.forEach((o,k)=>{const a=c[k-1]||c[k],b=c[k+1]||c[k];o.x=(a.x+c[k].x*2+b.x)/4;o.z=(a.z+c[k].z*2+b.z)/4;});}
+ const near=[];for(const h of all){const o=SL[h];if(o===s||o.size==='grub')continue;const m=mid(o);if(m.y>s.p.y-.1)near.push([h,m,o.size==='soldier'?.05:.032]);}
+ for(const o of L){const st=[];for(const [h,m,r] of near){if(Math.abs(m.y-o.y)>.06||!there(h,o.y))continue;const dx=m.x-o.x,dz=m.z-o.z;if(Math.abs(dx*side.x+dz*side.z)<.045)st.push([dx*out.x+dz*out.z,r]);}st.sort((a,b)=>a[0]-b[0]);o.r=.028;for(const [d,r] of st)if(d-r<o.r+.01)o.r=Math.max(o.r,Math.min(.2,d+r));}
+ for(let n=0;n<3;n++){const c=L.map(o=>o.r);L.forEach((o,k)=>{o.r=((c[k-1]??c[k])+c[k]*2+(c[k+1]??c[k]))/4;});}
+ return {line:L.map(o=>new V3(o.x+out.x*o.r,o.y,o.z+out.z*o.r)),out};}
+/** What she stands on over (x,z): the queen, a heap of brood, the floor. */
+const groundAt=(x,z)=>Math.max(queenH(x,z),heapH(x,z));
+/** From a low place (on the queen or just over the floor) to the free floor: places and which way is up. */
+function stepOff(p){const P=[],N=[],o={x:0,z:0};let x=p.x,z=p.z;const [s0,d0]=queenAt(x,z),w=d0>=0?1:-1;for(let n=0;n<40;n++){P.push(new V3(x,groundAt(x,z),z));const e=.02,gx=(groundAt(x+e,z)-groundAt(x-e,z))/(2*e),gz=(groundAt(x,z+e)-groundAt(x,z-e))/(2*e);N.push(new V3(-clamp(gx,-2.5,2.5),1,-clamp(gz,-2.5,2.5)).normalize());
+  const q=queenGap(x,z,o),h=heapGap(x,z);if(q>.07&&h>.05)break;let dx=0,dz=0;if(q<=.07){if(queenH(x,z)>0){dx=w*QT[1];dz=-w*QT[0];}else{dx=o.x;dz=o.z;}}if(h<=.05){const c=HEAPS.reduce((a,b)=>Math.hypot(a.x-x,a.z-z)-a.r<Math.hypot(b.x-x,b.z-z)-b.r?a:b),l=Math.hypot(x-c.x,z-c.z)||1;dx+=(x-c.x)/l;dz+=(z-c.z)/l;}const l=Math.hypot(dx,dz)||1;x+=dx/l*.03;z+=dz/l*.03;}
+ return {P,N};}
+const low=p=>p.y<.5&&p.y-groundAt(p.x,p.z)<.45;          // so low that she does not climb up first
+return {UP,clamp,soft,lerp,wrap,ID,drawIn,rope,groundAt,stepOff,low,holdsNow,onAir,claw,solidGap,segGap,pid,KS,yawOf,flat,frameQ,QY,QP,QT,queenAt,queenH,queenGap,ringAt,ringOf,HEAPS,heapGap,heapH,inSoil,FL,surface,wallWith,shades,SH,shadow,queenShadow,sM,sQ,sP,sS,vv};};
 
 // The curtain comes down and climbs back (ACTS.drop; tools/driver_ants_curtain_drop.py makes the film).
 // a.t: seconds of the film, a.n: how many ants. Two halves, both worked out once, so that any moment can be drawn alone:
 //   the way down (0 to CUT): a small simulation with a fixed step and fixed dice, written down 30 times a second;
 //   the way up (from BACK): every ant has a path over the soil (found on the faces of the cubes) and a timetable.
 const makeDrop=()=>{
-const CUT=10.6,BACK=11.3,BREAK=1.55,STEP=1/60,REC=1/30;
+const CUT=10.6,BACK=10.62,BREAK=1.55,STEP=1/60,REC=1/30;
 // --- the hole in the wall: which cubes are gone, which of them fall into the room
 const HOLE=(()=>{const gone=new Set(),fall=[];const K=[-1,0],J=[4,5];
  for(const k of K)for(const j of J){let i=3;while(!solid(i,j,k)&&i<14)i++;for(let n=0;n<11;n++){const jj=j+Math.floor((n+1)*.72);if(!solid(i+n,jj,k))continue;gone.add([i+n,jj,k].join());if(n<1)fall.push([i+n,jj,k]);}
@@ -92,7 +138,7 @@ const HOLE=(()=>{const gone=new Set(),fall=[];const K=[-1,0],J=[4,5];
  for(const c of gone)if(!solid(...c.split(',').map(Number)))gone.delete(c);
  return {gone,fall};})();
 const soil=(i,j,k)=>solid(i,j,k)&&!HOLE.gone.has(i+','+j+','+k);
-const {UP,clamp,soft,lerp,wrap,ID,pid,KS,yawOf,flat,frameQ,QY,QP,QT,queenAt,queenH,queenGap,ringAt,ringOf,HEAPS,heapGap,heapH,inSoil,FL,surface,wallWith,shades,SH,shadow,queenShadow,sM,sQ,sP,sS,vv}=antKit(soil);
+const {UP,clamp,soft,lerp,wrap,ID,drawIn,rope,groundAt,stepOff,low,holdsNow,onAir,claw,solidGap,segGap,pid,KS,yawOf,flat,frameQ,QY,QP,QT,queenAt,queenH,queenGap,ringAt,ringOf,HEAPS,heapGap,heapH,inSoil,FL,surface,wallWith,shades,SH,shadow,queenShadow,sM,sQ,sP,sS,vv}=antKit(soil);
 const mouth=(()=>{const c=HOLE.fall.filter(c=>c[1]>3);return new V3(Math.min(...c.map(c=>c[0]))/4,Math.max(...c.map(c=>c[1]+1))/4-.25,0);})();
 
 // --- the soil that falls in: cubes, halves and crumbs
@@ -117,13 +163,13 @@ function plan(n){const R=seeded(20261223),N=Math.min(n,SL.length),A=[];
  for(let i=0;i<N;i++){const o=SL[i],s=o.alone&&N<=o.alone[1]?{...o,pose:o.alone[0]}:o;A.push({i,s,size:s.size,K:KS[s.size],back:new V3(0,1,0).applyQuaternion(s.q),holds:s.holds.filter(h=>h<i),r:R(),r2:R(),r3:R()});}
  // who stays: the top at the roof, and a few thin chains
  for(const a of A)a.stay=a.s.p.y>1.84&&a.r<.62||a.s.p.y>1.68&&a.r<.16;
- const low=A.filter(a=>a.s.p.y<1.45&&a.size!=='grub'&&a.holds.length),used=[];
- for(let c=0;c<400&&used.length<5&&low.length;c++){const a=low[Math.floor(R()*low.length)],line=[];if(used.some(u=>Math.abs(u-a.s.p.x)<.2))continue;
+ const deep=A.filter(a=>a.s.p.y<1.45&&a.size!=='grub'&&a.holds.length),used=[];A.chains=[];
+ for(let c=0;c<400&&used.length<5&&deep.length;c++){const a=deep[Math.floor(R()*deep.length)],line=[];if(used.some(u=>Math.abs(u-a.s.p.x)<.2))continue;
   for(let b=a;b;b=b.holds.length?A[b.holds.reduce((m,h)=>A[h].s.p.y>A[m].s.p.y?h:m)]:null)line.push(b);
-  if(line.some(b=>b.size==='soldier'||b.size==='grub'||Math.hypot(b.s.p.x-a.s.p.x,b.s.p.z-a.s.p.z)>(c<250?.10:.16)))continue;used.push(a.s.p.x);for(const b of line)b.stay=true;}   // (straight ones only: a crooked one looks like a lump in the air)
+  if(line.some(b=>b.size==='soldier'||b.size==='grub'||Math.hypot(b.s.p.x-a.s.p.x,b.s.p.z-a.s.p.z)>(c<250?.10:.16)))continue;used.push(a.s.p.x);for(const b of line)if(!b.stay)b.late=true;A.chains.push(line);}   // (straight ones only: a crooked one looks like a lump in the air)
  for(const a of A)if(a.stay&&a.holds.length&&!a.holds.some(h=>A[h].stay))a.stay=false;
  // the brood goes in somebody's jaws
- for(const g of A)if(g.size==='grub'){g.stay=false;let best=null,bd=9;for(const a of A)if(a.size==='medium'&&!a.stay&&!a.load){const d=a.s.p.distanceTo(g.s.p)+Math.abs(a.i-g.i)*.0006;if(d<bd){bd=d;best=a;}}best.load=g;g.by=best;}
+ for(const g of A)if(g.size==='grub'){g.stay=false;let best=null,bd=9;for(const a of A)if(a.size==='medium'&&!a.stay&&!a.late&&!a.load){const d=a.s.p.distanceTo(g.s.p)+Math.abs(a.i-g.i)*.0006;if(d<bd){bd=d;best=a;}}best.load=g;g.by=best;}
  // those who run about over the hanging ones (the walks of curtain.json) fall as the shiver comes to them
  let key=COUNTS[0];for(const c of COUNTS)if(N>=c)key=c;
  ((D.walks&&D.walks[key])||[]).forEach((w,i)=>{const L=w.path.length,u0=i*.37,walk=(t,o,q)=>{const u=((t/w.seconds+u0)%1+1)%1*L,a=Math.floor(u)%L,b=(a+1)%L,k=u-Math.floor(u),A=w.path[a],B=w.path[b];
@@ -136,8 +182,13 @@ function down(n){const A=plan(n),R=seeded(99),frames=Math.round(CUT/REC)+1;let N
  const B=rubble(),right=Math.max(...A.map(a=>a.s.p.x)),src=new V3(right+.1,1.35,.05),SHIVER={t:BREAK+.12,at:src.toArray()};
  const lowAt=x=>{let m=2;for(const a of A)if(Math.abs(a.s.p.x-x)<.12)m=Math.min(m,a.s.p.y);return m;};
  for(const a of A){a.sh=SHIVER.t+.12+a.s.p.distanceTo(src)/MO.shiver.speed;const lo=lowAt(a.s.p.x),up=clamp((a.s.p.y-lo)/(2-lo+.01));a.tl=a.stay?99:a.sh+.12+up*1.35+a.r2*a.r2*.8;}
- for(const a of A)if(!a.stay&&a.holds.length){const m=Math.max(...a.holds.map(h=>A[h].tl));if(a.tl>m){a.tl=m+.015+.05*a.r3;a.lump=true;}}
+ for(const a of A)if(!a.stay&&!a.late&&a.holds.length){const m=Math.max(...a.holds.map(h=>A[h].tl));if(a.tl>m){a.tl=m+.015+.05*a.r3;a.lump=true;}}
+ // twos and threes that hold on to each other as they fall
+ for(const a of A)if(!a.stay&&!a.by&&!a.load&&!a.extra&&a.r3<.46&&a.holds.length){const h=A[a.holds[0]],l=h.mate||h;if(l.stay||l.by||l.extra||a.led||l.late!==a.late||l.size==='grub'||(l.led||0)>=2||l.s.p.distanceTo(a.s.p)>.24||Math.abs(l.tl-a.tl)>.45)continue;a.mate=l;l.led=(l.led||0)+1;a.tl=l.tl;}
  for(const a of A)if(a.by){a.tl=a.by.tl;}
+ // the thin chains that held at first go late, one chain after the other, from the end upwards; what is left at the roof cannot keep still
+ {const T=[5.5,6.35,7.05,7.8,8.6,9.2];A.chains.forEach((l,k)=>{l.sort((a,b)=>a.s.p.y-b.s.p.y);let t=T[k%T.length]+.2*(R()-.5);l.forEach((a,i)=>{if(!a.late)return;a.tl=Math.min(9.75,t);a.lump=false;t+=i%3===1?.02:.13+.2*R();});});}
+ const restless=(a,t)=>{if(t<3||t>CUT)return 0;const near=a.late?clamp((t-a.tl+1.1)/.9):0,x=t*.9+a.s.p.x*1.3+a.s.p.z,w=Math.pow(Math.max(0,Math.sin(x*TAU*.55+a.r*1.2)),3);return Math.max(near*.8,w*(.35+.35*a.r))*clamp((t-3)/.8);};
  const goneT=A.map(a=>a.tl).sort((x,y)=>x-y);const left=t=>{let c=0;while(c<N&&goneT[c]<t)c++;return N-c;};
  // where they will go: soldiers to posts before her and by the hole, small ones round her, the others out over the floor
  const posts=[];for(let k=0;k<9000&&posts.length<60;k++){const near=k<700;const x=near?1.05+R()*.4:-1.15+R()*2.2,z=near?-.6+R()*1.2:.85+R()*.75;if(FL(x,z)<.2||heapGap(x,z)<.16||NURSES.some(m=>Math.hypot(m.p.x-x,m.p.z-z)<.2))continue;if(!near&&Math.abs(x)<.35&&z<1.25)continue;if(B.some(b=>Math.hypot(b.end[0]-x,b.end[2]-z)<b.s*.6+.14))continue;
@@ -153,7 +204,7 @@ function down(n){const A=plan(n),R=seeded(99),frames=Math.round(CUT/REC)+1;let N
    A.push({i:A.length,s,size:'soldier',K,back:new V3(0,1,0),holds:[],r:R(),r2:R(),r3:R(),extra:true,runner:true,tl:2.7+.28*(k-own)+R()*.3,sh:0,st:'wait',p:new V3(w*(1.75+R()*.5),0,2.0+R()*.5),yaw:yawOf(-w,-.5),q:flat(yawOf(-w,-.5),new Q4()),y:0,pitch:0,v:0,ph:R(),pa:pid('walk_open'),ta:0,pb:-1,tb:0,k:0,fd:.1,next:null,vm:K.v*1.25,pri:-1});}}
  const gq={x:0,z:0},grid=new Map(),C=.15,cell=(x,z)=>Math.floor(x/C)*4096+Math.floor(z/C),order=[];
  N=A.length;rec=new Float32Array(frames*N*F);
- const q1=new Q4(),q2=new Q4(),v1=new V3(),v2=new V3(),nb=[];
+ const q1=new Q4(),q2=new Q4(),v1=new V3(),v2=new V3(),v3=new V3(),nb=[];
  const near=(x,z)=>{nb.length=0;const i=Math.floor(x/C),k=Math.floor(z/C);for(let a=i-2;a<=i+2;a++)for(let b=k-2;b<=k+2;b++){const l=grid.get(a*4096+b);if(l)for(const o of l)nb.push(o);}return nb;};
  const segD=(x,z,o)=>{const dx=x-o.p.x,dz=z-o.p.z,s=clamp(dx*o.hx+dz*o.hz,-o.K.hl*.8,o.K.hl*.8);return Math.hypot(dx-s*o.hx,dz-s*o.hz);};
  const support=(a,x,z,list)=>{let h=Math.max(heapH(x,z),a.offQ?0:queenH(x,z));for(const o of list){if(o===a||o.pri>=a.pri)continue;const d=segD(x,z,o),r0=o.K.r0+a.K.r0*.4,r1=o.K.r1+a.K.r0*.6;if(d<r1)h=Math.max(h,o.y+o.K.th*soft(1-(d-r0)/(r1-r0)));}const g0=Math.max(heapH(x,z),a.offQ?0:queenH(x,z)),c=.17;return h>g0?g0+c*(1-Math.exp(-(h-g0)/c)):h;};
@@ -161,11 +212,14 @@ function down(n){const A=plan(n),R=seeded(99),frames=Math.round(CUT/REC)+1;let N
  for(const m of NURSES){const a={nurse:true,size:m.size,K:KS[m.size],p:m.p.clone(),yaw:m.yaw,q:flat(m.yaw,new Q4()),qg:new Q4(),st:'post',y:0,v:0,pitch:0,pri:-1,gt:0,r:m.ph,ph:0,pa:0,pb:-1,offQ:true,kq:1,hx:-Math.sin(m.yaw),hz:-Math.cos(m.yaw)};order.push(a);}
   for(let f=0,step=0;f<frames;step++){const t=step*STEP;
   if(step%Math.round(REC/STEP)===0){const l=left(t);for(let i=0;i<N;i++){const a=A[i],o=(f*N+i)*F;let mix=a.k,pb=a.pb,tb=a.tb,px=a.p.x,py=a.p.y,pz=a.p.z;let q=a.q;
-    if(a.st==='hang'||a.st==='let'&&a.lt<.4){const m=MO.shiver,e=shiver(a.s.p,t,SHIVER),w=TAU*m.hertz*t+a.s.phase*40;
+    if(a.st==='hang'||a.st==='let'&&a.lt<.4){const m=MO.shiver,e=Math.max(shiver(a.s.p,t,SHIVER).shake,restless(a,t)),w=TAU*m.hertz*t+a.s.phase*40;
       if(e>.01){px+=m.far*e*Math.sin(w);pz+=m.far*e*Math.cos(w*.83);q=q2.copy(q).multiply(jit.setFromEuler(jitE.set(1.4*e*m.turn*Math.sin(w*.9),1.4*e*m.turn*Math.cos(w),0)));if(a.st==='hang'&&a.size!=='grub'){pb=pid('fall');tb=t;mix=.45*e;}}}
     rec.set([px,py,pz,q.x,q.y,q.z,q.w,a.pa,a.ta,pb,tb,pb>=0?soft(mix):0,a.st==='hang'?openAt(a.s,Math.max(100,l)):Math.min(1,(a.lt||0)*2),a.st==='gone'||a.st==='wait'?-1:a.st==='hang'||a.st==='let'?0:clamp(1-(a.p.y-(a.onQ?9:0))/.6)],o);}
    f++;}
   grid.clear();for(const a of order){if(a.st==='gone')continue;const c=cell(a.p.x,a.p.z);let l=grid.get(c);if(!l)grid.set(c,l=[]);l.push(a);}
+  // how she turns in the air: one time over, half over, or only a swing, about a line of her own; and on which side she comes down
+  const toss=(a,out)=>{a.q0=a.q.clone();a.u=0;const back=v3.set(0,1,0).applyQuaternion(a.q0),up=q1.setFromUnitVectors(back,UP),h=v1.set(0,0,-1).applyQuaternion(a.q0).applyQuaternion(up);a.yaw=yawOf(h.x,h.z);if(Math.hypot(h.x,h.z)<.2)a.yaw=yawOf(out.x,out.z);a.yaw+=(R()-.5)*2.2;a.q1=flat(a.yaw);
+   const k=R(),far=a.p.y>.75&&!a.led;a.wax=new V3(R()-.5,(R()-.5)*.7,R()-.5).normalize();a.over=far&&k<.42?(R()<.5?-1:1)*TAU:0;a.wob=a.over?(R()-.5)*1.2:(R()<.5?-1:1)*(.9+1.5*R())*(far?1:.5);a.led2=!!a.led;};
   for(const a of A){if(a.by)continue;
    if(a.st==='wait'){if(t<a.tl)continue;a.st='run';a.gt=9;a.up=a.flee=0;a.pri=++pri;a.offQ=true;a.kq=1;a.qg=a.q.clone();order.push(a);let b=null,bd=9e9;for(const p of posts)if(p.free&&!p.near){const d=Math.hypot(p.x-a.p.x,p.z-a.p.z);if(d<bd){bd=d;b=p;}}if(b){b.free=false;a.post=b;}else a.goal=[0,1];}
    if(a.walk&&a.st==='hang'){a.ta=a.walk(t,a.p,a.q)-STEP;if(t>=a.tl){a.s.p=a.p.clone();a.s.q=a.q.clone();a.back.set(0,1,0).applyQuaternion(a.q);a.s.p.sub(carried(a.p,t,v1)).add(a.p);}}
@@ -173,14 +227,15 @@ function down(n){const A=plan(n),R=seeded(99),frames=Math.round(CUT/REC)+1;let N
    if(a.st==='hang'){if(t>=a.tl){a.st='let';a.lt=0;play(a,'let_go',.10);}}
    
    if(a.st==='let'){a.lt+=STEP;carried(a.s.p,t,a.p);if(a.lt>.42){a.st='fall';a.ft=0;const out=v1.set(a.p.x*.5,0,a.p.z).add(v2.set(a.back.x,0,a.back.z)).add(v2.set(R()-.5,0,R()-.5));out.y=0;out.normalize().multiplyScalar(.10+.42*R()*R()+(a.lump?.1:0));a.vel=new V3(out.x,-.12,out.z+.05);
-     a.q0=a.q.clone();const g=8.2;a.T=(-.12+Math.sqrt(.0144+2*g*Math.max(.2,a.p.y-.03)))/g;
-     const up=q1.setFromUnitVectors(a.back,UP),h=v1.set(0,0,-1).applyQuaternion(a.q0).applyQuaternion(up);a.yaw=yawOf(h.x,h.z);if(Math.hypot(h.x,h.z)<.2)a.yaw=yawOf(out.x,out.z);a.yaw+=(R()-.5)*.9;a.q1=flat(a.yaw);a.wob=(R()-.5)*1.7;a.wax=new V3(0,0,1);}
+     toss(a,out);}
     }
-   else if(a.st==='fall'){a.ft+=STEP;play(a,'fall',.12,a.r*.5);a.vel.y-=8.2*STEP;a.p.addScaledVector(a.vel,STEP);const w=FL(a.p.x,a.p.z);if(w<a.K.hl+.05){a.vel.x*=.8;a.vel.z*=.8;}
+   else if(a.st==='fall'&&a.mate&&(a.mate.st==='let'||a.mate.st==='fall'&&(a.mate.rem??9)>.17)){const l=a.mate;a.ft+=STEP;play(a,'fall',.2,a.r*.5);if(!a.hold0){q1.copy(l.q).conjugate();a.hold0={p:new V3().subVectors(a.p,l.p).applyQuaternion(q1),q:q1.clone().multiply(a.q)};}
+    a.p.copy(a.hold0.p).applyQuaternion(l.q).add(l.p);a.q.copy(l.q).multiply(a.hold0.q);a.p.y=Math.max(a.p.y,.05);if(l.vel)a.vel.copy(l.vel);a.held=true;}
+   else if(a.st==='fall'){a.ft+=STEP;play(a,'fall',.12,a.r*.5);if(a.held){a.held=false;a.mate=null;const o=v2.set(R()-.5,0,R()-.5).normalize();a.vel.addScaledVector(o,.25);toss(a,o);a.over=0;a.wob*=.35;}a.vel.y-=8.2*STEP;a.p.addScaledVector(a.vel,STEP);const w=FL(a.p.x,a.p.z);if(w<a.K.hl+.05){a.vel.x*=.8;a.vel.z*=.8;}
     a.hx=-Math.sin(a.yaw);a.hz=-Math.cos(a.yaw);a.pri=1e9;const h=support(a,a.p.x,a.p.z,near(a.p.x,a.p.z));
     // she is on her feet by the time she comes down, however high the heap under her is by then
-    const vd=-a.vel.y,rem=(-vd+Math.sqrt(vd*vd+2*8.2*Math.max(0,a.p.y-h)))/8.2,u=a.u=Math.max(a.u||0,Math.min(1,(a.u||0)+(1-(a.u||0))*STEP/Math.max(STEP,rem))),s=lerp(Math.pow(u,1.7),u,.35);
-    a.q.copy(a.q0).slerp(a.q1,s).multiply(q1.setFromAxisAngle(a.wax,a.wob*Math.sin(Math.PI*u)));
+    const vd=-a.vel.y,rem=a.rem=(-vd+Math.sqrt(vd*vd+2*8.2*Math.max(0,a.p.y-h)))/8.2,u=a.u=Math.max(a.u||0,Math.min(1,(a.u||0)+(1-(a.u||0))*STEP/Math.max(STEP,rem))),s=soft(Math.pow(u,1.25));
+    a.q.copy(a.q0).slerp(a.q1,s).multiply(q1.setFromAxisAngle(a.wax,a.wob*Math.sin(Math.PI*u)+a.over*(u*u*(3-2*u)*.6+u*.4)));
     if(a.p.y<=h){a.p.y=h;a.y=h;a.vy=0;a.st='land';a.gt=0;a.pri=++pri;order.push(a);a.onQ=queenH(a.p.x,a.p.z)>.04;a.offQ=!a.onQ;a.pb=-1;a.next=null;a.pa=pid('fall');play(a,'land',.05);a.up=(a.size==='small'?.18:.26)+.4*R()*R();a.qg=a.q.clone();a.kq=0;
       if(a.size==='soldier'){let b=null,bd=9e9;for(const p of posts)if(p.free){const d=Math.hypot(p.x-a.p.x,p.z-a.p.z)+(p.near?.0:.25)+Math.abs(p.z-1.15)*.5;if(d<bd){bd=d;b=p;}}if(b){b.free=false;a.post=b;}}
       else if(a.size==='small'&&seats.some(s=>s.free)&&!a.load){const u0=ringOf(a.p.x,a.p.z);let b=null,bd=9;for(const s of seats)if(s.free){const d=Math.abs(wrap((s.u-u0)*TAU))/TAU+R()*.35;if(d<bd){bd=d;b=s;}}b.free=false;a.seat=b;a.uu=u0;a.dir=wrap((b.u-u0)*TAU)>0?1:-1;}
@@ -231,32 +286,29 @@ function down(n){const A=plan(n),R=seeded(99),frames=Math.round(CUT/REC)+1;let N
 
 // ======================================================================================= the way up
 
-function up(n,first){const A0=first.A.filter(a=>!a.extra),G=surface(),R=seeded(31337),N=A0.length,SPAN=[.5,10.0];const rub=first.B.filter(b=>b.s>.05),shut=p=>p.y<.2&&rub.some(b=>Math.hypot(b.end[0]-p.x,b.end[2]-p.z)<b.s*.6+.06);
+function up(n,first){const A0=first.A.filter(a=>!a.extra),G=surface(),R=seeded(31337),N=A0.length,SPAN=[.5,10.0],HOLD=.34;const rub=first.B.filter(b=>b.s>.05),shut=p=>p.y<.2&&rub.some(b=>Math.hypot(b.end[0]-p.x,b.end[2]-p.z)<b.s*.6+.06);
  const wall=n=>Math.abs(n.y)<.5,roof=n=>n.y<-.5,floor=n=>n.y>.5;
  const gates=[[-1.8,1.0,.55],[-1.7,1.0,-.2],[-1.35,1.0,-1.1],[-.55,1.0,-1.35],[.5,1.0,-1.35],[1.35,1.0,-1.05],[1.75,.95,-.62],[1.75,1.0,.7]].map(g=>G.nearest(...g,wall));
  const vars=2,gf=gates.map((g,i)=>Array.from({length:vars},(_,v)=>G.field(g,i*2+v,shut)));
  const A=A0.map(a=>({i:a.i,s:a.s,size:a.size,K:a.K,back:a.back,holds:a.holds,stay:a.stay,load:a.load?a.load.i:-1,by:a.by?a.by.i:-1,r:R(),r2:R(),r3:R()}));
- // the way over the others: from the roof down the outside of her rope, on the side she will hang on
- const things=[...A.map(a=>({p:a.s.p,i:a.stay?-1:a.i})),...D.roots.flatMap(q=>[0,.5,1].map(k=>({p:new V3(...q.from).lerp(v0.set(...q.to),k),i:-1})))];
- const chainOf=a=>{const own=a.s.p,out=new V3(a.back.x+own.x*.25,0,a.back.z+own.z*.6+.12);out.normalize();const side=new V3(out.z,0,-out.x),line=[];if(own.y>1.9)return {line,out};
-  let cx=own.x,cz=own.z;for(let y=own.y+.02;y<1.955;y+=.035){let sx=cx*.6,sz=cz*.6,w=.6;for(const h of things)if(h.i<a.i&&Math.abs(h.p.y-y)<.07){const d=Math.hypot(h.p.x-cx,h.p.z-cz);if(d<.15){sx+=h.p.x;sz+=h.p.z;w++;}}cx=lerp(cx,sx/w,.5);cz=lerp(cz,sz/w,.5);
-   let r=.03;for(const h of things)if(h.i<a.i&&Math.abs(h.p.y-y)<.07){const dx=h.p.x-cx,dz=h.p.z-cz,l=Math.abs(dx*side.x+dz*side.z);if(l<.07)r=Math.max(r,Math.min(.24,dx*out.x+dz*out.z+.045));}line.push({x:cx,y,z:cz,r});}
-  for(let k=0;k<3;k++){const q=line.map((o,i)=>Math.max(o.r,((line[i-1]||o).r+o.r+(line[i+1]||o).r)/3));line.forEach((o,i)=>o.r=q[i]);}
-  line.reverse();return {line:line.map(o=>new V3(o.x+out.x*o.r,o.y,o.z+out.z*o.r)),out};};
+ // the way over the others: down the outside of the chain she will hang on, over those who hang there by then
+ const every=A.map(a=>a.i),PACE=.42,chainOf=a=>{const w=rope(a.s,a.i,a.back,(h,y)=>A[h]&&(A[h].stay||A[h].at<a.at-(y-a.s.p.y)/PACE),every);w.line.reverse();return w;};
  const anchors=new Map(),anchorField=node=>{if(!anchors.has(node))anchors.set(node,Array.from({length:vars},(_,v)=>G.field(node,50+v,null)));return anchors.get(node);};
  // the timetable: in the order of the slots, nobody before the ones she holds on to
+ for(const a of A)if(!a.stay&&low(a.s.p)&&a.s.p.y-groundAt(a.s.p.x,a.s.p.z)<.2){const e=stepOff(a.s.p).P;a.low=true;a.anc=G.nearest(e[e.length-1].x,0,e[e.length-1].z,floor);}
  const come=A.filter(a=>!a.stay&&a.by<0);come.forEach((a,k)=>{a.at=lerp(SPAN[0],SPAN[1],Math.pow(k/come.length,1.0))+(R()-.5)*.3;});
- for(const a of A){if(a.stay){a.at=-9;continue;}if(a.by>=0){a.at=Math.max(-9,...a.holds.map(h=>A[h].at));continue;}for(const h of a.holds)a.at=Math.max(a.at,A[h].at+.22);}
+ for(const a of A){if(a.stay){a.at=-9;continue;}if(a.by>=0){a.at=Math.max(-9,...a.holds.map(h=>A[h].at));continue;}for(const h of a.holds)a.at=Math.max(a.at,A[h].at+HOLD);}
  for(const g of A)if(g.by>=0){A[g.by].at=Math.max(A[g.by].at,g.at+.1);g.at=A[g.by].at;}
  const seen=new Map(),CC=.13,TT=.14,occ=(x,y,z,t)=>Math.floor(x/CC)+','+Math.floor(y/CC)+','+Math.floor(z/CC)+','+Math.floor(t/TT);
  const can=n=>gf[0][0][n]<1e8,posts=first.posts.filter(p=>!p.free&&can(G.nearest(p.x,0,p.z,floor))),seats=first.seats.filter(s=>!s.free);let pi=0,si=0;
  const t3=new V3(),side=new V3();
  const chained=a=>{if(a.chain)return a.chain;const c=a.chain=chainOf(a),top=c.line[0]||a.s.p,qz=v=>Math.round(v/.12)*.12;a.anc=G.nearest(qz(top.x+c.out.x*.04),2,qz(top.z+c.out.z*.04),roof);return c;};
- function build(a,start,gate,v){const {line,out}=chained(a),anc=a.anc;
-  const g=gates[gate],idx=[...G.walk(start,gf[gate][v]),...G.walk(g,anchorField(anc)[v]).slice(1)];
-  if(idx.length<4||!idx.includes(g)||idx[idx.length-1]!==anc)return null;
+ function build(a,start,gate,v){let {line,out}=a.low?{line:[],out:a.back}:chained(a),anc=a.anc,g=gates[gate],idx;
+  if(a.low)idx=G.walk(start,anchorField(anc)[v]);else idx=[...G.walk(start,gf[gate][v]),...G.walk(g,anchorField(anc)[v]).slice(1)];
+  if(idx.length<4||!a.low&&!idx.includes(g)||idx[idx.length-1]!==anc)return null;
   for(let i=0;i<idx.length;i++)for(let j=Math.min(idx.length-1,i+16);j>i+1;j--)if(G.P[idx[i]].distanceTo(G.P[idx[j]])<.095){idx.splice(i+1,j-i-1);break;}
   let P=idx.map(n=>G.P[n].clone()),Nn=idx.map(n=>G.Nn[n].clone()),W=idx.map(()=>0);const K=a.K;
+  if(a.low){const o=stepOff(a.s.p);for(let i=o.P.length-1;i>=0;i--){P.push(o.P[i]);Nn.push(o.N[i]);W.push(i<3?1:.7);}}
   for(const p of line){P.push(p);Nn.push(out);W.push(1);}P.push(a.s.p.clone());Nn.push(a.back.clone());W.push(1);
   // even steps, softened, then lifted clear of the soil
   const even=(P,Nn,W,ds)=>{const p2=[P[0].clone()],n2=[Nn[0].clone()],w2=[W[0]];let rest=ds;for(let i=1;i<P.length;i++){const L=P[i].distanceTo(P[i-1]);let at=rest;while(at<=L){const k=at/L;p2.push(P[i-1].clone().lerp(P[i],k));n2.push(Nn[i-1].clone().lerp(Nn[i],k));w2.push(lerp(W[i-1],W[i],k));at+=ds;}rest=at-L;}p2.push(P[P.length-1].clone());n2.push(Nn[Nn.length-1].clone());w2.push(1);return [p2,n2,w2];};
@@ -280,7 +332,7 @@ function up(n,first){const A0=first.A.filter(a=>!a.extra),G=surface(),R=seeded(3
    if(a.size==='soldier'&&pi<posts.length){const p=posts[pi];st=G.nearest(p.x,0,p.z,floor);hold={yaw:p.yaw,pose:'guard_hold'};}
    else if(a.size==='small'&&si<ringNodes.length&&a.r<.8){st=ringNodes[si].n;const p=G.P[st],gq={x:0,z:0};queenGap(p.x,p.z,gq);hold={yaw:yawOf(-gq.x,-gq.z)+(a.r3-.5),pose:'idle'};}
    else{const w=R()<.5?-1:1;const u=R();st=u<.16?G.nearest(mouth.x+.62,1.75,0,floor):u<.42?G.nearest(w*(1.75+R()*.75),0,2.3+R()*.9,floor):G.nearest(w*(.55+R()*.5),0,2.6+R()*.8,floor);}
-   const af=(chained(a),anchorField(a.anc)),v=k%vars,gs=gates.map((g,i)=>[(gf[i][v][st]+af[v][g])*(1+.22*R()),i]).sort((x,y)=>x[0]-y[0]);const b=build(a,st,gs[k%3][1],v);if(!b)continue;b.hold=hold;const score=b.bad*.35+b.L;if(!best||score<best.score){best=b;best.score=score;}}
+   if(!a.low)chained(a);const af=anchorField(a.anc),v=k%vars,gs=gates.map((g,i)=>[(gf[i][v][st]+af[v][g])*(1+.22*R()),i]).sort((x,y)=>x[0]-y[0]);const b=build(a,st,gs[k%3][1],v);if(!b)continue;b.hold=hold;const score=b.bad*.35+b.L;if(!best||score<best.score){best=b;best.score=score;}}
   if(!best){a.lost=true;continue;}
   if(best.hold){if(a.size==='soldier')pi++;else si++;}
   a.path=best;for(const c of best.cells)seen.set(c,(seen.get(c)||0)+1);
@@ -289,7 +341,8 @@ function up(n,first){const A0=first.A.filter(a=>!a.extra),G=surface(),R=seeded(3
   for(let k=0;k<2;k++)best.Q=best.Q.map((q,i)=>{const o=new Q4(0,0,0,0);for(let j=-2;j<=2;j++){const e=best.Q[clamp(i+j,0,P.length-1)];o.x+=e.x;o.y+=e.y;o.z+=e.z;o.w+=e.w;}return o.normalize();});
   best.S=[0];best.C=[0];for(let i=1;i<P.length;i++){const d=P[i].distanceTo(P[i-1]);best.S.push(best.S[i-1]+d/a.K.fast);best.C.push(best.C[i-1]+d/a.K.climb);}
  }
- return {A,G,lost:A.filter(a=>a.lost).length};}
+ const S={A,G,lost:A.filter(a=>a.lost).length};S.in_=drawIn(Math.round(BACK/REC),Math.round((BACK+a0(A)+.1)/REC),f=>upNow(S,f*REC));return S;}
+const a0=A=>Math.max(...A.filter(a=>a.path).map(a=>a.at));
 
 // ======================================================================================= drawing
 let sims={};
@@ -325,19 +378,21 @@ function drawDown(S,t){const {rec,N,frames,A}=S,x=clamp(t/REC,0,frames-1.0001),f
   const same=rec[a+7]===rec[b+7]&&rec[a+9]===rec[b+9],o=k<.5?a:b,ta=same&&rec[b+8]>=rec[a+8]?lerp(rec[a+8],rec[b+8],k):rec[o+8],tb=same&&rec[b+10]>=rec[a+10]?lerp(rec[a+10],rec[b+10],k):rec[o+10],mx=same?lerp(rec[a+11],rec[b+11],k):rec[o+11];
   const op=rec[a+12]+(EX.on?EX.on*.9*inBeam(pa.x,pa.y+.03,pa.z):0),p2=rec[o+9];put(A[i].size,ID[rec[o+7]],ta,pa,qa,A[i].K?op:Math.min(1.1,op),1,p2>=0?ID[p2]:null,tb,p2>=0?mx:0);
   const d=rec[a+13];if(d>0&&A[i].K){const h=pa.y;ww.set(pa.x,0,pa.z);vv.set(0,0,-1).applyQuaternion(qa);flat(yawOf(vv.x,vv.z),sQ);shadow(ww,sQ,A[i].K,d*(h>.3?.5:1));}}}
-function drawUp(S,t){const A=S.A;const T=t-BACK;let there=0;for(const a of A)if(a.at<T)there++;
- const at=(a,o,q)=>{                                    // where she is; gives back [pose,t,pose2,t2,mix,shadow]
+/** Where she is on the way up at time t; gives back [pose,t,pose2,t2,mix,shadow,how far on the rope]. */
+function upAt(a,t,o,q){const T=t-BACK;
   const s=a.s,hang=()=>{carried(s.p,t,o);q.copy(lean(s.p,t)).multiply(s.q);return [s.pose,t+s.phase*POSE[a.size][s.pose].T,null,0,0,0];};
   if(a.stay||!a.path)return a.stay?hang():null;const b=a.path,n=b.P.length;
   const spd=1.3,H=1.6/spd;if(T>=a.at){const w=T-a.at;hang();q.copy(qc.copy(b.Q[n-1]).slerp(q,soft(w/.55)));
    if(w<.16)return ['climb',(b.C[n-1])*.48,'hook_on',w*spd,w/.16,0];if(w<H-.4)return ['hook_on',w*spd,null,0,0,0];if(w<H)return ['hook_on',w*spd,s.pose,t+s.phase*POSE[a.size][s.pose].T,soft((w-H+.4)/.4),0];return hang();}
   if(T<b.T[0]){if(!b.hold)return null;const w=b.T[0]-T,tn=.45;o.copy(b.P[0]);flat(b.hold.yaw,q);const p=b.hold.pose;if(w>tn)return [p,t+a.r*9,null,0,0,1];const k=soft(1-w/tn);q.slerp(b.Q[0],k);return [p,t+a.r*9,a.size==='soldier'?'walk_open':'walk_fast',-w*2*.24,soft((tn-w)/.2),1];}
   let lo=0,hi=n-1;while(hi-lo>1){const m=(lo+hi)>>1;if(b.T[m]<=T)lo=m;else hi=m;}const k=(T-b.T[lo])/(b.T[hi]-b.T[lo]||1);o.copy(b.P[lo]).lerp(b.P[hi],k);q.copy(b.Q[lo]).slerp(b.Q[hi],k);const w=lerp(b.W[lo],b.W[hi],k);if(w>0){carried(o,t,vv);o.lerp(vv,w);}
-  const run=a.load>=0?'walk_carry':a.size==='soldier'?'walk_open':'walk_fast',x=lerp(b.S[lo],b.S[hi],k),c=lerp(b.C[lo],b.C[hi],k);return [run,x*POSE[a.size][run].T,'climb',c*.48,soft(w),1-w];};
+  const run=a.load>=0?'walk_carry':a.size==='soldier'?'walk_open':'walk_fast',x=lerp(b.S[lo],b.S[hi],k),c=lerp(b.C[lo],b.C[hi],k);return [run,x*POSE[a.size][run].T,'climb',c*.48,soft(w),1-w,w];}
+function upIn(S,a,t,o,q){const r=upAt(a,t,o,q),e=S.in_&&S.in_.get(a.i);if(r&&e){const x=t/REC-e.f0,i=Math.floor(x),n=e.s.length,g=k=>k<0||k>=n?null:e.s[k],A=g(i),B=g(i+1),c=t-BACK>=a.at?soft(1-(t-BACK-a.at)/.5):1;if(A)o.addScaledVector(A,(B?1-(x-i):1)*c);if(B)o.addScaledVector(B,(x-i)*c);else if(x>=n&&e.s[n-1])o.addScaledVector(e.s[n-1],c);}return r;}
+function drawUp(S,t){const A=S.A,T=t-BACK,at=(a,o,q)=>upIn(S,a,t,o,q);let there=0;for(const a of A)if(a.at<T)there++;
  for(const a of A){if(a.by>=0)continue;const r=at(a,pa,qa);if(r){put(a.size,r[0],r[1],pa,qa,(r[5]>0?1:openAt(a.s,Math.max(100,there)))+EX.on*.9*inBeam(pa.x,pa.y,pa.z),1,r[2],r[3],r[4]);shadow(pa,qa,a.K,r[5]);}
   if(a.load>=0){const g=A[a.load];if(r){vv.set(0,1.0*a.K.u,-12.2*a.K.u).applyQuaternion(qa).add(pa);const k=soft((T-a.at-.1)/.7);qb.copy(qa).slerp(g.s.q,k);carried(g.s.p,t,ww);vv.lerp(ww,k);put('grub','curl',t+g.s.phase*5,vv,qb,1,1);}}}}
 function draw(a){const S=sim(Math.min(a.n||500,SL.length)),t=a.t;extras(S);const E=EX,down=t<(CUT+BACK)/2;SH.begin();E.on=light(t);
- const fade=Math.min(soft((CUT-.05-t)/.45)+(down?0:1),down?1:soft((t-BACK)/.5));U.warm.value.set(1,.95,.86).multiplyScalar(fade);
+ const fade=Math.min(soft((CUT-.03-t)/.32)+(down?0:1),down?1:soft((t-BACK)/.34));U.warm.value.set(1,.95,.86).multiplyScalar(fade);
  E.mats.forEach(m=>{m.uniforms.on.value=(m===E.mats[2]?1:E.on)*fade;if(m.uniforms.t)m.uniforms.t.value=t;});scene.background.setRGB(.07*fade,.047*fade,.03*fade);
  const open=t>=BREAK;E.room.geometry.setDrawRange(0,open?E.idx.length:E.idx.length+E.late.length);E.hole.visible=open;
  for(let i=0;i<S.a.B.length;i++){const b=S.a.B[i],w=(t-b.t0)/STEP;const kk=b.key,j=clamp(Math.floor(w),0,kk.length-1),e=kk[j];const show=open||b.crumb&&w>0;sM.compose(pb.set(e[0],e[1],e[2]),qb.set(e[3],e[4],e[5],e[6]),sS.setScalar(show?b.s*(b.crumb?1:.985):1e-5));E.lumps.setMatrixAt(i,sM);}E.lumps.instanceMatrix.needsUpdate=true;
@@ -346,6 +401,10 @@ function draw(a){const S=sim(Math.min(a.n||500,SL.length)),t=a.t;extras(S);const
  for(const b of BROOD)put('grub','curl',t+b.ph*5,b.p,FLAT(b.yaw),.8,.6);for(const m of NURSES){put(m.size,'idle',t+m.ph*POSE[m.size].idle.T,m.p,FLAT(m.yaw),.85+.9*E.on*inBeam(m.p.x,.03,m.p.z),1);shadow(m.p,FLAT(m.yaw),KS[m.size],1);}
  put('queen','idle',t,new V3(QP[0],0,QP[1]),FLAT(QY),.8+.5*E.on*inBeam(.4,.2,.05),1);
  queenShadow();SH.done();}
+/** All who hang at time t of the way up, the roots, and those on their way. */
+function upNow(S,t){const T=t-BACK,holds=holdsNow(),walkers=[],p=new V3(),q=new Q4();for(const a of S.A){if(a.by>=0)continue;const r=upIn(S,a,t,p,q);if(!r)continue;if(a.stay||T>=a.at)holds.add(p,q,a.size,a.i);else if(T>=a.path.T[0])walkers.push({i:a.i,size:a.size,p:p.clone(),q:q.clone(),x:+(a.at-T).toFixed(2)});}
+ for(const o of D.roots)holds.root(carried(v0.set(...o.from),t,new V3()),carried(v0.set(...o.to),t,new V3()),o.thick/2);return {holds,walkers};}
+const air=n=>onAir(BACK,23.4,.1,t=>upNow(sim(n).b,t));
 /** Numbers for the maker: what the eye may miss. */
 function check(n){const S=sim(n),{rec,N,frames,A}=S.a,out={n:N,stay:A.filter(a=>a.stay).length,lumps:A.filter(a=>a.lump).length,lost:S.b.lost,posts:S.a.posts.filter(p=>!p.free).length,states:{},under:0,wall:0,jump:[],maxY:0};
  for(const a of A)out.states[a.st]=(out.states[a.st]||0)+1;out.firstGo=Math.min(...A.map(a=>a.tl));out.lastGo=Math.max(...A.filter(a=>!a.stay).map(a=>a.tl));
@@ -356,6 +415,6 @@ function check(n){const S=sim(n),{rec,N,frames,A}=S.a,out={n:N,stay:A.filter(a=>
  out.jumps=out.jump.length;out.jump=out.jump.slice(0,14);
  const B=S.b.A.filter(a=>a.path);out.up={start:Math.min(...B.map(a=>a.path.T[0])),lastStart:Math.max(...B.map(a=>a.path.T[0])),lastAt:Math.max(...B.map(a=>a.at)),len:B.reduce((s,a)=>s+a.path.L,0)/B.length,bad:B.reduce((s,a)=>s+a.path.bad,0)/B.length};
  let turn=0;for(const a of B)for(let i=1;i<a.path.Q.length;i++){const d=2*Math.acos(Math.min(1,Math.abs(a.path.Q[i].dot(a.path.Q[i-1]))))*57.3;if(d>45)turn++;}out.up.sharp=turn;return out;}
-return {draw,check,sim,CUT,BACK,BREAK,HOLE,mouth};};
+return {draw,check,air,sim,CUT,BACK,BREAK,HOLE,mouth};};
 let DROP=null;                                          // (made when it is first asked for: the other acts pay nothing)
 ACTS.drop=a=>{DROP=DROP||makeDrop();DROP.draw(a);};

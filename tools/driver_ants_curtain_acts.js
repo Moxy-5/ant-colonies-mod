@@ -5,12 +5,14 @@ ACTS.one=a=>{put(a.size,a.pose,a.t,new V3(0,0,0),DOWN,1,1);};
 const TAU=Math.PI*2,MO=D.motion;
 D.roofY=2;
 /** The sway of the whole and its breath: how far a point p is carried from its place at time t, into o (docs: curtain.md, "How it moves"). */
-function carried(p,t,o){const h=Math.max(0,D.roofY-p.y),k=Math.pow(h/1.3,1.6),s=MO.sway,b=MO.breathe;
- const br=b.out*Math.sin(TAU*t/b.seconds-h*1.3)*Math.min(1,h/.4);
+/** 1 where all hang free, 0 on the queen's back and on the floor: who stands on something does not sway. */
+const freeAt=y=>{const k=Math.min(1,Math.max(0,(y-MO.stands[0])/(MO.stands[1]-MO.stands[0])));return k*k*(3-2*k);};
+function carried(p,t,o){const h=Math.max(0,D.roofY-p.y),fr=freeAt(p.y),k=Math.pow(h/1.3,1.6)*fr,s=MO.sway,b=MO.breathe;
+ const br=b.out*Math.sin(TAU*t/b.seconds-h*1.3)*Math.min(1,h/.4)*fr;
  return o.set(p.x+s.far[0]*k*Math.sin(TAU*t/s.seconds[0]+p.x*.7)+br*p.x,p.y-br*.18*h,p.z+s.far[1]*k*Math.sin(TAU*t/s.seconds[1]+p.x*.9+1)+br*2.2*p.z);}
 /** The lean that goes with the sway, so that the chains hang along their own line. */
 const leanQ=new Q4(),leanE=new T3.Euler();
-function lean(p,t){const h=Math.max(.001,D.roofY-p.y),s=MO.sway,g=1.6*Math.pow(h/1.3,.6)/1.3;
+function lean(p,t){const h=Math.max(.001,D.roofY-p.y),s=MO.sway,g=1.6*Math.pow(h/1.3,.6)/1.3*freeAt(p.y);
  return leanQ.setFromEuler(leanE.set(s.far[1]*g*Math.sin(TAU*t/s.seconds[1]+p.x*.9+1)*-1,0,s.far[0]*g*Math.sin(TAU*t/s.seconds[0]+p.x*.7)));}
 /** The shiver, w={t:when,at:[x,y,z] where it begins}: it runs through at `speed` blocks a second and dies out with the way it has gone.
  *  stare: 0 to 1, how far a soldier has turned to whoever it is (her pose with _stare). shake: 0 to 1, how much she trembles; draw: 0 to 1, how far the mass has drawn itself in there (quick to come, slow to go). */
@@ -19,10 +21,10 @@ function shiver(p,t,w){const o={shake:0,draw:0,stare:0};if(!w)return o;const m=M
  const g=m.stare,y=x-g.after,ease=k=>k<=0?0:k>=1?1:k*k*(3-2*k);if(d<g.reach&&y>0)o.stare=ease(y/g.in)*(1-ease((y-g.in-g.seconds)/g.out));
  const u=x/m.slow;if(u<1)o.draw=far*(u<.2?ease(u/.2):Math.pow(Math.cos((u-.2)/.8*Math.PI/2),2));return o;}
 /** Drawn in: up towards the roof and in towards the middle, the more the lower. */
-function pulled(p,k){if(k){const m=MO.shiver,h=D.roofY-p.y;const q=Math.min(1,h/.6);p.y+=k*m.up*h;p.x*=1-k*q*m.in_;p.z*=1-k*q*m.in_*1.6;}return p;}
+function pulled(p,k){k*=freeAt(p.y);if(k){const m=MO.shiver,h=D.roofY-p.y;const q=Math.min(1,h/.6);p.y+=k*m.up*h;p.x*=1-k*q*m.in_;p.z*=1-k*q*m.in_*1.6;}return p;}
 const SL=D.slots.map(s=>({...s,p:new V3(...s.at),q:new Q4(...s.turn)}));
-const COUNTS=[100,250,500,1000];
-const openAt=(s,n)=>{const c=COUNTS;if(n<=c[0])return s.open[0]??.5;for(let i=1;i<4;i++)if(n<=c[i]){const a=s.open[i-1]??s.open[i]??.5,b=s.open[i]??a;return a+(b-a)*(n-c[i-1])/(c[i]-c[i-1]);}return s.open[3]??.5;};
+const COUNTS=D.counts;
+const openAt=(s,n)=>{const c=COUNTS;if(n<=c[0])return s.open[0]??.5;for(let i=1;i<c.length;i++)if(n<=c[i]){const a=s.open[i-1]??s.open[i]??.5,b=s.open[i]??a;return a+(b-a)*(n-c[i-1])/(c[i]-c[i-1]);}return s.open[c.length-1]??.5;};
 const here=new V3(),turned=new Q4(),jit=new Q4(),jitE=new T3.Euler();
 let GIVE=null;                                          // {slot: how far she gives way under a new one}
 /** The first n of the curtain at time t. w: a shiver. dx: moved aside. only(i): which ones. */
@@ -74,3 +76,5 @@ function joins(j,t,t0,o=new V3(0,0,1),pace=.17,n=1000){const s=SL[j],J=JOIN[j]||
 const ENDS=(()=>{const held=new Set();SL.forEach(s=>s.holds.forEach(h=>held.add(h)));return SL.map((s,i)=>i).filter(i=>!held.has(i)&&SL[i].layer==='core'&&SL[i].size!=='grub').sort((a,b)=>SL[a].mid.y-SL[b].mid.y);})();
 window.ends=()=>ENDS.map(i=>[i,SL[i].size,...SL[i].mid.toArray().map(v=>+v.toFixed(3))]);
 ACTS.close=a=>{queen(a.t);roots(a.t,a.shiver);const j=a.joins;GIVE=null;if(j!=null)joins(j,a.t,a.t0,new V3(...(a.side||[0,0,1])));hang(a.n,a.t,0,i=>i!==j,a.shiver);climbers(a.n,a.t,0,99,a.shiver);GIVE=null;court(a.t);};
+// where they lie after a fright (slot.fallen): only to look at it
+ACTS.fallen=a=>{queen(a.t);SL.slice(0,a.n).forEach(s=>{const f=s.fallen;put(s.size,s.size==='grub'?'curl':'idle',a.t+s.phase*3,new V3(f[0],f[1],f[2]),FLAT(f[3]),.8,1);});};

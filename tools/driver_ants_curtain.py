@@ -412,7 +412,9 @@ ROOF = 2.0
 FLOOR = 0.0
 NESTLE = .90                                            # how near two bodies may come, as a share of touching (they are not round)
 SEED = 26                                               # which of the many curtains that could grow: chosen by eye (seeds)
-N = 1000                                                # as many slots as the file holds
+N = 1000                                                # the curtain of a young nest: in the middle and high up
+WIDE = 5                                                # and which of the great ones that could grow round it
+FULL = 2000                                             # as many slots as the file holds: the great curtain, down to the queen and along the roof
 CELL = .02                                              # blocks: the grain of the landscape the climbers go over
 TOUCH = 0.0135                                          # blocks: a claw this near another ant is hooked into her (1.25 pixels of a medium one)
 # The ropes the mass is made of: where each begins at the roof (x, z), how long it is with all ants there, how thick, and with what
@@ -424,6 +426,17 @@ ROPES = [dict(x=.0, z=.02, long=1.46, thick=.22, start=0.0, thin=.26), dict(x=-.
          dict(x=.76, z=.05, long=.56, thick=.15, start=.32), dict(x=-.88, z=.05, long=.36, thick=.12, start=.48), dict(x=.92, z=-.02, long=.42, thick=.12, start=.50)]
 ROOTS = [dict(at=(-.24, .03), long=1.46, w=.030, seed=3), dict(at=(.26, .02), long=1.58, w=.034, seed=5), dict(at=(.02, -.06), long=1.02, w=.026, seed=8),
          dict(at=(-.62, .05), long=1.10, w=.024, seed=13), dict(at=(.70, .02), long=1.22, w=.026, seed=21), dict(at=(-.92, -.10), long=.80, w=.02, seed=34)]
+
+# From the 1,000th ant on it grows wider and lower. f goes on from 1 (1,000 ants) to 2 (2,000). First the middle comes down to the queen's back, then chains to the
+# floor beside and behind her, then a bunch on each side, on roots of their own. foot: at its lower end a rope spreads out over what it stands on.
+LATER = {0: dict(later=1.72, foot=.17), 1: dict(later=1.72, foot=.14), 2: dict(later=1.72, foot=.12), 4: dict(later=1.50), 5: dict(later=1.74, foot=.10), 6: dict(later=1.73, foot=.10), 8: dict(later=1.22), 9: dict(later=1.12), 10: dict(later=1.04)}
+WIDER = [dict(x=.36, z=-.36, long=1.94, thick=.15, start=1.02, thin=.7), dict(x=-.42, z=-.34, long=1.93, thick=.16, start=1.06, thin=.6), dict(x=.10, z=-.42, long=1.42, thick=.17, start=1.05),
+         dict(x=-.98, z=-.16, long=1.92, thick=.17, start=1.12, thin=.8), dict(x=1.04, z=-.12, long=1.30, thick=.17, start=1.14, thin=.3), dict(x=-.66, z=.26, long=1.02, thick=.14, start=1.18),
+         dict(x=.60, z=.26, long=1.16, thick=.14, start=1.16, thin=.2), dict(x=-1.20, z=.05, long=.84, thick=.17, start=1.20), dict(x=1.40, z=.04, long=1.36, thick=.17, start=1.26, thin=.35),
+         dict(x=-1.50, z=-.06, long=1.18, thick=.15, start=1.34, thin=.3), dict(x=1.24, z=.20, long=.70, thick=.14, start=1.34), dict(x=1.58, z=-.12, long=.62, thick=.13, start=1.44),
+         dict(x=-1.36, z=.24, long=.56, thick=.12, start=1.46), dict(x=-.74, z=-.44, long=.86, thick=.14, start=1.30), dict(x=.84, z=-.40, long=1.02, thick=.14, start=1.30)]
+MORE_ROOTS = [dict(at=(1.38, .00), long=1.42, w=.032, seed=55), dict(at=(-1.46, -.02), long=1.30, w=.030, seed=89), dict(at=(-.96, -.20), long=1.50, w=.026, seed=144), dict(at=(.34, -.40), long=1.30, w=.026, seed=233)]
+QUEEN = (.60, .135, .275, math.radians(10))             # half her length, half as wide as she is, how high her back is, how she lies: the same whichever way round she lies
 
 
 def root_line(r):
@@ -459,6 +472,11 @@ class Hash:
                     yield from self.d.get((i, j, k), ())
 
 
+def cloak(n):
+    """How many lie on the queen when n are there."""
+    return .125 * (n - 1200)
+
+
 class Curtain:
     def __init__(self, seed=SEED):
         self.rnd = random.Random(seed)
@@ -488,13 +506,17 @@ class Curtain:
 
     def width(self, r, h, f):
         """How far out from its middle a rope may grow, f being how much of the curtain is there."""
-        g = max(0.0, (f - r['start'] * .8) / (1 - r['start'] * .8))
+        g = max(0.0, (f - r['start'] * .8) / (1 - r['start'] * .8)) if r['start'] < 1 else max(0.0, min(1.0, (f - r['start'] + .06) / .45))
         L = self.length(r, f)
         x = min(1.0, h / (L - r.get('thin', 0) * min(1, f / .3)))
         lump = 1 + .16 * math.sin(7.3 * h + r['wig'][1] * 2)                # knots and waists
-        return (.03 + (.015 if x < 1 else 0) + r['thick'] * g ** .62 * (1 - x ** 2.6) * lump) * (1 + .75 * math.exp(-h / .13) * min(1, g * 3))
+        return (.03 + (.015 if x < 1 else 0) + r['thick'] * min(1.15, g ** .62) * max(1 - x ** 2.6, r.get('foot', 0) / r['thick'] * (f > 1.1 and h > L - .30)) * lump) * (1 + .75 * math.exp(-h / .13) * min(1, g * 3))
 
     def length(self, r, f):
+        if r['start'] >= 1:
+            return r['long'] * (.45 + .55 * min(1.0, (f - r['start']) / .4)) if f >= r['start'] else 0.0
+        if f > 1 and 'later' in r:
+            return r['long'] + (r['later'] - r['long']) * min(1.0, (f - 1) / .3)
         return r['long'] * (.60 + .40 * min(1.0, f / .55) ** .7) if f >= r['start'] else 0.0
 
     # --- one ant against all the others
@@ -564,7 +586,7 @@ class Curtain:
 
     @staticmethod
     def in_room(body, at):
-        return all(FLOOR + .3 < at[1] + c[1] and at[1] + c[1] + r < ROOF + .004 for c, r in body)
+        return all(FLOOR + .008 + r < at[1] + c[1] and at[1] + c[1] + r < ROOF + .004 for c, r in body)
 
     def holds(self, sh, m, at, near):
         """{claw: (who, gap, place)} for the claws that reach somebody (-1: a root, -2: the roof), and how many of the holding claws reach nothing."""
@@ -686,7 +708,7 @@ class Curtain:
         """One more on the outside of the rope: she slides in until she touches, and stays if her claws find a hold."""
         rnd, some = self.rnd, []
         L = max(.12, ROOF - r['low'])
-        small, soldiers = .34 - .10 * f, .08 + .07 * f                      # the bigger ones are on the outside (Schneirla 1971)
+        small, soldiers = .34 - .10 * min(1, f), .08 + .07 * min(1, f)                      # the bigger ones are on the outside (Schneirla 1971)
         grubs = sum(s['size'] == 'grub' for s in self.slots) < .036 * len(self.slots) - 1
         size = 'grub' if grubs and rnd.random() < .5 else rnd.choices(('small', 'medium', 'soldier'), (small, 1 - small - soldiers, soldiers))[0]
         for _ in range(tries * 2 if size == 'soldier' else tries):
@@ -741,7 +763,7 @@ class Curtain:
         for _ in range(60):
             r = rnd.choice([q for q in self.ropes if q['tip'] is not None])
             a = rnd.uniform(0, 2 * math.pi)
-            d = self.width(r, .06, f) + abs(rnd.gauss(0, .11)) + .02
+            d = self.width(r, .06, f) + abs(rnd.gauss(0, .11 if f < 1 else .05)) + .02
             size = rnd.choices(('small', 'medium', 'soldier'), (.4, .54, .06))[0]
             sh = self.shapes[(size, 'climb')]
             m = basis([math.cos(b := rnd.uniform(0, 2 * math.pi)), rnd.gauss(0, .06), math.sin(b)], [0, -1, 0])
@@ -757,12 +779,52 @@ class Curtain:
                 return self.place(b[1], m, at, b[2], r, .02, 'fringe')
         return None
 
+    def on_the_queen(self):
+        """One who lies on the queen's back, against somebody who is there already: so her cloak spreads from the feet of the chains."""
+        rnd, (long, wide, high, yaw) = self.rnd, QUEEN
+        ax, over = [math.cos(yaw), 0, -math.sin(yaw)], [math.sin(yaw), 0, math.cos(yaw)]
+        there = [m for m in self.meta if m['mid'][1] < high + .16 and abs(m['mid'][0]) < long and abs(m['mid'][2] - .05) < .3 and m['sh'].size != 'grub']
+        some = []
+        for _ in range(60 if there else 0):
+            t, a, far = rnd.choice(there)['mid'], rnd.uniform(0, 2 * math.pi), rnd.uniform(.06, .15)
+            p = add(t, [far * math.cos(a), 0, far * math.sin(a)])
+            along, side = dot(sub(p, [0, 0, .05]), ax), dot(sub(p, [0, 0, .05]), over)
+            if abs(along) > .46 or abs(side) > wide * .95:
+                continue
+            up = unit(add(mulv(over, side / wide * 1.1), [0, math.sqrt(max(.05, 1 - (side / wide) ** 2)), 0]))
+            size = rnd.choices(('small', 'medium', 'soldier'), (.42, .54, .04))[0]
+            sh = self.shapes[(size, 'hug')]
+            m = basis([math.cos(b := rnd.uniform(0, 2 * math.pi)), rnd.gauss(0, .1), math.sin(b)], up)
+            body, mid = [(fast(m, q), v) for q, v in sh.balls], fast(m, sh.mid)
+            c = add(mulv(ax, along), add([0, 0, .05], add(mulv(over, side), [0, high * math.sqrt(max(.02, 1 - (side / wide) ** 2)) - .02, 0])))
+            start = sub(add(c, mulv(up, .24)), mid)
+            go = self.slide(body, start, mulv(up, -1), .24, self.around(add(c, mulv(up, .12)), .32 if size == 'soldier' else .26))
+            if go is None or go < .10:
+                continue
+            at = add(start, mulv(up, -go))
+            if not self.in_room(body, at):
+                continue
+            near = self.around(add(at, mid), .30 if size == 'soldier' else .2)
+            for n in ('hug', 'hug_b', 'hook', 'chain_side'):
+                sh = self.shapes[(size, n)]
+                if self.hits([(fast(m, q), v * .94) for q, v in sh.balls], at, near):
+                    continue
+                got, air = self.holds(sh, m, at, near)
+                if len(got) >= 3 and any(v[0] >= 0 for v in got.values()):
+                    some.append((len(got) - 1.2 * air - self.through(sh, m, at, near) - far * 4, len(some), sh, got, m, at))
+        if not some:
+            return None
+        _, _, sh, got, m, at = max(some)
+        return self.place(sh, m, at, got, None, ROOF - at[1], 'skin')
+
     def grow(self, n=N):
-        fails, self.rim = 0, 0
+        fails, self.rim = 0, sum(s['pose'] in ('roof', 'roof_b') for s in self.slots)
         while len(self.slots) < n:
-            f = len(self.slots) / N
-            if len(self.slots) > 25 and self.rim < .075 * len(self.slots) and self.under_the_roof(f) is not None:
+            f = len(self.slots) / N                     # (goes on to 2)
+            if len(self.slots) > 25 and self.rim < .075 * min(N, len(self.slots)) + .035 * max(0, len(self.slots) - N) and self.under_the_roof(f) is not None:
                 self.rim += 1
+                continue
+            if f > 1.2 and cloak(len(self.slots)) > sum(m['rope'] is None for m in self.meta) and self.on_the_queen() is not None:
                 continue
             live = [r for r in self.ropes if f >= r['start']]
 
@@ -784,10 +846,29 @@ class Curtain:
                     break
                 continue
             r['n'] += 1
-        self.settle()
-        self.settle()
-        self.last_ones()
         return self
+
+    def widen(self, seed):
+        """From the curtain of a young nest to the great one: longer ropes, new ones, more roots, and the queen under it as something to hold on to."""
+        self.rnd = rnd = random.Random(seed)
+        for i, more in LATER.items():
+            self.ropes[i].update(more, no=0)
+        for r in WIDER:
+            self.ropes.append(dict(r, top=[r['x'], ROOF, r['z']], wig=(rnd.uniform(0, 6), rnd.uniform(0, 6)), n=0, tip=None, low=ROOF))
+        for q in [q for r in MORE_ROOTS for q in root_line(r)]:
+            self.roots.append(q)
+            for i in range(6):
+                self.ball(add(q['from'], mulv(sub(q['to'], q['from']), i / 6)), q['thick'] * .5, -1)
+        self.queen()
+        return self
+
+    def queen(self):
+        long, wide, high, yaw = QUEEN
+        for i in range(-12, 13):
+            for k in (-1, 0, 1):
+                for r, y in ((.075, high - .075), (.07, .07)):
+                    d = k * (wide - r)
+                    self.ball([long * i / 12 * math.cos(yaw) + d * math.sin(yaw), y - (.02 if k and y > .1 else 0), .05 - long * i / 12 * math.sin(yaw) + d * math.cos(yaw)], r, -4)
 
     def lift(self, i):
         """Takes ant i out of the maps of balls and sticks."""
@@ -804,7 +885,7 @@ class Curtain:
         rnd = self.rnd
         for i, (s, me) in enumerate(zip(self.slots, self.meta)):
             sh0, size = me['sh'], s['size']
-            if size == 'grub' or s['pose'] in ('roof', 'roof_b'):
+            if size == 'grub' or s['pose'] in ('roof', 'roof_b') or me['rope'] is None:
                 continue
             self.lift(i)
             near = self.around(me['mid'], .32 if size == 'soldier' else .22)
@@ -846,10 +927,10 @@ class Curtain:
         never, later = 0, 0
         for i, (s, me) in enumerate(zip(self.slots, self.meta)):
             s.pop('alone', None)
-            if s['size'] in ('grub', 'soldier') or s['pose'] in ('tail', 'reach', 'roof', 'roof_b'):
+            if s['size'] in ('grub', 'soldier') or s['pose'] in ('tail', 'reach', 'roof', 'roof_b') or me['rope'] is None:
                 continue
             self.lift(i)
-            who = [v[0] for c, v in self.holds(me['sh'], me['m'], me['at'], self.around(me['mid'], .3))[0].items() if c in ('l1', 'r1')]
+            who = [v[0] for c, v in self.holds(me['sh'], me['m'], me['at'], self.around(me['mid'], .3))[0].items() if c in ('l1', 'r1') and v[0] != i]
             for c, v in me['sh'].balls:
                 self.ball(add(me['at'], fast(me['m'], c)), v, i)
             for c in me['sh'].sticks:
@@ -926,8 +1007,8 @@ class Curtain:
                 for q, _ in me['sh'].balls[:4]:
                     p = add(me['at'], fast(me['m'], q))
                     for w in (1, -1):
-                        if w * p[2] > (far(faces[w], p[0], p[1]) or 9) - .02:
-                            close(w, p[0], p[1], .045)
+                        if w * p[2] > (far(faces[w], p[0], p[1]) or 9) - .05:
+                            close(w, p[0], p[1], .05)
         tries = 0
         while len(out) < many and tries < 450000:
             tries += 1
@@ -966,6 +1047,8 @@ class Curtain:
             on = [[x, y, w * z] for (x, y, _), z in zip(flat, zs)]
             ahead = [unit(sub(on[(i + 2) % steps], on[i - 2])) for i in range(steps)]
             if min(dot(ahead[i], ahead[i - 1]) for i in range(steps)) < math.cos(math.radians(22)):
+                continue
+            if any(min([math.dist(p, b[:3]) - b[3] for b in self.around(p, .1) if b[4] < n] or [1]) > .055 for p in on[::2]):       # (over a gap she would float)
                 continue
             path = []
             for (x, y, z), a in zip(on, ahead):
@@ -1062,9 +1145,74 @@ class Curtain:
         return out
 
 
-COUNTS = (100, 250, 500, 1000)
-CLIMBERS = {100: 3, 175: 5, 250: 7, 375: 9, 500: 12, 625: 14, 750: 16, 875: 18, 1000: 20}      # so many climb about, from so many ants on
-MOTION = {'breathe': {'seconds': 6.0, 'out': .075}, 'sway': {'seconds': [11.0, 7.3], 'far': [.055, .034]},
+# --- where they lie after a fright --------------------------------------------------------------------------------------
+def fallen(slots, seed=7):
+    """slot['fallen'] = [x, y, z, yaw]: her place on the floor when all have dropped: ragged and in clumps, thickest round the queen, there also on each other.
+    Upright, yaw as a turn about y (0: head to -z). Any first n are a whole heap."""
+    rnd, taken = random.Random(seed), {}
+    long, wide, _, lie = QUEEN
+    size_of = {'small': (.080, .022), 'medium': (.105, .030), 'soldier': (.135, .048), 'grub': (.05, .035)}     # half as long as she is, half as wide (legs go between legs)
+
+    def from_queen(x, z):                               # blocks to her side
+        z -= .05
+        a, b = x * math.cos(lie) - z * math.sin(lie), x * math.sin(lie) + z * math.cos(lie)
+        return math.hypot(max(0, abs(a) - long), b) - wide if abs(a) > long else abs(b) - wide
+    clumps = [(rnd.gauss(0, .62), .05 + rnd.gauss(0, .42), rnd.uniform(.07, .20)) for _ in range(17)] + [(rnd.gauss(0, 1.1), .25 + rnd.gauss(0, .7), rnd.uniform(.08, .22)) for _ in range(16)]
+    rays = [(rnd.uniform(0, 2 * math.pi), rnd.uniform(.35, 1.0)) for _ in range(9)]                         # tongues that run out from the heap
+
+    waves = [(k, rnd.uniform(0, 6.3), .11 / k ** .35) for k in (2, 3, 5, 7, 11, 17)]
+
+    def edge(a):                                        # the ragged outline of the heap
+        return max(.45, min(.93, .74 + sum(h * math.sin(k * a + b) for k, b, h in waves)))
+
+    def wish(x, z, n):                                  # how gladly somebody lies here
+        d, a = from_queen(x, z), math.atan2(z - .05, x * .8)
+        reach = .14 + .24 * (n / 1000) ** .5 + sum(v * .42 * math.exp(-((a - b + math.pi) % (2 * math.pi) - math.pi) ** 2 / .05) for b, v in rays)
+        return math.exp(-(max(0, d) / reach) ** 1.5) * .9 + max(math.exp(-((x - p) ** 2 + (z - q) ** 2) / w ** 2) for p, q, w in clumps) * .75 * math.exp(-max(0, d) / 1.2)
+
+    def low(x, z, yaw, size):                           # on how many she would lie
+        l, w = size_of[size]
+        hx, hz, top = -math.sin(yaw), -math.cos(yaw), -1
+        for i in range(math.floor((x - .3) / .15), math.floor((x + .3) / .15) + 1):
+            for j in range(math.floor((z - .3) / .15), math.floor((z + .3) / .15) + 1):
+                for X, Z, HX, HZ, L, W, up in taken.get((i, j), ()):
+                    if up > top and any((x + hx * a * l - X - HX * b * L) ** 2 + (z + hz * a * l - Z - HZ * b * L) ** 2 < (w + W) ** 2 for a in (-.7, 0, .7) for b in (-.7, 0, .7)):
+                        top = up
+        return top + 1
+    for n, s in enumerate(slots):
+        x0, z0, best = s['at'][0], s['at'][2], None
+        small = n < 1000                                # (a young nest is 3 wide and 2 deep)
+        stray = rnd.random() < .17                      # some run on, away from the heap
+        for go in range(400):
+            if go > 60 and best:
+                break
+            far = abs(rnd.gauss(0, .30 + .002 * go + .35 * stray))
+            a = rnd.uniform(0, 2 * math.pi)
+            x, z = x0 + far * math.cos(a) * 1.5, z0 + far * math.sin(a) * 1.5
+            if go < 60 and not stray and rnd.random() < .5:             # (towards the queen, most of them)
+                k = rnd.random() * .8
+                x, z = x * (1 - k), (z - .05) * (1 - k) + .05
+            if math.hypot(x / (1.36 if small else 1.84), (z - .05) / (.86 if small else .94 if z < 0 else 1.5)) > (1 if stray else edge(math.atan2(z - .05, x)) + rnd.random() * .14) or from_queen(x, z) < .035:
+                continue
+            out = math.atan2(-(x - x0 * .3), -(z - .05))
+            yaw = out + rnd.gauss(0, .9) + (math.pi if rnd.random() < .2 else 0)
+            up = low(x, z, yaw, s['size'])
+            q = wish(x, z, n + 1) - (.15 if up < 3 else .24) * up + rnd.random() * .16
+            if up > 5:
+                q -= 3
+            if stray:
+                q = min(.6, from_queen(x, z)) - up + .5 * max(math.exp(-((x - p) ** 2 + (z - o) ** 2) / w ** 2) for p, o, w in clumps)
+            if best is None or q > best[0]:
+                best = (q, x, z, yaw, up)
+        _, x, z, yaw, up = best
+        l, w = size_of[s['size']]
+        taken.setdefault((math.floor(x / .15), math.floor(z / .15)), []).append((x, z, -math.sin(yaw), -math.cos(yaw), l, w, up))
+        s['fallen'] = [round(x, 3), round(up * .045, 3), round(z, 3), round((yaw + math.pi) % (2 * math.pi) - math.pi, 3)]
+
+
+COUNTS = (100, 250, 500, 1000, 1500, 2000)
+CLIMBERS = {100: 3, 175: 5, 250: 7, 375: 9, 500: 12, 625: 14, 750: 16, 875: 18, 1000: 20, 1250: 24, 1500: 28, 1750: 31, 2000: 34}      # so many climb about, from so many ants on
+MOTION = {'breathe': {'seconds': 6.0, 'out': .075}, 'sway': {'seconds': [11.0, 7.3], 'far': [.055, .034]}, 'stands': [.25, .55],
           'shiver': {'speed': .9, 'seconds': .9, 'reach': 2.6, 'far': .006, 'turn': .11, 'hertz': 11.0, 'slow': 3.4, 'up': .035, 'in_': .07,
                      'stare': {'reach': 1.5, 'after': .2, 'in': .22, 'seconds': 2.8, 'out': .9}}}
 
@@ -1088,9 +1236,18 @@ def kept(seed):
     return Path(tempfile.gettempdir()) / f'driver_ants_curtain_{seed}.pickle'
 
 
-def grown(seed, n=N):
-    cur = Curtain(seed).grow(n)
-    kept(seed).write_bytes(pickle.dumps(cur))
+def grown(seed, wide):
+    """The first thousand, and then the great one round them (each kept, so that many great ones can be tried round the same thousand)."""
+    if not kept(seed).exists():
+        cur = Curtain(seed).grow(N)
+        cur.settle()
+        cur.settle()
+        kept(seed).write_bytes(pickle.dumps(cur))
+    cur = pickle.loads(kept(seed).read_bytes()).widen(wide).grow(FULL)
+    print(wide, 'grown', len(cur.slots), flush=True)
+    cur.settle()
+    cur.settle()
+    kept(f'{seed}_{wide}').write_bytes(pickle.dumps(cur))
     return cur
 
 
@@ -1108,7 +1265,8 @@ def write(cur, poses, out=OUT):
         walks = pool.starmap(cur_walks, [(cur, n, k) for n, k in CLIMBERS.items()], 1)
     for i, s in enumerate(cur.slots):
         s['open'] = [l[i][0] for l in lights]
-    cur.roots = [q for q in cur.roots if q['to'][1] > .55]          # (none may stand on the queen's back)
+    fallen(cur.slots)
+    cur.roots = [q for q in cur.roots if q['to'][1] > .36]          # (none may stand on the queen's back)
     goes_on = {tuple(q['from']) for q in cur.roots}
     cur.roots = [q if tuple(q['to']) in goes_on or q['thick'] < .012 else dict(q, thick=round(q['thick'] * .5, 4)) for q in cur.roots]    # (a cut one ends thin)
     data = {'about': 'The living curtain of the driver ants. Made by tools/driver_ants_curtain.py: never edit by hand. docs/plans/driver-ants-game/curtain.md',
@@ -1126,11 +1284,12 @@ def write(cur, poses, out=OUT):
     return data
 
 
-def one_to_see(seed, out):
-    cur = grown(seed)
-    for s, l in zip(cur.slots, cur.light((N,))):
-        s['open'] = [l[0]] * 4
-    out.write_text(json.dumps({'unit': UNIT, 'motion': MOTION, 'roof': ROOF, 'roots': cur.roots, 'poses': all_poses()[0], 'walks': {}, 'slots': cur.slots}), encoding='utf-8')
+def one_to_see(wide, out):
+    cur = grown(SEED, wide)
+    for s, l in zip(cur.slots, cur.light((FULL,))):
+        s['open'] = [l[0]] * len(COUNTS)
+    fallen(cur.slots)
+    out.write_text(json.dumps({'unit': UNIT, 'motion': MOTION, 'counts': COUNTS, 'roof': ROOF, 'roots': cur.roots, 'poses': all_poses()[0], 'walks': {}, 'slots': cur.slots}), encoding='utf-8')
     report(cur)
 
 
@@ -1153,6 +1312,7 @@ def check():
         if any(h >= i for h in s['holds']):
             faults.append(f'{i} holds on to a later one: {s["holds"]}')
     c = Curtain()
+    c.queen()
     models = {k: Hanger(k) for k in ('small', 'medium', 'soldier')}
     made, placed = {}, []
     for i, s in enumerate(slots):                       # each at five moments of her loop
@@ -1206,15 +1366,15 @@ if __name__ == '__main__':
         film.pose_sheet(sys.argv[2], *all_poses())
     elif sys.argv[1:] == ['check']:
         check()
-    elif sys.argv[1] == 'seeds':                        # several at once, each into a file of its own, to choose from by eye: seeds FOLDER 1 2 3
+    elif sys.argv[1:2] == ['seeds']:                        # several at once, each into a file of its own, to choose from by eye: seeds FOLDER 1 2 3
         with Pool(len(sys.argv) - 3) as pool:
             pool.starmap(one_to_see, [(int(k), Path(sys.argv[2]) / f'{k}.json') for k in sys.argv[3:]], 1)
     else:                                               # "again": the ants of the last run, only the light, the ways and the numbers anew
         t0 = time.time()
-        if sys.argv[1:] == ['again'] and kept(SEED).exists():
-            cur = pickle.loads(kept(SEED).read_bytes())
+        if sys.argv[1:] == ['again'] and kept(f'{SEED}_{WIDE}').exists():
+            cur = pickle.loads(kept(f'{SEED}_{WIDE}').read_bytes())
         else:
-            cur = grown(SEED)
+            cur = grown(SEED, WIDE)
         cur.last_ones()
         report(cur)
         print(f'grown, {time.time() - t0:.0f} s', flush=True)

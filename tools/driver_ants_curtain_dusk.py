@@ -3,7 +3,7 @@
     python tools/driver_ants_curtain_dusk.py film                     Blockbench/Driver-ant-films/films/curtain_dusk.mp4 (1280x720)
     python tools/driver_ants_curtain_dusk.py sheet OUT.jpg [t t t..]  moments on one picture
     python tools/driver_ants_curtain_dusk.py test OUT.mp4 [from to]   a small film, half size
-    python tools/driver_ants_curtain_dusk.py check                    numbers: jumps, ants in the soil or in each other, feet that slide
+    python tools/driver_ants_curtain_dusk.py check                    numbers: jumps, ants in the soil or in each other, feet that slide, ants that climb on air
 """
 import json
 import sys
@@ -15,8 +15,10 @@ from PIL import Image  # noqa: E402
 import driver_ants_curtain_drop as drop  # noqa: E402
 import driver_ants_curtain_film as cu  # noqa: E402
 
-ANTS = 500
+ANTS = 500                                              # of whom about 130 stay
+FULL = 1000                                             # who hang there at first (the same as ANTS: one part, no cut)
 SECONDS = 24.0
+CUT, LATER = 9.0, 8.4                                   # when the second part begins, and where in its own time
 # the camera: second, from, to, width of view
 CAM = [(0, (.10, 1.12, 2.75), (0, 1.09, 0), 49), (2.0, (.12, 1.12, 2.75), (0, 1.09, 0), 49), (6.5, (.62, 1.06, 3.05), (-.25, .88, .1), 49), (11, (.86, 1.0, 2.95), (-.62, .62, .2), 50),
        (15.5, (.70, .98, 2.95), (-.52, .64, .2), 50), (20.0, (.16, .98, 2.75), (.0, .93, 0), 50), (SECONDS, (.02, .96, 2.42), (.02, .91, 0), 50)]
@@ -36,13 +38,21 @@ def cam(t):
 def words(t):
     if t < 4.5:
         return 'At dusk they go out to raid (time runs faster here)'
+    if FULL > ANTS and CUT < t < CUT + 2.6:
+        return 'A while later: most of them have gone'
     if t > SECONDS - 4:
         return 'The rest stay with the queen and the grubs'
     return None
 
 
 def told(t):
-    return {'t': t, 'n': ANTS, 'dusk': dusk(t)}
+    """Two parts when the curtain is a big one: the whole of it begins to go; then, after a blink of the dark, the last ANTS of it, the column long on its way."""
+    if FULL <= ANTS:
+        return {'t': t, 'n': ANTS, 'dusk': dusk(t)}
+    fade = cu.ease(abs(t - CUT) / .3)
+    if t < CUT:
+        return {'t': t, 'n': FULL, 'end': CUT + .2, 'dusk': dusk(t), 'fade': fade}
+    return {'t': t - CUT + LATER, 'n': ANTS, 'dusk': dusk(t), 'fade': fade}
 
 
 def sheet(out, ts, size=(640, 360), cols=4):
@@ -68,5 +78,8 @@ if __name__ == '__main__':
         with drop.show((320, 180), 1) as s:
             s.b.sock.settimeout(300)
             print(json.dumps(s.b.evaluate(f'(DUSK=DUSK||makeDusk()).check({ANTS})')))
+            print('on air:', json.dumps(s.b.evaluate(f'DUSK.air({ANTS})')))
+            if FULL > ANTS:
+                print('on air, first part:', json.dumps(s.b.evaluate(f'DUSK.air({FULL},{CUT + .2})')))
     elif what == 'sheet':
         sheet(rest[0], [float(v) for v in rest[1:]] or [0, 1.5, 3, 4.5, 6, 7.5, 9, 10.5, 12, 13.5, 15, 16.5, 18, 19.5, 21, 23.5])
