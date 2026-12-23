@@ -48,7 +48,7 @@ public final class DriverHaulGoal extends Goal {
     @Nullable
     private BlockPos cameFrom;
     private Do now = Do.WALK;
-    private int asked, ticks, momentAt, endsAt, cubes = DriverHome.LOAD;
+    private int asked, ticks, momentAt, endsAt;
     private boolean done, over;
     private Vec3 stand = Vec3.ZERO;
     private float yaw;
@@ -108,10 +108,8 @@ public final class DriverHaulGoal extends Goal {
         noWay.clear();
         asked = 0;
         if (ant.getCarriedBlock() != null) {
-            cubes = home.loadOf(ant);
             toHeap((ServerLevel) ant.level());
         } else {
-            cubes = DriverHome.LOAD;
             go(Do.WALK);
             toPile();
         }
@@ -204,8 +202,7 @@ public final class DriverHaulGoal extends Goal {
                 if (!done && ticks >= momentAt) {
                     done = true;
                     BlockState soil = pile.soil;
-                    cubes = home.lift(level, pile, ant);
-                    if (cubes <= 0) {
+                    if (home.lift(level, pile, ant) <= 0) {
                         over = true;
                         return;
                     }
@@ -333,9 +330,9 @@ public final class DriverHaulGoal extends Goal {
     private void letGo(ServerLevel level, Vec3 at) {
         BlockState soil = ant.getCarriedBlock();
         ant.setCarriedBlock(null);
-        home.carriesNoMore(ant);
-        if (soil != null && heapAt != null) {
-            home.pour(level, heapAt, at, soil, cubes);
+        int load = home.takeLoad(ant);
+        if (soil != null && load > 0 && heapAt != null) {
+            home.pour(level, heapAt, at, soil, load);
             level.playSound(null, at.x, at.y, at.z, soil.getSoundType().getStepSound(), SoundSource.BLOCKS, 0.12F, 1.5F);
         }
     }
@@ -344,8 +341,7 @@ public final class DriverHaulGoal extends Goal {
     private void dropHere(ServerLevel level) {
         BlockState soil = ant.getCarriedBlock();
         ant.setCarriedBlock(null);
-        home.carriesNoMore(ant);
-        home.leaves(level, soil, cubes);
+        home.leaves(level, soil, home.takeLoad(ant));
         over = true;
     }
 }

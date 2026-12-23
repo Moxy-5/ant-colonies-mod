@@ -711,6 +711,13 @@ public final class DriverHome {
         return load == null ? 0 : load.cubes;
     }
 
+    /** She lets go of her load: how many cubes it is. It is in the list once, so no load can come to the heap twice. */
+    int takeLoad(DriverAntEntity ant) {
+        heading.remove(ant.getUUID());
+        Load load = carrying.remove(ant.getUUID());
+        return load == null ? 0 : load.cubes;
+    }
+
     /** Loads whose ant has died, or is only a number now: that soil comes to the heap all the same. {@code all}: whoever is not here now. */
     private void askAfterCarriers(ServerLevel level, boolean all) {
         long now = level.getGameTime();

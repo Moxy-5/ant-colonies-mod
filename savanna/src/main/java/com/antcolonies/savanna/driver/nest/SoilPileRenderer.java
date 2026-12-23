@@ -26,7 +26,7 @@ public final class SoilPileRenderer extends EntityRenderer<SoilPile> {
     /** Lumps in a whole mound, its half width and its height (blocks). */
     private static final int LUMPS = 96;
     private static final float WIDE = 0.21F, HIGH = 0.115F;
-    /** Where each lump lies (x, z in half widths, y in heights) and how big it is, the lowest first. The same for all. */
+    /** Where each lump lies (x, z in half widths, y in heights) and how big it is, the lowest first, its turn, picture, and when it comes. The same for all. */
     private static final float[][] MOUND = new float[LUMPS][];
 
     /** The lumps of a clod: x, y, z, size (blocks of the model), turn, picture. */
@@ -36,8 +36,17 @@ public final class SoilPileRenderer extends EntityRenderer<SoilPile> {
         RandomSource random = RandomSource.create(7);
         for (int i = 0; i < LUMPS; i++) {
             float u = (i + 0.5F) / LUMPS, r = (float) Math.sqrt(1 - u) * (0.75F + 0.35F * random.nextFloat()), a = i * 2.39996F;
-            MOUND[i] = new float[] {r * Mth.cos(a), u * u * 0.6F + u * 0.4F, r * Mth.sin(a), 0.026F + 0.028F * random.nextFloat(), random.nextFloat() * 360, random.nextInt(64)};
+            MOUND[i] = new float[] {r * Mth.cos(a), u * u * 0.6F + u * 0.4F, r * Mth.sin(a), 0.026F + 0.028F * random.nextFloat(), random.nextFloat() * 360, random.nextInt(64), turn(i)};
         }
+    }
+
+    /** When a lump comes as the heap grows, 0 to 1: each number once, well mixed (steps of an even length would run in step with the spiral they lie on). */
+    private static float turn(int i) {
+        long to = 1;
+        for (int k = 0; k < 5; k++) {
+            to = to * (i + 1) % (LUMPS + 1);
+        }
+        return to / (LUMPS + 1.0F);
     }
 
     public SoilPileRenderer(EntityRendererProvider.Context context) {
@@ -63,12 +72,12 @@ public final class SoilPileRenderer extends EntityRenderer<SoilPile> {
             float share = Math.max(0.07F, grown * grown);
             Vec3 heap = pile.drawnAt(part).subtract(at);
             for (int i = 0; i < LUMPS; i++) {
+                float[] m = MOUND[i];
                 // (every lump has its own turn to come, so that the others lie still while the heap grows)
-                float in = Math.min(1.0F, (share - i * 0.7548777F % 1.0F) * 20.0F);
+                float in = Math.min(1.0F, (share * 1.06F - m[6]) * 20.0F);
                 if (in <= 0.0F) {
                     continue;
                 }
-                float[] m = MOUND[i];
                 poses.pushPose();
                 poses.translate(heap.x, heap.y, heap.z);
                 poses.translate(m[0] * wide, m[1] * high + m[3] * 0.25F, m[2] * wide);
