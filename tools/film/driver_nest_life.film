@@ -27,8 +27,8 @@ wait 5
 burst day_queen 160 1
 cmd tick unfreeze
 cmd time set 12700
-lens 50
-camera -10.2 -54.6 -5.0 318 36
+lens 45
+camera -8.6 -56.2 -4.4 300 30
 wait 160
 cmd tick freeze
 wait 5

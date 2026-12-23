@@ -9,14 +9,21 @@ lens 50
 camera -10.2 -54.6 -5.0 318 36
 wait 40
 cmd execute positioned 0 -60 6 rotated 180 0 run antcolonies driver show 0 4
-wait 30
+wait 6
+cmd data merge entity @e[type=antcolonies:driver_ant_queen,limit=1,sort=nearest,x=-8,y=-58,z=-4] {CustomName:'"film-queen"'}
+wait 20
+aim film-queen
+lens 45
+cam near -1.6 1.4 -1.2
 cmd tick freeze
 wait 5
 burst arrive 120 1
 cmd tick unfreeze
+cam off
+aim off
 wait 900
-lens 34
-camera -8.6 -56.2 -4.4 312 32
+lens 45
+camera -7.4 -56.6 -3.75 299 38
 wait 10
 cmd tick freeze
 wait 5
@@ -26,13 +33,16 @@ repeat 14
 cmd antcolonies driver hurry
 wait 2
 end
+aim film-queen
 lens 50
-camera -10.2 -54.6 -5.0 318 36
+cam near -1.4 1.8 -1.0
 wait 60
 cmd tick freeze
 wait 5
 burst go_down 150 2
 cmd tick unfreeze
+cam off
+aim off
 lens 70
 camera 0 -60.35 1.6 180 0
 wait 5
