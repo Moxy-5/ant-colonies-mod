@@ -33,7 +33,7 @@ else{
    quads(P,N,Uv,C,p,n,uv,col);}}
  meshOf(P,N,Uv,C,soilTex([[146,96,66,.30],[128,82,56,.28],[162,110,76,.18],[112,71,49,.14],[176,126,90,.06],[96,62,44,.04]],7));
  // the roots: pale, a chain of little beams, the ones the ants hang on (from the file) and thin ones at the edges
- let RP=[],RN=[],RU=[],RC=[];const G=1/.0085/64,PALE=[[142,117,81,.34],[114,90,59,.28],[160,135,97,.16],[82,62,41,.16],[172,148,110,.06]];
+ let RP=[],RN=[],RU=[],RC=[];const G=1/.0085/64,PALE=[[116,92,62,.34],[95,73,47,.28],[134,109,76,.16],[70,52,34,.16],[148,124,90,.06]];
  const beam=(a,b,w,t)=>{const A=new V3(...a),B=new V3(...b),d=B.clone().sub(A),len=d.length();d.normalize();const x=new V3(0,0,1).cross(d).normalize(),z=d.clone().cross(x);
   const c=(e,s,f)=>A.clone().addScaledVector(d,e*(len+w*.35)).addScaledVector(x,s*w/2).addScaledVector(z,f*w/2).toArray();
   for(const [s1,f1,s2,f2,n,sh] of [[-1,1,1,1,z,.88],[1,1,1,-1,x,.7],[1,-1,-1,-1,z.clone().negate(),.88],[-1,-1,-1,1,x.clone().negate(),.7]])

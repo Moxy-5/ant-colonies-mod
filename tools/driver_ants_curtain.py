@@ -141,14 +141,14 @@ UPRIGHT = {k: (.35, 1.0, 0.0) for k in LEGS}              # knees up, as she sta
 # axis; how she hangs in the room (head down, head up, across) is the slot's turn. The back is outwards, the claws reach in and along.
 def chain(t, T):                                        # stretched: hind claws hold the one above, front claws the one below
     c = {'l1': (2.2, .6, 9.4), 'r1': (1.6, .3, 10.0), 'l2': (3.3, -.6, -5.4), 'r2': (3.5, -.6, 5.0), 'l3': (1.9, .6, -11.0), 'r3': (1.3, .3, -10.3)}
-    c['r2'] = grip(t, 2.6, 3.9, c['r2'], (5.6, 1.6, 7.0))
+    c['r2'] = grip(t, 2.6, 3.9, c['r2'], (6.4, 3.0, 8.0))
     b = wave(t, T, 2)
     return dict(claws=c, breath=.14 * b, belly=(3 * b, 2, 0), head=(-4, 3 * wave(t, T, 1), 0), jaws=6, **feel(t, T, .1, 2, 8, 10))
 
 
 def chain_side(t, T):                                   # the same, bent: one hind leg and one front leg do the holding, the others hook the neighbours
     c = {'l1': (3.0, .2, 8.4), 'r1': (3.6, .2, 6.8), 'l2': (3.1, -.6, -5.6), 'r2': (3.8, -.5, -4.4), 'l3': (.6, .4, -10.8), 'r3': (3.4, .0, -8.2)}
-    c['l2'] = grip(t, 4.2, 5.3, c['l2'], (5.6, 1.8, -2.4))
+    c['l2'] = grip(t, 4.2, 5.3, c['l2'], (6.6, 3.4, -2.0))
     b = wave(t, T, 2, .3)
     return dict(claws=c, breath=.14 * b, chest=(0, -7, 0), waist=(3, 6, 0), belly=(2 + 3 * b, 12, 0), head=(-6, -12 + 4 * wave(t, T, 1, .2), 5), jaws=8,
                 **feel(t, T, .5, 2, 9, 12))
@@ -156,14 +156,14 @@ def chain_side(t, T):                                   # the same, bent: one hi
 
 def hug(t, T):                                          # flat on the others, all six claws hooked in close by
     c = {'l1': (2.9, -.8, 7.0), 'r1': (3.3, -.6, 5.6), 'l2': (3.2, -1.0, 4.4), 'r2': (3.4, -1.0, -4.2), 'l3': (2.8, -.6, -7.8), 'r3': (2.4, -.7, -8.6)}
-    c['r1'] = grip(t, 1.0, 2.1, c['r1'], (4.6, 2.0, 7.4))
+    c['r1'] = grip(t, 1.0, 2.1, c['r1'], (5.8, 3.4, 8.6))
     b = wave(t, T, 2, .1)
     return dict(claws=c, breath=.15 * b, belly=(4 + 3 * b, -4, 0), head=(-10, 6 + 4 * wave(t, T, 1, .4), 0), jaws=4, **feel(t, T, .3, 3, 9, 14, ((-6, 10), (-2, 6))))
 
 
 def hook(t, T):                                         # legs round the neighbours on both sides, the belly curled in between them
     c = {'l1': (4.2, .0, 6.4), 'r1': (2.4, -.4, 8.0), 'l2': (3.5, -.4, 5.0), 'r2': (3.3, -.8, -5.2), 'l3': (4.0, .4, -7.2), 'r3': (2.2, -.4, -9.2)}
-    c['l3'] = grip(t, 3.0, 4.2, c['l3'], (5.6, 2.4, -8.0))
+    c['l3'] = grip(t, 3.0, 4.2, c['l3'], (6.6, 3.8, -8.4))
     b = wave(t, T, 2, .6)
     return dict(claws=c, breath=.14 * b, chest=(0, 6, 0), waist=(6, -5, 0), belly=(16 + 3 * b, -12, 0), head=(-4, 14 + 3 * wave(t, T, 1), -4), jaws=10,
                 **feel(t, T, .8, 2, 10, 12))
@@ -225,6 +225,16 @@ def climb(t, T):                                        # over the others: three
                 feelers=((-14 + 14 * w, 8 - 8 * w), (-14 - 14 * w, 8 + 8 * w)))
 
 
+def stare(fn, up):
+    """Somebody is there: a soldier holds on just as she did, stands still, her head up and her jaws wide open, only the feelers quiver."""
+    def staring(t, T):
+        d = dict(fn(0, T))
+        q = wave(t, T, 6)
+        d.update(breath=.05 * wave(t, T, 1), chest=(12, 0, 0), head=(up + 1.5 * wave(t, T, 1), 0, 0), jaws=(47 + 2 * wave(t, T, 2), 46 - 2 * wave(t, T, 2, .2)), feelers=((20 + 2 * q, 16), (20 - 2 * q, 16)))
+        return d
+    return staring
+
+
 def other_way(fn):
     """The same pose with left and right changed round."""
     def turned(t, T):
@@ -275,7 +285,7 @@ def hook_on(t, T):                                      # turned round at the en
 
 
 #        name: (seconds, frames, holds on with, loops, function)
-POSES = {'chain': (7.2, 24, LEGS, True, chain), 'chain_side': (8.0, 24, LEGS, True, chain_side), 'hug': (7.0, 24, LEGS, True, hug), 'hook': (7.6, 24, LEGS, True, hook),
+POSES = {'guard_stare': (2.4, 16, LEGS, True, stare(guard, 26)), 'hug_stare': (2.4, 16, LEGS, True, stare(hug, 16)), 'hug_b_stare': (2.4, 16, LEGS, True, stare(other_way(hug), 16)), 'chain': (7.2, 24, LEGS, True, chain), 'chain_side': (8.0, 24, LEGS, True, chain_side), 'hug': (7.0, 24, LEGS, True, hug), 'hook': (7.6, 24, LEGS, True, hook),
          'chain_side_b': (8.6, 24, LEGS, True, other_way(chain_side)), 'hug_b': (7.8, 24, LEGS, True, other_way(hug)), 'hook_b': (8.2, 24, LEGS, True, other_way(hook)),
          'roof': (7.4, 24, LEGS, True, roof), 'roof_b': (8.0, 24, LEGS, True, other_way(roof)),
          'across': (8.4, 24, LEGS, True, across), 'reach': (6.4, 24, ('r1', 'l2', 'r2', 'l3', 'r3'), True, reach), 'tail': (6.0, 24, ('l3', 'r3'), True, tail),
@@ -401,17 +411,17 @@ def about(v, axis, deg):
 ROOF = 2.0
 FLOOR = 0.0
 NESTLE = .90                                            # how near two bodies may come, as a share of touching (they are not round)
-SEED = 11                                               # which of the many curtains that could grow: chosen by eye (seeds)
+SEED = 26                                               # which of the many curtains that could grow: chosen by eye (seeds)
 N = 1000                                                # as many slots as the file holds
 CELL = .02                                              # blocks: the grain of the landscape the climbers go over
 TOUCH = 0.0135                                          # blocks: a claw this near another ant is hooked into her (1.25 pixels of a medium one)
 # The ropes the mass is made of: where each begins at the roof (x, z), how long it is with all ants there, how thick, and with what
 # share of the ants there it begins to grow. The longest in the middle, over the queen; no two alike.
 ROPES = [dict(x=.0, z=.02, long=1.46, thick=.22, start=0.0, thin=.26), dict(x=-.17, z=.08, long=1.26, thick=.19, start=0.0, thin=.1), dict(x=.18, z=-.03, long=1.28, thick=.19, start=0.0),
-         dict(x=.09, z=.17, long=1.08, thick=.16, start=.0), dict(x=-.08, z=-.15, long=1.14, thick=.17, start=.0), dict(x=-.35, z=-.03, long=1.20, thick=.18, start=.04, thin=.24),
-         dict(x=.37, z=.05, long=1.30, thick=.18, start=.06, thin=.34), dict(x=-.53, z=.07, long=.86, thick=.17, start=.12), dict(x=.56, z=-.04, long=.94, thick=.17, start=.15),
-         dict(x=-.26, z=.25, long=.88, thick=.13, start=.16), dict(x=.30, z=.26, long=.70, thick=.12, start=.24), dict(x=-.71, z=-.02, long=.86, thick=.15, start=.30, thin=.3),
-         dict(x=.74, z=.05, long=.72, thick=.15, start=.32), dict(x=-.88, z=.05, long=.36, thick=.12, start=.48), dict(x=.92, z=-.02, long=.42, thick=.12, start=.50)]
+         dict(x=.09, z=.17, long=1.08, thick=.16, start=.0), dict(x=-.08, z=-.15, long=1.14, thick=.17, start=.0), dict(x=-.35, z=-.03, long=1.00, thick=.18, start=.04),
+         dict(x=.37, z=.05, long=1.44, thick=.17, start=.06, thin=.42), dict(x=-.55, z=.07, long=.66, thick=.17, start=.12), dict(x=.56, z=-.04, long=.94, thick=.17, start=.15),
+         dict(x=-.26, z=.25, long=.88, thick=.13, start=.16), dict(x=.30, z=.26, long=.70, thick=.12, start=.24), dict(x=-.76, z=-.02, long=1.12, thick=.14, start=.26, thin=.45),
+         dict(x=.76, z=.05, long=.56, thick=.15, start=.32), dict(x=-.88, z=.05, long=.36, thick=.12, start=.48), dict(x=.92, z=-.02, long=.42, thick=.12, start=.50)]
 ROOTS = [dict(at=(-.24, .03), long=1.46, w=.030, seed=3), dict(at=(.26, .02), long=1.58, w=.034, seed=5), dict(at=(.02, -.06), long=1.02, w=.026, seed=8),
          dict(at=(-.62, .05), long=1.10, w=.024, seed=13), dict(at=(.70, .02), long=1.22, w=.026, seed=21), dict(at=(-.92, -.10), long=.80, w=.02, seed=34)]
 
@@ -566,8 +576,8 @@ class Curtain:
                 best, who_ = abs(ROOF - p[1]), -2
             px, py, pz = p
             for x, y, z, w, who in near:
-                dx, k = x - px, w + best
-                if -k < dx < k:
+                dx, far = x - px, w + best
+                if -far < dx < far:
                     d = (dx * dx + (y - py) ** 2 + (z - pz) ** 2) ** .5 - w
                     if d < best:
                         best, who_ = max(0.0, d), who
@@ -774,21 +784,95 @@ class Curtain:
                     break
                 continue
             r['n'] += 1
+        self.settle()
+        self.settle()
         self.last_ones()
         return self
 
-    def last_ones(self):
-        """Whoever nobody hangs on, and whose front claws reach for a next one who is not there, hangs as the last of a chain does (or feels about for the next)."""
-        held, changed = {h for s in self.slots for h in s['holds']}, 0
+    def lift(self, i):
+        """Takes ant i out of the maps of balls and sticks."""
+        me = self.meta[i]
+        for c, _ in me['sh'].balls:
+            k = self.balls.key(add(me['at'], fast(me['m'], c)))
+            self.balls.d[k] = [b for b in self.balls.d.get(k, ()) if b[4] != i]
+        for c in me['sh'].sticks:
+            k = self.sticks.key(add(me['at'], fast(me['m'], c)))
+            self.sticks.d[k] = [b for b in self.sticks.d.get(k, ()) if b[1] != i]
+
+    def settle(self):
+        """When all are there, each shifts about a little where she is, and takes the pose in which the most of her claws have hold (of later ones too, as long as the earlier ones alone would carry her)."""
+        rnd = self.rnd
         for i, (s, me) in enumerate(zip(self.slots, self.meta)):
-            if s['size'] == 'grub' or i in held or s['pose'] in ('tail', 'reach', 'roof', 'roof_b') or {'l1', 'r1'} & set(me['claws']):
+            sh0, size = me['sh'], s['size']
+            if size == 'grub' or s['pose'] in ('roof', 'roof_b'):
                 continue
-            near = [b for b in self.around(me['mid'], .3) if b[4] != i]
-            b = self.best_pose(s['size'], ('tail', 'reach'), me['m'], me['at'], near)
-            if b:
-                s['pose'], me['sh'], me['claws'] = b[1].name, b[1], b[2]
-                s['holds'], changed = sorted({w for w, _, _ in b[2].values() if 0 <= w < i}) or s['holds'], changed + 1
-        print('hang as the last of a chain:', changed)
+            self.lift(i)
+            near = self.around(me['mid'], .32 if size == 'soldier' else .22)
+            poses = ('guard', 'hug', 'hug_b') if size == 'soldier' else (*HANGING[:8], 'tail', 'reach') if s['pose'] in ('tail', 'reach') else HANGING[:8]
+            poses = poses if s['pose'] in poses else (*poses, s['pose'])
+            some = []
+            for k in range(9):
+                m, at = me['m'], me['at']
+                if k:
+                    ax = unit([rnd.gauss(0, 1) for _ in range(3)])
+                    deg = rnd.gauss(0, 7)
+                    m = tr([about(c, ax, deg) for c in tr(m)])
+                    at = [a + rnd.gauss(0, .005) for a in sub(me['mid'], fast(m, sh0.mid))]
+                for n in poses:
+                    sh = self.shapes[(size, n)]
+                    old = k == 0 and n == s['pose']
+                    body = [(fast(m, c), v * .94) for c, v in sh.balls]
+                    if not old and (self.hits(body, at, near) or not self.in_room(body, at)):
+                        continue
+                    got, air = self.holds(sh, m, at, near)
+                    if not old and not self.hangs({c: v for c, v in got.items() if v[0] < i}, add(at, fast(m, sh.mid))):
+                        continue
+                    some.append((sum(1 - .5 * v[1] / TOUCH for v in got.values()) - 1.5 * air, len(some), sh, got, m, at, old))
+            some.sort(key=lambda b: -b[0])
+            best = max([b for j, b in enumerate(some) if j < 5 or b[6]], key=lambda b: b[0] - 1.1 * self.through(b[2], b[4], b[5], near))
+            _, _, sh, got, m, at, old = best
+            if not old:
+                me.update(sh=sh, m=m, at=at, mid=add(at, fast(m, sh.mid)))
+                s.update(pose=sh.name, at=[round(v, 4) for v in at], turn=quat(m), holds=sorted({v[0] for v in got.values() if 0 <= v[0] < i}))
+            me['claws'] = got
+            for c, v in sh.balls:
+                self.ball(add(at, fast(m, c)), v, i)
+            for c in sh.sticks:
+                self.sticks.put(add(at, fast(m, c)), i)
+
+    def last_ones(self):
+        """Whoever's front claws reach for one who is not there hangs as the last of a chain does, or feels about for the next. If that one comes later:
+        slot['alone'] = [the pose until then, the number of ants up to which it holds]."""
+        never, later = 0, 0
+        for i, (s, me) in enumerate(zip(self.slots, self.meta)):
+            s.pop('alone', None)
+            if s['size'] in ('grub', 'soldier') or s['pose'] in ('tail', 'reach', 'roof', 'roof_b'):
+                continue
+            self.lift(i)
+            who = [v[0] for c, v in self.holds(me['sh'], me['m'], me['at'], self.around(me['mid'], .3))[0].items() if c in ('l1', 'r1')]
+            for c, v in me['sh'].balls:
+                self.ball(add(me['at'], fast(me['m'], c)), v, i)
+            for c in me['sh'].sticks:
+                self.sticks.put(add(me['at'], fast(me['m'], c)), i)
+            if any(w < i for w in who):
+                continue
+            near = [b for b in self.around(me['mid'], .3) if b[4] < i]
+            some = []
+            for n in ('tail', 'reach'):
+                sh = self.shapes[(s['size'], n)]
+                if self.hits([(fast(me['m'], c), v * .9) for c, v in sh.balls], me['at'], near):
+                    continue
+                got = {c: v for c, v in self.holds(sh, me['m'], me['at'], near)[0].items() if v[0] < i}      # (her own legs count as i)
+                if self.hangs(got, me['mid']):
+                    some.append((len(got) + .5 * self.rnd.random(), sh, got))
+            if not some:
+                continue
+            _, sh, got = max(some, key=lambda b: b[0])
+            if who:
+                s['alone'], later = [sh.name, min(who)], later + 1
+            else:
+                s['pose'], me['sh'], me['claws'], never = sh.name, sh, got, never + 1
+        print('hang as the last of a chain:', never, 'and until the next one comes:', later)
 
     # --- those who go about over the others
     def face(self, n, way):
@@ -829,18 +913,33 @@ class Curtain:
             u, v = x / CELL - i, y / CELL - j
             q = [f.get(k) for k in ((i, j), (i + 1, j), (i, j + 1), (i + 1, j + 1))]
             return None if None in q else (q[0] * (1 - u) + q[1] * u) * (1 - v) + (q[2] * (1 - u) + q[3] * u) * v
+        shut = {1: set(), -1: set()}                    # where nobody goes: over a soldier's face, and over another's way
+
+        def close(w, x, y, wide):
+            k = math.ceil(wide / CELL)
+            for i in range(round(x / CELL) - k, round(x / CELL) + k + 1):
+                for j in range(round(y / CELL) - k, round(y / CELL) + k + 1):
+                    if math.hypot(i * CELL - x, j * CELL - y) < wide:
+                        shut[w].add((i, j))
+        for me in self.meta[:n]:
+            if me['sh'].size == 'soldier':
+                for q, _ in me['sh'].balls[:4]:
+                    p = add(me['at'], fast(me['m'], q))
+                    for w in (1, -1):
+                        if w * p[2] > (far(faces[w], p[0], p[1]) or 9) - .02:
+                            close(w, p[0], p[1], .045)
         tries = 0
-        while len(out) < many and tries < 16000:
+        while len(out) < many and tries < 450000:
             tries += 1
             size, w = rnd.choices(('small', 'medium'), (.55, .45))[0], 1 if rnd.random() < .62 else -1
             f, u = faces[w], UNIT[size]
-            bend, lean, turn = rnd.uniform(.055, .10) * (1 if size == 'medium' else .85), math.radians(rnd.gauss(0, 24)), rnd.choice((-1, 1))
-            if tries < 3000:                            # (long ways first; the thinner the curtain, the shorter they have to be)
+            bend, lean, turn = rnd.uniform(.065, .115) * (1 if size == 'medium' else .85), math.radians(rnd.gauss(0, 24)), rnd.choice((-1, 1))
+            if tries < 200000:                          # (long ways first; the thinner the curtain, the shorter they have to be)
                 long = rnd.uniform(.25, .8)
             else:
                 long = rnd.uniform(.08, .4)
             cx, cy = rnd.uniform(-1.05, 1.05), rnd.uniform(.6, 1.85)
-            round_, steps, flat = 2 * long + 2 * math.pi * bend, 72, []
+            round_, steps, flat = 2 * long + 2 * math.pi * bend, 96, []
             for i in range(steps):
                 d = round_ * i / steps
                 if d < long:
@@ -855,18 +954,18 @@ class Curtain:
                     x, y = bend * math.cos(t), long / 2 + bend * math.sin(t)
                 x += .022 * math.sin(4 * math.pi * i / steps + cx * 9)                 # nobody goes along a ruler
                 x, y = cx + turn * x * math.cos(lean) - y * math.sin(lean), cy + turn * x * math.sin(lean) + y * math.cos(lean)
-                z = far(f, x, y) if y < ROOF - .06 else None
+                z = far(f, x, y) if y < ROOF - .06 and (round(x / CELL), round(y / CELL)) not in shut[w] else None
                 if z is None:
                     break
                 flat.append((x, y, z))
             if len(flat) < steps:
                 continue
-            zs = [p[2] for p in flat]
+            zs = [p[2] - .008 for p in flat]
             for _ in range(2):
                 zs = [max(z, (zs[i - 1] + zs[(i + 1) % steps]) / 2) * .5 + (zs[i - 1] + zs[(i + 1) % steps]) * .25 for i, z in enumerate(zs)]
             on = [[x, y, w * z] for (x, y, _), z in zip(flat, zs)]
             ahead = [unit(sub(on[(i + 2) % steps], on[i - 2])) for i in range(steps)]
-            if min(dot(ahead[i], ahead[i - 1]) for i in range(steps)) < math.cos(math.radians(20)):
+            if min(dot(ahead[i], ahead[i - 1]) for i in range(steps)) < math.cos(math.radians(22)):
                 continue
             path = []
             for (x, y, z), a in zip(on, ahead):
@@ -875,13 +974,48 @@ class Curtain:
                 sx = 0 if None in g[:2] else max(-.8, min(.8, (g[0] - g[1]) / (2 * e)))
                 sy = 0 if None in g[2:] else max(-.8, min(.8, (g[2] - g[3]) / (2 * e)))
                 m = basis(a, [-sx, -sy, w])
-                path.append([*(round(v, 4) for v in sub([x, y, z], fast(m, [0, 0, u]))), *quat(m)])
+                path.append([*sub([x, y, z], fast(m, [0, 0, u])), *quat(m)])
             for i in range(1, steps):                   # turns the short way round
                 if sum(p * q for p, q in zip(path[i][3:], path[i - 1][3:])) < 0:
                     path[i][3:] = [-v for v in path[i][3:]]
-            way = sum(math.dist(on[i], on[i - 1]) for i in range(steps))
-            pace = {'small': .22, 'medium': .28}[size] * rnd.uniform(.85, 1.15)        # blocks a second
-            out.append({'size': size, 'pose': 'climb', 'seconds': round(way / pace, 2), 'steps': round(way / (3.2 / .62 * u)), 'path': path})
+            along = [0.0]
+            for i in range(steps):
+                along.append(along[-1] + math.dist(on[i], on[(i + 1) % steps]))
+            way = along[-1]
+            pace = {'small': .14, 'medium': .17}[size] * rnd.uniform(.85, 1.2)         # blocks a second, and now and then she stops and feels
+            stops = [(rnd.uniform(.05, .95) * way, rnd.uniform(.5, 1.5)) for _ in range(max(1, round(way / .45)))]
+            loops = round(way / (3.2 / .62 * u))
+
+            def clock(d):                               # when she is d blocks along
+                t = d / pace
+                for q, long_ in stops:
+                    k = min(1.0, max(0.0, (d - q) / .035 + .5))
+                    t += long_ * k * k * (3 - 2 * k)
+                return t
+            fine = [way * k / 1200 for k in range(1201)]
+            times = [clock(d) for d in fine]
+            whole, keys, j, i = times[-1], [], 0, 0
+            count = min(240, max(96, round(whole * 12)))
+            for k in range(count):
+                t = whole * k / count
+                while times[j + 1] < t:
+                    j += 1
+                d = fine[j] + (fine[j + 1] - fine[j]) * (t - times[j]) / max(1e-9, times[j + 1] - times[j])
+                while along[i + 1] < d:
+                    i += 1
+                x = (d - along[i]) / max(1e-9, along[i + 1] - along[i])
+                p, q = path[i], path[(i + 1) % steps]
+                if sum(a * b for a, b in zip(p[3:], q[3:])) < 0:
+                    q = q[:3] + [-v for v in q[3:]]
+                v = [a + (b - a) * x for a, b in zip(p, q)]
+                k2 = math.sqrt(sum(a * a for a in v[3:]))
+                keys.append([*(round(a, 4) for a in v[:3]), *(round(a / k2, 4) for a in v[3:]), round(loops * d / way, 3)])
+            dt = whole / count
+            if max(2 * math.degrees(math.acos(min(1.0, abs(sum(a * b for a, b in zip(keys[k][3:7], keys[k - 1][3:7])))))) for k in range(count)) / dt > 330:
+                continue
+            for x, y, _ in flat[::2]:
+                close(w, x, y, .053)
+            out.append({'size': size, 'pose': 'climb', 'seconds': round(whole, 2), 'steps': loops, 'path': keys})
         return out
 
     # --- how much light gets in to each, with n ants there
@@ -922,14 +1056,17 @@ class Curtain:
                         s += cell
                     tot += w
                     got += w * go
-                out[j].append(round(min(1.0, got / tot * 1.35), 2))
+                x = min(1.0, max(0.0, (got / tot * 1.35 - .42) / .50))                              # the inside black, the outside clear
+                x = max(.03, x * x * (3 - 2 * x))
+                out[j].append(round(x * (.85 if me['sh'].size == 'grub' else 1), 2))
         return out
 
 
 COUNTS = (100, 250, 500, 1000)
-CLIMBERS = {100: 5, 175: 8, 250: 12, 375: 17, 500: 22, 625: 26, 750: 29, 875: 32, 1000: 35}      # so many climb about, from so many ants on
-MOTION = {'breathe': {'seconds': 7.0, 'out': .06}, 'sway': {'seconds': [11.0, 7.3], 'far': [.055, .034]},
-          'shiver': {'speed': 1.6, 'seconds': .7, 'reach': 3.0, 'far': .007, 'turn': .10, 'hertz': 11.0, 'slow': 3.2, 'up': .10, 'in_': .10}}
+CLIMBERS = {100: 3, 175: 5, 250: 7, 375: 9, 500: 12, 625: 14, 750: 16, 875: 18, 1000: 20}      # so many climb about, from so many ants on
+MOTION = {'breathe': {'seconds': 6.0, 'out': .075}, 'sway': {'seconds': [11.0, 7.3], 'far': [.055, .034]},
+          'shiver': {'speed': .9, 'seconds': .9, 'reach': 2.6, 'far': .006, 'turn': .11, 'hertz': 11.0, 'slow': 3.4, 'up': .035, 'in_': .07,
+                     'stare': {'reach': 1.5, 'after': .2, 'in': .22, 'seconds': 2.8, 'out': .9}}}
 
 
 def check_points(cur, poses):
@@ -1078,6 +1215,7 @@ if __name__ == '__main__':
             cur = pickle.loads(kept(SEED).read_bytes())
         else:
             cur = grown(SEED)
+        cur.last_ones()
         report(cur)
         print(f'grown, {time.time() - t0:.0f} s', flush=True)
         ps, _ = all_poses()

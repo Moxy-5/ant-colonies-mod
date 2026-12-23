@@ -73,7 +73,7 @@ class Show:
         self.tmp = tempfile.mkdtemp(prefix='curtain_')
         html = (TOOLS / 'driver_ants_curtain_page.html').read_text(encoding='utf-8')
         parts = {'/*THREE*/': (TOOLS / 'vendor/three.min.js').read_text(encoding='utf-8'), '/*DATA*/0': json.dumps(self.data, separators=(',', ':'))}
-        for tag, name in (('/*ROOM*/', 'driver_ants_curtain_room.js'), ('/*ACTS*/', 'driver_ants_curtain_acts.js'), ('/*DROP*/', 'driver_ants_curtain_drop.js')):
+        for tag, name in (('/*ROOM*/', 'driver_ants_curtain_room.js'), ('/*ACTS*/', 'driver_ants_curtain_acts.js'), ('/*DROP*/', 'driver_ants_curtain_drop.js'), ('/*DUSK*/', 'driver_ants_curtain_dusk.js')):
             parts[tag] = (TOOLS / name).read_text(encoding='utf-8')
         for tag, text in parts.items():
             a, b = html.split(tag, 1)
@@ -128,7 +128,7 @@ def film(show, out, seconds, moment, words=None, fps=30):
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
     ff = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-r', str(fps), '-i', '-', '-vf', f'scale={show.size[0]}:{show.size[1]}:flags=lanczos',
-                           '-c:v', 'libx264', '-crf', '19', '-preset', 'medium',
+                           '-c:v', 'libx264', '-crf', '23', '-preset', 'medium',
                            '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(out)], stdin=subprocess.PIPE)
     f = cf.font(22)
     for i in range(round(seconds * fps)):
@@ -277,10 +277,14 @@ def worth_a_look(d):
 
     def barred(p, up=.25, wide=.09):                    # a root between her and us
         return sum(b[2] > p[2] - .04 and abs(b[0] - p[0]) < wide and -.12 < b[1] - p[1] < up for b in bars)
-    ends = sorted((i for i, s in enumerate(sl) if i not in held and s['size'] == 'medium' and s['pose'] not in ('roof', 'roof_b') and mid[i][1] < 1.35),
-                  key=lambda i: alone(i) + 6 * barred(mid[i], .3))
-    end = ends[0]
-    pair = next((i for i in ends[1:] if math.dist(mid[i], mid[end]) > .2), end)
+    ends = [i for i, s in enumerate(sl) if i not in held and s['size'] == 'medium' and s['pose'] not in ('roof', 'roof_b') and mid[i][1] < 1.35 and mid[i][2] > -.15]
+    lone = min(ends, key=lambda i: alone(i) + 6 * barred(mid[i], .3))                           # the end of the loneliest long chain
+
+    def free(i):                                        # nobody lower beside her, nobody before her
+        lower = sum(m[1] < mid[i][1] + .03 and math.hypot(m[0] - mid[i][0], (m[2] - mid[i][2]) * .5) < .12 for m in mid) - 1
+        before = sum(m[2] > mid[i][2] + .03 and math.hypot(m[0] - mid[i][0], m[1] - mid[i][1]) < .1 for m in mid)
+        return 3 * lower + 2 * before + .2 * sum(math.dist(mid[i], m) < .15 for m in mid) + 6 * barred(mid[i], .3)
+    end = min((i for i in ends if math.dist(mid[i], mid[lone]) > .3), key=free)
 
     def front(i):
         return turned(sl[i]['turn'], [0, 1, 0])[2]
@@ -292,7 +296,7 @@ def worth_a_look(d):
         hidden = sum(m[2] > nose[2] and math.hypot(m[0] - nose[0], m[1] - nose[1]) < .10 for m in mid)
         return hidden * .6 + 2 * barred(nose, .12, .12) - front(i) * 1.5 - sl[i]['open'][3] + .8 * min([math.dist(g, mid[i]) for g in grubs] + [1]) + (0 if .8 < mid[i][1] < 1.6 else 2)
     soldier = min((i for i, s in enumerate(sl) if s['size'] == 'soldier'), key=shown)
-    return pair, mid[pair], mid[pair], mid[soldier]
+    return end, mid[end], mid[lone], [a + .10 * b for a, b in zip(mid[soldier], turned(sl[soldier]['turn'], [0, 0, -1]))]
 
 
 def moments(name, n):
@@ -303,20 +307,22 @@ def moments(name, n):
         side = 1 if e[0] > 0 else -1
 
         def moment(t):
-            told = {'t': t, 'n': n, 'joins': end, 't0': .8, 'side': [side * .5, 0, .86]}
+            told = {'t': t, 'n': n, 'joins': end, 't0': .8, 'side': [side * .5, 0, .86], 'shiver': {'t': 16.4, 'at': [f[0], f[1], f[2] + .3]}}
             if t < 8:
                 k = way([(0, [e[0] + side * .20, e[1] + .26, e[2] + .72], [e[0], e[1] + .20, e[2]], 40), (3.2, [e[0] + side * .16, e[1] + .06, e[2] + .60], [e[0], e[1] + .05, e[2]], 38),
                          (8, [e[0] + side * .10, e[1] - .02, e[2] + .50], [e[0], e[1] + .03, e[2]], 36)], t)
             elif t < 14:
-                k = way([(8, [g[0] - .16, g[1] + .16, g[2] + .56], [g[0], g[1] + .10, g[2]], 36), (14, [g[0] + .14, g[1] + .06, g[2] + .42], [g[0], g[1] + .07, g[2]], 36)], t)
+                q = .06 if g[0] > 0 else -.06           # up along the long chain
+                k = way([(8, [g[0] * .9, g[1] + .05, g[2] + .58], [g[0] - q, g[1] + .06, g[2]], 36), (14, [g[0] * .93, g[1] + .30, g[2] + .46], [g[0] - q * .5, g[1] + .28, g[2]], 36)], t)
             else:
                 k = way([(14, [f[0] - .22, f[1] + .10, f[2] + .62], [f[0], f[1], f[2]], 38), (21, [f[0] + .10, f[1] + .02, f[2] + .46], [f[0], f[1] - .02, f[2]], 38)], t)
             return 'close', told, [k]
         return 21.0, moment, lambda t: ('One more joins: down over the others, and she hooks on at the end' if t < 8 else
-                                        "They hold on by the claws of their feet. Now and then one leg takes a new grip" if t < 14 else 'A soldier in the outside, her jaws open')
+                                        "They hold on by the claws of their feet. Now and then one leg takes a new grip" if t < 14 else 'A soldier in the outside' if t < 16.4 else 'Somebody comes near: they tremble, and the soldiers open their jaws')
     if name == 'day':                                   # somebody comes close: the curtain feels it, and a shiver goes through; at the end one long chain by herself
-        e = worth_a_look(data_())[1]
-        keys = DAY + [(21.5, [e[0] * .75, e[1] + .13, e[2] + .80], [e[0], e[1] + .12, e[2]], 40), (25, [e[0] * .8, e[1] + .10, e[2] + .72], [e[0], e[1] + .10, e[2]], 40)]
+        e = worth_a_look(data_())[2]
+        o = .09 if e[0] > 0 else -.09                   # the mass beside her, not the empty wall
+        keys = DAY + [(21.5, [e[0] * .8 - o, e[1] + .17, e[2] + .72], [e[0] - o, e[1] + .13, e[2]], 38), (25, [e[0] * .85 - o * .6, e[1] + .12, e[2] + .58], [e[0] - o * .6, e[1] + .10, e[2]], 38)]
         return 25.0, lambda t: ('day', {'t': t, 'n': n, 'shiver': {'t': 13.2, 'at': [-.25, 1.2, .7]}}, [way(keys, t)]), None
     if name == 'thickness':                             # the same curtain with 100, 250, 500 and 1,000 ants: each alone, far and near, then all four
         ns, each = (100, 250, 500, 1000), 6.0
