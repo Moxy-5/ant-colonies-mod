@@ -172,11 +172,11 @@ public final class CurtainRenderer {
         Minecraft mc = Minecraft.getInstance();
         Vec3 eye = event.getCamera().getPosition();
         boolean shaders = ShaderPacks.on();
-        double now = 0;
+        double now = clock(mc.level.getGameTime() + (double) event.getPartialTick().getGameTimeDeltaPartialTick(false), start);
+        VIEWS.values().forEach(v -> v.drawn = false);
         for (CurtainView view : VIEWS.values()) {
             LivingCurtain curtain = view.curtain;
             double away = Math.sqrt(curtain.distanceToSqr(eye));
-            view.drawn = false;
             AABB box = new AABB(curtain.position(), curtain.position()).inflate(2.7, 0.2, 2.7).expandTowards(0, 2.3, 0);
             if (away > REACH || !view.seen || curtain.level() != mc.level || !event.getFrustum().isVisible(box)) {
                 continue;
@@ -184,12 +184,29 @@ public final class CurtainRenderer {
             if (!MESHES.ready(shaders)) {
                 break;
             }
-            now = mc.level.getGameTime() + (double) event.getPartialTick().getGameTimeDeltaPartialTick(false);
             view.drawn = true;
             draw(view, eye, now, event.getProjectionMatrix(), mc.getWindow().getHeight(), shaders);
         }
         passMs = (System.nanoTime() - start) / 1.0E6F;
         CurtainMeter.end(VIEWS.keySet().iterator().next());
+    }
+
+    private static double real, lag;
+    private static long clockAt;
+
+    /**
+     * The game's time without its jumps: a slow server's time packet sets a player's clock back about once a second. After a jump the
+     * curtain goes on from where it was and comes round to the right time in the next seconds.
+     */
+    private static double clock(double time, long nano) {
+        double step = time - real, seconds = Math.min(0.25, (nano - clockAt) / 1.0E9);
+        if (step < 0 || step > 5) {
+            lag -= step;
+        }
+        lag = Math.abs(lag) > 12 ? 0.0 : lag * Math.exp(-seconds);
+        real = time;
+        clockAt = nano;
+        return time + lag;
     }
 
     private static final Matrix4f ROOM = new Matrix4f(), ANT = new Matrix4f(), SCREEN = new Matrix4f();
@@ -213,7 +230,7 @@ public final class CurtainRenderer {
         }
         CurtainMotion motion = curtain.motion();
         double seconds = now / 20.0;
-        int most = motion.most();
+        int most = motion.most(now);
         for (int k = 0; k < most; k++) {
             if (curtain.gone().get(k)) {
                 continue;
@@ -242,7 +259,7 @@ public final class CurtainRenderer {
                 boolean climbs = SPOT.onMass > 0;
                 String pose = climbs ? her.pose() : SPOT.gait == Gait.FALL ? "fall" : CurtainMeshes.WALK;
                 double time = climbs ? SPOT.walked : SPOT.gait == Gait.FALL ? seconds : SPOT.walked / her.size().stride;
-                add(her.size(), SPOT.at, SPOT.turn, pose, time, SPOT.gait == Gait.WALK, 0.95F, SPOT.at.distance(EYE), reach, zoom,
+                add(her.size(), SPOT.at, SPOT.turn, pose, time, SPOT.gait == Gait.WALK, Mth.lerp(SPOT.out, DEEP, 0.95F), SPOT.at.distance(EYE), reach, zoom,
                         view.light(SPOT.at.x, SPOT.at.y, SPOT.at.z));
             }
         }

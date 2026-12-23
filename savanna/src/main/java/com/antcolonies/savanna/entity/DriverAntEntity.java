@@ -117,6 +117,11 @@ public class DriverAntEntity extends DriverAnt {
         return entityData.get(DATA_CURTAIN);
     }
 
+    /** Her place in it. */
+    public int curtainPlace() {
+        return entityData.get(DATA_PLACE);
+    }
+
     /** She lets go for good: her place stays empty, and she falls, lands and runs off. */
     private void letGo() {
         int curtain = curtain();

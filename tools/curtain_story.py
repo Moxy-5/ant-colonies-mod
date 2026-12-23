@@ -77,6 +77,12 @@ def fright():
     r.save('fright')
 
 
+def shiver():                                          # a player on their own feet (eye 1.62 over the floor) walks up to the window
+    r = Reel('noon').cut((0, -58.38, 5.5, 180, 12)).say('wait 5', 'cmd gamemode creative', 'wait 5', 'cmd tick freeze')
+    r.still(10).go((0, -58.38, 2.4, 180, 14), 40).still(90)
+    r.save('shiver')
+
+
 def join(out, folders):
     pics = [p for f in folders for p in sorted(Path(f).glob('p*.png'))]
     lst = Path(out).with_suffix('.txt')
@@ -91,6 +97,6 @@ def join(out, folders):
 if __name__ == '__main__':
     if sys.argv[1] == 'write':
         for name in sys.argv[2:] or ['day', 'night', 'fright']:
-            {'day': day, 'night': night, 'fright': fright}[name]()
+            {'day': day, 'night': night, 'fright': fright, 'shiver': shiver}[name]()
     else:
         join(sys.argv[2], sys.argv[3:])

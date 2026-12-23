@@ -61,7 +61,9 @@ final class AntMesh implements AutoCloseable {
                 return first;
             }
             double round = t / seconds;
-            return first + (loop ? (float) ((round - Math.floor(round)) * count) : (float) (Math.clamp(round, 0.0, 1.0) * (count - 1)));
+            // (rounding must not reach the frame after the last: it has no next one)
+            return loop ? Math.min(first + (float) ((round - Math.floor(round)) * count), Math.nextDown((float) (first + count)))
+                    : first + (float) (Math.clamp(round, 0.0, 1.0) * (count - 1));
         }
     }
 

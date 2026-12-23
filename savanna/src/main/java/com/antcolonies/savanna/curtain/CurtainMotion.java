@@ -30,6 +30,8 @@ public final class CurtainMotion {
         public float since;
         /** 1 on the hanging mass, which sways; 0 on roof, wall and floor. */
         public float onMass;
+        /** Of those who climb about: 1 on the outside of the mass, 0 still among the ants in it. */
+        public float out;
     }
 
     /** Where the ways out are ({@link CurtainRoom}'s two burrows): in the side walls, towards the back, just under the roof. */
@@ -47,6 +49,8 @@ public final class CurtainMotion {
     private static final float GRAVITY = 8.0F, FASTEST = 3.2F;
     /** From the fright (seconds): the first go back up, and the last set off this much later. */
     static final float CALM = 12.0F, CALM_SPREAD = 12.0F;
+    /** After this all are back up under a mended roof block (seconds). */
+    private static final float MENDING = 13.0F;
     /** After this everybody is home again (seconds). */
     public static final float DROP_OVER = CALM + CALM_SPREAD + 16.0F;
     /** The floor in the middle is the queen's: half her place's length and width (blocks). */
@@ -115,8 +119,18 @@ public final class CurtainMotion {
     }
 
     /** How many places have anybody to work out at all. */
-    public int most() {
-        return Math.min(plan.slots.size(), Math.max(state.from(), state.to()));
+    public int most(double now) {
+        return Math.min(plan.slots.size(), settled(now) ? state.to() : Math.max(state.from(), state.to()));
+    }
+
+    /** When the last of a change was in or out (game time; the longest way takes about 6.4 seconds). */
+    private double done() {
+        return state.from() == state.to() ? Double.NEGATIVE_INFINITY : state.changeAt() + (spread(state.to() - state.from()) + 6.5) * 20.0;
+    }
+
+    /** How many are there for good at {@code then}, for somebody who sets off over them. */
+    private int steady(double then) {
+        return Math.min(plan.slots.size(), then < state.changeAt() ? state.from() : then < done() ? Math.min(state.from(), state.to()) : state.to());
     }
 
     /** How long a change of so many ants takes until the last has set off (seconds). */
@@ -124,7 +138,7 @@ public final class CurtainMotion {
         return Math.clamp(Math.abs(change) * 0.05F, 1.0F, 14.0F);
     }
 
-    /** Whether the last change is done, everybody hanging or gone (the longest way takes about 9 seconds). */
+    /** Whether the last change is done, everybody hanging or gone and who climbs about on the mass too. */
     public boolean settled(double now) {
         return !state.dropping() && (now - state.changeAt()) / 20.0 > spread(state.to() - state.from()) + 12.0;
     }
@@ -134,8 +148,14 @@ public final class CurtainMotion {
         if (state.dropping() && now >= state.dropAt()) {
             dropped(k, (float) ((now - state.dropAt()) / 20.0), spot);
         } else {
-            filling(k, now, spot);
+            filling(k, now, state.dropping() ? state.before() : state.missing(), spot);
         }
+    }
+
+    /** Whether a passer who set off then finds no curtain there. */
+    private boolean rooflessAt(Slot slot, double setOff, boolean fled) {
+        int cell = rootCell(slot);
+        return ((fled ? state.before() : state.missing()) >> cell & 1) != 0 || state.mendedAt()[cell] != CurtainState.NEVER && setOff < state.mendedAt()[cell] + MENDING * 20.0F;
     }
 
     private boolean roofless(Slot slot) {
@@ -151,20 +171,20 @@ public final class CurtainMotion {
         return CurtainState.roofCell(top.at().x, top.at().z);
     }
 
-    private void filling(int k, double now, Spot spot) {
+    private void filling(int k, double now, int missing, Spot spot) {
         Slot slot = plan.slots.get(k);
         int from = Math.min(state.from(), plan.slots.size()), to = Math.min(state.to(), plan.slots.size());
-        if (k >= Math.max(from, to) || roofless(slot)) {
+        if (k >= Math.max(from, to) || (missing >> rootCell(slot) & 1) != 0) {
             spot.gait = Gait.GONE;
             return;
         }
-        if (k < Math.min(from, to) && state.mended() != 0 && (state.mended() >> rootCell(slot) & 1) != 0) {
-            float s = (float) ((now - state.mendedAt()) / 20.0) - 6.0F * hash(k, 3);
-            coming(slot, s, spot);
-            return;
-        }
         if (k < Math.min(from, to)) {
-            hang(slot, spot);
+            long mended = state.mendedAt()[rootCell(slot)];
+            if (mended != CurtainState.NEVER) {
+                coming(slot, (float) ((now - mended) / 20.0) - 6.0F * hash(k, 3), spot);
+            } else {
+                hang(slot, spot);
+            }
             return;
         }
         float since = (float) ((now - state.changeAt()) / 20.0), spread = spread(to - from);
@@ -267,13 +287,12 @@ public final class CurtainMotion {
         double t = then / 20.0 + round * hash(i, 102);
         long turn = (long) Math.floor(t / round);
         double setOff = then - (t - turn * round) * 20.0;
-        // (who set off before a change goes on among the ants of then, so nobody blinks out)
-        int hanging = Math.min(setOff < state.changeAt() ? state.from() : Math.min(state.from(), state.to()), plan.slots.size());
+        int hanging = steady(setOff);           // (who set off before a change goes on among the ants of then, so nobody blinks out)
         if (i >= hanging / PASSING || setOff < state.passingFrom()) {
             return null;
         }
         Slot slot = plan.slots.get((int) (hash((int) turn * 31 + i, 103) * plan.slots.size()));
-        if (slot.index() >= hanging || slot.layer() == CurtainPlan.Layer.CORE || roofless(slot)) {
+        if (slot.index() >= hanging || slot.layer() == CurtainPlan.Layer.CORE || rooflessAt(slot, setOff, fled)) {
             return slot;
         }
         passing(slot, i, t - turn * round, spot);
@@ -283,19 +302,38 @@ public final class CurtainMotion {
         return slot;
     }
 
-    /** The {@code i}th of those who climb about over the mass ({@link CurtainPlan#climbers}); null when there are fewer. */
+    /**
+     * The {@code i}th of those who climb about over the mass ({@link CurtainPlan#climbers}); null when there are fewer. When the
+     * number of ants changes, those of then go in among the hanging ants, and the new ones come out from among them.
+     */
     public CurtainPlan.Climber climber(int i, double now, Spot spot) {
         spot.gait = Gait.GONE;
         boolean fled = state.dropping() && now >= state.dropAt();
-        var some = plan.climbers.floorEntry(Math.min(state.from(), state.to()));
+        double then = fled ? state.dropAt() : now;
+        var was = plan.climbers.floorEntry(state.from());
+        var will = plan.climbers.floorEntry(state.to());
+        boolean same = was == null ? will == null : will != null && was.getKey().equals(will.getKey());
+        boolean old = !same && then < state.changeAt() + 80;
+        var some = old ? was : will;
         if (some == null || i >= some.getValue().size()) {
             return null;
         }
         CurtainPlan.Climber her = some.getValue().get(i);
-        double round = climbed(her, i, fled ? state.dropAt() : now);
+        float out = old ? 1.0F - (float) ((then - state.changeAt()) / 20.0) + 3.0F * hash(i, 401) : 1.0F;
+        double from = same || old ? Double.NEGATIVE_INFINITY : done();
+        for (long mended : state.mendedAt()) {
+            from = Math.max(from, mended == CurtainState.NEVER ? Double.NEGATIVE_INFINITY : mended + MENDING * 20.0);
+        }
+        from = Math.max(from, state.passingFrom() == CurtainState.NEVER ? Double.NEGATIVE_INFINITY : state.passingFrom());
+        out = Math.min(out, (float) ((then - from) / 20.0) - 4.5F * hash(i, 402));
+        if (out <= 0 || (fled ? state.before() : state.missing()) != 0) {
+            return her;                             // (under a hole in the roof a part of the mass she climbs on may not be there)
+        }
+        double round = climbed(her, i, then);
         her.at(round, spot.at, spot.turn);
-        if (state.missing() != 0 && (state.missing() & ~state.fell() | state.mended()) != 0) {
-            return her;                             // a part of the mass she climbs on may not be there
+        spot.out = Math.min(1.0F, out);
+        if (spot.out < 1.0F) {
+            spot.at.sub(spot.turn.transform(up.set(0, 0.16F * (1.0F - spot.out), 0)));
         }
         spot.gait = Gait.WALK;
         spot.onMass = 1.0F;
@@ -333,11 +371,13 @@ public final class CurtainMotion {
 
     private void passing(Slot slot, int i, double since, Spot spot) {
         Way way = wayFromHole(slot);
-        float d = (float) since * slot.size().pace * BRISK, end = way.length() - SETTLE - 0.02F, rest = 0.6F * hash(i, 104);
+        float d = (float) since * slot.size().pace * BRISK, end = way.length() - SETTLE - 0.02F, rest = 0.35F + 0.5F * hash(i, 104);
         if (d < end) {
             follow(way, slot, d, true, spot);
-        } else if (d < end + rest) {
+        } else if (d < end + rest) {            // she looks round and turns about
             follow(way, slot, end, true, spot);
+            float u = Math.clamp((d - end) / rest * 1.6F - 0.3F, 0.0F, 1.0F);
+            spot.turn.rotateY((float) Math.PI * u * u * (3.0F - 2.0F * u));
             spot.gait = Gait.STAND;
         } else if (d < 2 * end + rest) {
             follow(way, slot, 2 * end + rest - d, false, spot);
@@ -481,7 +521,7 @@ public final class CurtainMotion {
     /** {@code t} seconds after the fright. */
     private void dropped(int k, float t, Spot spot) {
         Slot slot = plan.slots.get(k);
-        int n = most();
+        int n = Math.min(plan.slots.size(), Math.max(state.from(), state.to()));
         boolean stays = k < Math.min(state.to(), plan.slots.size()) && !roofless(slot);
         float homeward = CALM + CALM_SPREAD * k / Math.max(1, n) + hash(k, 13);
         filling0(k, spot);
@@ -589,10 +629,7 @@ public final class CurtainMotion {
 
     /** Where she was when the fright came. */
     private void filling0(int k, Spot spot) {
-        filling(k, state.dropAt(), spot);
-        if (spot.gait == Gait.GONE && k < Math.min(state.from(), state.to()) && (state.fell() >> rootCell(plan.slots.get(k)) & 1) != 0) {
-            hang(plan.slots.get(k), spot);      // the block over her is the one just broken: she falls with the rest
-        }
+        filling(k, state.dropAt(), state.before(), spot);
     }
 
     /** The innermost round about the queen (blocks); the outermost goes to the hollow's corners. */

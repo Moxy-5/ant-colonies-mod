@@ -1,0 +1,98 @@
+# written by tools/curtain_story.py
+cmd time set noon
+cmd weather clear
+cmd gamerule doDaylightCycle false
+view 6
+lens 70
+camera 0 -60 9.5 180 2
+wait 10
+cmd execute positioned 0 -60 5 rotated 180 0 run antcolonies curtain room
+wait 100
+camera 0 -58.38 5.5 180 12
+wait 5
+cmd gamemode creative
+wait 5
+cmd tick freeze
+burst p000 10 1
+camera 0.000 -58.380 5.494 180.000 12.004
+burst p001 1 1
+camera 0.000 -58.380 5.478 180.000 12.014
+burst p002 1 1
+camera 0.000 -58.380 5.450 180.000 12.032
+burst p003 1 1
+camera 0.000 -58.380 5.413 180.000 12.056
+burst p004 1 1
+camera 0.000 -58.380 5.367 180.000 12.086
+burst p005 1 1
+camera 0.000 -58.380 5.312 180.000 12.121
+burst p006 1 1
+camera 0.000 -58.380 5.248 180.000 12.162
+burst p007 1 1
+camera 0.000 -58.380 5.178 180.000 12.208
+burst p008 1 1
+camera 0.000 -58.380 5.100 180.000 12.258
+burst p009 1 1
+camera 0.000 -58.380 5.016 180.000 12.312
+burst p010 1 1
+camera 0.000 -58.380 4.926 180.000 12.371
+burst p011 1 1
+camera 0.000 -58.380 4.830 180.000 12.432
+burst p012 1 1
+camera 0.000 -58.380 4.731 180.000 12.496
+burst p013 1 1
+camera 0.000 -58.380 4.627 180.000 12.563
+burst p014 1 1
+camera 0.000 -58.380 4.519 180.000 12.633
+burst p015 1 1
+camera 0.000 -58.380 4.409 180.000 12.704
+burst p016 1 1
+camera 0.000 -58.380 4.296 180.000 12.777
+burst p017 1 1
+camera 0.000 -58.380 4.182 180.000 12.851
+burst p018 1 1
+camera 0.000 -58.380 4.066 180.000 12.925
+burst p019 1 1
+camera 0.000 -58.380 3.950 180.000 13.000
+burst p020 1 1
+camera 0.000 -58.380 3.834 180.000 13.075
+burst p021 1 1
+camera 0.000 -58.380 3.718 180.000 13.149
+burst p022 1 1
+camera 0.000 -58.380 3.604 180.000 13.223
+burst p023 1 1
+camera 0.000 -58.380 3.491 180.000 13.296
+burst p024 1 1
+camera 0.000 -58.380 3.381 180.000 13.367
+burst p025 1 1
+camera 0.000 -58.380 3.273 180.000 13.437
+burst p026 1 1
+camera 0.000 -58.380 3.169 180.000 13.504
+burst p027 1 1
+camera 0.000 -58.380 3.070 180.000 13.568
+burst p028 1 1
+camera 0.000 -58.380 2.974 180.000 13.629
+burst p029 1 1
+camera 0.000 -58.380 2.884 180.000 13.688
+burst p030 1 1
+camera 0.000 -58.380 2.800 180.000 13.742
+burst p031 1 1
+camera 0.000 -58.380 2.722 180.000 13.792
+burst p032 1 1
+camera 0.000 -58.380 2.652 180.000 13.838
+burst p033 1 1
+camera 0.000 -58.380 2.588 180.000 13.878
+burst p034 1 1
+camera 0.000 -58.380 2.533 180.000 13.914
+burst p035 1 1
+camera 0.000 -58.380 2.487 180.000 13.944
+burst p036 1 1
+camera 0.000 -58.380 2.450 180.000 13.968
+burst p037 1 1
+camera 0.000 -58.380 2.422 180.000 13.986
+burst p038 1 1
+camera 0.000 -58.380 2.406 180.000 13.996
+burst p039 1 1
+camera 0.000 -58.380 2.400 180.000 14.000
+burst p040 1 1
+burst p041 90 1
+quit

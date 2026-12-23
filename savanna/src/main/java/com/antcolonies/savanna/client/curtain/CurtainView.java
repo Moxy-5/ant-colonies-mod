@@ -6,6 +6,7 @@ import com.antcolonies.savanna.curtain.CurtainMotion;
 import com.antcolonies.savanna.curtain.CurtainPlan;
 import com.antcolonies.savanna.curtain.CurtainPlan.Slot;
 import com.antcolonies.savanna.curtain.LivingCurtain;
+import com.antcolonies.savanna.entity.DriverAntEntity;
 import com.antcolonies.savanna.entity.DriverAntQueenEntity;
 
 import net.minecraft.core.BlockPos;
@@ -82,6 +83,7 @@ final class CurtainView {
         }
         findQueen(level);
         countOpen();
+        boxes(level);
         boolean canSee = look(level, eye);
         unseen = canSee ? 0 : unseen + 1;
         seen = unseen < 4;
@@ -104,6 +106,30 @@ final class CurtainView {
         }
     }
 
+    /** The real ants' boxes go where they are drawn, so that a blow aimed at one hits her. */
+    private void boxes(Level level) {
+        if (curtain.real() == 0) {
+            return;
+        }
+        CurtainMotion motion = curtain.motion();
+        double now = level.getGameTime();
+        for (DriverAntEntity ant : level.getEntitiesOfClass(DriverAntEntity.class, curtain.getBoundingBox().inflate(3.0, 2.5, 3.0), a -> a.curtain() == curtain.getId())) {
+            if (ant.curtainPlace() >= plan.slots.size()) {
+                continue;
+            }
+            motion.place(ant.curtainPlace(), now, SPOT);
+            if (SPOT.gait != CurtainMotion.Gait.GONE && SPOT.onMass > 0) {
+                float draw = drawnIn(SPOT.at, now) * SPOT.onMass;
+                CurtainRenderer.sway(plan.motion, SPOT.at, SPOT.turn, now / 20.0, SPOT.onMass);
+                CurtainRenderer.pull(plan.motion, SPOT.at, draw);
+                Vec3 at = curtain.toWorld(SPOT.turn.transform(new Vector3f(0, plan.slots.get(ant.curtainPlace()).size().middle, 0)).add(SPOT.at));
+                ant.setPos(at.x, at.y - ant.getBbHeight() / 2.0, at.z);
+            }
+        }
+    }
+
+    private static final CurtainMotion.Spot SPOT = new CurtainMotion.Spot();
+
     private void findQueen(Level level) {
         if ((curtain.tickCount & 15) == 0 || queen != null && queen.isRemoved()) {
             queen = level.getEntitiesOfClass(DriverAntQueenEntity.class, new AABB(curtain.position(), curtain.position()).inflate(1.0),
@@ -115,7 +141,7 @@ final class CurtainView {
     }
 
     void shiver(double when, Vector3f from) {
-        if (when - shiverAt > 40) {
+        if (when - shiverAt > 105) {            // (the last one has died out)
             shiverAt = when;
             // it begins at the ant nearest to who came
             float nearest = Float.MAX_VALUE;
