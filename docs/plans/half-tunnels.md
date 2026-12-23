@@ -21,10 +21,9 @@ The user's idea: ants and termites take blocks apart cube by cube (4 pixels) and
 Cubes stay off for every species until 7.
 
 ## The waves and the helpers
-- **Wave 1, four helpers:** builder A piece 1, builder B piece 2 then the rescue hold and "Still With Me?" (6), designer C the cube design (3, 4, 5: how kept, drawn, lit, walked, and what it costs with hundreds of blocks), critic D tries to
-  break that design. The user can try the legs-in walk, the bundle and the rescue after this wave.
-- **Wave 2, five helpers:** builders for 3, 4 and 5 (5 starts on 3's and 4's agreed method names), a reviewer who hunts bugs in all of it, a tester who measures speed and save and load.
-- **Wave 3, with Astra:** her branch joined first, then piece 7 by one builder and one reviewer. `Nest` has one writer at a time.
+- **Now, six linked sessions with ten helpers:** the legs-in walk; the bundle, the rescue hold and "Still With Me?"; the cube block; the "does she fit?" rules; a scout who plans the walking on paper; a rehearsal of joining Astra's branch. The starting session checks each result before joining the branches.
+- **Then the walking,** by one builder with one bug hunter, after `half-tunnels-walking.md` (the scout's plan). It asks its own rule, whether an 8 by 8 pixel place is free, and not `fits` or `joined`: those say no to wide loads on slopes and yes in shafts. On the usual slope she starts leaning 7 pixels before the first step.
+- **Then, with Astra:** her branch joined, a joint review, and the nest and digging (piece 7) by one builder and one reviewer. `Nest` has one writer at a time. To settle before colonies live in the tunnels: insects cannot fight in them with today's code.
 - Claude (this session) writes the briefs, looks at every result, joins the branches and answers for the whole. One writer for each set of files; each builder in its own copy.
 
 ## Checks

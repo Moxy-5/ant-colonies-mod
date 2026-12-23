@@ -120,3 +120,9 @@ Not looked at: carrying a hurt nestmate, brood or grass; wounded ones; the Matab
 
 **"Still With Me?"** (`film still`): she lays her sister down, lets go, steps back, walks round to her head, bends and touches it with her feelers, waits; the wounded one lifts her head a little and one feeler to meet hers; two more touches, and she goes. She carries her head first, so she has to walk round to reach her head: 4 s of the 14. The feelers come within 0.06 px of her head; no foot more than 0.35 off its spot. The answer and its timing are invented; that nestmates touch the wounded with their feelers is real (Frank et al. 2017, 2018).
 - In the game: a colony doing this for every rescue would hold a rescuer about 9 s longer; a pick to make: always, or only when nothing presses.
+
+## Correction: the foot of the usual slope
+
+The slope film left out the 4 pixels of soil under the first step (found by the fit-rules session), so the usual slope's numbers in the tables above were too good. With the soil back a body went 0.67 into the step (written above: 0.35), a load 0.64 (0.26), legs 0.44 (0.26), and the wounded one 0.40 (0.22).
+
+No wider cut is needed: she only has to start leaning 7 pixels before the first step instead of 5. Then body 0.13, legs 0.28, load 0.03, feet 0.44 off their spots at most. At 9 pixels nothing touches, but her feet slip 1.3 to 1.5. With the wounded one in her jaws the same: 0.00 for her, 0.13 for a body. The steep slope keeps its 5 pixels (feet 0.65 off, 1.84 with 7); with the soil back it is body 0, legs 0.27, load 0.05. The builder of the slopes in the game takes these over.

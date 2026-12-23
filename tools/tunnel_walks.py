@@ -522,7 +522,7 @@ def passing():
 def stairs(share=1.2, run=8, load=True, hurt=False):
     """Up a slope of 4 pixel steps with ten termites in her jaws; an empty-handed one follows."""
     n = 5
-    real, free = [(80, 4), (24, 4)], [(0, 8, 4, 12, 20, 72)]
+    real, free = [(80, 4), (24, 4)], [(0, 8, 4, 12, 24, 72)]
     for i in range(n):
         z, y = 24 - i * run, 8 + 4 * i
         real += [(z, y), (z - run, y)]
@@ -532,7 +532,7 @@ def stairs(share=1.2, run=8, load=True, hurt=False):
     free.append((0, 8, y, y + 8, -56, z + 4))
     g = Boxes(free, (-12, 8, 0, 48, -56, 72))
     up = 4 / run
-    way = Way([(80, 4), (24 + 5, 4), (24 + (n - 1) * -run - 1, y + .3), (24 + (n - 1) * -run - 8, y), (-90, y)], [6, 6, 4])
+    way = Way([(80, 4), (24 + (7 if run > 4 else 5), 4), (24 + (n - 1) * -run - 1, y + .3), (24 + (n - 1) * -run - 8, y), (-90, y)], [6, 6, 4])
     a = Climber('a', share, way, Timing((0, 14, 5.5), (12, 80, 5.5)), g, real, 4, 1)
     b = Climber('b', 1.0, way, Timing((0, -4, 5.5), (12, 62, 5.5)), g, real, 4, 1)
     if hurt:
