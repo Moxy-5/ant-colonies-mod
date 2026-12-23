@@ -993,7 +993,7 @@ public final class DriverHome {
     public List<UUID> atWork() {
         List<UUID> all = new ArrayList<>();
         all.add(places.stream().filter(p -> p.side >= 0).map(p -> p.digger).findFirst().orElse(null)); // (she has struck already)
-        all.add(carrying.isEmpty() ? null : carrying.keySet().iterator().next());
+        all.add(carrying.entrySet().stream().max(java.util.Comparator.comparingLong(e -> e.getValue().until)).map(Map.Entry::getKey).orElse(null)); // (who loaded last has the longest way before her)
         return all;
     }
 
