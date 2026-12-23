@@ -365,7 +365,8 @@ def ring(boss):
         c = T.dot(f, T.unit((x, 0, z)))
         return .11 * T.smooth((c - .45) / .5) - .05 * T.smooth((-c - .2) / .6)
     fd, L = Field(41, rooms=rooms(boss, T1)), []
-    crews = ((26, B.ring(.86, .98), ('small',), .46, True), (74, B.ring(1.0, 1.26), ('small', 'small', 'medium'), .43, False), (72, B.ring(1.26, 1.8), ('small', 'medium', 'medium'), .5, False),
+    ragged = lambda r: (lambda x, z: (x * (1 + .10 * math.sin(5 * math.atan2(z, x) + 1) + .06 * math.sin(11 * math.atan2(z, x))), z * (1 + .10 * math.sin(5 * math.atan2(z, x) + 1) + .06 * math.sin(11 * math.atan2(z, x)))))(*B.ring(.90, 1.16)(r))  # noqa: E731
+    crews = ((26, B.ring(.86, .98), ('small',), .46, True), (80, ragged, ('small', 'small', 'medium'), .43, False), (72, B.ring(1.26, 1.8), ('small', 'medium', 'medium'), .5, False),
              (7, B.ring(1.5, 1.95, a0=60, a1=200), ('soldier',), .5, False))
     for n, place, kinds, room, runs in crews:
         for i in range(n):
@@ -588,13 +589,13 @@ def rider(boss):
 
 @shot
 def under(boss):
-    return count(boss, 'under', ('l1', 'l3'), None, 5, 0, 26, 15, leave=('l1',))
+    return count(boss, 'under', ('l1',), None, 4, 0, 30, 15, leave=('l1',))
 
 
 @shot
 def slip(boss):
     """When it sinks they all come nearer at once."""
-    return count(boss, 'slip', ('l1', 'l3', 'l2'), None, 7, 2, 44, 16, foot=5, nerve=lambda t, x, z: -.09 * T.ease(t, 1.9 + .2 * x, 3.4 + .2 * x))
+    return count(boss, 'slip', ('l1', 'l3', 'l2'), None, 7, 2, 44, 16, foot=5, taken=[(.10, .62, .20), (.24, .78, .22), (.36, .95, .24)], nerve=lambda t, x, z: -.09 * T.ease(t, 1.9 + .2 * x, 3.4 + .2 * x))
 
 
 @shot
@@ -637,4 +638,18 @@ def fold(boss):
         if q:
             k = r()
             L.append(watcher(fd, kind, *q, T1, stir=.010, nerve=lambda t, x, z, k=k: .05 * T.ease(t, .2 + k, 1.6 + k)))
+    return play(L)
+
+
+@shot
+def dare(boss):
+    """The ring from down in its front row: nobody goes in."""
+    T1 = seconds('dare')
+    fd, L = Field(20, taken=[(.80, 1.52, .42), (.62, 1.2, .34), (.45, .80, .22)], rooms=rooms(boss, T1)), []
+    for n, place, kinds, room in ((60, B.ring(.86, 1.12), ('small', 'small', 'medium'), .5), (50, B.ring(1.12, 1.7), ('small', 'medium', 'medium'), .55)):
+        for _ in range(n):
+            kind = kinds[int(fd.r() * len(kinds)) % len(kinds)]
+            q = fd.find(kind, place, room)
+            if q:
+                L.append(watcher(fd, kind, *q, T1))
     return play(L)

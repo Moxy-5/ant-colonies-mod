@@ -4,7 +4,7 @@
     python tools/fight_tarantula.py film [OUT.mp4] [shot,shot | all] [width] [fps]        1280 wide and 60 a second when not told; a quick draft: film x.mp4 all 640 20
     python tools/fight_tarantula.py stills OUT.jpg [shot,shot | all] [n] [width]          n pictures of every shot on one sheet (3 of 640)
     python tools/fight_tarantula.py at OUT.jpg SHOT second [second ...] [w=960]           these moments (seconds since the shot began)
-    python tools/fight_tarantula.py near OUT.jpg SHOT second X,Y,Z X,Y,Z [fov]            another camera on that moment: from, to (world blocks); several moments: 1.2,1.3,1.4
+    python tools/fight_tarantula.py near OUT.jpg SHOT second X,Y,Z X,Y,Z [fov]            another camera on that moment: from, to (world blocks); several moments: 1.2,1.3,1.4; 640 wide
     python tools/fight_tarantula.py check [shot,shot | all]                               bodies in each other, feet that slide, who is under the ground
 
 The land and the player: fight_tarantula_site.js. The kit: march_moments/_tarantula.py. The shots, the cameras and the light: march_moments/_tarantula_shots.py.
@@ -219,7 +219,7 @@ if __name__ == '__main__':
         sheet(pictures([(a[2], [float(v) for v in a[3:] if '=' not in v], None)], w), a[1])
     elif a and a[0] == 'near':
         cam = {'from': [float(v) for v in a[4].split(',')], 'to': [float(v) for v in a[5].split(',')], 'fov': float(a[6]) if len(a) > 6 else 30}
-        sheet(pictures([(a[2], [float(v) for v in a[3].split(',')], cam)]), a[1])
+        sheet(pictures([(a[2], [float(v) for v in a[3].split(',')], cam)], 640), a[1])
     elif a and a[0] == 'check':
         importlib.import_module('_tarantula_check').check([s for s in shots(names(a[1]) if len(a) > 1 else None)], act)
     else:

@@ -479,6 +479,7 @@ class Bug(da.Ant):
         self.long = LONG[kind] * size
         if label.split('.')[-1] == 'young':
             self.name, self.png = 'ant_young', _coat(self.png, (52, 20, 12), (255, 158, 92))
+            self.bright = 5.0
         elif label.split('.')[-1] == 'broken':
             self.name, self.broken = 'ant_broken', 'l'
             _old(self)
