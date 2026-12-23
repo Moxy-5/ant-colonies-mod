@@ -27,6 +27,7 @@ Written 23 December 2026 by the session that led the driver ants until now, for 
 | Scale | 1 block is 16 pixels is 30 mm of ant |
 | Cubes | 4 pixels, 64 to a block, one 64 bit number: bit = x + 4 z + 16 y, set = soil still there (`CubeMask`) |
 | Pay | 5 points a cube, 64 a pellet, the rest (under 64) kept by the colony |
+| Digging | **the swipe** (the user's idea, film approved 23 December): one bite, then a flurry of the front legs; whole cubes go from the wall and only crumbs fly. Others carry the loose soil out while the digger stays at the wall. Section "How they dig" |
 | News | `SHAPE_DUG` when a job's shape is done, `BLOCK_DUG` only when all 64 are gone |
 | Tunnels | 8 by 8 pixels; slopes 1 up for 2 along, steep 1 for 1, shafts; the shapes are in `CubeShape` |
 | Fit | "does not fit" is a hard no in the route search, never a preference in `walkHabits` (those are dropped and searched again) |
@@ -47,7 +48,7 @@ Walking, legs out, in block pixels (16 to a block), from the chosen models and `
 
 - Small, medium and soldier walk through 8 by 8 with their legs out, and pass each other. They do not need the legs-in walk; one line in a body plan turns it on if it is ever wanted.
 - **The queen cannot use a small tunnel:** 22 pixels long, she gets round no bend, and she fills the width. Her way in and her room must be at least a whole block wide and tall, with wide turns. Not measured in a bend.
-- One cube (4 pixels) is longer than a medium worker. So several bites loosen one cube; how many follows from her size.
+- One cube (4 pixels) is longer than a medium worker. So whole cubes never fly and are never carried: they break into crumbs (see "How they dig").
 - Film speeds are slow for the game (a tunnel of ten blocks takes 45 seconds). The game's speeds are not decided. If you change them, the stride must follow, or feet slide.
 
 ## Facts that shape the design
@@ -57,9 +58,26 @@ From `docs/research/driver-ants.md`, where the sources are:
 - **A new colony is an old one that splits:** queen and workers arrive together. There is no lone founding queen who digs. So a colony starts with a queen and a band of workers.
 - Nests are mostly at the foot of a tree, with roots laid bare; queen 20 to 50 cm down. Much soil is brought up. They stay for days or weeks, then move.
 - Eggs, grubs and pupae of every age lie side by side. Small workers do most of the digging; the soldiers' jaws are wrong for it, so soldiers guard.
-  This rubs against the user's "bigger ants dig more". Proposal: medium bites off more than small; soldiers guard and may help with hard soil. Tell the user, do not decide it silently.
+  The user's own rule is "bigger ants dig more". Settled with them on 22 December: a medium clears more a swipe than a small one, and a soldier only now and then cracks out a chunk with her jaws. See "How they dig".
 - They are blind: feelers and touch lead them. Two colonies turn away from each other.
 - There are no true castes, one run of sizes: sizes should overlap, and an ant keeps her size for life.
+
+## How they dig: the swipe
+
+The user's idea of 22 December, because biting soil out a mouthful at a time was too slow for them. They saw the film on 23 December: "Its perfect!". **A game clip should match it.**
+It takes the place of the old bite, pull and carry as the normal way to dig. Cubes, tunnels and pay stay as they are.
+
+- Film, tool and note are on the branch `driver-ants-swipe`: `docs/plans/driver-ants-ten/swipe.md` has every time, place and piece.
+- **The digger** feels the wall, bites once, strikes with her front legs on four standing feet. The cubes go 1.30 seconds after the bite; the crumbs land in a loose pile behind her. She stays at the wall.
+- **The carrier** packs a load from the pile, backs off, turns and carries it out. Digging does not wait for her.
+- **Cubes a swipe:** small 1, medium 2 (one above the other, at one moment), a soldier now and then a chunk of 4 with her jaws. Only the medium one is filmed.
+- **Pace:** a bite about every 5 seconds. A block of small tunnel is 16 cubes, so about 40 seconds for one medium digger.
+- **Loads:** 64 points a pellet at 5 a cube is about 13 cubes a load, so a block of small tunnel is a little over one load. `CubeDig.dig` takes several cubes in one call and needs no change.
+  With the heap five blocks away, a carrier at the film's pace is gone about 45 seconds, so one medium digger keeps one or two carriers busy. Worked out, not tried.
+- **The aim:** the first rooms done within one Minecraft day (20 minutes).
+- **The old jaw pull** (`digging.md`) stays as a rare moment for hard soil or roots.
+- **Honest about it:** the swipe is borrowed from Saharan silver ants. For African driver ants only carrying in the jaws was found.
+- Paces and cubes a swipe are Claude's picks and may change if they play badly. **Not known:** how many crumbs the game can draw when many dig at once, and how much of it shows on so small an ant.
 
 **What the shared colony code cannot do yet:** a colony cannot move (`Colony.center` is final); there is no pupa stage; nothing hunts wild animals for a colony; another colony's insect counts as a foe
 (`Fights.isFoe`), so keep driver ants far from termite mounds and Matabele nests. The bees move house with a book of their own (`bee/HiveBook`): the pattern to look at for moving day.
@@ -82,6 +100,7 @@ From `docs/research/driver-ants.md`, where the sources are:
 | `claude/walking-scout-4608f5` | the walking plan | done; the plan is copied to `docs/plans/half-tunnels-walking.md` here |
 | `claude/ants-walks-597fe8`, `ants-standing-1a3e5d`, `ants-greeting-07f001`, `ants-guard-d05e87`, `ants-baby-81b689`, `ants-feeding-cd46d4`, `ants-queen-18d0a3`, `ants-digging-16fda5`, `ants-bite-024793`, `ants-hurt-138c9d` (all `claude/`) | the ten films: a tool, a note and an mp4 each, no other file | done, not merged |
 | `claude/legs-in-02c7c5`, `claude/bundle-rescue-399d6c` | Matabele: legs drawn in; termite bundle, rescue, "Still With Me?" | done; **wait for Astra**, not for the game now |
+| `driver-ants-swipe` | the swipe dig: tool, note and film | done, approved by the user, not merged |
 | `claude/join-rehearsal-874254` | trial of joining Termites 2.0 with `master` | **never merge**; its report holds the steps and the questions for Astra |
 
 What each session wanted others to know is in `notes/` beside this page.
@@ -116,10 +135,12 @@ Branch `driver-ants-bodies`, from `claude/driver-ant-films`.
 ### Part 2. The ten films as game clips
 Branch `driver-ants-clips`, from `claude/driver-ant-films`.
 - Bring in the ten films' tools, only these two files of each branch: `git checkout origin/claude/ants-<...> -- tools/driver_ants_<name>.py docs/plans/driver-ants-ten/<name>.md`.
+  And the swipe dig, which came later: `git checkout origin/driver-ants-swipe -- tools/driver_ants_swipe.py docs/plans/driver-ants-ten/swipe.md`.
 - One script, `tools/driver_ant_clips.py`, writes the four animation files (and the grub's). Read how `tools/matabele_anims.py` does it, and `docs/ANIMATION-GUIDE.md`. You own the animation files and `tools/driver_ant_clips.py`, nothing in `src/main/java`.
 - **First, and pushed at once, because part 1 waits for it:** `walk_slow`, `walk`, `walk_fast`, `idle`, `turn_l`, `turn_r`, `death` for small, medium, soldier; `walk`, `idle`, `death` for the queen. The shared code reads each walk's stride and speeds from the clip's timeline (`stride`, `swap`, `speeds`; see `matabele_minor.animation.json`), and also looks for walks with a lost leg.
-- Then the pieces: clean a feeler, feel about, greet (long and short), guard (rear up, hold, ask, come down), lift, carry alone, carry as a pair, set down, feed and be fed, beg, lay an egg, dig (feel, bite, pull, give, carry, drop, wipe), bite and hold, limp.
-- The films move real points in space; a clip only turns bones. Whatever needs two bodies to meet (greeting, pair carrying, feeding) needs a list for the builder: who stands where, which way, at which second. Write it as `docs/plans/driver-ants-game/clips.md`, with each clip's **reason to play** (each film's note names one; never a random roll).
+- Then the pieces: clean a feeler, feel about, greet (long and short), guard (rear up, hold, ask, come down), lift, carry alone, carry as a pair, set down, feed and be fed, beg, lay an egg, **the swipe dig** (the pieces are listed in `swipe.md`, digger and carrier), the old jaw pull as the rare one (feel, bite, pull, give, carry, drop, wipe), bite and hold, limp.
+  The swipe comes first of these: it is how they dig. Small and soldier have no film of it; make theirs from the medium one and show them to the user.
+- The films move real points in space; a clip only turns bones. Whatever needs two bodies to meet (greeting, pair carrying, feeding, and the digger with the carrier across the pile) needs a list for the builder: who stands where, which way, at which second. Write it as `docs/plans/driver-ants-game/clips.md`, with each clip's **reason to play** (each film's note names one; never a random roll).
 - The queen's belly waves use bone scaling, which was never tried in GeckoLib. Her seven belly joints are not in the shared pose kit.
 - The approved walk stays as it is. Do not restyle the films.
 - Done: `python tools/clip_check.py` is clean for them, and the user gets one film of the clips drawn as the game draws them.
@@ -142,7 +163,7 @@ Branch `driver-ants-tunnels`, from `claude/cube-block-b1ca90` (it holds the cube
 Branch `driver-ants-home`, from `claude/driver-ant-films`. No game code. One plan, `docs/plans/driver-ants-game/home.md`, and pictures.
 - **Where and what:** the foot of which trees, how a place is chosen, what happens on a slope, at water, under a village. Entrances, small tunnels, the queen's wide way and room, brood rooms, food, the heap outside that grows by the same cubes.
   Give sizes in blocks and pixels, and how many cubes the whole nest is.
-- **Who digs what, and how long it takes** for 20 ants and for 100: bites a cube by body size, trips with pellets, Minecraft's 20-minute day. It should be visible work, not over in a minute and not a week.
+- **Who digs what, and how long it takes** for 20 ants and for 100: use the numbers in "How they dig" (cubes a swipe by size, loads, one or two carriers to a digger), Minecraft's 20-minute day. Say where the loose piles lie, how many diggers fit at one wall, and what happens to a pile when no carrier comes. It should be visible work, not over in a minute and not a week.
 - **The start:** a queen and a band of workers arrive at a tree. How this fits `Colony`, `Population` and `Nest.settle` (read `MatabeleNest`, `MatabeleColonies`, `BuildLife`, `AwayKit`): `settle` was made for rooms that are there already. Say what it does with rooms still to be dug.
 - **Life in it:** eggs, grubs, a pupa stage (new), pale new adults that darken; feeding; growth to 100 to 120. What they eat before there are raids. What happens away from the player, after days, and to a player who digs into it.
 - **Later, without closing the door:** moving day, the living curtain of ants, the raid.
