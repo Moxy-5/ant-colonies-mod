@@ -43,7 +43,7 @@ WORKSHOP_PARTS = {
 }
 
 CLAY = {
-    "hide": (150, 134, 125), "plate": (156, 140, 130), "fold": (138, 122, 114), "groove": (98, 85, 80),
+    "hide": (150, 134, 125), "plate": (156, 140, 130), "fold": (138, 122, 114), "groove": (72, 61, 57),
     "belly": (132, 117, 109), "horn": (205, 189, 160), "nail": (178, 158, 138), "ear_in": (66, 54, 52),
     "dark": (30, 25, 25), "glint": (236, 236, 236), "tuft": (62, 52, 50),
 }
@@ -137,6 +137,62 @@ def taper(c0, h0, c1, h1, part, across=(1.0, 0.0, 0.0), deep=(0.0, 0.0, 1.0)):
     return out
 
 
+def mean(*points):
+    return [sum(v) / len(points) for v in zip(*points)]
+
+
+def dot(a, b):
+    return sum(p * q for p, q in zip(a, b))
+
+
+def facet(a, b, c, d, middle, part, thick=None, point=False, near=0.0):
+    """One flat side of a shape: the four-cornered face a, b (its near edge), c, d (its far edge, c beyond a), made of
+    boxes going inward toward middle (thick deep, or all the way). Two boxes, each with one side exactly along an
+    edge; one box down its middle when the face is too fine to see its edges, or its two ends differ less than near, or (with near)
+    its edges run too far aslant to follow."""
+    middle_up = unit([q - p for p, q in zip(mean(a, b), mean(c, d))])
+    at = mean(a, b, c, d)
+    ab, cd = math.dist(a, b), math.dist(c, d)
+    straight = all(dot(unit([q - p for p, q in zip(*edge)]), middle_up) > 0.985 for edge in ((a, c), (b, d)))
+    if cd < 0.24 or abs(ab - cd) < near or (near and not straight):
+        strips = [(mean(a, b), mean(c, d), 0.0, ab * (0.3 if point else 0.5) + cd * (0.7 if point else 0.5))]
+    else:
+        w = min(ab, cd)
+        strips = [(a, c, 1.0, w), (b, d, -1.0, w - 0.02)]
+    out = []
+    for n, (foot_at, top_at, way, width) in enumerate(strips):
+        up = unit([q - p for p, q in zip(foot_at, top_at)]) if way else middle_up
+        side = [q - p for p, q in zip(mean(a, c), mean(b, d))]
+        side = unit([v - dot(side, up) * u for v, u in zip(side, up)])
+        face = tuple(cross(side, up))
+        if dot(face, [p - q for p, q in zip(at, middle)]) < 0:
+            face = tuple(-v for v in face)
+        sunk = 0.012 * n                                        # the second a hair under the first: no flicker
+        deep = max(0.04, dot(face, [p - q for p, q in zip(at, middle)]) - sunk)
+        deep = min(deep, thick) if thick else deep
+        tall = math.dist(foot_at, top_at) + 0.12                # a hair of overlap, so no light shows at the joints
+        centre = mean(foot_at, top_at)
+        mid = [p + way * s * width / 2 - f * (deep / 2 + sunk) - u * 0.06
+               for p, s, f, u in zip(centre, side, face, up)]
+        out.append(Box(mid, [width / 2, tall / 2, deep / 2], part, (tuple(side), tuple(up), tuple(cross(side, up)))))
+    return out
+
+
+def skin(near, far, part, thick=1.6, sides=None, cap=None):
+    """Skin stretched between two rings, each a half outline of (x, y, z) points from the throat up to the crest and
+    mirrored to the other side. sides: which faces to make (0 the lowest); cap: "low", "high" or "both", the faces
+    across the middle under the throat and along the crest."""
+    middle = (0.0, mean(*near, *far)[1], mean(*near, *far)[2])
+    out = []
+    for i in sides if sides is not None else range(len(near) - 1):
+        out += both(facet(near[i], near[i + 1], far[i], far[i + 1], middle, part, thick, near=0.3))
+    flip = lambda p: (-p[0], p[1], p[2])
+    for end, name in ((0, "low"), (-1, "high")):
+        if cap in (name, "both"):
+            out += facet(flip(near[end]), near[end], flip(far[end]), far[end], middle, part, thick, near=0.6)
+    return out
+
+
 def spike(foot, length, lean, wide, deep, part, pieces=9, start=0.0, end=1.0, flat=0.5):
     """A curved horn closing to a point, eight-sided. foot: where its middle line starts (y, z); lean: how far it leans
     forward (toward -z) at the foot and at the tip, in degrees, turning smoothly between; wide, deep: its half width and
@@ -157,8 +213,6 @@ def spike(foot, length, lean, wide, deep, part, pieces=9, start=0.0, end=1.0, fl
         shape = [(1, -flat), (1, flat), (flat, 1), (-flat, 1), (-1, flat), (-1, -flat), (-flat, -1), (flat, -1)]
         return [(u * w, y + v * d * ahead[1], z + v * d * ahead[2]) for u, v in shape], (0.0, y, z)
 
-    mean = lambda *ps: [sum(v) / len(ps) for v in zip(*ps)]
-    dot = lambda a, b: sum(p * q for p, q in zip(a, b))
     out = []
     marks = [start + (end - start) * i / pieces for i in range(pieces + 1)]
     if end == 1.0:                                              # the last piece split finer and finer, to a true point
@@ -169,30 +223,7 @@ def spike(foot, length, lean, wide, deep, part, pieces=9, start=0.0, end=1.0, fl
         middle = mean(c0, c1)
         for k in range(8):
             a, b, c, d = low[k], low[(k + 1) % 8], high[k], high[(k + 1) % 8]
-            middle_up = unit([q - p for p, q in zip(mean(a, b), mean(c, d))])
-            at = mean(a, b, c, d)
-            point = t1 >= 0.999                                 # the last piece is a needle: as slim as its end
-            narrow = math.dist(c, d) < 0.24
-            if narrow:                                          # too fine to see its edges: one box down its middle
-                strips = [(mean(a, b), mean(c, d), 0.0, math.dist(a, b) * (0.3 if point else 0.5)
-                           + math.dist(c, d) * (0.7 if point else 0.5))]
-            else:                                               # two boxes, each with one side exactly on an edge
-                strips = [(a, c, 1.0, math.dist(c, d)), (b, d, -1.0, math.dist(c, d) - 0.02)]
-            for n, (foot_at, top_at, way, width) in enumerate(strips):
-                up = unit([q - p for p, q in zip(foot_at, top_at)]) if way else middle_up
-                side = [q - p for p, q in zip(mean(a, c), mean(b, d))]
-                side = unit([v - dot(side, up) * u for v, u in zip(side, up)])
-                face = tuple(cross(side, up))
-                if dot(face, [p - q for p, q in zip(at, middle)]) < 0:
-                    face = tuple(-v for v in face)
-                sunk = 0.012 * n                                # the second a hair under the first: no flicker
-                thick = max(0.04, dot(face, [p - q for p, q in zip(at, middle)]) - sunk)
-                tall = math.dist(foot_at, top_at) + 0.12        # a hair of overlap, so no light shows at the joints
-                centre = mean(foot_at, top_at)
-                mid = [p + way * s * width / 2 - f * (thick / 2 + sunk) - u * 0.06
-                       for p, s, f, u in zip(centre, side, face, up)]
-                out.append(Box(mid, [width / 2, tall / 2, thick / 2], part,
-                               (tuple(side), tuple(up), tuple(cross(side, up)))))
+            out += facet(a, b, c, d, middle, part, point=t1 >= 0.999)     # the last piece is a needle, slim as its end
     return out
 
 
@@ -210,6 +241,11 @@ def loft_slab(near, far, z0, z1, thick, part):
     mid = [c - o * thick / 2 for c, o in zip(mean(*a, *b), out)]
     return Box(mid, [thick / 2, min(math.dist(*near), math.dist(*far)) / 2, math.dist(mean(*a), mean(*b)) / 2], part,
                (out, tuple(up), tuple(cross(out, up))))
+
+
+def roll(outline, z0, z1, lean):
+    """A heavy strap of skin round the neck, leaned by lean degrees (its foot toward the shoulders)."""
+    return [b.turned(tilt(lean), (0.0, 26.0, (z0 + z1) / 2)) for b in section(outline, z0, z1, "fold", thick=2.6)]
 
 
 def bone(name, parent, pivot, boxes=()):
@@ -339,21 +375,24 @@ def build():
 
     # shoulders: the hump over all, the big shoulder plates outside it
     chest = section([(8.5, 12.9), (12.0, 16.0), (12.6, 27.0), (9.9, 34.2), (6.2, hump)], -22.0, -7.0, "hide")
-    fore, aft = -27.2, -21.5
-    chest += taper((0, (hump + 24) / 2, aft), (6.1, (hump - 24) / 2), (0, 30.4, fore), (5.4, 6.4), "hide", deep=(0.0, 1.0, 0.0))
-    chest += section([(7.4, 13.5), (10.8, 16.4), (11.1, 26.6), (8.9, 32.6), (5.7, 36.6)], fore + 0.1, -20.0, "hide")
+    chest += [box(-6.5, 6.5, 16.5, 35.0, -26.0, -20.0, "hide")]
+    chest += roll([(5.4, 12.3), (9.4, 14.2), (11.7, 18.0), (12.2, 26.4), (9.5, 32.2)], -23.4, -20.6, 2)
     plates = [side_slab((14.8, 16.8), (13.9, 28.4), -23.2, -8.4, 5.0, "plate"),
               side_slab((13.9, 28.2), (10.3, 34.6), -22.9, -8.7, 5.0, "plate")]
     chest += both([b.turned(tilt(-4), (0.0, 26.0, -15.8)) for b in plates])
 
-    # the neck: four folds, each a little smaller, with dark grooves between
-    neck = section([(4.4, 16.6), (7.4, 19.8), (7.7, 26.0), (6.6, 30.6), (4.4, 33.6)], -32.6, -23.0, "groove", thick=3.0)
-    neck += section([(5.4, 15.4), (8.4, 18.6), (8.7, 26.0), (7.4, 31.6), (5.2, 34.9)], -29.4, -23.4, "groove", thick=3.0)
-    for z, w, top, low in ((-26.7, 10.0, 36.2, 14.0), (-29.0, 9.1, 35.2, 14.9), (-31.3, 8.2, 34.3, 16.0),
-                           (-33.3, 7.6, 33.2, 17.2)):
-        ring = section([(w - 3.2, low), (w - 0.3, low + 3.4), (w, 26.0), (w - 1.3, top - 3.6), (w - 3.6, top)],
-                       z - 0.95, z + 0.95, "fold", thick=3.0)
-        neck += [b.turned(tilt(7), (0.0, 26.0, z)) for b in ring]
+    # the neck: one smooth piece from the ears up; below that the skin hangs in heavy rolls that wrap under the throat,
+    # a dark narrow crease before each, the deepest behind the jaw (the user's picture). The last roll is the chest's.
+    neck = section([(3.4, 17.0), (6.2, 19.6), (6.8, 25.5), (5.9, 30.5)], -30.2, -26.0, "groove", thick=3.0)
+    neck += section([(4.4, 15.0), (8.0, 18.2), (8.8, 26.0), (7.1, 30.8)], -27.4, -21.5, "groove", thick=3.0)
+    neck += roll([(3.6, 14.2), (6.8, 15.8), (8.8, 19.4), (9.4, 25.5), (8.6, 28.8), (7.2, 31.0)], -28.7, -26.45, 8)
+    neck += roll([(4.4, 13.1), (8.0, 14.9), (10.2, 18.6), (10.9, 25.8), (9.9, 29.6), (8.3, 31.7)], -26.0, -23.7, 5)
+    # the nape, hidden in the head and the hump at rest: it fills the gap that opens when the head goes down to graze
+    neck += [box(-4.6, 4.6, 21.0, 31.8, -34.2, -27.0, "hide"), box(-3.7, 3.7, 24.0, 33.5, -33.4, -25.8, "hide")]
+    chest += [box(-5.0, 5.0, 24.0, 36.0, -24.6, -19.8, "hide")]
+    crest = [((6.5, 30.6), (4.8, 34.4), -31.0), ((8.9, 31.1), (5.6, 37.0), -26.8), ((10.1, 32.5), (5.9, 39.6), -21.8)]
+    for near, far in zip(crest, crest[1:]):
+        neck += skin(*[[(*low, z), (*high, z)] for low, high, z in (near, far)], "hide", 2.0, cap="high")
 
     h = head_parts()
     ear_boxes, ear_at = ear()
