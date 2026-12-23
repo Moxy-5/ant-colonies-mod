@@ -46,17 +46,17 @@ class CurtainMotionTest {
 
     @Test
     void nobodyJumpsWhenTheCurtainFills() {
-        follow(new CurtainState(100, 1000, 0, CurtainState.NEVER, new Vector3f(), 0, 0, 0, 0, CurtainState.NEVER), 30 * 20, "filling");
+        follow(new CurtainState(100, 1000, 0, CurtainState.NEVER, new Vector3f(), 0, 0, CurtainState.whole(), CurtainState.NEVER), 30 * 20, "filling");
     }
 
     @Test
     void nobodyJumpsWhenItThinsOut() {
-        follow(new CurtainState(1000, 350, 0, CurtainState.NEVER, new Vector3f(), 0, 0, 0, 0, CurtainState.NEVER), 30 * 20, "thinning");
+        follow(new CurtainState(1000, 350, 0, CurtainState.NEVER, new Vector3f(), 0, 0, CurtainState.whole(), CurtainState.NEVER), 30 * 20, "thinning");
     }
 
     @Test
     void nobodyJumpsInAFrightAndAllAreHomeAfterIt() {
-        CurtainState state = new CurtainState(1000, 1000, 0, 40, new Vector3f(0, 1, 2), 0, 0, 0, 0, CurtainState.NEVER);
+        CurtainState state = new CurtainState(1000, 1000, 0, 40, new Vector3f(0, 1, 2), 0, 0, CurtainState.whole(), CurtainState.NEVER);
         follow(state, 40 + (int) (CurtainMotion.DROP_OVER * 20), "fright");
         CurtainMotion motion = new CurtainMotion(PLAN, state);
         Spot spot = new Spot();
@@ -66,21 +66,53 @@ class CurtainMotionTest {
         }
     }
 
+    /** Digging on through the roof during a fright, or mending it: nobody on the floor may notice before it is time to go home. */
+    @Test
+    void anotherHoleDuringAFrightMovesNobody() {
+        Vector3f from = new Vector3f(0, 2, 0);
+        CurtainMotion one = new CurtainMotion(PLAN, new CurtainState(1000, 1000, 0, 40, from, 1 << 5, 0, CurtainState.whole(), CurtainState.NEVER));
+        CurtainMotion two = new CurtainMotion(PLAN, new CurtainState(1000, 1000, 0, 40, from, 1 << 5 | 1 << 6, 0, CurtainState.whole(), CurtainState.NEVER));
+        Spot a = new Spot(), b = new Spot();
+        for (int k = 0; k < 1000; k++) {
+            for (int t = 40; t < 40 + CurtainMotion.CALM * 20; t += 7) {
+                one.place(k, t, a);
+                two.place(k, t, b);
+                assertTrue(a.gait != Gait.GONE && a.gait == b.gait && a.at.distance(b.at) < 1.0E-4F, "ant " + k + " at tick " + t + ": " + a.at + " and " + b.at);
+            }
+        }
+    }
+
+    /** A mended roof block: its ants come in from the burrows, the others hang on, and at the end all are there. */
+    @Test
+    void aMendedRoofFillsAgain() {
+        long[] mended = CurtainState.whole();
+        mended[5] = 0;
+        mended[6] = 100;
+        follow(new CurtainState(1000, 1000, 0, CurtainState.NEVER, new Vector3f(), 0, 0, mended, CurtainState.NEVER), 22 * 20, "mending");
+    }
+
     /** Every ant, tick by tick: a number, in the room or a burrow, no further from the last tick than she can run or fall. */
     private static void follow(CurtainState state, int ticks, String what) {
         CurtainMotion motion = new CurtainMotion(PLAN, state);
         Spot spot = new Spot();
-        int passing = motion.most() / CurtainMotion.PASSING;
-        for (int k = -passing; k < motion.most(); k++) {        // (under 0: who comes and goes)
+        int passing = motion.most(0) / CurtainMotion.PASSING;
+        for (int k = -1080; k < motion.most(0); k++) {          // (under 0: who comes and goes; under -1000: who climbs about)
+            if (k < -passing && k >= -1000) {
+                continue;
+            }
             Vector3f last = null;
             for (int t = 0; t <= ticks; t++) {
-                if (k < 0) {
+                if (k < -1000) {
+                    if (motion.climber(-k - 1001, t, spot) == null) {
+                        spot.gait = Gait.GONE;
+                    }
+                } else if (k < 0) {
                     motion.passing(-k - 1, t, spot);
                 } else {
                     motion.place(k, t, spot);
                 }
                 if (spot.gait == Gait.GONE) {
-                    assertTrue(last == null || Math.abs(last.x) > 2.7F, what + ": ant " + k + " blinks out at tick " + t + " at " + last);
+                    assertTrue(last == null || Math.abs(last.x) > 2.7F || k < -1000 && spot.out < 0.1F, what + ": ant " + k + " blinks out at tick " + t + " at " + last);
                     last = null;
                     continue;
                 }
@@ -88,7 +120,7 @@ class CurtainMotionTest {
                 assertTrue(Math.abs(spot.at.x) < 3.4F && spot.at.y > -0.05F && spot.at.y < 2.05F && Math.abs(spot.at.z) < 1.6F,
                         what + ": ant " + k + " at tick " + t + " is outside, " + spot.at);
                 assertEquals(1.0F, spot.turn.lengthSquared(), 0.01F, what + ": ant " + k + "'s turn at tick " + t);
-                assertTrue(last != null || t == 0 || Math.abs(spot.at.x) > 2.7F, what + ": ant " + k + " appears at tick " + t + " at " + spot.at);
+                assertTrue(last != null || t == 0 || Math.abs(spot.at.x) > 2.7F || k < -1000 && spot.out < 0.1F, what + ": ant " + k + " appears at tick " + t + " at " + spot.at);
                 if (last != null) {
                     float way = last.distance(spot.at);
                     assertFalse(way > 0.26F, what + ": ant " + k + " jumped " + way + " blocks at tick " + t + " (" + spot.gait + ") from " + last + " to " + spot.at);

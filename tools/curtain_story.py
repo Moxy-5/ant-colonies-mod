@@ -65,9 +65,9 @@ def day():
 
 
 def night():
-    r = Reel('noon').cut((0, -60.35, 1.6, 180, 0)).say('wait 5', 'cmd time set 13500', 'cmd antcolonies curtain night', 'cmd tick freeze')
-    r.still(150).run(120).say('cmd time set midnight').still(40).run(100)
-    r.go((0.2, -60.3, 0.6, 177, 0), 50).still(50).say('cmd time set 0', 'cmd antcolonies curtain day').run(40).still(120)
+    r = Reel('noon').say('cmd time set 14500', 'cmd antcolonies curtain night', 'cmd tick freeze')
+    r.still(25).go((0, -60.35, 1.6, 180, 0), 80).still(60).run(200)
+    r.go((0.2, -60.3, 0.6, 177, 0), 50).still(60).say('cmd time set 0', 'cmd antcolonies curtain day').run(40).still(120)
     r.save('night')
 
 
@@ -75,6 +75,12 @@ def fright():
     r = Reel('noon').cut((0.2, -60.35, 1.5, 178, 6)).say('wait 5', 'cmd tick freeze')
     r.still(25).say('cmd setblock 0 -60 0 minecraft:air').still(170).run(90).still(90).run(60).still(60).run(260).still(40)
     r.save('fright')
+
+
+def shiver():                                          # a player on their own feet (eye 1.62 over the floor) walks up to the window
+    r = Reel('noon').cut((0, -60, 5.5, 180, 4)).say('wait 5', 'cmd gamemode creative', 'wait 5', 'cmd tick freeze')
+    r.still(10).go((0, -60, 0.9, 180, 8), 45).still(100)
+    r.save('shiver')
 
 
 def join(out, folders):
@@ -91,6 +97,6 @@ def join(out, folders):
 if __name__ == '__main__':
     if sys.argv[1] == 'write':
         for name in sys.argv[2:] or ['day', 'night', 'fright']:
-            {'day': day, 'night': night, 'fright': fright}[name]()
+            {'day': day, 'night': night, 'fright': fright, 'shiver': shiver}[name]()
     else:
         join(sys.argv[2], sys.argv[3:])

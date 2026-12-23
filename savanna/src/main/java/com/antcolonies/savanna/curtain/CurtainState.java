@@ -12,16 +12,24 @@ import org.joml.Vector3f;
  * @param dropAt     when it was last frightened and let go (game time), or {@link #NEVER}
  * @param dropPoint  where the fright came from (in the room)
  * @param missing    the roof's blocks that are gone, a bit each ({@link #roofCell}): nobody hangs under them
- * @param fell       of those, the ones whose breaking was the fright: who hung there falls with the rest
- * @param mended     the roof's blocks that were put back at {@code mendedAt}
+ * @param before     the ones that were gone already when the fright came: who hung under a newer hole falls with the rest
+ * @param mendedAt   for each roof block when it was last put back (game time), or {@link #NEVER}: its ants climb in from then on
  * @param passingFrom who comes and goes ({@link CurtainMotion#passing}) set off after this (game time)
  */
-public record CurtainState(int from, int to, long changeAt, long dropAt, Vector3f dropPoint, int missing, int fell, int mended, long mendedAt, long passingFrom) {
+public record CurtainState(int from, int to, long changeAt, long dropAt, Vector3f dropPoint, int missing, int before, long[] mendedAt,
+        long passingFrom) {
     public static final long NEVER = Long.MIN_VALUE;
     public static final int COLUMNS = 4, ROWS = 3;
 
     public static CurtainState still(int ants) {
-        return new CurtainState(ants, ants, 0, NEVER, new Vector3f(), 0, 0, 0, 0, NEVER);
+        return new CurtainState(ants, ants, 0, NEVER, new Vector3f(), 0, 0, whole(), NEVER);
+    }
+
+    /** A roof nothing was ever put back in. */
+    public static long[] whole() {
+        long[] at = new long[COLUMNS * ROWS];
+        java.util.Arrays.fill(at, NEVER);
+        return at;
     }
 
     /** The roof block over a place in the room: its bit in {@link #missing}. */
