@@ -26,7 +26,7 @@ const mix3 = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], 
 const LADEN = { medium: { up: 1.95, pitch: 8, head: -31, jaws: 24, waist: -9, f: .0599, y: .0045, size: .583 }, small: { up: 2.2, pitch: 9, head: -27, jaws: 30, waist: -12, f: .0370, y: .0035, size: .45 } };
 
 /** Does she walk bent over something under her? */
-const laden = a => a.load && a.load.kind !== 'egg' && a.load.kind !== 'cricket_leg' ? LADEN[a.kind] : null;
+const laden = a => a.load && a.load.kind !== 'egg' && a.load.kind !== 'cricket_leg' && !a.load.light ? LADEN[a.kind] : null;
 /** Pieces of prey: who bears which, where it is (blocks ahead of her middle, to her left, up) and which way it points (degrees to the right), whose last pose it has, as in march_moments/cricket_cut.py and cricket_leg.py. */
 const PIECES = { cricket_leg: [.083, -.012, .037, -64, 'cricket_cut.cricket_leg'], cricket_head: [.096, .001, .007, 182, 'cricket_cut.cricket_head'], cricket_hind_l: [.024, -.012, .012, 0, 'cricket_leg.cricket_hind_l'] };
 
@@ -115,6 +115,6 @@ class Play {
     return { kind: k.kind, size: (k.size || 1) * L.size, pos: add(add(o.pos, f, L.f * a.size), S.n, L.y * a.size + a.unit * .12 * Math.sin((o.w.beat * 2 + .2) * Math.PI * 2)), quat: quat([-l[0], -l[1], -l[2]], S.n, [-f[0], -f[1], -f[2]]) };
   }
 }
-const out = { Play, KINDS, body, LADEN, quat };
+const out = { Play, KINDS, body, LADEN, PIECES, quat };
 if (typeof module !== 'undefined') module.exports = out; else Object.assign(root, out);
 })(typeof window !== 'undefined' ? window : globalThis);

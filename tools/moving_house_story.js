@@ -56,8 +56,8 @@ const STORY = (() => {
         let b; if (n === (o.queen ?? 285) && !queen) { b = body('queen'); b.d = 0; b.lane = 0; }
         else if (guards.length && n > 3 && n % 6 === 0 && !few(t)) { const g = guards[0]; b = body('soldier', R(), R()); b.post = { s: g[0], d: g[1] * (P.T.half + .20), turn: g[1] * (1.0 + .5 * R()) }; }
         else do b = one(P, o.brood ?? (n < 25 ? 0 : n > N - 20 ? .2 : .5)); while (few(t) && b.kind === 'soldier');
-        if (o.bits && b.kind !== 'soldier' && b.kind !== 'queen' && R() < o.bits) b.load = { kind: b.kind === 'small' ? 'cricket_leg' : R() < .6 ? 'cricket_hind_l' : 'cricket_head', size: 1 };
-        if (b.load && b.load.kind.startsWith('cricket')) b.front = b.load.kind === 'cricket_hind_l' ? .12 : .05;
+        if (o.bits && b.kind !== 'soldier' && b.kind !== 'queen' && R() < o.bits) b.load = o.piece ? o.piece(b, R) : { kind: b.kind === 'small' ? 'cricket_leg' : R() < .6 ? 'cricket_hind_l' : 'cricket_head', size: 1 };
+        if (b.load && b.load.front) b.front = b.load.front; else if (b.load && b.load.kind.startsWith('cricket')) b.front = b.load.kind === 'cricket_hind_l' ? .12 : .05;
         const q0 = o.queen ?? 285, near = n >= q0 - 34 && n < q0 ? 1 : n > q0 && n <= q0 + 32 ? 2 : 0; if (near && b.kind !== 'queen' && !b.post) b.mood = KINDS.queen.cruise / b.cruise * (near === 1 ? 1.01 : 1);      // those before and behind the queen go at her pace: her crowd
         if (near === 2 && !b.post) { b.mood = 1.25; const j = n - q0; b.keep = { who: queen, s: .95 - 1.9 * j / 32, d: (j % 2 ? 1 : -1) * (.28 + (P.T.half - .36) * R()) }; }
         const a = out(P, b, b.kind === 'queen' ? .72 : undefined); if (!a) break; if (b.kind === 'queen') { queen = P.queen = a; P.when.queen = t; } if (b.post) guards.shift(); n++; P.n = n; due += area(b) / (2 * P.T.half * th * b.cruise); if (due < t - 1) due = t;
@@ -171,6 +171,8 @@ const STORY = (() => {
     { name: 'sleeper', words: 'asleep on the queen', seconds: 7.0, light: [.50, .55], fill: 1.4, moments: ['queen_riders'], house: { half: .60 }, start: P => { if (P.queen && P.queen.s > 3.9) { riders(P); return true; } }, warm: .4, cam: beside(P => P.queen, [-.05, .52, -.62], [-.24, .20, .0], 40) },
   ];
   const LISTS = { moments: MOMENTS, film: FILM, test: TEST, cricket: CRICKET };
+  /** A film with a file of its own (tools/fights/NAME.js): make gets the cameras and the two ways a raid goes, and gives the shots. */
+  const film = (name, make) => { LISTS[name] = make({ near, still, beside, follow, ramp, ease, lerp3, raid, load, calm }); };
   let P = null, X = null, T0 = 0, eye = null;
   function open(what, name) {
     X = LISTS[what].find(s => s.name === name); P = window.P = (X.make || house)(Object.assign({ each: X.each }, X.house)); worst = 0; let g = 0; while (!X.start(P)) { P.to(P.M.t + .05, P.feed); if (++g > 9000) throw new Error('never starts: ' + name); }
@@ -179,6 +181,6 @@ const STORY = (() => {
     X.cam(0, P, T0);
   }
   function frame(t) { P.to(T0 + t, P.feed); draw(P, T0 + t); const l = X.light || [0, 0]; STAGE.light(ramp(l[0], l[1], t / X.seconds), X.fill || 1); STAGE.look(X.cam(t, P, T0 + t)); }
-  return { list: w => LISTS[w].map(s => ({ name: s.name, seconds: s.seconds, moments: s.moments || [], words: s.words })), open, frame, report: () => 'worst reach ' + worst.toFixed(4) + ' ' + whose, house, begin, draw };
+  return { film, list: w => LISTS[w].map(s => ({ name: s.name, seconds: s.seconds, moments: s.moments || [], words: s.words })), open, frame, report: () => 'worst reach ' + worst.toFixed(4) + ' ' + whose, house, begin, draw };
 })();
 if (typeof module !== 'undefined') module.exports = STORY;

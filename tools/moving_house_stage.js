@@ -199,7 +199,7 @@ for(const [name,a] of Object.entries(D.models)){
  k.top=k.bones.map((b,i)=>/^(head|antenna|mandible)/.test(b.name)?i:-1).filter(i=>i>=0);k.thorax=k.index.thorax;k.clips={};k.L=new Float64Array(k.bones.length*12);k.M=new Float64Array(k.bones.length*12);
  // each frame's moves, bone by bone, against the bone above
  const m=new M4(),q=new M4(),clip=p=>{const n=p.frames.length,nb=k.bones.length,F=new Float32Array(n*nb*12);p.frames.forEach((fr,f)=>k.bones.forEach((b,i)=>{const v=fr[b.name]||[0,0,0,0,0,0];
-   m.makeTranslation(b.p[0]-v[3],b.p[1]+v[4],b.p[2]+v[5]).multiply(q.makeRotationZ((v[2]+b.r[2])*RAD)).multiply(q.makeRotationY(-(v[1]+b.r[1])*RAD)).multiply(q.makeRotationX(-(v[0]+b.r[0])*RAD)).multiply(q.makeTranslation(-b.p[0],-b.p[1],-b.p[2]));F.set(M12(m),(f*nb+i)*12);}));return {T:p.seconds,loop:p.loop!==false,n,F};};
+   m.makeTranslation(b.p[0]-v[3],b.p[1]+v[4],b.p[2]+v[5]).multiply(q.makeRotationZ((v[2]+b.r[2])*RAD)).multiply(q.makeRotationY(-(v[1]+b.r[1])*RAD)).multiply(q.makeRotationX(-(v[0]+b.r[0])*RAD));if(v.length>6)m.multiply(q.makeScale(v[6],v[7],v[8]));m.multiply(q.makeTranslation(-b.p[0],-b.p[1],-b.p[2]));F.set(M12(m),(f*nb+i)*12);}));return {T:p.seconds,loop:p.loop!==false,n,F};};
  for(const [n,p] of Object.entries((D.poses||{})[name]||{}))k.clips[n]=clip(p);k.clips.still=clip({seconds:1,frames:[{}]});}
 // --- one body's pose: k.M holds, bone by bone, where the model's points go (still in her own units)
 const need=(k,n)=>{const c=k.clips[n||'still'];if(!c)throw new Error('no clip '+k.name+' '+n);return c;};
