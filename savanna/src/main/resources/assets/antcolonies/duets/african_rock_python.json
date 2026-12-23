@@ -1,7 +1,7 @@
 {
  "format": 1,
  "animal": "african_rock_python",
- "fingerprint": "563d83593d74b286",
+ "fingerprint": "42339dc73d9cb27a",
  "duets": {
   "python_eat_piglet": {
    "partner": "warthog_piglet",
@@ -12730,7 +12730,7 @@
      "name": "hare_limp"
     },
     {
-     "tick": 194,
+     "tick": 185,
      "name": "lets_go"
     },
     {
