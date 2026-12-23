@@ -3,6 +3,7 @@ package com.antcolonies.client;
 import com.antcolonies.entity.AbstractAntEntity;
 import com.antcolonies.entity.body.BodyPlans;
 import com.antcolonies.entity.body.LostLegs;
+import com.antcolonies.entity.body.Placement;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -47,6 +48,8 @@ public class AntRenderer<T extends AbstractAntEntity> extends BoneMeshRenderer<T
     /** The renderer of the far look (null: none) and the distance it takes over at (blocks). */
     private AntRenderer<T> far;
     private float farBlocks;
+    /** Where its jaws hold a load, this frame ({@link HeldNestmate}). */
+    private final HeldNestmate<T> held;
     /** The switch back happens this much nearer than the switch out, so an insect at the edge never flickers. */
     private static final float FAR_GAP = 1.0F;
     /**
@@ -104,6 +107,8 @@ public class AntRenderer<T extends AbstractAntEntity> extends BoneMeshRenderer<T
         addRenderLayer(new YoungPaleLayer<>(this));
         addRenderLayer(new CarriedLoadLayer<>(this, context));
         addRenderLayer(new ClampedHeadLayer<>(this, context));
+        held = new HeldNestmate<>(this);
+        addRenderLayer(held);
     }
 
     /** Insects are drawn at the camera's own time in every frozen take (their films were approved so). */
@@ -129,9 +134,20 @@ public class AntRenderer<T extends AbstractAntEntity> extends BoneMeshRenderer<T
         climbIntoWall = (float) climb.intoWallFor(ant.getBbWidth(), drawWidth);
         ant.setClimbPose(climbLift * drawHeight, climbIntoWall * drawWidth); // for drawing it over an edge
         showLegs(ant, plan);
+        held.forget();
         super.draw(ant, entityYaw, partialTick, poseStack, buffers, packedLight);
         if (FilmDirector.active()) {
             FilmDirector.noteRendered(ant, getGeoModel(), partialTick);
+        }
+        // Last: this renderer and its model's bones may be the hurt nestmate's too, and are then set for it.
+        AbstractAntEntity hurt = ant.carriedNestmate();
+        if (hurt != null && Placement.drawnByMount(hurt)
+                && entityRenderDispatcher.getRenderer(hurt) instanceof AntRenderer<?> its) {
+            poseStack.pushPose();
+            if (held.toTheHold(poseStack, drawWidth, drawHeight, hurt, its)) {
+                drawHeld(hurt, partialTick, poseStack, buffers, packedLight);
+            }
+            poseStack.popPose();
         }
     }
 
@@ -178,6 +194,9 @@ public class AntRenderer<T extends AbstractAntEntity> extends BoneMeshRenderer<T
     @Override
     protected void applyRotations(T ant, PoseStack poseStack, float ageInTicks, float rotationYaw,
             float partialTick, float nativeScale) {
+        if (Placement.drawnByMount(ant)) {
+            return; // in a nestmate's jaws: they hold it, on a slope, a wall or a ceiling too (HeldNestmate)
+        }
         // Over an outside edge (or just after, fading out): the middle of the feet goes where the body says (world
         // axes, in blocks; the pose here is already scaled to the drawn size).
         Vec3 edge = ant.getEdgeShift(partialTick);

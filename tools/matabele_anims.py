@@ -6,6 +6,7 @@ until the user put the ant into the game, 2026-10-23), where the game, the anima
 
 Run from the project folder:
   python tools/matabele_anims.py                 writes the draft models (matabele_models.py), then every clip
+  python tools/matabele_anims.py rescue          only the rescue clips, into the files as they are
   python tools/anim_lab.py check matabele_major  the lab's checks (and matabele_minor); `all` for the pictures
   python tools/ant_pose_viewer.py matabele       the pose viewer page with every clip playing, for the user
 
@@ -338,7 +339,7 @@ def lowest_body(rig_, still_, rim=None):
 
 
 def posed_clip(name, seconds, body_at, feet_at=None, antennae_at=None, gap=0.2, loop=False, tol=0.005, smooth=0.0,
-               rim=None):
+               rim=None, frame=FRAME):
     """A clip solved pose by pose: body_at(t) -> a still pose of the body (body_pos and role -> turn, no legs);
     feet_at(t) -> {leg: where its foot is} (default: planted where it stands); antennae_at(t, pose) -> the antennae's
     turns for the finished body pose. The body is lifted so nothing but legs and antennae comes nearer the floor than
@@ -347,7 +348,7 @@ def posed_clip(name, seconds, body_at, feet_at=None, antennae_at=None, gap=0.2, 
     below the floor. Returns the clip and the worst foot miss (units)."""
     r = rig(name)
     tr = mo.Track(r)
-    n = max(2, round(seconds / FRAME))
+    n = max(2, round(seconds / frame))
     guess, worst = None, 0.0
     needs = [r.ground + gap - lowest_body(r, body_at(seconds * i / n), rim) for i in range(n + 1)]
     if smooth > 0:
@@ -472,18 +473,21 @@ def rest_clips(name):
 
 
 # --- rescue and wound care (M8 step 5, 2026-11-07) ----------------------------------------------------------------------
-# carried: a hurt Megaponera carried home by a nestmate folds itself into the "pupal pose" (Frank et al. 2017, "Saving the
-#   injured"): legs drawn in tight under the body, the antennae folded back along the head, the gaster tucked under, the
-#   jaws shut, so the carrier can lift it clear of the ground. Held still (a slow breath of the gaster).
+# carried: a hurt Megaponera touched by a nestmate's feelers folds itself into the "pupal pose" (Frank et al. 2017, "Saving the
+#   injured"): legs drawn in tight, the gaster curled; one that keeps its legs out is dropped (Frank et al. 2018). Held on
+#   her back by the waist, her head the way they go: my picks. The clip itself lays her on her back on her own floor, so
+#   she looks the same in the jaws and set down; its note `held y z` is the point of her the jaws hold (the game draws
+#   that point at her carrier's jaws, client/HeldNestmate). A slow breath, and now and then a feeler stirs.
+# laid_answer_l, laid_answer_r, laid_up: set down in the hurt room ("Still With Me?", RescueGoal): she lifts her head a little and one
+#   feeler to meet her rescuer's, and it sinks again; and rolls over on to her legs. The answer is invented (Astra's idea);
+#   that nestmates touch the wounded with their feelers is real (Frank et al. 2017 and 2018).
+# carry_hurt: the carrier's head and jaws round her, the feelers stroking her (over the walk, as carry); hurt_down: she bends
+#   her legs, lays her down and opens her jaws; hurt_ask: she bows to her head, touches it, waits, and touches it twice more.
 # gland_dab: treating an infected wound (Frank et al. 2023): the ant reaches back with a front leg to the opening of its
 #   metapleural gland at the back of its thorax (the leg goes as near as it can), draws the leg through its jaws, then
 #   bows over the nestmate and works the secretion onto the wound with its jaws, the antennae tapping; then again with the
 #   other front leg. Where each part goes and how long: my picks, to confirm in the pose viewer.
-CARRIED_SECONDS = 3.0
 DAB_SECONDS = 4.0
-CARRIED_FRONT = (0.8, 1.1)     # the feet tucked, front, middle, hind: share of the way out, of the way along (my picks)
-CARRIED_MIDDLE = (0.3, 0.4)
-CARRIED_HIND = (0.6, 0.8)
 GLAND_OUT = 3.2               # where the foot goes beside the gland's opening, out from the middle (body sizes)
 GLAND_LEG = '2'
 GLAND_CLEAR = 0.4             # the reaching thigh kept at least this share of its length out from the body
@@ -492,33 +496,259 @@ GLAND_UP = 1.0
 GLAND_SWING = 1.2             # how wide the reaching leg swings round the thorax (body sizes)
 
 
+CARRIED_SECONDS = 9.0
+CARRIED_HUG = {'1': (1.7, 0.2, -8.2), '2': (2.6, 1.6, -4.0), '3': (2.2, 1.0, -1.2)}    # her feet, round her own gaster
+CARRIED_CURL = {'petiole': -62, 'gaster_front': -44, 'gaster_back': -30}
+CARRIED_GRIP = (0.0, 5.2, 1.3)      # the point of her the jaws hold: just behind her waist
+CARRY_HURT_HEAD = 5.0               # the carrier's head this far nose down, on every model, so she hangs a little nose down
+ANSWER_SECONDS, UP_SECONDS, DOWN_SECONDS, ASK_SECONDS = 3.2, 1.4, 0.9, 5.4
+ASK_AHEAD = 0.82      # how far ahead of her middle her feelers touch: over the wounded one's head (a share of her length; RescueGoal.ASK_AHEAD)
+HEAD_AHEAD = 0.44     # and where on the wounded one that is, ahead of her middle (RescueGoal.HEAD_AHEAD)
+ANSWER_AT = 2.0       # the wounded one answers from this moment of hurt_ask on (RescueGoal.ASK_ANSWER)
+LENGTHS = {'matabele_major': 23.79, 'matabele_minor': 23.02}      # each model's length in its own units (InsectSizes)
+ASK_TAPS = ((0.5, 1.9), (3.6, 4.25), (4.3, 4.95))      # when her feelers touch; the answer starts at ANSWER_AT
+
+
+def window(t, a, b, rise=0.45, fall=0.45):
+    """0 to 1 and back to 0, eased: up from a on, down till b."""
+    def ease(u):
+        u = max(0.0, min(1.0, u))
+        return u * u * (3 - 2 * u)
+    return ease((t - a) / rise) * ease((b - t) / fall)
+
+
+def folded(name, breath=0.0):
+    """Her folded pose standing up, before she is turned on her back (a still pose, legs too)."""
+    r = rig(name)
+    body = dict(head=[-12, 0, 0], antenna_l_1=[40, -35, 0], antenna_r_1=[40, 35, 0], antenna_l_2=[45, 0, 0],
+                antenna_r_2=[45, 0, 0], **jaws(-10), **{b: [v + breath, 0, 0] for b, v in CARRIED_CURL.items()})
+    feet = {k: (CARRIED_HUG[k[1]][0] * (1 if k[0] == 'l' else -1), *CARRIED_HUG[k[1]][1:]) for k in r.legs}
+    if name not in _FOLDS:
+        _FOLDS[name] = {}
+        for k, leg in r.legs.items():               # (of the ways to put a foot there, the one with the knee lowest: she lies on her back)
+            ways = []
+            for start in ((0, 0, 0, 0), (0, 40, 0, 0), (0, -40, 0, 0), (40, 0, 0, 0), (-40, 0, 0, 0)):
+                q, off = leg.reach(feet[k], mo.pose_of(body), start)
+                turns = dict(zip((leg.hip, leg.knee, leg.foot), leg.file_turns(q)))
+                top = max(c[1] for b, cs, _ in r.model.posed(mo.pose_of(dict(body, **turns))) if r.model.leg_of(b) == k for c in cs)
+                ways.append((off > 0.3, round(top, 2), start, turns))
+            _FOLDS[name].update(min(ways, key=lambda w: w[:3])[3])
+    return dict(body, **_FOLDS[name])
+
+
+_FOLDS = {}
+
+
+def on_her_back(name, pose, roll=180.0, gap=0.05):
+    """The pose rolled over (180: on her back), lying on her floor: nothing but legs and feelers nearer it than gap."""
+    pose = dict(pose, body=[0, 0, roll], body_pos=[0, 0, 0])
+    pose['body_pos'] = [0, rig(name).ground + gap - lowest_body(rig(name), pose), 0]
+    return pose
+
+
 def carried(name):
-    """The carried clip (pupal pose; no foot is planted, so no miss to check)."""
-    import groom_motion as gm
+    """The carried clip (folded, on her back) with its note of where the jaws hold her."""
     r = rig(name)
     tr = mo.Track(r)
     T = CARRIED_SECONDS
-    guess = None
-    n = max(2, round(T / FRAME))
+    lift = on_her_back(name, folded(name))['body_pos']
+    n = round(T / 0.05)
     for i in range(n + 1):
         t = T * i / n
-        breath = 2.0 * math.sin(2 * math.pi * t / T)
-        body = dict(head=[-12, 0, 0], antenna_l_1=[40, -35, 0], antenna_r_1=[40, 35, 0], antenna_l_2=[45, 0, 0],
-                    antenna_r_2=[45, 0, 0], **jaws(-10), **gaster(35 + breath, name))
-        gm.settle(r, body)                          # held in the air: nothing but the legs below where the floor was
-        up = body.get('body_pos', [0, 0, 0])[1]
-        feet = {}
-        for k, leg in r.legs.items():
-            hx, hy, hz = leg.H
-            x, _, z = r.stance(k)
-            # tucked: in toward the body, up to just under the hip, a little toward the body's middle along it; the
-            # front pair folded forward and out under the head, clear of the thorax
-            front = k.endswith('1')
-            out, along = CARRIED_FRONT if front else CARRIED_MIDDLE if k.endswith('2') else CARRIED_HIND
-            feet[k] = (hx + (x - hx) * out, hy + up - 0.25 * (hy - r.ground), hz + (z - hz) * along)
-        turns, guess, _ = mo.stand(r, body, feet, guess)
-        tr.pose(t, dict(body, **turns))
+        pose = dict(folded(name, 2.0 * math.sin(2 * math.pi * 3 * t / T)), body=[0, 0, 180], body_pos=lift)
+        for side, s, (a, b) in (('l', 1, (1.2, 3.2)), ('r', -1, (5.6, 7.2))):       # a feeler stirs, weakly
+            w = window(t, a, b, 0.7, 1.0)
+            pose[f'antenna_{side}_1'] = [40 - w * (26 + 4 * math.sin(9 * t)), -s * 35 * (1 - 0.5 * w), 0]
+            pose[f'antenna_{side}_2'] = [45 - 18 * w, 0, 0]
+        tr.pose(t, pose)
+    held = r.model.world('body', CARRIED_GRIP, mo.pose_of(dict(body=[0, 0, 180], body_pos=lift)))
+    return {'loop': True, 'animation_length': T, 'timeline': {'0': f'held {held[1]:.4f} {held[2]:.4f}'}, 'bones': tr.bones(tol=0.05)}
+
+
+def answering(name, t, side='l'):
+    """Lying on her back, this long (seconds) after she began to answer: her head lifts a little and the feeler nearest
+    her rescuer reaches out to one of hers and lies against it, then both sink."""
+    w = window(t, 0.0, ANSWER_SECONDS, 0.8, 1.2)
+    pose = dict(folded(name), body=[0, 0, 180], body_pos=on_her_back(name, folded(name))['body_pos'])
+    pose['head'] = [-12 + 18 * w, 0, 0]
+    if (name, side) not in _ANSWERS:
+        up = dict(pose, head=[6, 0, 0])
+        start = [*pose[f'antenna_{side}_1'][:2], pose[f'antenna_{side}_2'][0]]
+        _ANSWERS[name, side] = min((feeler_to(name, side, up, q, start, along) for q in her_feeler(name, side)[::2] for along in (0.55, 0.7, 0.85)),
+                                   key=lambda a: _MISS[id(a)] + 0.01 * abs(a[f'antenna_{side}_1'][0]))
+    stir = 4 * math.sin(7 * t) * w
+    for bone, turn in _ANSWERS[name, side].items():
+        pose[bone] = [a + (b - a) * w for a, b in zip(pose[bone], turn)]
+    pose[f'antenna_{side}_1'][0] += stir
+    return pose
+
+
+_ANSWERS = {}
+_MISS = {}
+
+
+def her_feeler(name, side):
+    """Places along the rescuer's feeler, still over the wounded one's head as she waits, in the wounded one's own frame
+    (RescueGoal: she stands across her head, on the side of the answering feeler)."""
+    m = -1 if side == 'l' else 1                # (on her back her left feeler is on the right)
+    hers = 'l' if m == 1 else 'r'               # the one nearer the wounded one's jaws
+    r = rig(name)
+    pose = asking(name, 2.9)
+    whip = [tuple(sum(q[d] for q in cs) / len(cs) for d in range(3)) for b, cs, _ in r.model.posed(mo.pose_of(pose))
+            if b == r.model.plan.antennae[hers][1]]
+    size = LENGTHS[name]
+    return [(m * (ASK_AHEAD * size + z), y - 0.5, -HEAD_AHEAD * size - m * x) for x, y, z in whip[2:-1]]
+
+
+def head_top(name, pose):
+    """The highest point of her head in this pose, where her rescuer's feelers touch it."""
+    at = -HEAD_AHEAD * LENGTHS[name]
+    return max(q[1] for b, cs, _ in rig(name).model.posed(mo.pose_of(pose)) if b == 'head' and min(c[2] for c in cs) < at < max(c[2] for c in cs) for q in cs)
+
+
+def laid_answer(name, side='l'):
+    """Set down on her back, she answers her rescuer with this feeler (the game picks the one on her rescuer's side)."""
+    tr = mo.Track(rig(name))
+    n = round(ANSWER_SECONDS / 0.05)
+    for i in range(n + 1):
+        tr.pose(ANSWER_SECONDS * i / n, answering(name, ANSWER_SECONDS * i / n, side))
+    return {'loop': 'hold_on_last_frame', 'animation_length': ANSWER_SECONDS, 'bones': tr.bones(tol=0.05)}
+
+
+def laid_up(name):
+    """From her back on to her legs: the gaster uncurls, she rolls over her side, the legs come out under her."""
+    r = rig(name)
+    tr = mo.Track(r)
+    a, b = folded(name), dict(still_standing(name))
+    n = round(UP_SECONDS / 0.04)
+
+    def ease(u):
+        u = max(0.0, min(1.0, u))
+        return u * u * (3 - 2 * u)
+    for i in range(n + 1):
+        t = UP_SECONDS * i / n
+        roll = 180 * (1 - ease((t - 0.2) / 0.75))
+        pose = {}
+        for bone in a:
+            late = 0.45 if bone.startswith('leg_r') else 0.65 if bone.startswith('leg_l') or 'antenna_l' in bone else 0.3 if 'antenna' in bone else 0.1
+            u = ease((t - late) / 0.7)              # (she rolls over her left side: those legs and that feeler come out last)
+            pose[bone] = [x + (y - x) * u for x, y in zip(a[bone], b.get(bone, [0, 0, 0]))]
+        under = window(t, 0.15, 1.1, 0.35, 0.35)    # (the feeler under her is laid back along her, off the floor)
+        pose['antenna_l_1'] = [v + d * under for v, d in zip(pose['antenna_l_1'], UNDER)]
+        lying = on_her_back(name, pose, roll)
+        up = ease((t - 0.7) / 0.6)
+        lying['body_pos'][1] *= 1 - up
+        low = min(p[1] for bone, cs, _ in r.model.posed(mo.pose_of(lying)) if not r.model.is_antenna(bone) for p in cs)
+        off = r.ground - 0.05 * (1 - up) - low
+        lying['body_pos'][1] += off if off > 0 else off * up            # (her legs push her up, and she comes down with them)
+        tr.pose(t, lying)
+    return {'loop': 'hold_on_last_frame', 'animation_length': UP_SECONDS, 'bones': tr.bones(tol=0.05)}
+
+
+UNDER = (40, -45, 0)
+
+
+def still_standing(name):
+    """Standing at rest: every foot where it stands."""
+    r = rig(name)
+    return dict(head=[0, 0, 0], **mo.stand(r, {})[0])
+
+
+def carry_hurt_head(name):
+    """The carrier's head turn that has it CARRY_HURT_HEAD nose down (each model's head has its own turn at rest)."""
+    return CARRY_HURT_HEAD - rig(name).model.by['head'].get('rotation', [0, 0, 0])[0]
+
+
+def stroking(t, T, side, much=1.0):
+    """A feeler laid over her, stroking slowly (closes on itself every T)."""
+    s = 1 if side == 'l' else -1
+    ph = 0.0 if side == 'l' else 0.35
+    return [-6 + 6 * much * math.sin(2 * math.pi * (2 * t / T + ph)), -s * (12 - 4 * math.sin(2 * math.pi * (t / T + ph))), 0]
+
+
+def carry_hurt(name):
+    tr = mo.Track(rig(name))
+    T = 3.0
+    for i in range(61):
+        t = T * i / 60
+        tr.pose(t, dict(head=[carry_hurt_head(name), 0, 0], **jaws(2),
+                        **{f'antenna_{s}_1': stroking(t, T, s) for s in 'lr'}, **{f'antenna_{s}_2': [6, 0, 0] for s in 'lr'}))
     return {'loop': True, 'animation_length': T, 'bones': tr.bones(tol=0.05)}
+
+
+def hurt_low(name):
+    """How far the carrier's body goes down to lay one of its own size on the floor (units)."""
+    r = rig(name)
+    head = {'head': [carry_hurt_head(name), 0, 0]}
+    lift = on_her_back(name, folded(name))['body_pos']
+    held = r.model.world('body', CARRIED_GRIP, mo.pose_of(dict(body=[0, 0, 180], body_pos=lift)))
+    jaw = r.model.world('carry', tuple(r.model.by['carry']['pivot']), mo.pose_of(head))
+    return max(0.0, jaw[1] - held[1] - 0.25)
+
+
+def hurt_down(name):
+    """She bends her legs till the wounded one lies on the floor, and opens her jaws."""
+    low = hurt_low(name)
+
+    def body(t):
+        w = window(t, 0.0, 99, 0.65)
+        o = window(t, 0.6, 99, 0.3)
+        return dict(body_pos=[0, -low * w, 0], head=[carry_hurt_head(name), 0, 0], **jaws(2 + 12 * o),
+                    **{f'antenna_{s}_1': stroking(t, 3.0, s) for s in 'lr'}, **{f'antenna_{s}_2': [6, 0, 0] for s in 'lr'})
+    made, miss = posed_clip(name, DOWN_SECONDS, body, gap=0.02, tol=0.02, frame=0.05)
+    made['loop'] = 'hold_on_last_frame'
+    return made, miss
+
+
+FEELER_TURNS = ((-75, 70), (-85, 85), (-20, 95))    # how far a feeler turns at its base (up and down, in and out), and its whip
+
+
+def feeler_to(name, side, body, point, start=(-40.0, 0.0, 40.0), along=1.0):
+    """The feeler's turns (its base up and down, in and out; its whip) that put its tip as near this point as it goes in this
+    pose of the body, the way nearest to start (along: not its tip but this share of the way along the whip)."""
+    m = rig(name).model
+    a1, a2 = m.plan.antennae[side]
+    tip = _TIPS.setdefault((name, side, along), _tip(m, a2, along))
+
+    def off(v):
+        q = m.world(a2, tip, mo.pose_of(dict(body, **{a1: [v[0], v[1], 0], a2: [v[2], 0, 0]})))
+        return ([a - b for a, b in zip(q, point)] + [0.004 * (a - b) for a, b in zip(v, start)]
+                + [0.3 * (max(0.0, lo - a) + max(0.0, a - hi)) for a, (lo, hi) in zip(v, FEELER_TURNS)])
+    out = 1 if side == 'l' else -1
+    ways = [mo.least_squares(off, list(q), tol=1e-3, step=0.01)[0] for q in (start, (-40, 40 * out, 60), (20, -30 * out, 60), (20, 40 * out, 40))]
+    v = min(ways, key=lambda v: mo.length(off(v)))
+    out = {a1: [v[0], v[1], 0], a2: [v[2], 0, 0]}
+    _MISS[id(out)] = mo.length(off(v)[:3])
+    return out
+
+
+_TIPS = {}
+
+
+def _tip(model, bone, along=1.0):
+    hinge = tuple(model.by[bone]['pivot'])
+    far = sorted((q for b, cs, _ in model.cubes if b == bone for q in cs), key=lambda q: mo.length(mo.sub(q, hinge)))
+    return far[-1] if along == 1.0 else min(far, key=lambda q: abs(mo.length(mo.sub(q, hinge)) - along * mo.length(mo.sub(far[-1], hinge))))
+
+
+def asking(name, t, top=None):
+    """Her body at this moment of hurt_ask, her feelers over a wounded one of her own size (top: how high her head is)."""
+    near = window(t, 0.0, ASK_SECONDS, 0.6, 0.6)
+    tap = max(window(t, a, b, 0.25, 0.25) for a, b in ASK_TAPS)
+    wait = window(t, 1.9, 3.7, 0.4, 0.4)                        # still, her head a little lower, listening
+    out = dict(head=[(-14 + 3 * tap + 2 * wait) * near, 0, 0], forebody=[3 * near, 0, 0], **jaws(-6 * near))
+    if top is None:
+        top = head_top(name, dict(folded(name), body=[0, 0, 180], body_pos=on_her_back(name, folded(name))['body_pos'], head=[6, 0, 0]))
+    for s, m, ph in (('l', 1, 0.0), ('r', -1, 0.5)):
+        up = 2.6 - 2.5 * tap * (0.5 + 0.5 * math.sin(2 * math.pi * (1.4 * t + ph)))           # one after the other, softly
+        there = feeler_to(name, s, out, (m * 1.3, top + up, -ASK_AHEAD * LENGTHS[name]))
+        out.update({b: [v * near for v in turn] for b, turn in there.items()})
+    return out
+
+
+def hurt_ask(name):
+    """At her head: she bows, touches it with her feelers one after the other, waits for the answer, and touches it twice more."""
+    return posed_clip(name, ASK_SECONDS, lambda t: asking(name, t, head_top(name, answering(name, t - ANSWER_AT))), gap=0.2, tol=0.02, frame=0.05)
 
 
 def gland_dab(name):
@@ -584,12 +814,43 @@ def gland_dab(name):
     return {'loop': True, 'animation_length': T, 'bones': tr.bones(tol=0.05)}, worst
 
 
+RESCUE = {'carried': carried, 'laid_answer_l': laid_answer, 'laid_answer_r': lambda name: laid_answer(name, 'r'), 'laid_up': laid_up, 'carry_hurt': carry_hurt, 'hurt_down': hurt_down,
+          'hurt_ask': hurt_ask}
+
+
+def rescue_clip(job):
+    """One rescue clip (or gland_dab) of a model, checked: no planted foot off its place."""
+    name, clip = job
+    made = gland_dab(name) if clip == 'gland_dab' else RESCUE[clip](name)
+    if isinstance(made, tuple):
+        made, miss = made
+        if miss > 0.05:
+            raise ValueError(f'{name} {clip}: a planted foot misses its place by {miss:.3f}')
+    return made
+
+
 def rescue_clips(name):
-    """M8 step 5: carried and gland_dab (workers only: the queen is tended, never tends), checked."""
-    made, miss = gland_dab(name)
-    if miss > 0.05:
-        raise ValueError(f'{name} gland_dab: a planted foot misses its place by {miss:.3f}')
-    return {'carried': carried(name), 'gland_dab': made}
+    """M8 step 5: the rescue and the wound care (workers only: the queen is tended, never tends)."""
+    return {clip: rescue_clip((name, clip)) for clip in (*RESCUE, 'gland_dab')}
+
+
+def only_rescue(clips=None):
+    """python tools/matabele_anims.py rescue [clip ...]: only the rescue clips (or these of them) made again, side by side, the rest of each file left as it is."""
+    clips = clips or list(RESCUE)
+    from concurrent.futures import ProcessPoolExecutor
+    jobs = [(name, clip) for name in mm.MODELS for clip in clips]
+    with ProcessPoolExecutor(6) as pool:
+        made = dict(zip(jobs, pool.map(rescue_clip, jobs)))
+    for name in mm.MODELS:
+        path = os.path.join(mm.DRAFTS, 'animations', 'entity', f'{name}.animation.json')
+        with open(path, encoding='utf-8') as f:
+            data = json.load(f)
+        mine = {'animations': {clip: made[name, clip] for clip in clips}}
+        data['animations'].update(body_plan.load(name).animations_to_bones(mine)['animations'])
+        with open(path, 'w', encoding='utf-8', newline='\n') as f:
+            json.dump(data, f, indent=1)
+        print('wrote the rescue clips of', name)
+
 
 # --- the attack, by where the termite is ---------------------------------------------------------------------------
 # A Matabele grabs a termite in its jaws and stings it: the sting paralyses (real; Frank's raids bring the termites home
@@ -1020,7 +1281,9 @@ def viewer_data(entry):
     return out
 
 
-if __name__ == '__main__':
+if __name__ == '__main__' and sys.argv[1:2] == ['rescue']:
+    only_rescue(sys.argv[2:])
+elif __name__ == '__main__':
     mm.write_drafts()
     for model in MODELS:
         write(model, animations(model))

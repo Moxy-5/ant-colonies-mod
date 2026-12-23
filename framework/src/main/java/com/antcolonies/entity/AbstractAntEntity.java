@@ -75,7 +75,7 @@ import software.bernie.geckolib.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 /** Shared base for every colony insect: never despawns, doesn't push, plays idle/walk animations. */
-public abstract class AbstractAntEntity extends PathfinderMob implements GeoEntity {
+public abstract class AbstractAntEntity extends PathfinderMob implements GeoEntity, com.antcolonies.entity.body.Placement.DrawsRider {
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("idle");
     private static final RawAnimation WALK = RawAnimation.begin().thenLoop("walk");
     /**
@@ -126,6 +126,14 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
     // legs and antennae folded tight (the "pupal pose" real hurt Megaponera take, Frank et al. 2017).
     private static final RawAnimation GLAND_DAB = RawAnimation.begin().thenLoop("gland_dab");
     private static final RawAnimation CARRIED = RawAnimation.begin().thenLoop("carried");
+    // The rescue (2026-12-22, RescueGoal): the carrier's head with a hurt nestmate in the jaws; laying it down; asking at
+    // its head with the antennae; the hurt one, on its back, answering, and turning over on to its legs again.
+    private static final RawAnimation CARRY_HURT = RawAnimation.begin().thenLoop("carry_hurt");
+    private static final RawAnimation HURT_DOWN = RawAnimation.begin().thenPlayAndHold("hurt_down");
+    private static final RawAnimation HURT_ASK = RawAnimation.begin().thenPlayAndHold("hurt_ask");
+    private static final RawAnimation LAID_ANSWER_L = RawAnimation.begin().thenPlayAndHold("laid_answer_l");
+    private static final RawAnimation LAID_ANSWER_R = RawAnimation.begin().thenPlayAndHold("laid_answer_r");
+    private static final RawAnimation LAID_UP = RawAnimation.begin().thenPlayAndHold("laid_up");
     /**
      * Digging (see {@code DigGoal}): the forebody and head down, the jaws biting, the front legs raking the loose soil
      * back by turns, the antennae tapping the face it digs. Ants only.
@@ -196,6 +204,19 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
     public static final byte ACTIVITY_ALLOGROOM = 5;
     /** Dabbing gland secretion on a nestmate's infected wound (M8 step 5, {@code WoundCareGoal}). */
     public static final byte ACTIVITY_GLAND_DAB = 6;
+    /** A hurt one laid down on its back, answering its rescuer (left or right antenna), turning over on to its legs ({@link #layOnItsBack}). */
+    public static final byte ACTIVITY_LAID = 7;
+    public static final byte ACTIVITY_ANSWERS_L = 8;
+    public static final byte ACTIVITY_ANSWERS_R = 9;
+    public static final byte ACTIVITY_GETS_UP = 10;
+    /**
+     * A rescuer laying its nestmate down, backing off it, walking round to its head (or leaving it) and asking it
+     * ({@code RescueGoal}). While it does, it keeps no personal space ({@link #holdsStill}).
+     */
+    public static final byte ACTIVITY_LAYS_DOWN = 11;
+    public static final byte ACTIVITY_BACKS = 12;
+    public static final byte ACTIVITY_GOES_ROUND = 13;
+    public static final byte ACTIVITY_ASKS = 14;
     /** How pale a young worker is drawn, 0 (grown dark) to 100 (just grown up). Synced for the renderer. */
     private static final EntityDataAccessor<Byte> DATA_YOUTH =
             SynchedEntityData.defineId(AbstractAntEntity.class, EntityDataSerializers.BYTE);
@@ -620,7 +641,7 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
 
     /** Nothing to do for a few seconds: time to help with other work. */
     public boolean isIdle() {
-        return idleSeconds >= IDLE_SECONDS;
+        return idleSeconds >= IDLE_SECONDS && !isLaid();
     }
 
     /**
@@ -985,7 +1006,7 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
      * never shuffles it aside, the others give way round it (real sizes, step 3, {@code nav/Crowd}).
      */
     public boolean holdsStill() {
-        return isDowned() || pinnedBy != null || attack != null || isPassenger();
+        return isDowned() || pinnedBy != null || attack != null || isPassenger() || getActivity() >= ACTIVITY_LAID;
     }
 
     /** The legs bitten off, six bits in {@link LostLegs#LEGS}' order (0: all six; synced). */
@@ -1229,6 +1250,20 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
         callAgainAt = Math.max(callAgainAt, until);
     }
 
+    /**
+     * Whether a nestmate is likely to fetch it soon: it calls, or it is out there hurt and will call again shortly (not one
+     * set down after a carry that failed, {@link #holdHelpCalls}: nobody comes for that one).
+     */
+    public boolean waitsForRescue(ServerLevel level) {
+        Colony colony = getColony();
+        return isCallingForHelp() || isCarriable() && colony != null && !colony.nest().isInside(level, blockPosition())
+                && callAgainAt <= level.getGameTime() + CALL_TICKS + CALL_REST_TICKS;
+    }
+
+    /** It calls for help this long (ticks), and unanswered limps on this long before it calls again (my pick). */
+    private static final int CALL_TICKS = 200;
+    private static final int CALL_REST_TICKS = 600;
+
     /** Whether it stands calling for help now (its head's alarm smell; real hurt Megaponera release it, Frank et al. 2017). */
     public boolean isCallingForHelp() {
         return callingUntil > level().getGameTime() && needsRescue();
@@ -1282,7 +1317,7 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
      * watch's not-stuck alarm) for the whole of the care.
      */
     public boolean restsForCare(Level level, Colony colony) {
-        return !isPassenger() && getNavigator().isDone() && colony.nest().getAllRoomCells(level).contains(blockPosition());
+        return !isPassenger() && !isLaid() && getNavigator().isDone() && colony.nest().getAllRoomCells(level).contains(blockPosition());
     }
 
     /** The hurt nestmate it carries home, or null. */
@@ -1323,7 +1358,7 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
         return true;
     }
 
-    /** Puts the hurt nestmate it carries down in front of it, on its floor. */
+    /** Puts the hurt nestmate it carries down in front of it, on its floor: right where its jaws hold it. */
     public void setDownHurt() {
         AbstractAntEntity hurt = carriedNestmate();
         letGoOf(FrameworkLoads.HURT);
@@ -1332,12 +1367,96 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
         }
         hurt.stopRiding();
         float yaw = yBodyRot * Mth.DEG_TO_RAD;
-        double ahead = getBbWidth() * 0.5;
-        hurt.moveTo(getX() - Mth.sin(yaw) * ahead, getY(), getZ() + Mth.cos(yaw) * ahead, getYRot(), 0.0F);
-        if (!level().noCollision(hurt)) {
-            hurt.moveTo(getX(), getY(), getZ(), getYRot(), 0.0F); // no room ahead: under it
+        double ahead = heldAhead(hurt);
+        hurt.moveTo(getX() - Mth.sin(yaw) * ahead, getY(), getZ() + Mth.cos(yaw) * ahead, yBodyRot, 0.0F);
+        if (!level().noCollision(hurt) || !com.antcolonies.entity.body.Placement.onFloor(hurt)) {
+            hurt.moveTo(getX(), getY(), getZ(), yBodyRot, 0.0F); // no room ahead, or no floor: under it
         }
+        hurt.setYBodyRot(yBodyRot);
+        hurt.setYHeadRot(yBodyRot);
         hurt.getNavigator().stop();
+    }
+
+    /**
+     * How far ahead of its middle the middle of this hurt nestmate is in its jaws (blocks): the jaws a
+     * {@link #JAWS_AHEAD} share of its length ahead, and the nestmate held a little ({@link #HELD_BEHIND}) behind its own
+     * middle, by the waist (the same numbers as {@code tools/rescue_look.py}, from the models). A body with no rescue
+     * clips or no length signed up is held under the head, as before.
+     */
+    public double heldAhead(AbstractAntEntity hurt) {
+        double length = bodyLength();
+        return length > 0.0 && hurt.bodyLength() > 0.0 && hurt.hasRescueClips()
+                ? JAWS_AHEAD * length + HELD_BEHIND * hurt.bodyLength() : getBbWidth() * 0.4;
+    }
+
+    private static final double JAWS_AHEAD = 0.58;
+    private static final double HELD_BEHIND = 0.055;
+
+    // A hurt one on its back on the floor, as it was carried: laid down by its rescuer, or let go of anywhere.
+    /** How long turning over on to its legs takes (ticks: the clip laid_up, and the blend into it). */
+    private static final int GET_UP_TICKS = 32;
+    /** Server: until when (game time) it lies there, or, getting up, is not yet on its legs. Not saved: it then just stands. */
+    private long lyingUntil;
+
+    /** Server: it lies on its back where it is until this game time (asked again to go on), then gets up by itself. */
+    public void layOnItsBack(long until) {
+        if (!isLaid() || getActivity() == ACTIVITY_GETS_UP) {
+            setActivity(ACTIVITY_LAID);
+        }
+        lyingUntil = until;
+    }
+
+    /** Server: lying on its back, it lifts its head and an antenna, the left or the right, to the nestmate asking it. */
+    public void answerRescuer(boolean left) {
+        if (getActivity() == ACTIVITY_LAID) {
+            setActivity(left ? ACTIVITY_ANSWERS_L : ACTIVITY_ANSWERS_R);
+        }
+    }
+
+    /** Whether it lies on its back after a rescue, or is just getting up (synced). It cannot walk then. */
+    public boolean isLaid() {
+        byte now = getActivity();
+        return now >= ACTIVITY_LAID && now <= ACTIVITY_GETS_UP;
+    }
+
+    /** Server, once a tick: lying on its back it gets up when its time is over or it is hit; then it is free. */
+    private void tickLaid(long now) {
+        if (!isLaid()) {
+            return;
+        }
+        navigator.noteInCrowd();
+        if (isPassenger() || isParalysed()) {
+            setActivity(ACTIVITY_NONE); // (carried again, or felled: other clips have it)
+        } else if (getActivity() == ACTIVITY_GETS_UP) {
+            if (now >= lyingUntil) {
+                setActivity(ACTIVITY_NONE);
+            }
+        } else if (now >= lyingUntil || hurtTime > 0) {
+            setActivity(ACTIVITY_GETS_UP);
+            lyingUntil = now + GET_UP_TICKS;
+        }
+    }
+
+    /** Let go of by the nestmate that carried it, however that came: it is on its back, and turns over on to its legs. */
+    @Override
+    public void stopRiding() {
+        AbstractAntEntity carrier = !level().isClientSide && getVehicle() instanceof AbstractAntEntity ant ? ant : null;
+        super.stopRiding();
+        if (carrier == null || isPassenger() || !isAlive()) {
+            return;
+        }
+        if (!level().noCollision(this)) {
+            setPos(carrier.position()); // (its carrier gone, its place ahead of it may be in a wall)
+        }
+        if (hasRescueClips() && !isParalysed()) {
+            layOnItsBack(level().getGameTime());
+        }
+    }
+
+    /** It draws a nestmate in its jaws itself ({@code client/HeldNestmate}), if that has the clip for it. */
+    @Override
+    public boolean draws(net.minecraft.world.entity.Entity rider) {
+        return rider instanceof AbstractAntEntity hurt && hurt.hasRescueClips();
     }
 
     /** Ants never steer the ant they ride (a carried nestmate is a load). */
@@ -1348,8 +1467,9 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
     }
 
     /**
-     * A carried nestmate hangs in its jaws, under its head and forebody, facing the way it goes (Frank et al. 2017's
-     * pictures: the hurt ant held beneath the rescuer; where exactly is my pick).
+     * A carried nestmate is held in its jaws, in front of it, facing the way it goes ({@code client/HeldNestmate} draws it
+     * there; this is its place in the world). On a wall or a ceiling its place is the carrier's own: ahead of it would be
+     * inside the wall.
      */
     @Override
     protected void positionRider(net.minecraft.world.entity.Entity passenger, net.minecraft.world.entity.Entity.MoveFunction move) {
@@ -1358,7 +1478,7 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
             return;
         }
         float yaw = yBodyRot * Mth.DEG_TO_RAD;
-        double ahead = getBbWidth() * 0.4;
+        double ahead = isClimbing() ? 0.0 : heldAhead(hurt);
         move.accept(passenger, getX() - Mth.sin(yaw) * ahead, getY() + getBbHeight() * 0.1, getZ() + Mth.cos(yaw) * ahead);
         hurt.setYRot(getYRot());
         hurt.setYBodyRot(yBodyRot);
@@ -1373,13 +1493,14 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
         if (getVehicle() instanceof AbstractAntEntity carrier && (!carrier.isCarrying(FrameworkLoads.HURT) || !isAlive())) {
             stopRiding();
         }
+        tickLaid(level.getGameTime());
         if (isCallingForHelp() && (tickCount + getId()) % 60 == 0) {
             squeak(); // and squeaks now and then (real Megaponera stridulate when in trouble)
         }
         if ((tickCount + getId()) % 100 == 0 && level.getGameTime() >= callAgainAt && !isCallingForHelp() && needsRescue()
                 && answersHelpCalls() && helpWithin(level)) {
-            callForHelp(level.getGameTime() + 200); // out of the nest with a nestmate near: it stops and calls 10 s
-            callAgainAt = level.getGameTime() + 200 + 600; // (unanswered, it limps on 30 s before it calls again; my pick)
+            callForHelp(level.getGameTime() + CALL_TICKS); // out of the nest with a nestmate near: it stops and calls 10 s
+            callAgainAt = level.getGameTime() + CALL_TICKS + CALL_REST_TICKS;
         }
     }
 
@@ -1606,7 +1727,7 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
     // hunter's jaws.
     @Override
     protected boolean isImmobile() {
-        return super.isImmobile() || isKnockedOff() || isParalysed() || getVehicle() instanceof AbstractAntEntity
+        return super.isImmobile() || isKnockedOff() || isParalysed() || getVehicle() instanceof AbstractAntEntity || isLaid()
                 || !level().isClientSide && (pinnedBy != null || clampingOn != null || clamp.isHeldStill()
                 || isCallingForHelp() || isTended());
     }
@@ -3222,6 +3343,10 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
         if (getVehicle() instanceof AbstractAntEntity && hasRescueClips()) {
             return CARRIED; // M8 step 5: carried home by a nestmate
         }
+        RawAnimation rescue = hasRescueClips() ? rescueClip() : null;
+        if (rescue != null) {
+            return rescue;
+        }
         String strike = entityData.get(DATA_STRIKE);
         if (!strike.isEmpty()) {
             return STRIKE_CLIPS.computeIfAbsent(strike, c -> RawAnimation.begin().thenPlay(c));
@@ -3302,6 +3427,9 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
             return state.setAndContinue(whole);
         }
         RawAnimation clip = activityClip();
+        if (clip == null && getActivity() == ACTIVITY_BACKS && hasRescueClips()) {
+            clip = HURT_DOWN; // backing off the nestmate it laid down, its head stays low and its jaws open
+        }
         if (clip == null) {
             clip = noticingClip(true);
         }
@@ -3359,6 +3487,20 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
         };
     }
 
+    /** The clip it plays whole in a rescue: laying a nestmate down or asking it, or lying there itself. Null for none. */
+    @Nullable
+    private RawAnimation rescueClip() {
+        return switch (getActivity()) {
+            case ACTIVITY_LAID -> CARRIED; // still as it was carried
+            case ACTIVITY_ANSWERS_L -> LAID_ANSWER_L;
+            case ACTIVITY_ANSWERS_R -> LAID_ANSWER_R;
+            case ACTIVITY_GETS_UP -> LAID_UP;
+            case ACTIVITY_LAYS_DOWN -> HURT_DOWN;
+            case ACTIVITY_ASKS -> HURT_ASK;
+            default -> null;
+        };
+    }
+
     /** The clip for the body work it is doing (cleaning an antenna, digging), or null for none (or no such clips). */
     @Nullable
     private RawAnimation activityClip() {
@@ -3394,16 +3536,19 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
     /**
      * What the head plays over the walk while the jaws hold something: the model's "carry" when it has the work clips,
      * else nothing. A species may pick by its load (M8 step 3c: the Matabele hold a stack of termites high, one or two
-     * lower).
+     * lower). A hurt nestmate is held by the clip for it.
      */
     @Nullable
     protected RawAnimation carryClip() {
+        if (isCarrying(FrameworkLoads.HURT) && hasRescueClips()) {
+            return CARRY_HURT;
+        }
         return hasWorkClips() ? CARRY : null;
     }
 
     /** Whether this clip plays at the speed it was made (a piece of work played once), not at the insect's own pace. */
     private static boolean isMadeSpeed(RawAnimation clip) {
-        return clip == GROOM_L || clip == GROOM_R || clip == GROOM_BOTH || clip == GROOM_NESTMATE;
+        return clip == GROOM_L || clip == GROOM_R || clip == GROOM_BOTH || clip == GROOM_NESTMATE || clip == HURT_DOWN;
     }
 
     /**

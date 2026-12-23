@@ -1479,8 +1479,11 @@ public class AntNavigator {
     /** The speed {@link #steer} last chose (slower behind a nestmate, 0 while waiting). */
     private double aimSpeed;
 
-    /** Writes the insect into its world's crowd for this tick, if it keeps its space and stands on a floor. */
-    private void noteInCrowd() {
+    /**
+     * Writes the insect into its world's crowd for this tick, if it keeps its space and stands on a floor. Also called for
+     * one lying on its back after a rescue: its legs are not ticked, and the others are to walk round it.
+     */
+    public void noteInCrowd() {
         if (!Crowd.keepsSpace(ant) || surface != Direction.DOWN || inChannel || attached || ant.isPassenger()
                 || ant.isDowned() || ant.isPinned()) {
             return; // (on a wall, a ceiling or in a channel it moves exactly; felled or held, the others step over it)

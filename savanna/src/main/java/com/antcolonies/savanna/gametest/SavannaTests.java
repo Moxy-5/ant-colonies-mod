@@ -69,6 +69,7 @@ public final class SavannaTests {
         TestFilter.addCategory("colony", TermiteTests.class, TermiteJobsByAgeTests.class, TermitePopulationTests.class,
                 TermiteNeighbourTests.class, MatabeleColonyTests.class, MatabeleNestTests.class, MatabeleFoodTests.class,
                 MatabeleNewLandTests.class, IdleTests.class, TermiteNestLifeTests.class);
+        TestFilter.addCategoryNames("rescue", MatabeleFoodTests.class, "ahurtmajoratthedoor", "anestmatewalkinghomestops");   // a hurt nestmate carried home
         // Colonies that live while the player is away.
         TestFilter.addCategory("away", TermiteAwayTests.class, MatabeleAwayTests.class);
         // Hills and uneven ground: the side tunnels, the mound on a slope.

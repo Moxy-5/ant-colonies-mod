@@ -268,7 +268,7 @@ public class MatabeleEntity extends AbstractAntEntity implements ColonyBorn {
     @Nullable
     protected software.bernie.geckolib.animation.RawAnimation carryClip() {
         int held = MatabeleLoads.termitesHeldBy(this);
-        return held >= 3 ? CARRY_STACK : held > 0 ? CARRY_FEW : null;
+        return held >= 3 ? CARRY_STACK : held > 0 ? CARRY_FEW : super.carryClip();
     }
 
     private static final software.bernie.geckolib.animation.RawAnimation CARRY_STACK =

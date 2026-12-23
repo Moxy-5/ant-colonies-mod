@@ -85,11 +85,15 @@ public final class Placement {
      * ({@code client/BoneMeshRenderer}).
      */
     public interface DrawsRider {
+        /** Whether it draws this rider (any other rides and is drawn as usual). */
+        default boolean draws(Entity rider) {
+            return true;
+        }
     }
 
     /** Whether its mount draws it ({@link DrawsRider}). */
     public static boolean drawnByMount(Entity e) {
-        return e.getVehicle() instanceof DrawsRider;
+        return e.getVehicle() instanceof DrawsRider mount && mount.draws(e);
     }
 
     /** Whether a mount carries it without seating it (it places the rider itself, {@link #seat}). */

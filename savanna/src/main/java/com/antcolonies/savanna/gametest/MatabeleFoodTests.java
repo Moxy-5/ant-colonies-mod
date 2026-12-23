@@ -133,7 +133,9 @@ public class MatabeleFoodTests {
      * Review R6-10 and R6-22 (the rescue out of a raid column had no test): a major hurt just outside the nest, two legs
      * gone, stands calling; a small nestmate stands beside it and a big one three blocks off. The small one may not take
      * it up (minors carry minors, majors anyone: {@code AbstractAntEntity.bigEnoughToCarry}, before only the raid asked
-     * it); a nestmate big enough carries it into the nest and sets it down there.
+     * it); a nestmate big enough carries it into the nest and sets it down there. The end of it too (2026-12-22): it is
+     * laid down in the hurt room, asked at its head and answers ("Still With Me?"), and after it the rescuer is free and
+     * the hurt one on its legs.
      */
     @GameTest(template = "arena", timeoutTicks = 2400, skyAccess = true)
     public static void aHurtMajorAtTheDoorIsCarriedInByABigNestmateNeverASmallOne(GameTestHelper helper) {
@@ -142,10 +144,17 @@ public class MatabeleFoodTests {
         MatabeleEntity[] hurt = new MatabeleEntity[1];
         MatabeleEntity[] small = new MatabeleEntity[1];
         boolean[] carried = new boolean[1];
+        com.antcolonies.entity.AbstractAntEntity[] rescuer = new com.antcolonies.entity.AbstractAntEntity[1];
+        java.util.Set<Byte> seen = new java.util.TreeSet<>(); // what the two were seen doing in the scene
         String[] wrong = new String[1];
         helper.onEachTick(() -> {
+            if (carried[0]) {
+                seen.add(hurt[0].getActivity());
+                seen.add(rescuer[0].getActivity());
+            }
             if (hurt[0] != null && hurt[0].getVehicle() instanceof com.antcolonies.entity.AbstractAntEntity carrier) {
                 carried[0] = true;
+                rescuer[0] = carrier;
                 if (wrong[0] == null && (carrier == small[0] || !carrier.bigEnoughToCarry(hurt[0]))) {
                     wrong[0] = "a nestmate " + carrier.getBbWidth() + " wide took up the hurt one " + hurt[0].getBbWidth() + " wide";
                 }
@@ -187,7 +196,23 @@ public class MatabeleFoodTests {
                     helper.assertTrue(!hurt[0].isPassenger() && colony.nest().isInside(level, hurt[0].blockPosition()),
                             "the hurt major is not set down in the nest: at " + hurt[0].blockPosition().toShortString() + " carried " + hurt[0].isPassenger());
                 })
-                .thenExecute(() -> helper.assertTrue(wrong[0] == null, wrong[0]))
+                .thenExecute(() -> {
+                    helper.assertTrue(wrong[0] == null, wrong[0]);
+                    helper.assertTrue(colony.nest().getHurtRoomCells(level).stream().anyMatch(cell -> cell.distManhattan(hurt[0].blockPosition()) <= 1),
+                            "the hurt major is laid down at " + hurt[0].blockPosition().toShortString() + ", not in the hurt room");
+                    helper.assertTrue(hurt[0].isLaid(), "the hurt major set down does not lie on its back");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(!hurt[0].isLaid() && hurt[0].getActivity() < com.antcolonies.entity.AbstractAntEntity.ACTIVITY_LAID
+                                && rescuer[0].isAlive() && !rescuer[0].isVehicle() && !rescuer[0].hasFullMandibles()
+                                && rescuer[0].getActivity() < com.antcolonies.entity.AbstractAntEntity.ACTIVITY_LAID
+                                && !rescuer[0].runsGoal(com.antcolonies.entity.goal.RescueGoal.class),
+                        "the rescuer is not free, or the hurt one not on its legs: rescuer doing " + rescuer[0].getActivity() + " " + rescuer[0].runningGoals()
+                                + " at " + rescuer[0].position() + ", the hurt one doing " + hurt[0].getActivity() + " at " + hurt[0].position() + ", seen " + seen))
+                .thenExecute(() -> helper.assertTrue(seen.contains(com.antcolonies.entity.AbstractAntEntity.ACTIVITY_ASKS)
+                                && (seen.contains(com.antcolonies.entity.AbstractAntEntity.ACTIVITY_ANSWERS_L)
+                                || seen.contains(com.antcolonies.entity.AbstractAntEntity.ACTIVITY_ANSWERS_R))
+                                && seen.contains(com.antcolonies.entity.AbstractAntEntity.ACTIVITY_GETS_UP),
+                        "the rescuer did not ask the hurt one at its head, or had no answer: seen only " + seen))
                 .thenSucceed();
     }
 
