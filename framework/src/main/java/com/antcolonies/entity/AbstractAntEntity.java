@@ -1631,7 +1631,7 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
      */
     public boolean standsToFight() {
         return isAlive() && !isDowned() && pinnedBy == null && clampingOn == null && navigator.getSurface() == Direction.DOWN
-                && !isClimbing() && onGround() && !fightsNoMore();
+                && !isClimbing() && onGround() && navigator.getTunnelPose() == null && !fightsNoMore(); // (nobody fights in a small tunnel)
     }
 
     /**
@@ -2528,6 +2528,8 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
             // Holding a wall or going round an edge: the navigator decides the exact motion along the surface.
             setDeltaMovement(navigator.getClimbMotion());
             lastClimbMotion = navigator.getClimbMotion();
+        } else if (navigator.getTunnelPose() != null) {
+            setDeltaMovement(Vec3.ZERO); // (in a tunnel, planning anew this tick: nothing there would stop it from sinking into the soil)
         } else if (wasAttached) {
             // Just let go: no leftover ladder push. Let go onto a floor (at a wall's foot, over its top) it walks on at
             // the pace it had along the floor, standing on it from this tick: from a standstill, and a tick in the air
@@ -2690,6 +2692,7 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
             return true;
         }
         if (tunnelPose.tickOutside()) {
+            edgeShift = edgeShiftO = tunnelPose.shift(1.0F); // (what is left of its shift fades out, fadeEdge)
             Direction surface = getSurface();
             if (surface == Direction.DOWN) {
                 faceAlong(tunnelPose.forward());
@@ -2699,7 +2702,11 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
                 wallPose = true;
                 wallYaw = wallYawO = (surface == Direction.UP ? getCeilingRef() : surface).toYRot();
                 bodyTilt = bodyTiltO = surface == Direction.UP ? 180.0F : 90.0F;
-                bodyHeading = bodyHeadingO = entityData.get(DATA_HEADING);
+                // (on a wall the way its head points now: where it goes on to, it turns from here)
+                org.joml.Vector3f forward = tunnelPose.forward();
+                Direction left = surface.getCounterClockWise(Direction.Axis.Y);
+                bodyHeading = bodyHeadingO = surface == Direction.UP ? entityData.get(DATA_HEADING)
+                        : (float) Math.toDegrees(Math.atan2(forward.x * left.getStepX() + forward.z * left.getStepZ(), forward.y));
             }
         }
         return false;

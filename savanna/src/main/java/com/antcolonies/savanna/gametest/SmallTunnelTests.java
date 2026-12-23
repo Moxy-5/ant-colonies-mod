@@ -58,12 +58,17 @@ public class SmallTunnelTests {
                         far += at.distanceTo(last);
                         most = Math.max(most, at.distanceTo(last));
                         stood = at.distanceTo(last) < 0.001 ? stood + 1 : stood;
-                        helper.assertTrue(at.distanceTo(last) < 0.09, "she jumped " + at.distanceTo(last) + where);
+                        helper.assertTrue(at.distanceTo(last) < 0.06, "she jumped " + at.distanceTo(last) + where);
                     }
                 }
                 if (pose != null && held != null) {
                     helper.assertTrue(pose.up().angle(held.up()) < 0.25 && pose.forward().angle(held.forward()) < 0.25,
                             "her body snapped round from " + held + where);
+                }
+                if (pose == null && held != null) {
+                    net.minecraft.core.Direction out = ant.getNavigator().getSurface().getOpposite();
+                    helper.assertTrue(held.up().angle(new org.joml.Vector3d(out.getStepX(), out.getStepY(), out.getStepZ())) < 0.35,
+                            "she came out lying wrong on the surface " + out.getOpposite() + ", held " + held + where);
                 }
                 held = pose;
                 last = at;
@@ -87,8 +92,11 @@ public class SmallTunnelTests {
     }
 
     private static void thereAndBack(GameTestHelper helper, AbstractAntEntity ant, TunnelBank bank, BlockPos inside, int leastClimb) {
+        thereAndBack(helper, ant, bank, inside, leastClimb, helper.absolutePos(FRONT));
+    }
+
+    private static void thereAndBack(GameTestHelper helper, AbstractAntEntity ant, TunnelBank bank, BlockPos inside, int leastClimb, BlockPos start) {
         Watch watch = new Watch(helper, ant, Vec3.atLowerCornerOf(helper.absolutePos(BlockPos.ZERO)));
-        BlockPos start = helper.absolutePos(FRONT);
         int[] leg = {0};
         BlockPos[] stops = {inside, bank.end(), inside, start};
         helper.runAfterDelay(10, () -> helper.assertTrue(ant.getNavigator().moveTo(stops[0], 1.0, TunnelBank.THROUGH), "no way in: " + ant.getNavigator().whyNoWay()));
@@ -96,12 +104,10 @@ public class SmallTunnelTests {
             helper.assertTrue(helper.getTick() > 15, "not begun");
             boolean arrived = ant.getNavigator().isDone() && !ant.getNavigator().hasFailed() && (leg[0] % 2 == 0 ? ant.getNavigator().isInChannel() : isThere(ant, stops[leg[0]]));
             if (arrived && ++leg[0] < stops.length) {
-                System.out.println("[small tunnel] leg " + leg[0] + " done, tick " + helper.getTick() + ": " + watch.said());
                 helper.assertTrue(ant.getNavigator().moveTo(stops[leg[0]], 1.0, TunnelBank.THROUGH), "no way on: " + ant.getNavigator().whyNoWay());
             }
             helper.assertTrue(leg[0] >= stops.length, "on leg " + leg[0] + " at " + ant.position() + ", " + ant.getNavigator().getFoothold() + ", failed "
                     + ant.getNavigator().hasFailed() + ", replans " + ant.getNavigator().getReplans());
-            System.out.println("[small tunnel] box " + ant.getBbWidth() + " by " + ant.getBbHeight() + ", " + watch.said());
             helper.assertTrue(watch.inside > 200 && watch.climbed >= leastClimb, "she did not go all through the tunnel: climbed " + watch.climbed + " ticks, " + watch.said());
         });
     }
@@ -116,11 +122,16 @@ public class SmallTunnelTests {
     /** The smallest body there will be, about half a pixel high: nothing in the walk may round it away. */
     @GameTest(template = "arena", timeoutTicks = 6000, skyAccess = true)
     public static void aTinyInsectWalksThroughASmallTunnelToo(GameTestHelper helper) {
-        TunnelBank bank = TunnelBank.everything(helper.getLevel(), helper.absolutePos(FRONT), Direction.EAST);
-        AbstractAntEntity ant = walker(helper);
-        ant.getAttribute(Attributes.SCALE).setBaseValue(0.4);
-        ant.refreshDimensions();
-        thereAndBack(helper, ant, bank, bank.at(8, 2, 2), 100);
+        // (Laid toward the west: the high door is in a west face, and every door a mirror of the other tests'.)
+        BlockPos front = new BlockPos(24, 0, 8);
+        TunnelBank bank = TunnelBank.everything(helper.getLevel(), helper.absolutePos(front), Direction.WEST);
+        AbstractAntEntity ant = TestAnts.lone(helper, SavannaEntities.MATABELE_MINOR.get(), front.getX(), front.getY(), front.getZ());
+        helper.runAfterDelay(8, () -> {                             // (it takes its own size on its first tick)
+            ant.getAttribute(Attributes.SCALE).setBaseValue(ant.getAttributeBaseValue(Attributes.SCALE) * 0.4);
+            ant.refreshDimensions();
+        });
+        helper.runAfterDelay(12, () -> helper.assertTrue(ant.getBbHeight() < 0.055, "it is not tiny: " + ant.getBbHeight()));
+        thereAndBack(helper, ant, bank, bank.at(8, 2, 2), 100, helper.absolutePos(front));
     }
 
     /** Saved and loaded half way up a shaft it is still there, held as it was, and goes on from there. */
@@ -167,6 +178,28 @@ public class SmallTunnelTests {
         });
     }
 
+    /** Let go of in a shaft (a blow, venom): it falls to the shaft's foot, not into the soil or onto the shaft's side, and then walks on through. */
+    @GameTest(template = "arena", timeoutTicks = 3000, skyAccess = true)
+    public static void anInsectKnockedDownAShaftGetsUpAndWalksOn(GameTestHelper helper) {
+        TunnelBank bank = TunnelBank.everything(helper.getLevel(), helper.absolutePos(FRONT), Direction.EAST);
+        AbstractAntEntity ant = walker(helper);
+        long[] knocked = {0};
+        double[] lowest = {Double.MAX_VALUE};
+        helper.runAfterDelay(10, () -> helper.assertTrue(ant.getNavigator().moveTo(bank.end(), 1.0, TunnelBank.THROUGH), "no way through"));
+        helper.onEachTick(() -> {
+            if (knocked[0] == 0 && ant.getY() > bank.at(0, 0, 2).getY() + 0.3) {
+                knocked[0] = helper.getTick();
+                ant.getNavigator().letGo();
+            } else if (knocked[0] != 0 && helper.getTick() < knocked[0] + 40) {
+                lowest[0] = Math.min(lowest[0], ant.getY());
+            }
+        });
+        helper.succeedWhen(() -> helper.assertTrue(knocked[0] != 0 && isThere(ant, bank.end()) && Math.abs(lowest[0] - bank.at(0, 0, 1).getY()) < 0.3
+                        && ant.getNavigator().getReplans() < 3,
+                "not out yet: at " + ant.position() + ", lowest " + lowest[0] + " of floor " + bank.at(0, 0, 1).getY() + ", " + ant.getNavigator().getFoothold()
+                        + ", failed " + ant.getNavigator().hasFailed() + " " + ant.getNavigator().whyNoWay() + ", replans " + ant.getNavigator().getReplans()));
+    }
+
     private static AbstractAntEntity reloaded(GameTestHelper helper, AbstractAntEntity ant) {
         CompoundTag tag = ant.saveWithoutId(new CompoundTag());
         tag.remove("UUID");
@@ -179,40 +212,34 @@ public class SmallTunnelTests {
         return loaded;
     }
 
-    /** MEASURING ONLY, taken out before the work is handed over. */
-    @GameTest(template = "arena", timeoutTicks = 3000, skyAccess = true)
-    public static void measureAHundredWalkers(GameTestHelper helper) {
-        TunnelBank bank = TunnelBank.everything(helper.getLevel(), helper.absolutePos(FRONT), Direction.EAST);
-        java.util.List<AbstractAntEntity> ants = new java.util.ArrayList<>();
-        for (int i = 0; i < 100; i++) {
-            ants.add(walker(helper));
+    /** A tunnel that comes up through a floor: an insect that walks over that floor goes round the hole, and one that goes in by it does. */
+    @GameTest(template = "arena", timeoutTicks = 1500, skyAccess = true)
+    public static void aWalkerGoesRoundAHoleInTheFloorAndInByItWhenItMeansTo(GameTestHelper helper) {
+        BlockPos hole = helper.absolutePos(new BlockPos(7, 1, 8));
+        for (BlockPos p : BlockPos.betweenClosed(hole.offset(-4, -1, -1), hole.offset(4, 0, 1))) {
+            helper.getLevel().setBlockAndUpdate(p, Blocks.DIRT.defaultBlockState());
         }
-        long[] spent = {0, 0, 0, 0};
+        com.antcolonies.cubes.CubeDig.dig(helper.getLevel(), null, hole, com.antcolonies.cubes.CubeMask.box(1, 0, 1, 3, 4, 3), null, null, com.antcolonies.cubes.CubeDig.NO_VERSION);
+        AbstractAntEntity ant = TestAnts.lone(helper, SavannaEntities.MATABELE_MINOR.get(), 4, 2, 8);
+        BlockPos far = hole.offset(3, 1, 0), near = hole.offset(-3, 1, 0);
+        Watch watch = new Watch(helper, ant, Vec3.atLowerCornerOf(helper.absolutePos(BlockPos.ZERO)));
+        int[] walks = {0};
+        double[] lowest = {Double.MAX_VALUE};
+        BlockPos[] stops = {far, near, far, near, hole, far};
         helper.onEachTick(() -> {
-            long t = helper.getTick();
-            if (t < 20) {
-                return;
+            if (helper.getTick() > 10 && walks[0] < 4) {
+                lowest[0] = Math.min(lowest[0], ant.getY());
             }
-            for (int i = 0; i < 100; i++) {
-                AbstractAntEntity ant = ants.get(i);
-                if (t == 20 + 2 * i) {
-                    long a = System.nanoTime();
-                    ant.getNavigator().moveTo(bank.end(), 1.0, TunnelBank.THROUGH);
-                    spent[2] += System.nanoTime() - a;
-                }
-                if (t > 250 && t < 330 && ant.getNavigator().isInChannel()) {
-                    // (the same walk once more, by hand: what one tick of the legs costs)
-                    long a = System.nanoTime();
-                    ant.getNavigator().tick();
-                    spent[0] += System.nanoTime() - a;
-                    spent[1]++;
-                }
+        });
+        helper.runAfterDelay(10, () -> helper.assertTrue(ant.getNavigator().moveTo(stops[0], 1.0), "no way over"));
+        helper.succeedWhen(() -> {
+            helper.assertTrue(walks[0] >= 4 || lowest[0] > hole.getY() + 0.9, "it fell into the hole on walk " + walks[0]);
+            boolean there = helper.getTick() > 12 && ant.getNavigator().isDone() && !ant.getNavigator().hasFailed()
+                    && (walks[0] == 4 ? ant.getNavigator().isInChannel() : ant.blockPosition().equals(stops[walks[0]]));
+            if (there && ++walks[0] < stops.length) {
+                helper.assertTrue(ant.getNavigator().moveTo(stops[walks[0]], 1.0), "no way on walk " + walks[0]);
             }
-            if (t == 331) {
-                System.out.println(String.format("[small tunnel] cost: %.1f us a tick for one walker (%d measured), %.0f us for one plan", spent[0] / 1000.0 / Math.max(1, spent[1]),
-                        spent[1], spent[2] / 1000.0 / 100));
-                helper.succeed();
-            }
+            helper.assertTrue(walks[0] >= stops.length, "on walk " + walks[0] + " at " + ant.position() + " " + ant.getNavigator().getFoothold() + ", " + watch.said());
         });
     }
 }

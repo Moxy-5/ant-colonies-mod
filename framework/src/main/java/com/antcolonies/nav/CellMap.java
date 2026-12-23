@@ -2,6 +2,8 @@ package com.antcolonies.nav;
 
 import com.antcolonies.cubes.Spots;
 
+import org.jetbrains.annotations.Nullable;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 
@@ -61,6 +63,15 @@ public interface CellMap {
      */
     default boolean hasDoor(BlockPos cell, long way, Direction side) {
         return false;
+    }
+
+    /**
+     * The hole in the ground of this floor cell where a tunnel dug by cubes comes up through it: west, north, east and south
+     * edge (blocks, world axes), or null.
+     */
+    @Nullable
+    default double[] cutHole(BlockPos floorCell) {
+        return null;
     }
 
     /**

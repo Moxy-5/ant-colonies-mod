@@ -124,6 +124,28 @@ public final class LevelCellMap implements CellMap {
     }
 
     @Override
+    @Nullable
+    public double[] cutHole(BlockPos floorCell) {
+        BlockPos below = floorCell.below();
+        if (!LandReady.at(level, below) || !(level.getBlockState(below).getBlock() instanceof CutSoilBlock)) {
+            return null;
+        }
+        long open = ~CutSoils.remaining(level, below) & Spots.side(0, 1, 0);
+        if (CubeMask.count(open) < Spots.SIZE * Spots.SIZE) {
+            return null;                        // (a dent, not a way down)
+        }
+        int west = 4, north = 4, east = 0, south = 0;
+        for (long left = open; left != 0; left &= left - 1) {
+            int cube = Long.numberOfTrailingZeros(left);
+            west = Math.min(west, CubeMask.x(cube));
+            east = Math.max(east, CubeMask.x(cube) + 1);
+            north = Math.min(north, CubeMask.z(cube));
+            south = Math.max(south, CubeMask.z(cube) + 1);
+        }
+        return new double[] {below.getX() + west / 4.0, below.getZ() + north / 4.0, below.getX() + east / 4.0, below.getZ() + south / 4.0};
+    }
+
+    @Override
     public boolean hasDoor(BlockPos cell, long way, Direction side) {
         return Spots.hasDoor(cubes(), cell.getX(), cell.getY(), cell.getZ(), way, side.getStepX(), side.getStepY(), side.getStepZ());
     }

@@ -434,7 +434,7 @@ public class AntNavigator {
         attached = false;
         exact = false;
         motion = Vec3.ZERO;
-        tunnel.end();
+        tunnel.drop();
         startLeg();
     }
 
@@ -895,6 +895,9 @@ public class AntNavigator {
             z += start.surface().getStepZ() * in;
         }
         ant.moveTo(x, y, z, ant.getYRot(), ant.getXRot());
+        if (start.isWay()) {
+            TunnelWalk.putIn(new LevelCellMap(ant.level(), ant), start, ant);
+        }
         ant.setDeltaMovement(Vec3.ZERO);
         at = start;
         surface = start.inChannel() ? Direction.DOWN : start.surface();
@@ -1140,13 +1143,33 @@ public class AntNavigator {
 
     // --- Tunnels dug by cubes: one line from outside the door to outside the other (TunnelWalk) ---
 
+    /** So often (ticks) the step ahead is looked at whole, besides whenever a new one begins. */
+    private static final int TUNNEL_LOOK = 8;
+    /** So long (ticks) it is waited for one that was let go of in a tunnel to land. */
+    private static final int MOST_FALL = 40;
+    private int tunnelTicks;
+
     /** One tick along the tunnel stretch of the route the insect is at, in or out of. */
     private void crawlTunnel(CellMap map) {
         if (next >= route.size()) {
             endInTunnel(map);                   // (its goal was the way it is in already)
             return;
         }
+        boolean look = ++tunnelTicks % TUNNEL_LOOK == 0;
         if (!tunnel.walks(route)) {
+            if (at.isWay() && tunnel.pose() == null) {
+                // Let go of (a blow, venom) and free again: it falls first, and then it is where it landed.
+                if (!ant.onGround() && !ant.isInWater() && ant.tickCount > 2 && ++stepTicks < MOST_FALL) {
+                    return;
+                }
+                Foothold here = tunnel.find(map);
+                if (!at.equals(here)) {
+                    at = here;
+                    replan("fell in the tunnel");
+                    return;
+                }
+            }
+            look = true;
             stepFrom = at;
             Direction from = at.isWay() ? Direction.DOWN : at.surface();
             surface = from;
@@ -1156,7 +1179,17 @@ public class AntNavigator {
                 return;
             }
         }
+        if (tunnel.isOff()) {
+            tunnel.end();
+            at = null;
+            replan("moved away from its tunnel");
+            return;
+        }
         String shut = tunnel.blocked();
+        if (shut == null && look) {
+            // What the line's own spots do not show: the door's outside, and a holder that shuts the tunnel (HeldCells).
+            shut = AntPathFinder.whatChanged(map, at, route.step(next).to(), route.step(next).kind());
+        }
         if (shut != null) {
             replan("the way changed: " + shut);
             return;
@@ -1171,8 +1204,9 @@ public class AntNavigator {
             at = route.step(next).to();
             next++;
             replans = 0;
+            tunnelTicks = -1;                   // (the next step is looked at in the next tick)
             stepFrom = at;
-            if (!at.isWay()) {
+            if (!at.isWay() && !tunnel.covers(next)) {
                 break;
             }
         }
@@ -1216,6 +1250,10 @@ public class AntNavigator {
     /** Nothing to walk, in a tunnel: lies still where it is. False if there is no tunnel round it any more, or it fell. */
     private boolean holdInTunnel(CellMap map) {
         if (tunnel.pose() == null) {
+            if (ant.isInWater()) {
+                at = null;
+                return false;                   // (it swims, as anywhere)
+            }
             if (!ant.onGround() && ant.tickCount > 2) {
                 return true;                    // (let go of, frozen or knocked: it falls first)
             }
@@ -1561,6 +1599,7 @@ public class AntNavigator {
      * did the same for minutes. A step that is not straight along an axis, or a rim point with no room, keeps the aim.
      */
     private Vec3 roundHoles(CellMap map, BlockPos from, BlockPos to, Vec3 aim) {
+        aim = roundCutHole(map.cutHole(to), roundCutHole(map.cutHole(from), aim));
         double holeFrom = holeUnder(map, from);
         double holeTo = holeUnder(map, to);
         if (holeFrom <= 0.0 && holeTo <= 0.0) {
@@ -1600,6 +1639,58 @@ public class AntNavigator {
         }
         Vec3 rim = new Vec3(to.getX() + 0.5 - dz * side * keep, aim.y, to.getZ() + 0.5 + dx * side * keep);
         return fits(rim) ? rim : aim;
+    }
+
+    /**
+     * The same for a tunnel dug by cubes that comes up anywhere in a floor: a straight way over the hole goes by one of its
+     * corners instead, and an aim over the hole moves to its nearest edge.
+     */
+    private Vec3 roundCutHole(@Nullable double[] hole, Vec3 aim) {
+        if (hole == null) {
+            return aim;
+        }
+        double out = half() + HOLE_MARGIN;
+        double west = hole[0] - out, north = hole[1] - out, east = hole[2] + out, south = hole[3] + out;
+        if (aim.x > west && aim.x < east && aim.z > north && aim.z < south) {
+            double w = aim.x - west, e = east - aim.x, n = aim.z - north, s = south - aim.z;
+            double least = Math.min(Math.min(w, e), Math.min(n, s));
+            aim = least == w ? new Vec3(west, aim.y, aim.z) : least == e ? new Vec3(east, aim.y, aim.z)
+                    : least == n ? new Vec3(aim.x, aim.y, north) : new Vec3(aim.x, aim.y, south);
+        }
+        if (!crosses(ant.getX(), ant.getZ(), aim.x, aim.z, west, north, east, south)) {
+            return aim;
+        }
+        Vec3 best = aim;
+        double least = Double.MAX_VALUE;
+        for (int i = 0; i < 4; i++) {
+            Vec3 corner = new Vec3(i % 2 == 0 ? west : east, aim.y, i < 2 ? north : south);
+            double far = Math.hypot(corner.x - ant.getX(), corner.z - ant.getZ()) + corner.distanceTo(aim);
+            if (far < least && Math.hypot(corner.x - ant.getX(), corner.z - ant.getZ()) > 0.03
+                    && !crosses(ant.getX(), ant.getZ(), corner.x, corner.z, west, north, east, south) && fits(corner)) {
+                least = far;
+                best = corner;
+            }
+        }
+        return best;
+    }
+
+    /** Whether the straight way between two points goes through the inside of a rectangle (by more than a hair). */
+    private static boolean crosses(double x0, double z0, double x1, double z1, double west, double north, double east, double south) {
+        double from = 0.0, to = 1.0;
+        for (int axis = 0; axis < 2; axis++) {
+            double a = axis == 0 ? x0 : z0, d = axis == 0 ? x1 - x0 : z1 - z0;
+            double low = (axis == 0 ? west : north) + 0.01, high = (axis == 0 ? east : south) - 0.01;
+            if (Math.abs(d) < 1.0E-9) {
+                if (a <= low || a >= high) {
+                    return false;
+                }
+                continue;
+            }
+            double in = (low - a) / d, out = (high - a) / d;
+            from = Math.max(from, Math.min(in, out));
+            to = Math.min(to, Math.max(in, out));
+        }
+        return from < to;
     }
 
     // --- Personal space: lanes, stepping round, free spots, standing apart (real sizes, step 3) ---

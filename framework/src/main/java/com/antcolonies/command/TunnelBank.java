@@ -101,8 +101,8 @@ public final class TunnelBank {
     // --- to watch ----------------------------------------------------------------------------------------------------------
 
     /**
-     * For {@link #everything}: glass along the tunnel, on the left of its first leg and on the right of its second, and the
-     * thin wall between the tunnel and the glass taken away.
+     * For {@link #everything}: the tunnel laid open to look into, on the left of its first leg and on the right of its
+     * second. Barriers close it there, blocks that cannot be seen (glass has a frame, and it hides an ant's legs).
      */
     public void openWindows() {
         open(2, 4, 0, 0, 0, right.getOpposite());
@@ -122,7 +122,7 @@ public final class TunnelBank {
             }
             if (wall != 0) {
                 CubeDig.dig(level, null, p, wall, null, null, CubeDig.NO_VERSION);
-                level.setBlock(p.relative(side), Blocks.GLASS.defaultBlockState(), Block.UPDATE_ALL);
+                level.setBlock(p.relative(side), Blocks.BARRIER.defaultBlockState(), Block.UPDATE_ALL);
             }
         }
     }

@@ -27,8 +27,9 @@ import net.minecraft.world.phys.Vec3;
  * looks and where its back is, how the neck and the gaster bend, all follow from it. {@link AntNavigator} asks this one for
  * every step in, through or out of a way.
  *
- * <p>The line runs through the middle of the tunnel. The feet are half a tunnel's height under it, less where soil comes
- * nearer: on a slope they go over the corners of its steps ({@link #layFeet}).
+ * <p>The line runs through the middle of the tunnel. The feet go over the soil under it ({@link #layFeet}): up each step
+ * of a slope as it comes, and close round the corner at a shaft's foot, not along a smooth ramp in the air. The body lies
+ * along the way its feet go.
  */
 public final class TunnelWalk {
     /** From the soil under the feet to the middle of the tunnel (blocks). */
@@ -36,6 +37,11 @@ public final class TunnelWalk {
     private static final double EPS = 0.002;
     /** The pace in a tunnel, as a share of the climbing pace (a pick: 10 pixels a second for a small Matabele ant). */
     private static final double PACE = 0.6;
+    private static final double SLOWING = 0.4;
+    /** How far (cubes) it may be from the spot it counts as being in, at most. */
+    private static final double NEAR = 1.8;
+    /** This far (blocks) from its place on the line it was moved by something else. */
+    private static final double OFF = 0.5;
     /** How far (blocks) the walk's own place takes over from where the body stood, and back at the end. */
     private static final double BLEND = 0.25;
     /** How far outside a door the line starts to turn in and has turned out, and how far beside a hole it goes round. */
@@ -74,8 +80,10 @@ public final class TunnelWalk {
     private double[] feet;
     /** The same where the body is now. */
     private double feetNow = FEET;
-    private static final double FEET_STEP = 1.0 / 16;
+    private static final double FEET_STEP = 1.0 / 32;
     private static final int FEET_ROUND = 4;
+    /** The farthest under the line the feet are looked for (a corner, the hollow before a step). */
+    private static final double FEET_MOST = 0.42;
     // --- turning round before it sets off ---
     @Nullable
     private Pose turnFrom;
@@ -147,13 +155,18 @@ public final class TunnelWalk {
         return new Vector3d((x + 1) * 0.25, (y + 1) * 0.25, (z + 1) * 0.25);
     }
 
-    /** The way the insect is in now: that of the free spot nearest to it, or null if it is in none. */
+    /** The way the insect is in now: that of the free spot nearest to it ({@link #NEAR} at most), or null if it is in none. */
     @Nullable
     Foothold find(CellMap map) {
         Vector3d c = middle();
         int x0 = (int) Math.round(c.x * 4) - 1, y0 = (int) Math.round(c.y * 4) - 1, z0 = (int) Math.round(c.z * 4) - 1;
+        // (Nearly always it is the nearest of all: one look, also for a hundred that rest.)
+        long nearest = Spots.wayOf(map.ways(new BlockPos(x0 >> 2, y0 >> 2, z0 >> 2)), x0 & 3 | (z0 & 3) << 2 | (y0 & 3) << 4);
+        if (nearest != 0) {
+            return Foothold.way(new BlockPos(x0 >> 2, y0 >> 2, z0 >> 2), Spots.name(nearest));
+        }
         Foothold best = null;
-        double least = Double.MAX_VALUE;
+        double least = NEAR * NEAR / 16;
         for (int x = x0 - 1; x <= x0 + 1; x++) {
             for (int y = y0 - 1; y <= y0 + 1; y++) {
                 for (int z = z0 - 1; z <= z0 + 1; z++) {
@@ -170,6 +183,31 @@ public final class TunnelWalk {
             }
         }
         return best;
+    }
+
+    /** Puts the insect in this way, at its spot nearest to where it is now. */
+    static void putIn(CellMap map, Foothold way, AbstractAntEntity ant) {
+        Vector3d c = new Vector3d(ant.getX(), ant.getY() + ant.getBbHeight() / 2.0, ant.getZ()), best = null;
+        for (long left = Spots.named(map.ways(way.cell()), way.spot()); left != 0; left &= left - 1) {
+            int spot = Long.numberOfTrailingZeros(left);
+            Vector3d at = centre(4 * way.cell().getX() + (spot & 3), 4 * way.cell().getY() + (spot >> 4), 4 * way.cell().getZ() + (spot >> 2 & 3));
+            if (best == null || at.distanceSquared(c) < best.distanceSquared(c)) {
+                best = at;
+            }
+        }
+        if (best != null) {
+            ant.moveTo(best.x, best.y - FEET + EPS, best.z, ant.getYRot(), ant.getXRot());
+        }
+    }
+
+    /** Lets go of the tunnel: the box goes to the tunnel's middle first, where it fits, so nothing holds it from falling. */
+    void drop() {
+        if (pose != null) {
+            Vector3d c = middle();
+            ant.setPos(c.x, c.y - ant.getBbHeight() / 2.0, c.z);
+            ant.setOnGround(false);             // (without collision the game never looked: it is what it was outside)
+        }
+        end();
     }
 
     // --- laying the line -------------------------------------------------------------------------------------------------
@@ -191,13 +229,20 @@ public final class TunnelWalk {
             }
             i++;
         }
+        int door = i;
         Foothold out = i < r.size() ? r.step(i).to() : null;
+        // Out of a hole in a wall and on down it: head first over the hole's lower lip, into the cell below.
+        if (out != null && out.isWall() && i + 1 < r.size() && r.step(i + 1).to().surface() == out.surface()
+                && !r.step(i + 1).to().isChannel() && r.step(i + 1).to().cell().equals(out.cell().below())) {
+            i++;
+        }
+        Foothold end = out == null ? null : r.step(i).to();
         if (stretches.isEmpty()) {
             return false;
         }
         CubeGround ground = CutSoils.ground(ant.level());
         Direction in = inside ? null : side(r.step(next).to().cell(), at.cell());
-        Direction exit = out == null ? null : side(r.step(i - 1).to().cell(), out.cell());
+        Direction exit = out == null ? null : side((door > next ? r.step(door - 1).to() : at).cell(), out.cell());
         Vector3d normal = inside ? pose != null ? pose.up : new Vector3d(0, 1, 0) : back(at.surface());
         Vector3d start = inside ? middle() : onSurface(at.surface(), normal);
         List<SpotPath.Step> found = SpotPath.find(stretches,
@@ -222,7 +267,7 @@ public final class TunnelWalk {
         }
         if (exit != null) {
             SpotPath.Step last = found.getLast();
-            goOut(points, out, r, i, beyond(last.x(), last.y(), last.z(), exit), exit);
+            goOut(points, out, end, r, i, beyond(last.x(), last.y(), last.z(), exit), exit);
         }
         if (points.size() < 2) {
             points.add(new SpotLine.Point(new Vector3d(start).fma(0.01, forwardNow()), null));
@@ -246,7 +291,7 @@ public final class TunnelWalk {
         path = found;
         firstStep = next;
         reached = new double[found.size()];
-        stepDone = new double[i - next + (out != null ? 1 : 0)];
+        stepDone = new double[door - next + (out != null ? i - door + 1 : 0)];
         int before = inside ? 1 : 0;                               // (the first stretch is the one it is in already)
         for (int k = 0; k < found.size(); k++) {
             reached[k] = line.mark(pointOf[k]);
@@ -261,34 +306,39 @@ public final class TunnelWalk {
             }
         }
         if (out != null) {
-            stepDone[stepDone.length - 1] = line.length();
+            java.util.Arrays.fill(stepDone, door - next, stepDone.length, line.length());
         }
         layFeet(ground);
         walked = 0;
         startOff = ant.position().subtract(position(0));
-        endOff = out == null ? Vec3.ZERO : outside(out, position(line.length()));
+        endOff = out == null ? Vec3.ZERO : outside(end, position(line.length()));
         route = r;
         return true;
     }
 
     /**
-     * How far the soil is under the line, measured along it toward the feet: at most {@link #FEET}, the nearest within a
-     * quarter block to each side, evened out over as much (so never more than there really is).
+     * How far the soil is under the line, measured from it toward the feet: the nearest within two pixels to each side,
+     * evened out over as much (so never more than there really is). Where there is none it is {@link #FEET}, and so it
+     * comes to be toward the line's two ends, where she stands as outside.
      */
     private void layFeet(CubeGround ground) {
         int n = (int) Math.ceil(line.length() / FEET_STEP) + 1;
         double[] free = new double[n];
         for (int i = 0; i < n; i++) {
             Vector3d at = line.at(i * FEET_STEP), up = line.up(i * FEET_STEP);
-            double d = 0.0625;
-            while (d < FEET && !isSoil(ground, new Vector3d(at).fma(-d, up))) {
-                d += 0.0125;
+            double d = 0.05;
+            while (d < FEET_MOST && !isSoil(ground, new Vector3d(at).fma(-d, up))) {
+                d += 0.05;
             }
-            free[i] = Math.min(FEET, d);
+            for (double back = 0.025; d < FEET_MOST && back > 0.005; back /= 2) { // (d: always in the soil)
+                d -= isSoil(ground, new Vector3d(at).fma(back - d, up)) ? back : 0;
+            }
+            double end = Math.min(i, n - 1 - i) * FEET_STEP;
+            free[i] = d >= FEET_MOST ? FEET : Math.min(d - 0.006, FEET + Math.max(0, end - BLEND));
         }
         double[] least = new double[n];
         for (int i = 0; i < n; i++) {
-            least[i] = FEET;
+            least[i] = free[i];
             for (int j = Math.max(0, i - FEET_ROUND); j <= Math.min(n - 1, i + FEET_ROUND); j++) {
                 least[i] = Math.min(least[i], free[j]);
             }
@@ -319,7 +369,7 @@ public final class TunnelWalk {
     }
 
     private static double near(double cubes) {
-        return cubes <= 1.8 ? cubes : Double.POSITIVE_INFINITY;
+        return cubes <= NEAR ? cubes : Double.POSITIVE_INFINITY;
     }
 
     private static Direction side(BlockPos block, BlockPos outside) {
@@ -332,8 +382,10 @@ public final class TunnelWalk {
                 && Spots.isFree(ground, x + d.getStepX(), y + d.getStepY(), z + d.getStepZ());
     }
 
+    /** A quarter block outside the face (a spot is named by its lowest corner: toward west, down and north that is two cubes on). */
     private static Vector3d beyond(int x, int y, int z, Direction d) {
-        return centre(x + d.getStepX(), y + d.getStepY(), z + d.getStepZ());
+        int far = d.getAxisDirection() == Direction.AxisDirection.POSITIVE ? 1 : 2;
+        return centre(x + far * d.getStepX(), y + far * d.getStepY(), z + far * d.getStepZ());
     }
 
     private static Vector3d centre(SpotPath.Step s) {
@@ -396,17 +448,18 @@ public final class TunnelWalk {
     }
 
     /** From {@code o}, just outside the door, to where it stands outside. */
-    private void goOut(List<SpotLine.Point> points, Foothold out, Route r, int step, Vector3d o, Direction side) {
+    private void goOut(List<SpotLine.Point> points, Foothold out, Foothold end, Route r, int step, Vector3d o, Direction side) {
         to(points, o, null);
         BlockPos cell = out.cell();
         double half = ant.getBbWidth() / 2.0;
         if (out.isWall()) {
             Vector3d normal = back(out.surface());
-            if (o.y - AWAY > cell.getY() + 0.02) {
+            if (o.y - AWAY > end.cell().getY() + 0.02) {
                 to(points, new Vector3d(o).add(0, -AWAY, 0), null); // over the lower lip, head first down
             } else {
                 Direction along = roomier(cell, o, half, out.surface().getClockWise(), null);
                 to(points, new Vector3d(o).fma(AWAY, vector(along)), normal);
+                endLying(points, normal);
             }
             return;
         }
@@ -427,7 +480,16 @@ public final class TunnelWalk {
         Direction away = roomier(cell, o, half, Direction.EAST, onward);
         Direction other = roomier(cell, o, half, Direction.SOUTH, onward);
         Direction best = onward != null && (away == onward || other == onward) ? onward : room(cell, o, away) >= room(cell, o, other) ? away : other;
-        to(points, new Vector3d(o).fma(AWAY, vector(best)), side == Direction.DOWN ? new Vector3d(0, -1, 0) : null);
+        Vector3d down = side == Direction.DOWN ? new Vector3d(0, -1, 0) : null;
+        to(points, new Vector3d(o).fma(AWAY, vector(best)), down);
+        if (down != null) {
+            endLying(points, down);
+        }
+    }
+
+    /** The line ends with the back this way (a last point that says nothing would turn the back up again). */
+    private static void endLying(List<SpotLine.Point> points, Vector3d up) {
+        points.set(points.size() - 1, new SpotLine.Point(points.getLast().at(), up));
     }
 
     private static double room(BlockPos cell, Vector3d o, Direction d) {
@@ -468,6 +530,11 @@ public final class TunnelWalk {
         return walked >= line.length() - 1.0E-6;
     }
 
+    /** Whether the line goes on to the end of the route's step number {@code step}. */
+    boolean covers(int step) {
+        return step - firstStep < stepDone.length;
+    }
+
     /** Whether the route's step number {@code step} is walked. */
     boolean isPast(int step) {
         return walked >= stepDone[step - firstStep] - 1.0E-6;
@@ -476,6 +543,16 @@ public final class TunnelWalk {
     /** Whether the body is inside the tunnel now, not on the line's piece outside before or after it. */
     boolean isInside() {
         return walked >= reached[0] - 1.0E-6 && walked <= reached[reached.length - 1] + 1.0E-6;
+    }
+
+    /** Whether something else moved the insect away from the line. */
+    boolean isOff() {
+        return place(walked).distanceToSqr(ant.position()) > OFF * OFF;
+    }
+
+    /** The insect's position {@code s} along, with what is left of where it stood before and what there is already of where it goes. */
+    private Vec3 place(double s) {
+        return position(s).add(startOff.scale(fade(s))).add(endOff.scale(fade(line.length() - s)));
     }
 
     /** Null while the spots just in front of it (and the one it is in) are still free; else which one is not. */
@@ -509,7 +586,8 @@ public final class TunnelWalk {
             }
             return Vec3.ZERO;
         }
-        double pace = climb * PACE;
+        // (Before the door it slows down on the last bit, it does not brake where the line begins.)
+        double pace = climb * Mth.clampedLerp(PACE, 1.0, (reached[0] - walked) / SLOWING - 0.5);
         // The feet's pace is what is seen, and the line's middle is half a tunnel above them: over an edge they hardly
         // move while the body tips, in a corner they go the longer way round.
         double feet = low(walked + pace, half).distance(low(walked, half));
@@ -517,9 +595,10 @@ public final class TunnelWalk {
         walked = s;
         double length = ant.bodyLength() > 0 ? ant.bodyLength() : ant.getBbWidth();
         Vector3d up = line.up(s);
-        Vector3d chest = direction(s, s + CHEST * length);
-        Vector3d head = direction(s + CHEST * length, s + HEAD * length);
-        Vector3d tail = direction(s - GASTER * length, s);
+        Vector3d here = low(s, half), front = low(s + CHEST * length, half);
+        Vector3d chest = direction(here, front, s);
+        Vector3d head = direction(front, low(s + HEAD * length, half), s + CHEST * length);
+        Vector3d tail = direction(low(s - GASTER * length, half), here, s);
         up.fma(-up.dot(chest), chest);
         up = up.lengthSquared() < 1.0E-6 ? line.up(s) : up.normalize();
         // (A new line may set off another way than the body lies: it turns there in a few ticks, never in one.)
@@ -534,8 +613,7 @@ public final class TunnelWalk {
         pose = new Pose(chest, up, yaw(head, chest, left, MOST_NECK), pitch(head, up, MOST_NECK),
                 yaw(tail, chest, left, MOST_GASTER), pitch(tail, up, MOST_GASTER));
         feetNow = feet(s);
-        Vec3 target = position(s).add(startOff.scale(fade(s))).add(endOff.scale(fade(line.length() - s)));
-        return target.subtract(ant.position());
+        return place(s).subtract(ant.position());
     }
 
     private static Quaterniond frame(Vector3d forward, Vector3d up) {
@@ -552,8 +630,9 @@ public final class TunnelWalk {
         return line.at(s).fma(half - feet(s), line.up(s));
     }
 
-    private Vector3d direction(double from, double to) {
-        return line.at(to).sub(line.at(from)).normalize();
+    private Vector3d direction(Vector3d from, Vector3d to, double s) {
+        Vector3d d = new Vector3d(to).sub(from);
+        return d.lengthSquared() > 1.0E-6 ? d.normalize() : line.at(s + 0.05).sub(line.at(s - 0.05)).normalize();
     }
 
     /** How far {@code v} points to the left of the chest (radians). */
