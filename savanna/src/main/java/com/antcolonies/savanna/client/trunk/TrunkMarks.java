@@ -36,6 +36,10 @@ final class TrunkMarks {
                 default -> TrunkPlay.onBody(other, 0, 74, -8, pt);           // "back"
             };
         }
+        if (on instanceof Player p && name.equals("fruit")) {            // what he holds out to it, a little before his hand
+            Vec3 hand = p.getRopeHoldPosition(pt), to = e.getPosition(pt).subtract(hand).multiply(1, 0, 1).normalize();
+            return hand.add(to.scale(0.35));
+        }
         return switch (name) {
             case "hand" -> on instanceof Player p ? p.getRopeHoldPosition(pt) : on.getEyePosition(pt);
             case "back" -> on.getPosition(pt).add(0, on.getBbHeight(), 0);

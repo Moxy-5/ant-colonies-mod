@@ -2,10 +2,16 @@ package com.antcolonies.savanna.client;
 
 import com.antcolonies.client.BoneMeshRenderer;
 import com.antcolonies.savanna.animal.AfricanElephantEntity;
+import com.antcolonies.savanna.client.trunk.TrunkPlay;
 import com.mojang.blaze3d.vertex.PoseStack;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 
 /** Draws the African elephant (2026-12-21): each of Neon's models at its own size. Its death clip lays it on its side, so Minecraft's tip-over is off. */
 public class AfricanElephantRenderer extends BoneMeshRenderer<AfricanElephantEntity> {
@@ -19,6 +25,19 @@ public class AfricanElephantRenderer extends BoneMeshRenderer<AfricanElephantEnt
     protected void draw(AfricanElephantEntity elephant, float yaw, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int packedLight) {
         withScale(1.0F / elephant.look().share);
         super.draw(elephant, yaw, partialTick, poseStack, buffers, packedLight);
+        ItemStack carried = elephant.carried();
+        Vec3 at = carried.isEmpty() ? null : TrunkPlay.of(elephant).holds(elephant);
+        if (at != null) {
+            Vec3 off = at.subtract(elephant.getPosition(partialTick));
+            poseStack.pushPose();
+            poseStack.translate(off.x, off.y, off.z);
+            // a flat picture: it always faces who looks, as a thrown snowball does
+            poseStack.mulPose(entityRenderDispatcher.cameraOrientation());
+            poseStack.scale(0.8F, 0.8F, 0.8F);
+            Minecraft.getInstance().getItemRenderer().renderStatic(carried, ItemDisplayContext.GROUND, packedLight, OverlayTexture.NO_OVERLAY,
+                    poseStack, buffers, elephant.level(), elephant.getId());
+            poseStack.popPose();
+        }
     }
 
     @Override

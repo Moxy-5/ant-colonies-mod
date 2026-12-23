@@ -130,6 +130,8 @@
    ["drink", "idle"],
    ["idle", "shower"],
    ["shower", "idle"],
+   ["idle", "take_fruit"],
+   ["take_fruit", "idle"],
    ["idle", "dust_bath"],
    ["dust_bath", "idle"],
    ["idle", "tusk_gore"],

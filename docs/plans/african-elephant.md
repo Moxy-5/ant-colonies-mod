@@ -44,6 +44,12 @@ Fun first: every number here is a pick. Code: `AfricanElephantEntity` (its body,
 - **The water** (`client/WaterJet`) knows no animal: `blow` once a client tick. Use it for every squirt and shower to come.
 - **To look at one**: `/summon antcolonies:african_elephant ~ ~ ~ {Led:1b,Doing:6b}` drinks over and over, `Doing:14b` showers. In
   the running game: `tools/film/elephant_water.film`.
+- **Fruit from your hand** (`tools/elephant_scenes_food.py`, `HandGoal`; every number a pick). Hold out anything in the item tag
+  `antcolonies:fruit`: a calm grown one within 12 blocks walks up, takes one with its trunk's tip and eats it (it heals a little).
+  Not one you hurt or that warned you in the last half minute, nor if you run at it. One of a herd comes at a time.
+  **Trust**: each gift counts, up to 10, saved with that elephant: it comes from farther (to 20 blocks) and from 5 gifts on faster,
+  and notices, warns and charges you from nearer, down to half as far. Hurt one and its whole herd forgets your gifts.
+  To look at it: `/summon antcolonies:african_elephant ~ ~ ~ {Led:1b,Doing:25b}` reaches for you over and over.
 - **Agreed next** (the user, 2026-12-23). Family: hello (trunk to the other's mouth), mom's touch, trunk wrestling. Calf and mud:
   "what is this thing on my face?", the baby drink (kneels, drinks by mouth), mud bath. You and food: the sniff, taking any fruit
   from a hand (only a calm one; it builds trust; filmed already, `apple`), picking figs, waterberries and doum nuts. Later:

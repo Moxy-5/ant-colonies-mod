@@ -1,0 +1,29 @@
+{
+  "values": [
+    "minecraft:apple",
+    "minecraft:melon_slice",
+    "minecraft:sweet_berries",
+    "minecraft:glow_berries",
+    "minecraft:chorus_fruit",
+    "antcolonies:fig",
+    "antcolonies:rock_fig_fruit",
+    "antcolonies:waterberry",
+    "antcolonies:doum_nut",
+    "antcolonies:raisin_berries",
+    "antcolonies:raisins",
+    "antcolonies:natal_plum",
+    "antcolonies:kei_apple",
+    "antcolonies:kopje_berry",
+    "antcolonies:tsamma_melon_slice",
+    "antcolonies:horned_melon",
+    "antcolonies:horned_melon_slice",
+    {
+      "id": "#c:foods/fruit",
+      "required": false
+    },
+    {
+      "id": "#c:foods/berry",
+      "required": false
+    }
+  ]
+}

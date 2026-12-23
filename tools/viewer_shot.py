@@ -226,8 +226,8 @@ class Browser:
         except Exception:  # noqa: BLE001
             pass
         try:
-            self.proc.wait(timeout=20)
-        except subprocess.TimeoutExpired:         # (a busy PC: the pictures are made, so its own browser is stopped)
+            self.proc.wait(timeout=8)
+        except subprocess.TimeoutExpired:         # (a busy computer: its pictures are taken already)
             self.proc.kill()
 
 
