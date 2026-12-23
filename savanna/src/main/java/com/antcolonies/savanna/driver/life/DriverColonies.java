@@ -5,7 +5,6 @@ import org.jetbrains.annotations.Nullable;
 import com.antcolonies.colony.Caste;
 import com.antcolonies.colony.Colony;
 import com.antcolonies.colony.ColonyManager;
-import com.antcolonies.colony.GroundTop;
 import com.antcolonies.savanna.SavannaSpecies;
 import com.antcolonies.savanna.driver.nest.DriverHome;
 import com.antcolonies.savanna.driver.nest.DriverPlan;
@@ -83,7 +82,7 @@ public final class DriverColonies {
     private static Vec3 onMarch(ServerLevel level, Vec3 queenAt, Vec3 ahead, RandomSource random) {
         double along = Mth.nextDouble(random, -1.5, 3.0), side = random.nextGaussian() * 0.45;
         double x = queenAt.x + ahead.x * along - ahead.z * side, z = queenAt.z + ahead.z * along + ahead.x * side;
-        BlockPos cell = BlockPos.containing(x, queenAt.y, z);
-        return new Vec3(cell.getX() + Mth.clamp(Mth.frac(x), 0.15, 0.85), GroundTop.y(level, cell.getX(), cell.getZ()), cell.getZ() + Mth.clamp(Mth.frac(z), 0.15, 0.85));
+        BlockPos cell = BlockPos.containing(x, queenAt.y, z), ground = DriverHunt.groundAt(level, cell);
+        return new Vec3(cell.getX() + Mth.clamp(Mth.frac(x), 0.15, 0.85), ground == null ? queenAt.y : ground.getY(), cell.getZ() + Mth.clamp(Mth.frac(z), 0.15, 0.85));
     }
 }

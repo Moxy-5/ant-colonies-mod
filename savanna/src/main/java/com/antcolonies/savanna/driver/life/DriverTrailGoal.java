@@ -218,7 +218,8 @@ public class DriverTrailGoal extends Goal {
         }
         for (int i = 0; i < 4 && !walking; i++) {
             BlockPos at = end.offset(Mth.nextInt(ant.getRandom(), -DriverHunt.SEARCH, DriverHunt.SEARCH), 0, Mth.nextInt(ant.getRandom(), -DriverHunt.SEARCH, DriverHunt.SEARCH));
-            walking = ant.getNavigator().moveTo(com.antcolonies.colony.GroundTop.cell(ant.level(), at), 1.0);
+            BlockPos ground = DriverHunt.groundAt(ant.level(), at);
+            walking = ground != null && ant.getNavigator().moveTo(ground, 1.0);
         }
         if (!walking) {
             go(Leg.LOOK);

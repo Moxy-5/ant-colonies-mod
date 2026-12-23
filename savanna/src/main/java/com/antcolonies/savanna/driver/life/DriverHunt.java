@@ -13,7 +13,6 @@ import org.jetbrains.annotations.Nullable;
 
 import com.antcolonies.colony.Colony;
 import com.antcolonies.colony.ColonyManager;
-import com.antcolonies.colony.GroundTop;
 import com.antcolonies.colony.LandReady;
 import com.antcolonies.entity.AbstractAntEntity;
 import com.antcolonies.nav.AntPathFinder;
@@ -26,8 +25,11 @@ import com.antcolonies.savanna.driver.nest.DriverHome;
 import com.antcolonies.savanna.driver.nest.DriverPlan;
 import com.antcolonies.savanna.entity.DriverAntEntity;
 
+import net.minecraft.tags.BlockTags;
 import net.minecraft.core.BlockPos;
+import com.antcolonies.savanna.registry.TreeBlocks;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.Level;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
@@ -51,6 +53,8 @@ public final class DriverHunt {
     private static final int EVERY = 5;
     /** No place or way found: they look again after this long (seconds). */
     private static final int LOOK_AGAIN = 30;
+    /** The trail's ground lies at most so far over or under the nest's (blocks). */
+    private static final int RISES = 5;
     /** Another colony's middle is left at least this far away (blocks). */
     private static final int FOES = 24;
     /** An ant not heard of for this long (ticks) is out of the hunt. */
@@ -69,6 +73,8 @@ public final class DriverHunt {
     private long nextOut, planAgain;
     private int turn, brought, holesOpen;
     private boolean on;
+    /** Why there is no trail, for whoever looks. */
+    private String whyNot = "";
 
     public DriverHunt(Colony colony) {
         this.colony = colony;
@@ -180,19 +186,35 @@ public final class DriverHunt {
                 if (!LandReady.at(level, x, z)) {
                     continue;
                 }
-                to = GroundTop.cell(level, x, z);
+                to = groundAt(level, new BlockPos(x, plan.ground().getY(), z));
             }
-            if (Math.abs(to.getY() - plan.ground().getY()) > 5 || foeNear(level, to)) {
+            if (to == null || foeNear(level, to)) {
+                whyNot = to == null ? "no ground to search on" : to.toShortString() + " is near another colony";
                 continue;
             }
             Map<Integer, Ways> found = ways(level, home, plan, to);
             if (!found.isEmpty()) {
                 ways.putAll(found);
                 search = to;
+                whyNot = "";
                 SavannaMod.LOGGER.debug("[driver-hunt] {} holes, the trail goes to {}", found.size(), to.toShortString());
                 return;
             }
         }
+    }
+
+    /** The ground in this column, near the height given: never a branch of the tree over it. Null: none to stand on. */
+    @Nullable
+    static BlockPos groundAt(Level level, BlockPos at) {
+        LevelCellMap map = new LevelCellMap(level);
+        for (int y = RISES; y >= -RISES; y--) {
+            BlockPos cell = at.above(y);
+            if (map.isOpen(cell) && map.isSolidFace(cell.below(), Direction.UP) && !level.getBlockState(cell.below()).is(TreeBlocks.TREE_WOOD)
+                    && !level.getBlockState(cell.below()).is(BlockTags.LOGS) && !level.getBlockState(cell.below()).is(BlockTags.LEAVES)) {
+                return cell;
+            }
+        }
+        return null;
     }
 
     private boolean foeNear(ServerLevel level, BlockPos to) {
@@ -202,10 +224,15 @@ public final class DriverHunt {
     private Map<Integer, Ways> ways(ServerLevel level, DriverHome home, DriverPlan plan, BlockPos to) {
         LevelCellMap map = new LevelCellMap(level);
         BlockPos before = plan.cell(0, 0, 1 + JOIN);
-        BlockPos join = GroundTop.cell(level, before.getX(), before.getZ());
+        BlockPos join = groundAt(level, before);
+        if (join == null) {
+            whyNot = "no ground before the tree at " + before.toShortString();
+            return Map.of();
+        }
         Route far = leg(map, join, to, Set.of()), back = far == null ? null : leg(map, to, join, Set.copyOf(far.cells()));
         Map<Integer, Ways> found = new HashMap<>();
         if (back == null) {
+            whyNot = "no way " + (far == null ? "out" : "back") + " between " + join.toShortString() + " and " + to.toShortString();
             return found;
         }
         for (int hole : new int[] {DriverPlan.LEFT, DriverPlan.RIGHT}) {
@@ -214,7 +241,9 @@ public final class DriverHunt {
             }
             Route from = leg(map, plan.door(hole), join, Set.of());
             Route in = from == null ? null : leg(map, join, plan.door(hole), Set.copyOf(from.cells()));
-            if (in != null) {
+            if (in == null) {
+                whyNot = "no way " + (from == null ? "out" : "home") + " between " + plan.door(hole).toShortString() + " and " + join.toShortString();
+            } else {
                 found.put(hole, new Ways(joined(from, far), joined(back, in)));
             }
         }
@@ -241,7 +270,7 @@ public final class DriverHunt {
     }
 
     public String describe() {
-        return (isOn() ? out.size() + " out hunting" + (on ? "" : ", heading home") + (search == null ? "" : ", searching round " + search.toShortString()) : "nobody hunting")
+        return (isOn() ? out.size() + " out hunting" + (on ? "" : ", heading home") + (search == null ? "" : ", searching round " + search.toShortString()) : "nobody hunting" + (whyNot.isEmpty() ? "" : " (" + whyNot + ")"))
                 + ", " + brought + " crumbs brought home";
     }
 }

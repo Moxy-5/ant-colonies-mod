@@ -7,7 +7,6 @@ import org.jetbrains.annotations.Nullable;
 import com.antcolonies.colony.Caste;
 import com.antcolonies.colony.Colony;
 import com.antcolonies.colony.ColonyManager;
-import com.antcolonies.colony.GroundTop;
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.SavannaSpecies;
 import com.antcolonies.savanna.driver.nest.DriverHome;
@@ -62,7 +61,8 @@ public final class DriverLifeCommands {
             return 0;
         }
         BlockPos from = plan.waitPlace().relative(plan.front(), FROM_AFAR);
-        Colony colony = DriverColonies.make(level, new Vec3(from.getX() + 0.5, GroundTop.y(level, from.getX(), from.getZ()), from.getZ() + 0.5), plan, ants == 0 ? ARRIVE : ants, ants > 0);
+        BlockPos ground = DriverHunt.groundAt(level, from);
+        Colony colony = DriverColonies.make(level, Vec3.atBottomCenterOf(ground == null ? plan.waitPlace() : ground), plan, ants == 0 ? ARRIVE : ants, ants > 0);
         if (colony == null) {
             source.sendFailure(Component.literal("Driver ants: the queen could not be made."));
             return 0;
