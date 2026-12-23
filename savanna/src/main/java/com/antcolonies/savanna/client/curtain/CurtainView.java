@@ -27,7 +27,7 @@ final class CurtainView {
     private static final int NX = 6, NY = 4, NZ = 5;
     private static final float X0 = -2.5F, Y0 = -0.5F, Z0 = -2.0F;
     /** Somebody this near (blocks from the mass, level) makes it shiver; again only after they were this far. */
-    private static final double CLOSE = 2.6, OFF = 3.6;
+    private static final double CLOSE = 3.6, OFF = 4.6;
 
     final LivingCurtain curtain;
     final CurtainPlan plan = CurtainPlan.current();

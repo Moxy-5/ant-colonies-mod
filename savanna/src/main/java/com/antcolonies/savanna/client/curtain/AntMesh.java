@@ -183,7 +183,8 @@ final class AntMesh implements AutoCloseable {
 
         Rounding(String bone, List<float[]> faces) {
             thin = bone.contains("leg") || bone.contains("antenna");
-            shine = bone.contains("leg") ? 115 : bone.contains("thorax") || bone.contains("petiole") ? 153 : 255;
+            shine = bone.contains("leg") ? 66 : bone.contains("thorax") || bone.contains("petiole") ? 153 : bone.contains("head") ? 158
+                    : bone.contains("mandible") ? 204 : 255;
             for (int i = 0; i < 3; i++) {
                 float lo = Float.MAX_VALUE, hi = -Float.MAX_VALUE;
                 for (float[] f : faces) {
