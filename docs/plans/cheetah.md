@@ -99,13 +99,19 @@ way; 4.1 to 5 it pushes up, slips back, pushes; 6.6 a swallow; 7.1 to 8.9 the pa
 - Both play once, never as loops: the breath slows from about 2.8 to 1.2 a second, and a loop would start it over.
 - The lying posture in the body plan already holds `pant`, so any change to or from it is walked through.
 
-## The hare (2026-12-22; the scene is in the files, no game code yet)
+## The hare, the rare scene (2026-12-22; in the files, no game code yet)
 
 `cheetah_hare_catch` in `duets/cheetah.json`: `duet_cheetah_hare_a` (the cheetah's file) and `duet_cheetah_hare_b` (the hare's), 14.2 s,
 made by `tools/cheetah_hare_duet.py`. **The trick that works once.** The hare cannot outrun her, so it doubles back under her chin, and
 when she has turned it springs over her, lands behind her and lies flat behind her own tail. She looks for it everywhere but there, until
 her tail lies down on it and one ear goes up. A long look over her shoulder. It does its trick again; this time she sits and waits
 for it to come down. One paw, the neck, and then the size of it: she carries it, lays it down, and is not sure it is over.
+
+**Why it plays, and seldom.** The user: "we can keep that as a rare event". It is what an old acquaintance does: it plays only when **this
+hare has got away from this same cheetah before**, in the last three days, and she now comes up behind it again. Each hare remembers
+which cheetah it last outran (her UUID and the day; saved with it). That needs a hunt that failed, a hare that lived, and the same two
+meeting again, so it is rare by itself and never a roll of dice. It is also why the hare is so sure of its trick and why she sees
+through it the second time. Any other hare gets the chase (`cheetah_hare_chase`).
 
 **When it starts.** Out of a straight sprint at a running hare on open flat ground, the hare 36 px (2.25 blocks) ahead of her and
 running the same way. The scene stands on the hare (`Duets.Stage.onB`), where it will be `lead()` ticks on, as in `CheetahHunt.strike`;
