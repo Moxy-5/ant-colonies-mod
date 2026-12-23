@@ -69,6 +69,7 @@ public final class SavannaMudClient {
         event.registerSpriteSet(com.antcolonies.savanna.registry.SavannaParticles.KOPJE_POOL_MIDGE.get(), KopjeAirParticle.Midge::new);
         event.registerSpriteSet(com.antcolonies.savanna.registry.SavannaParticles.KOPJE_SUNBEAM_MOTE.get(), KopjeAirParticle.Mote::new);
         event.registerSpriteSet(com.antcolonies.savanna.registry.SavannaParticles.KOPJE_SUNBEAM.get(), SunbeamParticle.Provider::new);
+        event.registerSpriteSet(com.antcolonies.savanna.registry.SavannaParticles.WATER_JET.get(), WaterJetParticle::pictures);
         falls(event, com.antcolonies.savanna.registry.SavannaParticles.CASCADE_FOAM.get(), com.antcolonies.savanna.client.dust.FallsAir.Part.FOAM);
         falls(event, com.antcolonies.savanna.registry.SavannaParticles.CASCADE_SPRAY.get(), com.antcolonies.savanna.client.dust.FallsAir.Part.SPRAY);
         falls(event, com.antcolonies.savanna.registry.SavannaParticles.CASCADE_DROPLET.get(), com.antcolonies.savanna.client.dust.FallsAir.Part.DROP);

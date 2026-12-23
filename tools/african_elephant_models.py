@@ -789,7 +789,7 @@ def build_elephant(variant=None):
             R = from_axes(x_ax, y_ax, z_ax)
             deg = rot(R)
             mid_base = [pa[k] + (pb[k] - pa[k]) * 0.36 for k in range(3)]
-            _add(cubes_i, _seg_box(pa, mid_base, hw * 1.04, hd * 1.04, "trunk_main", pad_start=1.2 * hs, pad_end=0.6 * hs))
+            _add(cubes_i, _seg_box(pa, mid_base, hw * 1.04, hd * 1.04, "trunk_main", pad_start=1.2 * hs, pad_end=1.15 * hs))      # (into the rim: a slit showed between them)
             cav_ctr = [pa[k] + (pb[k] - pa[k]) * 0.68 for k in range(3)]
             _add(cubes_i, rot_cube(
                 [cav_ctr[0] - hw * 0.64, cav_ctr[1] - hd * 0.62, cav_ctr[2] - 0.65 * hs],
