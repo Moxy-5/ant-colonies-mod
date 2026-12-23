@@ -49,7 +49,7 @@ is paid twice. Points are kept by the colony, always under 64. A new event for a
 **Fourth round (23 December). The shared methods are settled**, with Astra's three additions: `dig(colony, block, cubes, shape, worker or nobody, version)`; `joined(openingA, openingB, width, height)`; `version(area)` moves on any
 change of the ground, not only digging. `SHAPE_DUG` (place, and the shape or job) is told once, when a job's shape is complete; `BLOCK_DUG` when all 64 cubes are gone. Walking room and room to put something down are two
 questions. Both away paths in `MoundAwayBuilding` (`dug` and `takeSoil`) take what `dig` gives back, never a flat 5. Checked in c6bb58a: Astra's list is right.
-- Hearing every change: `BlockEvent.NeighborNotifyEvent` (already used in `SavannaEvents` for the chimney) is not sent when a block is set without telling its neighbours, so it cannot be the only ear. Safest: one hook where
+- Hearing every change: `BlockEvent.NeighborNotifyEvent` (already used in `SavannaEvents` for fire) is not sent when a block is set without telling its neighbours, so it cannot be the only ear. Safest: one hook where
   a chunk stores a block, that only marks the area as changed.
 - Giving way: the loaded one goes first; then the one with the shortest safe way back to a passing place backs up; then the lower id.
 
