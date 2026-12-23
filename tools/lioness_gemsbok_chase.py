@@ -25,8 +25,8 @@ STEP = 0.0025
 HEAD = hk.track({0.0: 30, 1.08: 30, 1.40: -40, 1.98: -40, 2.42: 4, 2.62: 0, LEN: 0})
 FAST = hk.track({0.0: 132, 1.0: 138, 1.28: 112, 1.6: 122, 2.2: 138, LEN: d.RUN})
 # how far she is behind it on its way (seconds): she gains, she is there, she has shot past, she cuts the corner
-GAP = hk.track({0.0: 0.72, 1.12: 0.38, 1.40: 0.44, 1.78: 0.60, 2.3: 0.53, LEN: 47.0 / d.RUN, LEN + 0.5: 47.0 / d.RUN - 0.17})
-WIDE = hk.track({0.0: -5, 0.9: 1, 1.30: 6, 1.62: 17, 2.0: 11, 2.45: -3, 2.8: 1, LEN: 0})  # and how far out to the left of it (px)
+GAP = hk.track({0.0: 0.72, 1.12: 0.362, 1.45: 0.436, 1.85: 0.546, 2.35: 0.576, LEN: 47.0 / d.RUN, LEN + 0.5: 47.0 / d.RUN - 0.17})   # (searched for: no pace she could not run)
+WIDE = hk.track({0.0: -5, 0.9: 1, 1.30: 9.5, 1.65: 9.7, 2.05: 6.9, 2.5: 2.2, 2.85: 1, LEN: 0})  # and how far out to the left of it (px)
 HIT = 1.16                                                           # her paw goes by, a hand behind its tail
 
 
@@ -140,10 +140,12 @@ def at_l(t):
     hk.add(p, "head", rotation=[-3 * low, 0.35 * look, -0.8 * r])
     w = env(t, HIT - 0.24, HIT - 0.12, HIT + 0.09, HIT + 0.27)       # the paw: back beside her ear, out, and across
     k = hk.ss(HIT - 0.10, HIT + 0.03, t)
-    for b, v in zip(L.seg["fl"], ((-78 - 34 * k, 0, 44 - 78 * k), (-60 + 54 * k, 0, 0), (40 - 48 * k, 0, 0))):
+    for b, v in zip(L.seg["fl"], ((-74 - 26 * k, 0, 64 - 112 * k), (-56 + 50 * k, 0, 0), (40 - 48 * k, 0, 0))):
         had = p.setdefault(b, {}).setdefault("rotation", [0.0] * 3)
         p[b]["rotation"] = [x + w * (y - x) for x, y in zip(had, v)]
-    hk.add(p, "chest", rotation=[-15 * w, (14 - 30 * k) * w, 0])
+    hk.add(p, "chest", rotation=[-13 * w, (14 - 34 * k) * w, 0])
+    miss = hit(t, HIT + 0.01, 0.07, 0.24)                            # nothing there: her own blow pulls her shoulder down and round
+    hk.add(p, "body", rotation=[-6 * miss, 0, -13 * miss], position=[0, -1.4 * miss, 0])
     hk.add(p, "jaw", rotation=[20 * w, 0, 0])
     for i, m in enumerate((10, 12, 14, 16, 18)):                     # her tail goes the other way than she does
         late = max(0.0, t - 0.04 * i)
