@@ -44,8 +44,8 @@ was made alone, to be glued to any hunter later. Its trunk was one stiff block, 
 ## The path
 
 1. **Look at the real animal** (video in the browser pane, muted first, never downloaded). Take the idea, the order of events, the weight and the
-   real timing. Do not copy every small movement: that is what turned twisted on box models. Ants and termites stay strictly real; for
-   the others timing and acting may bend the facts, the events may not.
+   real timing. Do not copy every small movement: that is what turned twisted on box models. Timing and
+   acting may bend the facts, the events may not.
 2. **Write the story** in a few sentences. What should the watcher feel? Who wants what? When does it nearly go wrong? How does it end? Then ask
    of each event: would this happen in most hunts of this animal? If not, take it out. What makes the scene its own is this hunter's real way.
 3. **Three rivals, each alone, each with another way in:** the hunter's (or main animal's) story; the prey's (or the other's); the weight and the

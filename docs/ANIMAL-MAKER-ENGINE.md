@@ -8,7 +8,7 @@ model workshop (the looks), the animation engine (clips, checks, films) and the 
 in the world). They are written in three languages (Python makers, a JavaScript viewer, Java in the game), so the
 code cannot be one; the **systems** are one: the same rules, the same checks and the same pictures at every stage.
 
-Animals are fun first, inspired by real life (CLAUDE.md); colony insects stay strictly real. The engine serves both:
+Every living thing starts from the real one and is shaped to be fun (CLAUDE.md, rule 2). The engine serves that:
 its checks are about things that look broken (gaps, sliding feet, pops), never about matching a paper.
 
 ## Rules (for Claude, every new animal)
