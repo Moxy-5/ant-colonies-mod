@@ -72,7 +72,7 @@ function movingHouse(){const w=new World(),R=dice(4711);
  // the fallen branch over it, let into both banks, level with the ground
  w.cut(7,-1.375,-.25,9.25,-1,.25);const bk={grain:'x'};w.box(7,-1.375,-.25,9.25,-1,.25,'bark',bk);
  for(const [a,b,z] of [[7,9.125,-.3125],[7.125,9.25,.25]]){w.cut(a,-1.3125,z,b,-1,z+.0625);w.box(a,-1.3125,z,b,-1.0625,z+.0625,'bark',bk);}    // rounder than a plank
- for(const [a,c,l,h] of [[9.1875,.3125,.375,.125],[9.5,.4375,.4375,.125],[9.875,.625,.375,.0625]])w.box(a,-1.0625,c,a+l,-1+h,c+.1875,'bark',bk);    // its thin end lies beside the way
+ for(const [a,c,l,h] of [[9.1875,.5,.375,.125],[9.5,.625,.4375,.125],[9.875,.8125,.375,.0625]])w.box(a,-1.0625,c,a+l,-1+h,c+.1875,'bark',bk);    // its thin end lies beside the way
  w.box(7.6875,-1.3125,-.5,7.875,-1.125,-.25,'bark',{grain:'z'});w.box(7.75,-1.3125,-.75,7.875,-1.1875,-.5,'bark',{grain:'z'});w.box(8.3125,-1.3125,.25,8.5,-1.125,.4375,'bark',{grain:'z'});
  // --- the old tree: its foot, the hole in it, the trunk, its roots, its crown
  const B=(a,b,c,d,e,f,o)=>w.box(a,b,c,d,e,f,'bark',o);
