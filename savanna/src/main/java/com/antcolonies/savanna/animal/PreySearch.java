@@ -16,8 +16,11 @@ import net.minecraft.world.entity.PathfinderMob;
  * saved: after a load it looks again. All numbers my picks.
  */
 final class PreySearch<T extends LivingEntity> {
-    /** It knows of prey this far off (blocks; the land about a player ticks some 200 to 250 blocks out), and this far up and down. */
-    static final double FAR = 200.0, UP = 40.0;
+    /**
+     * It knows of prey this far off (blocks: over most of the land that runs about a player; at 200 a clan starved for five
+     * days with two herds 260 and more off, counted 2026-12-23), and this far up and down.
+     */
+    static final double FAR = 400.0, UP = 40.0;
     /** It looks again after finding none, and sets its way anew to prey that has moved, this often (ticks). */
     static final int LOOK_EVERY = 200, AIM_EVERY = 200;
     /** Prey it has no way to is left out this long (ticks), and all of its kind this near it (blocks: its herd, behind the same water). */

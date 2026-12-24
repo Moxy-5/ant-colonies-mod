@@ -12,7 +12,7 @@ duets are Neon's (`docs/handoff/cheetah.md`). Code: `animal/CheetahEntity` (body
 - **Its stomach decides** (23 December 2026, `docs/plans/real-hunger.md`). A full one lasts 36,000 ticks (a day and a half); only
   its bites fill it, eight from hungry to full. *Full:* prey may walk past; it mostly lies or sits in the shade. *Peckish:* it
   hunts what it sees within 48 blocks, 5:00 to 11:00 and 14:30 to 19:00. *Hungry:* at any hour, and with nothing in sight it
-  trots out to the nearest impala within 200 blocks. *Starving:* the same, and fawns too (never one lying hidden). Robbed of
+  trots out to the nearest impala within 400 blocks. *Starving:* the same, and fawns too (never one lying hidden). Robbed of
   its kill it is as hungry as before, and hunts again after its rest. One the world sends starts between peckish and full,
   one from an egg or `/summon` hungry.
 - **Day.** Midday it lies in shade within 20 blocks, at night it sleeps where it is (unless hungry). Else it wanders, sits on

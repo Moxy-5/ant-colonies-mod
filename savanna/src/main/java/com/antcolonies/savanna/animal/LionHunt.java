@@ -38,7 +38,7 @@ import net.minecraft.world.phys.Vec3;
  * lionesses enough or starving ({@link #mayTake}). A try under way runs to its own end, by its stages' deadlines
  * (2026-12-21, BUGS 694: the hour's end cut most hunts off in their creep). Her lionesses join; the male and the cubs lie
  * where they are until a kill calls them or the try ends.</li>
- * <li><b>SEEK</b>: hungry with nothing near, she walks to the nearest buffalo or impala she may take, up to 200 blocks off
+ * <li><b>SEEK</b>: hungry with nothing near, she walks to the nearest buffalo or impala she may take, up to 400 blocks off
  * ({@link PreySearch}), her lionesses after her in file; the male and the cubs stay behind, and come to a kill far off by
  * themselves once they are hungry ({@link #FAR_KILL}). The way home is their day's. Not saved: loaded, she looks again.</li>
  * <li><b>SPREAD</b> (deadline {@link #SPREAD_TICKS}): each hunter trots to its own start spot {@link #START_OUT} from the

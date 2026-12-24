@@ -73,7 +73,7 @@ final class SpottedHyenaSearch extends SpottedHyenaGoals.HyenaGoal {
         h.outPace = SpottedHyenaEntity.LOPE_PACE;
         SavannaMod.LOGGER.info("[hyena] {} leads {} out from {}: an impala {} blocks off", h.getId(), h.clan().size(), h.blockPosition().toShortString(),
                 Math.round(h.distanceTo(search.prey())));
-        WildTally.note(h, "search begun");
+        WildTally.note(h, "sets out for prey");
     }
 
     @Override

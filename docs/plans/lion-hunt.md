@@ -14,7 +14,7 @@ Where this section and the older ones below differ, this one holds. All numbers 
   A save from before loads hungry at most, not starving.
 - **The leader's mood decides.** FULL: no hunt. PECKISH: as before, one try at dusk and one at dawn, prey within 96 of the den. HUNGRY and
   STARVING: at any hour, 3,500 ticks of rest between tries, prey within 64 of her; with none there she sets out (`SEEK`).
-- **SEEK:** she trots in legs to the nearest buffalo or impala she may take within 200 blocks (`PreySearch`), her lionesses in file behind
+- **SEEK:** she trots in legs to the nearest buffalo or impala she may take within 400 blocks (`PreySearch`), her lionesses in file behind
   (she slows to a walk for one 16 behind); from 40 blocks off the usual hunts take over. Prey with no way to it is left out for 6,000 ticks,
   and all within 24 of it. Not saved: loaded, she looks again. Home is their day's own way.
 - **Male and cubs stay.** A kill within 96 calls them as before; hungry, they go by themselves to their pride's kill up to 200 off.

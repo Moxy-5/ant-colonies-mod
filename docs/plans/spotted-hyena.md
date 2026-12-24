@@ -13,7 +13,7 @@ out to prey). Tests: `hyena`.
 - **Cubs** are drawn at 0.55 and grow up in 6 days (4 in the dark coat, 2 as a small grown one).
 - **Night and day.** They lie from 5:30 to 18:00, in shade if there is any within 20 blocks. By night the leader patrols at
   a walk or a trot; between legs they nose about, sit, laugh, and drink once a night (water within 16 blocks).
-- **Hunger** ([real-hunger.md](real-hunger.md)). A full stomach is empty after 30,000 ticks; ten bites fill it from just hungry to
+- **Hunger** ([real-hunger.md](real-hunger.md)). A full stomach is empty after 60,000 ticks; ten bites fill it from just hungry to
   full, and one that has begun a meal eats till it can take no more. A new clan comes somewhere between peckish and full, all about
   the same; one from an egg is hungry. The clan is as hungry as a third of its grown ones is. It never touches how they idle: it
   only says when they stop.
@@ -22,7 +22,7 @@ out to prey). Tests: `hyena`.
   - *Hungry:* the same by day too, and with nothing in sight the clan goes out (below).
   - *Starving:* hunts with whoever is there, and at a carcass two stand up to lions, as many as they are (else three, and more than
     the lions). Still a bluff.
-- **Going out.** The leader, hungry herself or not, lopes to the nearest impala within 200 blocks and the rest get up and keep on her
+- **Going out.** The leader, hungry herself or not, lopes to the nearest impala within 400 blocks and the rest get up and keep on her
   heels, the cubs a little behind; one 14 blocks behind and she walks till it is there. 24 blocks from the prey they gather, and
   the hunt begins as soon as they see it. A carcass smelt, a lion or a fright on the way ends it. A herd with no way to it is left
   out for two minutes. While out, hunting or eating they are not removed for being far from a player.
@@ -39,7 +39,7 @@ out to prey). Tests: `hyena`.
   within 40 (any but a player's own, one in water or one already caught), and run from 18. A hungry clan of two, or one alone,
   hunts too, but wears its prey down less (6 hundredths of its gallop for each one short of three).
   An impala is faster but tires over the first ten seconds, down to 58 to 74 hundredths of its gallop, each its own share, so
-  some are caught and many are not; after 23 seconds they give up. The one nearest to its right hind leg runs up level with it
+  some are caught and many are not; after 40 seconds they give up. The one nearest to its right hind leg runs up level with it
   and bites on the run (`run_bite`, made for just that place); a bite takes two and a half hearts, about three bring it down,
   and the body is their meal. Prey that stands is bitten standing. The clan's next hunt: 3 minutes later at the soonest, hit or miss. The clip starts when the sprint comes round to its first frame, so its hind paws keep their stride; the
   prey's own stride is not matched.

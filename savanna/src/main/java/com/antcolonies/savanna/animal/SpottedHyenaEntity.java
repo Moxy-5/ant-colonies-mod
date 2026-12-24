@@ -111,8 +111,8 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
     static final double LION_REACH = 16.0;
     /** Ticks a clan that a lion came at has lost its nerve for, it lets a lion be after its bluff for, and it snaps back at whoever hurt it. */
     static final int NERVE_TICKS = 1200, BLUFFED_TICKS = 1200, SNAP_TICKS = 160;
-    /** A full stomach is empty after this long (ticks: a day and a quarter), and a meal: bites from just hungry to full. */
-    static final int STOMACH_TICKS = 30000, MEAL = 10;
+    /** A full stomach is empty after this long (ticks: two and a half days; at half of it a clan of five ate ten impala in six days), and a meal: bites from just hungry to full. */
+    static final int STOMACH_TICKS = 60000, MEAL = 10;
     /** What a bite fills, and how full it eats itself once it has begun (shares of a stomach). */
     static final float BITE_FILLS = (1.0F - Hunger.PECKISH_ABOVE) / MEAL, BRIM = 1.0F - BITE_FILLS / 2.0F;
     /** A clan is as hungry as this part of its grown ones is: one in so many. */

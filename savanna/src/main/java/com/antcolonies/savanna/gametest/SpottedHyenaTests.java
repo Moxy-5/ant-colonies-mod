@@ -290,7 +290,7 @@ public class SpottedHyenaTests {
         }
         float full = h.foodForTests(0);
         helper.assertTrue(full > 0.97F && !h.hungry(), "ten bites filled it to " + full);
-        helper.assertTrue(Math.abs(full - h.foodForTests(15000) - 0.5F) < 0.01F, "15,000 ticks on: " + h.foodForTests(15000) + " of " + full);
+        helper.assertTrue(Math.abs(full - h.foodForTests(30000) - 0.5F) < 0.01F, "30,000 ticks on: " + h.foodForTests(30000) + " of " + full);
         CompoundTag saved = new CompoundTag();
         h.saveWithoutId(saved);
         SpottedHyenaEntity loaded = SavannaEntities.SPOTTED_HYENA.get().create(helper.getLevel());
