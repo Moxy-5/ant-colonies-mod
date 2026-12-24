@@ -12,6 +12,7 @@ import com.antcolonies.entity.goal.GoInsideGoal;
 import com.antcolonies.entity.goal.WaitAtNestGoal;
 import com.antcolonies.savanna.SavannaSpecies;
 import com.antcolonies.savanna.curtain.LivingCurtain;
+import com.antcolonies.savanna.driver.life.DriverGuardGoal;
 import com.antcolonies.savanna.driver.life.DriverNapGoal;
 import com.antcolonies.savanna.driver.life.DriverNoticeGoal;
 import com.antcolonies.savanna.driver.life.DriverPressGoal;
@@ -140,6 +141,7 @@ public class DriverAntEntity extends DriverAnt implements ColonyBorn {
         });
         goalSelector.addGoal(7, new WaitAtNestGoal(this));
         goalSelector.addGoal(8, new DriverPressGoal(this));
+        goalSelector.addGoal(8, new DriverGuardGoal(this));
         goalSelector.addGoal(8, new DriverNapGoal(this));
         goalSelector.addGoal(8, new DriverNoticeGoal(this));
         walkAbout(1.6, 15, 5); // always in a hurry: she stands a second or two between strolls
@@ -153,6 +155,11 @@ public class DriverAntEntity extends DriverAnt implements ColonyBorn {
     }
 
     // ---------------------------------------------------------------- her colony
+
+    /** A smaller worker's body, by the dice: 2 in 3 small, the others medium. */
+    public static EntityType<DriverAntEntity> pickSmaller(RandomSource random) {
+        return (random.nextInt(3) < 2 ? SavannaEntities.DRIVER_ANT_SMALL : SavannaEntities.DRIVER_ANT_MEDIUM).get();
+    }
 
     /** A new worker's body, by the dice: 6 in 10 small, 3 medium, 1 soldier (my picks). */
     public static EntityType<DriverAntEntity> pickBody(RandomSource random) {

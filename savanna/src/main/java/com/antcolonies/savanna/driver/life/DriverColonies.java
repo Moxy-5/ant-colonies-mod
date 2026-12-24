@@ -21,11 +21,15 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** A whole driver ant colony made at once, by the command: on the march to its new home, or living in a finished nest. */
 public final class DriverColonies {
+    /** Of those who arrive one in ten is a soldier, as the dice have it on average, but never fewer than these: they guard the queen while the others dig ({@link DriverGuardGoal}). My picks. */
+    private static final int SOLDIERS_LEAST = 3, SOLDIERS_ONE_IN = 10;
+
     private DriverColonies() {
     }
 
@@ -56,9 +60,11 @@ public final class DriverColonies {
         int real = Math.min(workers, colony.profile().colony().realCap());
         RandomSource random = colony.random();
         List<BlockPos> way = inside ? List.of() : way(level, plan, BlockPos.containing(at));
+        // (they walk beside her: onMarch puts the queen near the end of the column)
+        int soldiers = inside ? 0 : Math.max(SOLDIERS_LEAST, Math.round((float) real / SOLDIERS_ONE_IN)), firstSoldier = real / 10;
         for (int i = 0; i < workers; i++) {
             long grownUpAt = now - colony.profile().worker().nurseUntilTicks() - oldest * i / Math.max(1, workers);
-            DriverAntEntity ant = i < real ? DriverAntEntity.pickBody(random).create(level) : null;
+            DriverAntEntity ant = i < real ? body(random, inside, i >= firstSoldier && i < firstSoldier + soldiers).create(level) : null;
             if (ant == null) {
                 colony.population().addNewMembers(Caste.WORKER, grownUpAt, 1);
                 continue;
@@ -76,6 +82,10 @@ public final class DriverColonies {
         }
         ColonyManager.get(level).markChanged();
         return colony;
+    }
+
+    private static EntityType<DriverAntEntity> body(RandomSource random, boolean inside, boolean soldier) {
+        return inside ? DriverAntEntity.pickBody(random) : soldier ? SavannaEntities.DRIVER_ANT_SOLDIER.get() : DriverAntEntity.pickSmaller(random);
     }
 
     private static Vec3 inRoom(DriverPlan plan, AABB open, RandomSource random) {
