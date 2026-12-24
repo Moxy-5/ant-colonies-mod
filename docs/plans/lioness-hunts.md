@@ -9,17 +9,22 @@
   dawn to 7:00), hungry at any hour, when no calf or weak buffalo is in reach. Any grown impala within 48 blocks, of any herd; never a
   player's own, one in water or one caught.
 - **The creep:** a trot to 34 blocks, then crouched. An impala sees her creep only with its head up and turned to her (within 60 degrees, 12
-  blocks, 7 at night: `LionAmbush.seenWithin`, asked by `ImpalaEntity.noticeReach` and `fleeReach`). Watched, she lies flat 3 s, inches on
-  0.7 s, and so on. Noticed once she waits; noticed twice, or the herd off, she rushes from 14 blocks or nearer, else she has lost it: 175 s
+  blocks, 7 at night: `LionAmbush.seenWithin`, asked by `ImpalaEntity.noticeReach` and `fleeReach`). Watched, she lies flat 1.8 s, inches on
+  0.9 s, and so on. Noticed once she waits; noticed twice, or the herd off, she rushes from 14 blocks or nearer, else she has lost it: 175 s
   till the next try (a fresh one 45 s).
-- **The rush** (23 December): also where the scene has no room (none standing where it fits for 12 s, within 12 blocks), right by one (4 blocks) short of the scene's place, or after 70 s by them. A gallop of
+- **The rush** (23 December): also where the scene has no room (none standing where it fits for 12 s, within 12 blocks), with one come within 4 blocks of her, or after 70 s by them. A gallop of
   6 s at most at the nearest, cutting its corners; a swat on the run (`gallop_swat`) leaves it stumbling for 2 s, a `bite`, or a `pounce` on
   one that stands, kills. It falls by its own death clip, then lies as a carcass of her pride, who feed at once. With nothing caught she lies
   down panting where she is. No clip was made for it. Measured with a free herd of six on flat ground (8 hunts): 4 caught, 4 got away.
-- **Seen while measuring:** with a free, grazing herd the scene hardly plays (0 of 24 hunts; 0 of 8 with the old, longer waits too): the one
-  it fits mostly stands with its back to her, so its place, in front of it, lies beyond the herd. A way round the herd would bring it back.
-- **The place:** the scene's own start is 5 blocks in front of the impala. Each second she takes the one of the herd, standing where the scene
-  fits, whose start she is nearest. There she lies frozen till its head comes up.
+- **Round the herd** (23 December, the user): each second she weighs every impala and seven sides of it: the way round, whose face her last
+  blocks cross, how far it must turn, nobody within 4.5 blocks of her spot; she keeps to the one she had unless another is much better. She
+  goes round the herd's middle 1.5 blocks out of all their sight, then straight in from outside. Unwatched she hurries in her crouch (1.2
+  blocks a second), but for the last 2 blocks.
+- **The rustle:** lying the scene's gap (4.9 blocks) from any impala that stands or grazes there, it hears her: its head comes up and it turns,
+  as the scene has it, a little past her, not at her (`facing`). Then she springs.
+- **Measured** with a free, grazing herd of seven on flat ground, 24 hunts each: the scene played in 0 before, 21 after, 17 to 44 seconds into
+  her creep. On real land (`docs/soaks/wild-count-2026-12-23-after-sneak.txt`, four worlds, 6 days): 11 hunts, 6 in the scene, 4 killed after a rush, 1 lost. What had kept it away most: a grazing impala counts as "down" (`ImpalaEntity.down`), so she passed over every one with its head
+  in the grass.
 - **The end:** the impala becomes its body in `dead_limp` (`RemainsEntity.LIMP`), her pride's own; she pants 10 s, then all feed on it by the
   buffalo feast's code. Its feeding spots: `spots` in `body_plans/impala.json` (4; checked offline, bodies 1.2 px into each other at most for a
   lioness). The first bite changes it to Neon's opened body, made for `dead`: the neck straightens a little at that moment.

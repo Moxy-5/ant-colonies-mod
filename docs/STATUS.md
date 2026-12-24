@@ -19,8 +19,8 @@ film was approved, not that the user played it. **Playing comes before new featu
   sounds; the speed with a whole herd was never measured. Tests: `elephant`.
 - **Hunts** (`docs/plans/hunt-clips-in-game.md`, with how to summon each): lioness and impala, the hyenas' tug of war and
   night hunt, the cheetah's meal, panting and lookout. Since 23 December hunters get hungry and go out to find prey
-  (`docs/plans/real-hunger.md`), so hunts are met in the wild; the counts are in `docs/soaks/`. Next: the lioness steals round
-  the herd, so that the big impala scene plays more.
+  (`docs/plans/real-hunger.md`), so hunts are met in the wild; the counts are in `docs/soaks/`. The lioness
+  steals round the herd first, so the big impala scene is how most of her hunts on impala end.
 - **Cheetah, hyena, vulture, gemsbok** (one plan each), **prey bodies** (`prey-carcasses.md`), **a land for each animal**
   (`animal-lands.md`; next is step 4, the steppe river's animals). Lands and herds show in a new world.
 - **Speed work** (`savanna-loading-3.md`) and **look-back fixes, round 1** (`docs/reviews/look-back-2026-12-21.md`). Round 2
