@@ -777,6 +777,7 @@ impalasitescomeabout160blocksapartnearwater 0.26
 insectscomeoutonlywherenoplayercansee 0.53
 insectsnoticemovingplayersbytheirpersonality 0.23
 insectswalktheraidsstaircaseofgrassstepswithoutslidingoff 0.30
+itshungerfallsanditsbitesfillit 0.02
 itwaitsoverthewaterforadiverthengoeshome 0.28
 kopjecavernsspawnacrosstherockysteppeonthesurveymaps 0.28
 kopjesstandfarapartintherockysteppe 0.62

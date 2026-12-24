@@ -14,15 +14,19 @@ in the air), `VultureGoals` (on its feet). Tests: category `vulture`.
   wings: rings of 12 blocks and up, 28 blocks and up over the ground, 5 blocks a second. The middle moves every 1 to 2
   minutes. One bird (the lowest entity id) chooses the middle and looks for carcasses, once in two seconds; the others copy it.
 - **Perching.** After 2 to 4 minutes in the air it comes down on the highest spot near (a tree's top, a boulder, else the
-  ground) for about a minute. From 18:30 all perch for the night. In the morning they spread their wings to the sun
+  ground) for about a minute, a full one for two. From 18:30 all perch for the night. In the morning they spread their wings to the sun
   again and again, and go up one by one between 7:30 and 8:30. A perched one stays down in the rain.
 - **A carcass** (gemsbok, buffalo or impala, with meat left, under the open sky, within 96 blocks): the kettle moves over it. After
-  15 seconds the first hungry one spirals down, the next every 6 seconds; they land 3 to 6 blocks off, hop up and feed.
-  4 bites fill a bird for half a day. One crowded at its meal spreads its wings and hisses; the other bird steps back.
+  15 seconds the first that wants food spirals down, the next every 6 seconds; they land 3 to 6 blocks off, hop up and feed. One crowded at its meal spreads its wings and hisses; the other bird steps back.
   Bare bones are nothing to them.
+- **Its hunger** (`Hunger`, `docs/plans/real-hunger.md`): a full stomach is empty after 16,000 ticks (it is hungry after
+  half a day), 4 bites fill a hungry one. FULL: leaves carcasses alone and sits twice as long on its perch. PECKISH and
+  HUNGRY: come down to a carcass as above. STARVING: comes down to it at once, and when a hunter is at it, lands 2.5 blocks
+  farther off than it gives way to that hunter and waits there on foot. If the hunter comes at it, it flies up and is back
+  after 5 seconds, not 20. The hunter gone, it goes in first; the others stay up 7 seconds more. It never hunts.
 - **It leaves** for a grown lion within 10 blocks (one lying at rest: 3.5), a grown hyena 8 (one
   lying down, or a cub: 3.5), a cheetah at its meal 8, a player 8 (crouching
-  4; one who has kept still for ten seconds 2.5), and when it is hurt. It then circles for 20 seconds at least.
+  4; one who has kept still for ten seconds 2.5), and when it is hurt. It then circles for 20 seconds at least (a starving one 5).
   `VultureEntity.givesWayTo` is the one place to add another animal.
 - **In the air** there is no physics and no pathfinder: it is placed each tick, never lower than the top of the land it flies
   over, and turns back before land that is not loaded. It takes no fall damage.
