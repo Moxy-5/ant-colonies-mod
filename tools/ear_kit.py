@@ -161,7 +161,7 @@ def _soft(x, most):
     return most * math.tanh(x / most)
 
 
-def live(el, poses, dt, loop=False, big=None):
+def live(el, poses, dt, loop=False, big=None, sides='lr'):
     n = len(poses)
     if n < 2:
         return poses
@@ -179,7 +179,7 @@ def live(el, poses, dt, loop=False, big=None):
     gap = max(1, round((.05 if (n - 1) * dt < 2 else .1) / dt))                               # the body's shape changes slowly: looked at ten times a second
     marks = sorted({*range(0, n, gap), n - 1})
     out = [dict(p) for p in poses]
-    for side, sign in (('l', 1), ('r', -1)):
+    for side, sign in ((s, 1 if s == 'l' else -1) for s in sides):
         floor, last = {}, (4.0, 0.0)
         for i in marks:
             last = least(big or el, poses[i], side, last)
@@ -308,11 +308,11 @@ def _eased(el, poses, side, rows, dt, loop):
 
 
 # --- finished clips ------------------------------------------------------------------------------------------------------
-def track(el, scene, bare):
+def track(el, scene, bare, sides='lr'):
     """The live ears of a whole scene, thirty a second: rows of {bone: turn}. bare(t): the scene's body with the ears it asks for."""
     n = max(8, round(scene.length * 30))
-    done = live(el, [bare(scene.length * i / n) for i in range(n + 1)], scene.length / n, False, None if el.form.endswith('calf') else _biggest('all'))
-    return [{b: p[b][0] for s in 'lr' for b in turns(s, 0, 0, 0, 0, 0)} for p in done]
+    done = live(el, [bare(scene.length * i / n) for i in range(n + 1)], scene.length / n, False, None if el.form.endswith('calf') else _biggest('all'), sides)
+    return [{b: p[b][0] for s in sides for b in turns(s, 0, 0, 0, 0, 0)} for p in done]
 
 
 def clips(form, made):
