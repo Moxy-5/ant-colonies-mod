@@ -865,10 +865,13 @@ public class LionHuntTests {
                 + "; lioness at " + at(helper, she)));
     }
 
-    /** A hungry pride does not take a grown buffalo from a herd smaller than four grown. */
+    /**
+     * No herd is spared, but horns are weighed (real hunger, 2026-12-23): of a herd of three healthy grown, one hungry
+     * lioness alone takes none; two together, at noon, go for a cow, not the bull.
+     */
     @GameTest(template = "arena", timeoutTicks = 700, skyAccess = true, batch = "lion_hunt_none")
-    public static void aSmallHerdOfGrownMeansNoHunt(GameTestHelper helper) {
-        TestClock.still(helper, 20.0);
+    public static void aSmallHerdOfGrownIsHuntedByTwoNotByOne(GameTestHelper helper) {
+        TestClock.still(helper, 12.0);
         field(helper, 0, 0, 64, 64);
         BlockPos den = helper.absolutePos(new BlockPos(6, GROUND, 20));
         BlockPos home = helper.absolutePos(new BlockPos(50, GROUND, 20));
@@ -876,11 +879,69 @@ public class LionHuntTests {
         buffalo(helper, 50.5, 22.5, 90, Sex.FEMALE, false, home);
         buffalo(helper, 46.5, 20.5, 90, Sex.FEMALE, false, home);
         LionEntity hungry = lion(helper, SavannaEntities.LIONESS.get(), 8.5, 20.5, den, LionHunt.HUNGRY);
-        helper.onEachTick(() -> helper.assertTrue(hungry.huntStage() == LionHunt.Stage.NONE, "she hunts a herd of three grown: " + hungry.about()));
-        helper.runAtTickTime(650, () -> {
-            helper.assertTrue(hungry.huntTried(), "the hungry lioness never came to her try (the window): " + hungry.about());
-            helper.succeed();
+        helper.onEachTick(() -> {
+            if (helper.getTick() < 300) {
+                helper.assertTrue(hungry.huntStage() == LionHunt.Stage.NONE, "alone she hunts a herd of three grown: " + hungry.about());
+            } else if (helper.getTick() == 300) {
+                lion(helper, SavannaEntities.LIONESS.get(), 8.5, 24.5, den, LionHunt.HUNGRY);
+            }
+            BuffaloEntity prey = hungry.huntPrey();
+            if (prey != null) {
+                helper.assertTrue(!prey.life().isMale(), "they are after the bull");
+                helper.succeed();
+            }
         });
+        helper.runAtTickTime(650, () -> helper.fail("two never began a hunt: " + hungry.about()));
+    }
+
+    /**
+     * Real hunger (2026-12-23): at noon, with nothing near, a hungry pride's lionesses set out for impala over 80 blocks off,
+     * near enough for their own hunt; the male stays. A fed pride beside them never stirs.
+     */
+    @GameTest(template = "arena", timeoutTicks = 1600, skyAccess = true, batch = "lion_seek")
+    public static void aHungryPrideAtNoonSetsOutForPreyFarOff(GameTestHelper helper) {
+        TestClock.still(helper, 12.0);
+        field(helper, 0, 0, 64, 64);
+        BlockPos den = helper.absolutePos(new BlockPos(4, GROUND, 4));
+        com.antcolonies.savanna.animal.ImpalaEntity far = ImpalaTests.impala(helper, 62.5, 62.5, Sex.FEMALE, false, new BlockPos(62, FEET, 62));
+        far.led = true;                                         // (it stands)
+        LionEntity she = lion(helper, SavannaEntities.LIONESS.get(), 3.5, 3.5, den, LionHunt.HUNGRY);
+        LionEntity second = lion(helper, SavannaEntities.LIONESS.get(), 3.5, 6.5, den, LionHunt.HUNGRY);
+        LionEntity male = lion(helper, SavannaEntities.LION.get(), 6.5, 3.5, den, LionHunt.HUNGRY);
+        LionEntity fed = lion(helper, SavannaEntities.LIONESS.get(), 3.5, 20.5, helper.absolutePos(new BlockPos(4, GROUND, 20)), 100);
+        helper.assertTrue(she.distanceTo(far) > 80.0, "only " + she.distanceTo(far) + " off");
+        boolean[] out = {false, false, false};
+        helper.onEachTick(() -> {
+            out[0] |= she.seeksForTests() == far || second.seeksForTests() == far;
+            out[1] |= she.huntStage() == LionHunt.Stage.SEEK && second.huntStage() == LionHunt.Stage.SEEK;
+            out[2] |= (she.ambushCreepForTests() || second.ambushCreepForTests()) && she.distanceTo(second) < 30.0;
+            helper.assertTrue(fed.huntStage() == LionHunt.Stage.NONE && male.huntStage() != LionHunt.Stage.SEEK,
+                    "out too: " + fed.about() + "; " + male.about());
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(out[0] && out[1], "one leads " + out[0] + ", both out " + out[1] + "; " + she.about() + "; " + second.about());
+            helper.assertTrue(out[2], "no hunt with the other near: " + she.about() + "; " + second.about());
+        });
+    }
+
+    /** Its stomach, and the rest after a try, survive a save; a lion saved before the stomach is hungry, not starving. */
+    @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true)
+    public static void aLionsHungerSurvivesASave(GameTestHelper helper) {
+        field(helper, 0, 0, 12, 12);
+        LionEntity she = lion(helper, SavannaEntities.LIONESS.get(), 6.5, 6.5, helper.absolutePos(new BlockPos(6, GROUND, 6)), 24000);
+        helper.assertTrue(she.hunger() == com.antcolonies.savanna.animal.Hunger.Mood.PECKISH, "half full is not peckish: " + she.about());
+        net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+        she.saveWithoutId(tag);
+        LionEntity again = SavannaEntities.LIONESS.get().create(helper.getLevel());
+        again.load(tag);
+        helper.assertTrue(Math.abs(again.food() - she.food()) < 0.001F, "saved " + she.food() + ", loaded " + again.food());
+        tag.remove("Food");
+        tag.remove("FoodAt");
+        tag.putInt("SinceMeal", 190000);
+        LionEntity old = SavannaEntities.LIONESS.get().create(helper.getLevel());
+        old.load(tag);
+        helper.assertTrue(old.hunger() == com.antcolonies.savanna.animal.Hunger.Mood.HUNGRY, "one of before loads " + old.about());
+        helper.succeed();
     }
 
     /**
