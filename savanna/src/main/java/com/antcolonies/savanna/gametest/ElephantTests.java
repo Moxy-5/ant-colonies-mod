@@ -325,6 +325,77 @@ public class ElephantTests {
         }).thenSucceed();
     }
 
+    /** She walks off from a player who comes up; followed, she warns; they stop, and she lets them be uncharged, and takes fruit from them soon after. */
+    @GameTest(template = "arena", timeoutTicks = 1600, skyAccess = true, batch = "elephantroom")
+    public static void anElephantMakesRoomThenWarnsAndForgivesWhoeverStops(GameTestHelper helper) {
+        AfricanElephantEntity cow = metBy(helper);
+        ServerPlayer p = stranger(helper);
+        List<String> heard = heard(helper);
+        double start = cow.getX();
+        int[] fed = new int[1];
+        boolean[] tossed = {false};
+        helper.onEachTick(() -> tossed[0] |= cow.doing() == AfricanElephantEntity.GORE);
+        comeOn(helper, p, cow, 0.12, () -> cow.distanceTo(p) > 10.0F && start - cow.getX() < 0.5);
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(start - cow.getX() > 5.0, "she does not walk off: " + cow.about()))
+                .thenExecute(() -> helper.assertTrue(!heard.contains("warning"), "a warning before she made room: " + heard))
+                .thenExecute(() -> comeOn(helper, p, cow, 0.2, () -> !heard.contains("warning") && cow.distanceTo(p) > 3.5F))
+                .thenWaitUntil(() -> helper.assertTrue(heard.contains("warning"), "no warning for one who follows: " + cow.about() + heard))
+                .thenWaitUntil(() -> helper.assertTrue(!cow.about().contains(p.getName().getString()), "not let be: " + cow.about()))
+                .thenExecute(() -> {
+                    p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.APPLE, 2));
+                    fed[0] = (int) helper.getTick();
+                }).thenWaitUntil(() -> helper.assertTrue(p.getMainHandItem().getCount() == 1, "no fruit taken after a warning: " + cow.about()))
+                .thenExecute(() -> {
+                    helper.assertTrue(helper.getTick() - fed[0] < 400, "fruit taken only after " + (helper.getTick() - fed[0]));
+                    helper.assertTrue(!tossed[0] && !heard.contains("charge"), "one who stopped was charged: " + heard);
+                    p.discard();
+                }).thenSucceed();
+    }
+
+    /** Whoever walks on at her after the warning is tossed. */
+    @GameTest(template = "arena", timeoutTicks = 1200, skyAccess = true, batch = "elephantpushed")
+    public static void anElephantChargesWhoeverComesOnAfterTheWarning(GameTestHelper helper) {
+        AfricanElephantEntity cow = metBy(helper);
+        ServerPlayer p = stranger(helper);
+        List<String> heard = heard(helper);
+        boolean[] tossed = {false};
+        helper.onEachTick(() -> tossed[0] |= cow.doing() == AfricanElephantEntity.GORE);
+        comeOn(helper, p, cow, 0.2, () -> cow.doing() != AfricanElephantEntity.FLARE);
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(heard.contains("warning"), "no warning: " + cow.about()))
+                .thenIdle(20).thenExecute(() -> helper.assertTrue(!tossed[0], "tossed before she was done warning"))
+                .thenExecute(() -> comeOn(helper, p, cow, 0.1, () -> !tossed[0] && cow.distanceTo(p) > 1.0F))
+                .thenWaitUntil(() -> helper.assertTrue(tossed[0], "not tossed: " + cow.about() + ", " + cow.distanceTo(p) + " off, " + heard))
+                .thenExecute(p::discard).thenSucceed();
+    }
+
+    /** A cow long enough in the world to mind who comes up to her. */
+    private static AfricanElephantEntity metBy(GameTestHelper helper) {
+        TestClock.still(helper, 9.0);
+        LeopardTortoiseTests.field(helper, 0, 0, 50, 40);
+        AfricanElephantEntity cow = one(helper, 30, 20, false, Sex.FEMALE);
+        cow.tickCount = 1000;
+        return cow;
+    }
+
+    private static ServerPlayer stranger(GameTestHelper helper) {
+        ServerPlayer p = MatabeleDefenceTests.survivalPlayer(helper);      // (the game's own mock player is always creative: never charged)
+        p.setInvulnerable(true);
+        p.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(47, FEET, 20))));
+        return p;
+    }
+
+    /** From now on the player walks at her, so many blocks a tick, while this holds. */
+    private static void comeOn(GameTestHelper helper, ServerPlayer p, AfricanElephantEntity cow, double step, java.util.function.BooleanSupplier on) {
+        boolean[] over = {false};
+        helper.onEachTick(() -> {
+            over[0] |= !on.getAsBoolean();
+            if (!over[0] && !p.isRemoved()) {
+                Vec3 way = cow.position().subtract(p.position()).multiply(1.0, 0.0, 1.0);
+                p.setPos(p.position().add(way.normalize().scale(Math.min(step, way.length()))));
+            }
+        });
+    }
+
     /** At the water with its mother, a calf goes to the edge by itself and kneels with its mouth over the water; hurt, it is up at once. */
     @GameTest(template = "arena", timeoutTicks = 1800, skyAccess = true, batch = "elephantkneel")
     public static void aCalfKneelsAtTheWatersEdge(GameTestHelper helper) {

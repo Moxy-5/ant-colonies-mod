@@ -151,11 +151,12 @@ final class AfricanElephantGoals {
     }
 
     /**
-     * On its guard. Something noticed far off: it stands, faces it with its ears out, and after eight seconds lets it be. Near:
+     * On its guard. Something noticed far off: it stands, faces it with its ears out, and after eight seconds lets it be (from a
+     * player who comes on the herd walks off first: {@link AfricanElephantEntity#makeRoom}). Near, or a player who comes after them:
      * the calves go to one place and the cows stand round them on the threat's side, facing it, while the herd's nearest grown
      * one deals with it: ears slapped and a stomp, a rush that stops short, a trumpet; it holds its ground, and whoever comes
-     * on still is charged in earnest and tossed. Whoever has hurt one of them is charged at once. A creative player gets the
-     * warnings, never the charge.
+     * on still is charged in earnest and tossed. A player who stops or backs off then is let be after three seconds, one who
+     * holds out fruit sooner. Whoever has hurt one of them is charged at once. A creative player gets the warnings, never the charge.
      */
     static final class GuardGoal extends ElephantGoal {
         private enum Part {
@@ -165,6 +166,16 @@ final class AfricanElephantGoals {
         private static final int WATCH_TICKS = 160, HOLD_TICKS = 200, RUSH_TICKS = 70, CHARGE_TICKS = 120;
         /** The rush stops this near (blocks), or having run this far; the ring stands this far out from its middle. */
         private static final double RUSH_STOP = 5.0, RUSH_FAR = 12.0, RING = 4.2;
+        /** A warned player who comes no nearer for so long (ticks) is let be, with fruit held out sooner; a step nearer is this much (blocks). */
+        private static final int CALMS = 60, CALMS_FRUIT = 30;
+        private static final double STEP_ON = 1.0;
+        /** Steps on count from this long into the trumpet (ticks): time to stop. */
+        private static final int TAKES_NOTICE = 20;
+        /** How far off it was as this part began; a warned player's place since they last came nearer, and for how long they have not. */
+        private double offAtFirst;
+        @Nullable
+        private Vec3 mark;
+        private int quiet;
         private Part part = Part.NONE;
         private int ticks;
         private boolean started;
@@ -214,6 +225,9 @@ final class AfricanElephantGoals {
             part = next;
             ticks = 0;
             started = false;
+            mark = null;
+            quiet = 0;
+            offAtFirst = e.alarm == null ? 0.0 : e.distanceTo(e.alarm);
             from = e.position();
             e.charging = next == Part.RUSH || next == Part.CHARGE;
         }
@@ -253,6 +267,10 @@ final class AfricanElephantGoals {
                 e.alarmUntil = Math.max(e.alarmUntil, e.tickCount + 20);
                 defend(a, wronged);
             } else if (!e.alarmHigh) {
+                if (a instanceof Player p && e.welcomes(p)) {
+                    e.alarmUntil = 0;                        // fruit: it comes to them (HandGoal)
+                    return;
+                }
                 stare(a);
                 if (e.tickCount - e.alarmSince > WATCH_TICKS) {
                     e.letBe(a);
@@ -298,31 +316,48 @@ final class AfricanElephantGoals {
             switch (part) {
                 case FLARE -> {
                     if (once(a, AfricanElephantEntity.FLARE)) {
-                        part(Part.RUSH);
+                        boolean backsOff = a instanceof Player && d > offAtFirst + 2.0;
+                        if (backsOff) {
+                            warn(a);
+                        }
+                        part(backsOff ? Part.HOLD : Part.RUSH);
                     }
                 }
                 case RUSH -> {
                     if (d < RUSH_STOP || ticks > RUSH_TICKS || e.position().distanceTo(from) > RUSH_FAR) {
                         e.getNavigation().stop();
-                        if (a instanceof Player p) {
-                            e.warned.warn(e, p);
-                            e.herd().forEach(m -> m.warned.warn(m, p));
-                        }
+                        warn(a);
                         part(Part.TRUMPET);
                     } else {
                         runAt(a);
                     }
                 }
                 case TRUMPET -> {
+                    if (mark == null && ticks >= TAKES_NOTICE) {
+                        mark = a.position();
+                    }
                     if (once(a, AfricanElephantEntity.TRUMPET)) {
+                        Vec3 stood = mark;
                         part(Part.HOLD);
+                        mark = stood;
                     }
                 }
                 case HOLD -> {
                     stare(a);
-                    if (ticks > 15 && d < e.chargeReach(a) && Anger.canBeFoe(a)) {
+                    if (mark == null) {
+                        mark = a.position();
+                    }
+                    if (a instanceof Player p && (ticks <= 15 || !comesStill(p))) {
+                        if (++quiet > (e.offers(p) ? CALMS_FRUIT : CALMS)) {
+                            e.letBe(a);
+                            e.alarmUntil = 0;
+                            return;
+                        }
+                    } else if (ticks > 15 && d < e.chargeReach(a) && Anger.canBeFoe(a)) {
                         part(Part.CHARGE);
-                    } else if (ticks > HOLD_TICKS || d > AfricanElephantEntity.noticeReach(a) + 2.0) {
+                        return;
+                    }
+                    if (ticks > HOLD_TICKS || d > AfricanElephantEntity.noticeReach(a) + 2.0) {
                         e.letBe(a);
                         e.alarmUntil = 0;
                     }
@@ -356,6 +391,26 @@ final class AfricanElephantGoals {
                 default -> {
                 }
             }
+        }
+
+        private void warn(LivingEntity a) {
+            if (a instanceof Player p) {
+                e.warned.warn(e, p);
+                e.herd().forEach(m -> m.warned.warn(m, p));
+            }
+        }
+
+        /** Whether a warned player takes one more step toward it; each such step is counted from where it left them, and one back moves that place back. */
+        private boolean comesStill(Player p) {
+            double d = HomeGroup.flat(e.position(), p.getX(), p.getZ()), was = HomeGroup.flat(e.position(), mark.x, mark.z);
+            boolean on = d < was - STEP_ON;
+            if (on || d > was) {
+                mark = p.position();
+            }
+            if (on) {
+                quiet = 0;
+            }
+            return on;
         }
 
         /** Faces it and plays a one-shot; true once that has played. */
@@ -1296,7 +1351,7 @@ final class AfricanElephantGoals {
                 seen = lead.placeNumber;
                 acts = 0;
                 tries = 0;
-                wait = lead == e ? 0 : 20 + e.rank() * 25 + e.getRandom().nextInt(20);
+                wait = lead == e ? 0 : lead.makesRoom ? e.rank() * 6 : 20 + e.rank() * 25 + e.getRandom().nextInt(20);
                 there = false;
                 leaveMud();
                 trip.to(spot(lead));

@@ -15,9 +15,14 @@ Fun first: every number here is a pick. Code: `AfricanElephantEntity` (its body,
   the ground is never bared), tearing leaves from a crown over its head (the crown stays whole). At 10:00 to the water once
   a day (looked for within 72 blocks): three drinks, a shower over its own back, and a dust bath while it is wet. Midday in the shade, fanning its ears. From 20:00 to
   4:00 it lies asleep, one grown one on its feet at a time.
-- **Its temper.** It notices a player at 16 blocks (8 when they crouch) and stares, ears out. At 9 (11 with calves) the cows
-  close round the calves and the nearest grown one slaps its ears, stomps, rushes and stops short, and trumpets. Whoever then
-  still comes within 6 (7) is charged and tossed: 12 health points, on normal. It charges at 5 blocks a second; a sprinting player gets
+- **Its temper** (softened 2026-12-23 after the user's first play; every number a pick). It notices a player at 16 blocks (8 when they
+  crouch) and stares, ears out. One who comes on it makes room for, after a second: the leader takes the herd's place 22 blocks off
+  (`makeRoom`), once a minute; not at the water or asleep, there it holds its ground, and not for one it trusts (5 gifts). It warns only
+  who earns it (`provokes`), and only while they come nearer: after a herd that made room, or running at it, within 9 blocks; within
+  4.5 blocks at any time; within 6 of a calf. (Not in its first ten seconds in the world: it was just summoned.) Then the cows
+  close round the calves and the nearest grown one slaps its ears, stomps, rushes and stops short, and trumpets. Whoever stops or
+  backs off is let be after 3 seconds, with fruit held out after 1.5, and may feed it at once; whoever takes another step at it
+  within 6 (7 with calves) is charged and tossed: 12 health points, on normal. It charges at 5 blocks a second; a sprinting player gets
   away. Whoever hurts one is charged at once, but one it cannot reach it leaves after six seconds. It minds only what it sees. Lions, and with calves about hyenas and crocodiles on land, are met the same
   way. A player who keeps still for ten seconds is minded no more. A creative player gets the warnings, never the charge.
 - **Trees.** A grown bull pushes over a small acacia (0.45 to 0.7 grown) at most every 8 days, only where at least 6 such or
@@ -46,7 +51,7 @@ Fun first: every number here is a pick. Code: `AfricanElephantEntity` (its body,
   the running game: `tools/film/elephant_water.film`.
 - **Fruit from your hand** (`tools/elephant_scenes_food.py`, `HandGoal`; every number a pick). Hold out anything in the item tag
   `antcolonies:fruit`: a calm grown one within 12 blocks walks up, takes one with its trunk's tip and eats it (it heals a little).
-  Not one you hurt or that warned you in the last half minute, nor if you run at it. One of a herd comes at a time.
+  Not one you hurt in the last half minute, nor if you run at it. One of a herd comes at a time.
   **Trust**: each gift counts, up to 10, saved with that elephant: it comes from farther (to 20 blocks) and from 5 gifts on faster,
   and notices, warns and charges you from nearer, down to half as far. Hurt one and its whole herd forgets your gifts.
   To look at it: `/summon antcolonies:african_elephant ~ ~ ~ {Led:1b,Doing:25b}` reaches for you over and over.
