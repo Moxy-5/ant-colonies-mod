@@ -53,10 +53,10 @@ public class SmallCreatureRenderer<T extends SmallCreature> extends BoneMeshRend
         return !creature.held() && super.shouldRender(creature, frustum, x, y, z);
     }
 
-    /** Killed and held, no red: it is prey, not a hurt animal. */
+    /** Killed and held, or caught and lying, no red: it is prey, not a hurt animal. */
     @Override
     public int getPackedOverlay(T creature, float u, float partialTick) {
-        return creature.held() ? net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY : super.getPackedOverlay(creature, u, partialTick);
+        return creature.held() || creature.liesCaught() ? net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY : super.getPackedOverlay(creature, u, partialTick);
     }
 
     /**

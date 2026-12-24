@@ -49,9 +49,9 @@ import net.minecraft.world.phys.Vec3;
  */
 public class FieldCricketEntity extends PreyInsect implements SingingInsect {
     public static final byte EAT = 1, HOP = 2, CALL_IN = 3, CALL = 4, CALL_OUT = 5, HUSH = 6, SLIP_IN = 7, PEEK = 8, GROOM = 9,
-            GROOM_RIGHT = 10, GROOM_ANTENNA = 11, GROOM_ANTENNA_RIGHT = 12;
+            GROOM_RIGHT = 10, GROOM_ANTENNA = 11, GROOM_ANTENNA_RIGHT = 12, STRUGGLE = 13;
     static final String[] CLIPS = {"idle", "eat", "hop", "call_in", "call", "call_out", "hush", "slip_in", "peek", "groom", "groom_right",
-            "groom_antenna", "groom_antenna_right"};
+            "groom_antenna", "groom_antenna_right", "struggle"};
     /** Neon's drawn scale (0.21 blocks long). */
     public static final float MODEL_SCALE = 0.132F;
     /** Its two coats, worn by both sexes: Savanna Walnut and the Two-Spotted Ebony, one in this many. */
@@ -79,6 +79,8 @@ public class FieldCricketEntity extends PreyInsect implements SingingInsect {
     static final double BRISK = 1.4;
 
     private static final EntityDataAccessor<Byte> DATA_COAT = SynchedEntityData.defineId(FieldCricketEntity.class, EntityDataSerializers.BYTE);
+    /** Killed by driver ants: it lies as their prey. */
+    private static final EntityDataAccessor<Boolean> DATA_CAUGHT = SynchedEntityData.defineId(FieldCricketEntity.class, EntityDataSerializers.BOOLEAN);
 
     private final Wariness wary = new Wariness();
     /** One of those kept round a player ({@link InsectStock}): never saved with the world. */
@@ -98,6 +100,8 @@ public class FieldCricketEntity extends PreyInsect implements SingingInsect {
     /** What it has to clean (a foot after a meal, a feeler after hiding), which side next, and the meal last seen. */
     private boolean footDirty, feelerDirty, otherSide;
     private int lastFull;
+    /** Driver ants have it by the legs till then (its ticks; they say so anew every tick). */
+    private int grippedUntil;
 
     public FieldCricketEntity(EntityType<? extends FieldCricketEntity> type, Level level) {
         super(type, level);
@@ -113,6 +117,7 @@ public class FieldCricketEntity extends PreyInsect implements SingingInsect {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(DATA_COAT, (byte) 0);
+        builder.define(DATA_CAUGHT, false);
     }
 
     // --- its looks ----------------------------------------------------------------------------------------------------
@@ -162,6 +167,9 @@ public class FieldCricketEntity extends PreyInsect implements SingingInsect {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putByte("Coat", (byte) coat());
+        if (liesCaught()) {
+            tag.putBoolean("Caught", true);
+        }
     }
 
     @Override
@@ -170,6 +178,7 @@ public class FieldCricketEntity extends PreyInsect implements SingingInsect {
         if (tag.contains("Coat")) {
             setCoat(tag.getByte("Coat"));
         }
+        entityData.set(DATA_CAUGHT, tag.getBoolean("Caught"));
     }
 
     /** One of those kept round a player: not saved with the world, unless somebody named it. */
@@ -385,6 +394,60 @@ public class FieldCricketEntity extends PreyInsect implements SingingInsect {
         setDoing(HOP);
     }
 
+    // --- caught by driver ants (driver/hunt/Catch) ---------------------------------------------------------------------
+
+    /** Their dead cricket lies this long before it goes (ticks; my pick: till they cut it up, step 3 of their plan). */
+    private static final int CAUGHT_LIES = 1200;
+
+    /** Said every tick while they have it by the legs: it can only struggle. Nobody has to set it free. */
+    public void grip() {
+        hopTo = null;                                    // (every tick: a player's blow sends it off, and it cannot go)
+        hopsLeft = 0;
+        slipTo = null;
+        if (!gripped()) {
+            leaveSpot();
+            halt();
+        }
+        grippedUntil = tickCount + 3;
+        setDeltaMovement(0.0, getDeltaMovement().y, 0.0);
+        if (doing() != STRUGGLE) {
+            setDoing(STRUGGLE);
+        }
+    }
+
+    public boolean gripped() {
+        return tickCount < grippedUntil;
+    }
+
+    /** Too few held it: it is loose, and hops away from them. */
+    public void tearLoose(Vec3 from) {
+        grippedUntil = 0;
+        hopTo = null;
+        setDoing(CALM);
+        flee(from);
+    }
+
+    /** They have it: dead, and it stays lying. */
+    public void caughtBy(net.minecraft.world.entity.LivingEntity ant) {
+        entityData.set(DATA_CAUGHT, true);
+        hurt(damageSources().mobAttack(ant), 100.0F);
+    }
+
+    @Override
+    protected int liesDead() {
+        return liesCaught() ? CAUGHT_LIES : super.liesDead();
+    }
+
+    @Override
+    public boolean liesCaught() {
+        return entityData.get(DATA_CAUGHT);
+    }
+
+    @Override
+    boolean free() {
+        return super.free() && !gripped();
+    }
+
     /** On its way by a hop, or down from one with the next to come (its last ticks count: its alarm cut the rest off, R16-16). */
     @Override
     protected boolean busy() {
@@ -475,6 +538,12 @@ public class FieldCricketEntity extends PreyInsect implements SingingInsect {
         super.customServerAiStep();
         if (isDeadOrDying() || duet().on() || held()) {
             hopTo = null;
+            return;
+        }
+        if (doing() == STRUGGLE) {
+            if (!gripped()) {
+                setDoing(CALM);
+            }
             return;
         }
         if (hopTo != null) {

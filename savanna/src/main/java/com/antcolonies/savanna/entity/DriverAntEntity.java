@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.entity;
 
+import com.antcolonies.savanna.driver.hunt.CatchGoal;
 import com.antcolonies.colony.Caste;
 import com.antcolonies.colony.Colony;
 import com.antcolonies.colony.ColonyManager;
@@ -136,6 +137,7 @@ public class DriverAntEntity extends DriverAnt implements ColonyBorn {
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(2, new DriverTrailGoal(this));
+        goalSelector.addGoal(2, new CatchGoal(this));
         goalSelector.addGoal(3, new DriverOutGoal(this));
         goalSelector.addGoal(3, new DriverHaulGoal(this));
         goalSelector.addGoal(4, new FeedQueenGoal(this));

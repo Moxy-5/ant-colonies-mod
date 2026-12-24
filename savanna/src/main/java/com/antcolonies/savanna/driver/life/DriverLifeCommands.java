@@ -9,10 +9,13 @@ import com.antcolonies.colony.Colony;
 import com.antcolonies.colony.ColonyManager;
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.SavannaSpecies;
+import com.antcolonies.savanna.animal.FieldCricketEntity;
 import com.antcolonies.savanna.driver.nest.DriverHome;
 import com.antcolonies.savanna.driver.nest.DriverPlan;
 import com.antcolonies.savanna.driver.nest.DriverSite;
 import com.antcolonies.savanna.driver.trail.PlainAnts;
+import com.antcolonies.savanna.entity.DriverAntEntity;
+import com.antcolonies.savanna.registry.SavannaEntities;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 
 import net.minecraft.commands.CommandSourceStack;
@@ -20,6 +23,7 @@ import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -28,7 +32,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 /**
  * The driver ant colony by command: {@code /antcolonies driver colony} (20 arrive under the nearest tree and dig),
  * {@code driver colony 20..150} (that nest is cut and lived in), {@code add <n>}, {@code real <n>}, {@code look}; and
- * {@code driver plain [n]}: so many ants with no nest, who make a trail of smell from a spot before the player (0: they go).
+ * {@code driver plain [n]}: so many ants with no nest, who make a trail of smell from a spot before the player (0: they go);
+ * {@code driver cricket}: a cricket right before the plain ant nearest to the player.
  */
 @EventBusSubscriber(modid = SavannaMod.MODID)
 public final class DriverLifeCommands {
@@ -53,6 +58,7 @@ public final class DriverLifeCommands {
                                 colony -> DriverLife.of(colony).ifPresent(life -> life.setRealAnts(IntegerArgumentType.getInteger(c, "n")))))))
                         .then(Commands.literal("plain").executes(c -> plain(c.getSource(), PLAIN))
                                 .then(Commands.argument("ants", IntegerArgumentType.integer(0, 150)).executes(c -> plain(c.getSource(), IntegerArgumentType.getInteger(c, "ants")))))
+                        .then(Commands.literal("cricket").executes(c -> cricket(c.getSource())))
                         .then(Commands.literal("look").executes(c -> tell(c.getSource(), colony -> { })))));
     }
 
@@ -92,6 +98,30 @@ public final class DriverLifeCommands {
         PlainAnts.make(level, home, ants);
         source.sendSuccess(() -> Component.literal("Driver ants: " + ants + " ants begin a trail at " + home.toShortString() + "."), true);
         return ants;
+    }
+
+    private static int cricket(CommandSourceStack source) {
+        ServerLevel level = source.getLevel();
+        Vec3 at = source.getPosition();
+        DriverAntEntity ant = level.getEntitiesOfClass(DriverAntEntity.class, AABB.ofSize(at, REACH, REACH, REACH), one -> one.trail() != null && one.isAlive()).stream()
+                .min(java.util.Comparator.comparingDouble(one -> one.distanceToSqr(at))).orElse(null);
+        if (ant == null) {
+            source.sendFailure(Component.literal("Driver ants: no ants on a trail near you. First: /antcolonies driver plain"));
+            return 0;
+        }
+        FieldCricketEntity cricket = SavannaEntities.FIELD_CRICKET.get().create(level);
+        if (cricket == null) {
+            return 0;
+        }
+        Vec3 ahead = ant.position().add(Vec3.directionFromRotation(0.0F, ant.yBodyRot).scale(0.4));
+        cricket.moveTo(ahead.x, ahead.y, ahead.z, ant.yBodyRot + 90.0F, 0.0F);
+        if (!level.noCollision(cricket)) {
+            cricket.moveTo(ant.getX(), ant.getY(), ant.getZ(), ant.yBodyRot + 90.0F, 0.0F);
+        }
+        cricket.setPersistenceRequired();
+        level.addFreshEntity(cricket);
+        source.sendSuccess(() -> Component.literal("Driver ants: a cricket before the ant at " + ant.blockPosition().toShortString() + "."), true);
+        return 1;
     }
 
     @Nullable

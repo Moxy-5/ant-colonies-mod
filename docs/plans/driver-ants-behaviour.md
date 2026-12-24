@@ -47,3 +47,20 @@ Later, a piece of its own: moving house. Beside this: soldiers round the waiting
 - All numbers are Claude's picks. That a trail grows because each ant goes a little past its end and turns back is how army ant
   raids are described; that they keep to the right is a pick, for the look of two streams.
 - **Colonies with a nest do not use it yet:** their dusk trail is the old one until step 4.
+
+## Step 2, how it is built
+
+- `driver/hunt/CatchGoal`: an ant with no nest finds a field cricket with her feelers (0.35 blocks) or smells the alarm of those who bite one
+  (10 blocks, gone after 10 seconds), runs there, takes the nearest free leg and hangs on (`bite`, `clamp_hold`, then `let_go`).
+- `driver/hunt/Catch`: one cricket being caught. Six legs, six places; at most eight come. A small ant weighs 1, a medium 2, a soldier 4:
+  under 5 it tears loose and hops off, later each time as it tires; from 5 on it can only struggle, and after 10 seconds it is dead.
+  An ant thrown off four times has had enough for a while. Nothing of it is saved: after a load they find it anew.
+- `FieldCricketEntity`: `grip()` is said anew every tick, so nobody has to set it free. Clip `struggle` (1.2 s, loop). Its body lies 60 seconds.
+- **The cricket's clips file is not only its script's:** `tools/field_cricket_anims.py` drops the three `duet_taken` clips (they come from
+  `tools/spider_cricket_duet.py`). After running it, put only the changed clip into the committed file.
+- **For step 3, Neon's bodies in pieces** (in `C:\Ant Mod\neon-studio`, not committed there on 23 December 2026): `remains_field_cricket`,
+  `remains_field_cricket_female`, `remains_armored_ground_cricket` (geo, coats, `carcasses/*.json`): six legs, head, chest, belly, with pale
+  meat where they are cut, and for each piece a `grip` point and who carries it (`small`, `medium`, `team`). A whole one is the cricket's own last
+  death pose, so the dead cricket can turn into it without being seen to.
+- The cricket is small beside them: 0.21 blocks, a soldier 0.37 (a real one is two to three times as long as a real soldier). The user's call.
+- `/antcolonies driver cricket`: a cricket before the plain ant nearest to the player. All numbers are Claude's picks.

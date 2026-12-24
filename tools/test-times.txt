@@ -706,6 +706,7 @@ dragonflyfliesbeatsoveritswaterandperchesbyit 0.63
 dragonflypointsitstailatthesunatmidday 0.12
 dragonflyroostsstillatnight 0.62
 driedpanslieonthedeadwoodflats 5.03
+driverantscatchacrickettogetherandgobacktotheirtrail 0.03
 driverantshatchfromtheireggsandkeeptheirsizeoverasave 0.01
 driverantsloadedinthemiddleofahuntallcomehome 0.07
 driverantsmakeatrailandfinditagainpastawall 0.08
@@ -865,6 +866,7 @@ nymphsgrowintosoldierswhenthecolonyneedsthem 0.31
 nymphswaitwhenthecolonyhasenoughworkers 0.41
 oldcoloniesyieldtoneighboursandyoungonespushon 0.36
 oldoxbowis16acrossandshallow 0.01
+onedriverantalonecannotholdacricket 0.02
 onegianttreeinfourhasaneagle 0.00
 onetoonearalivinghiveisleftanemptycomb 0.00
 onetoonearalivinghiveistakenaway 0.00

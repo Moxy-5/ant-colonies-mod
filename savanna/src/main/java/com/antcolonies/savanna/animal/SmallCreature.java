@@ -868,6 +868,11 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
         return clips().ticks("death") + blend() + 20;
     }
 
+    /** Killed as prey and left lying a good while: drawn without the red of a hurt animal (both sides). */
+    public boolean liesCaught() {
+        return false;
+    }
+
     /** A body let go of by its hunter lies this long (ticks) before it goes. */
     static final int LET_GO_LIES = 200;
     /** The tick its hunter last carried it, and whether it was let go of dead. */

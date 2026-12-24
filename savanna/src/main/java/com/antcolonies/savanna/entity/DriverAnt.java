@@ -38,7 +38,7 @@ import software.bernie.geckolib.animation.RawAnimation;
 
 /**
  * What every driver ant shares, worker or queen: her species, a length of her own kept for life, and dying by her own
- * clip. She fights nobody yet. (The shared rule: an insect of another species is a foe only when it is listed as one or
+ * clip. She fights nobody yet; with no nest she catches crickets ({@code driver/hunt/CatchGoal}). (The shared rule: an insect of another species is a foe only when it is listed as one or
  * has a colony, {@code Fights.isFoe}.)
  */
 public abstract class DriverAnt extends AbstractAntEntity implements FilmFacts {
