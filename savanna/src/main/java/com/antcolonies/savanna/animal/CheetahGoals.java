@@ -26,7 +26,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The cheetah's goals ({@code docs/plans/cheetah.md}; every number my pick), the most pressing first: out of the water, away
- * from what it fears, its hunt ({@link CheetahHunt}), its meal, its day (cooling down after a chase, lying up through the
+ * from what it fears, its hunt ({@link CheetahHunt}), its meal, the way to prey out of its sight, its day (cooling down after a chase, lying up through the
  * midday heat and the night, a drink, wandering, and sitting on high ground looking out over the plain).
  */
 final class CheetahGoals {
@@ -39,7 +39,73 @@ final class CheetahGoals {
         goals.addGoal(1, new FleeGoal(c));
         goals.addGoal(2, new CheetahHunt(c));
         goals.addGoal(3, new FeedGoal(c));
-        goals.addGoal(4, new DayGoal(c));
+        goals.addGoal(4, new LiveLand.Back(c, () -> c.free() && !c.frightened() && c.tickCount >= c.restUntil && !c.panting() && !c.duet().on(),
+                c::onFeet, () -> c.speedFor(CheetahEntity.TROT_PACE)));
+        goals.addGoal(5, new SearchGoal(c));
+        goals.addGoal(6, new DayGoal(c));
+    }
+
+    /**
+     * Hungry and with no prey in its sight, it sets out at a trot for the nearest it may take ({@link PreySearch}), at any
+     * hour; its hunt takes over as soon as it sees it.
+     */
+    static final class SearchGoal extends Goal {
+        /** It comes this near by itself, should its hunt not have begun (blocks); frightened on its way, it waits this long (ticks). */
+        private static final double NEAR = 24.0;
+        private static final int WAIT = 600;
+        private final CheetahEntity c;
+        private final PreySearch<ImpalaEntity> search;
+        private int from;
+        private boolean over;
+
+        SearchGoal(CheetahEntity c) {
+            this.c = c;
+            search = new PreySearch<>(c, ImpalaEntity.class, i -> CheetahHunt.wants(c, i));
+            setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        private boolean may() {
+            return c.free() && c.searches() && !c.frightened() && c.tickCount >= c.restUntil && !c.panting() && !c.duet().on();
+        }
+
+        @Override
+        public boolean canUse() {
+            return may() && c.tickCount >= from && c.onGround() && !c.isInWater() && search.look();
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return !over && may() && search.prey() != null;
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void start() {
+            over = false;
+            c.searching = true;
+            com.antcolonies.savanna.watch.WildTally.note(c, "sets out for prey");
+        }
+
+        @Override
+        public void tick() {
+            if (!over && c.onFeet()) {
+                over = search.walk(c.speedFor(CheetahEntity.TROT_PACE), NEAR) || search.prey() == null;
+            }
+        }
+
+        @Override
+        public void stop() {
+            c.searching = false;
+            search.drop();
+            c.getNavigation().stop();
+            if (c.frightened()) {
+                from = c.tickCount + WAIT;
+            }
+        }
     }
 
     /** Away from what frightened it, till it is 24 blocks off or its ten seconds are up. */
@@ -293,6 +359,7 @@ final class CheetahGoals {
             }
             if (carcass.bite(c)) {
                 c.meal--;
+                c.hunger.ate(c.level().getGameTime(), CheetahEntity.A_BITE);
                 c.heal(1.0F);
             }
         }
@@ -367,10 +434,10 @@ final class CheetahGoals {
      * Its day when nothing presses: it lies while it cools down; at midday it walks to shade within 20 blocks and lies up; at
      * night it lies where it is; once a day it drinks at water within 16; else it wanders (a new way every few seconds), and
      * now and then climbs the highest ground within 14 blocks and sits there 30 to 45 seconds looking out, its {@code lookout}
-     * once in each stay.
+     * once in each stay. Full, it mostly lies in the shade near by or sits there, and seldom walks.
      */
     static final class DayGoal extends Goal {
-        private static final int PAUSE = 0, GO = 1, TO_LOOKOUT = 2, LOOKOUT = 3, TO_WATER = 4, SIP = 5;
+        private static final int PAUSE = 0, GO = 1, TO_LOOKOUT = 2, LOOKOUT = 3, TO_WATER = 4, SIP = 5, TO_SHADE = 6;
         private final CheetahEntity c;
         private int step, timer;
         private boolean shadeTried, lookedOut;
@@ -451,7 +518,17 @@ final class CheetahGoals {
                             return;
                         }
                     }
-                    if (random.nextInt(4) == 0) {
+                    boolean full = c.mood() == Hunger.Mood.FULL;
+                    if (full && random.nextInt(3) > 0) {
+                        BlockPos shade = WarthogGoals.shade(c.level(), c.blockPosition(), 20);
+                        if (shade != null) {
+                            goTo(shade.getX() + 0.5, shade.getY(), shade.getZ() + 0.5);
+                        }
+                        step = TO_SHADE;
+                        timer = 500;
+                        return;
+                    }
+                    if (random.nextInt(full ? 2 : 4) == 0) {
                         BlockPos high = lookout(14);
                         if (high != null && goTo(high.getX() + 0.5, high.getY(), high.getZ() + 0.5)) {
                             step = TO_LOOKOUT;
@@ -491,6 +568,13 @@ final class CheetahGoals {
                             c.want(CheetahEntity.SIT);
                         }
                     } else if (c.onFeet()) {
+                        pause();
+                    }
+                }
+                case TO_SHADE -> {
+                    if (c.getNavigation().isDone() || --timer <= 0) {
+                        c.getNavigation().stop();
+                        c.restUntil = c.tickCount + 1200 + random.nextInt(1200);
                         pause();
                     }
                 }

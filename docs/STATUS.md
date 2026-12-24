@@ -18,7 +18,9 @@ film was approved, not that the user played it. **Playing comes before new featu
   picking, the sniff with the jump and the head pat, doum nuts, the calf's scenes, the mud bath. Not yet: own hurt and death
   sounds; the speed with a whole herd was never measured. Tests: `elephant`.
 - **Hunts** (`docs/plans/hunt-clips-in-game.md`, with how to summon each): lioness and impala, the hyenas' tug of war and
-  night hunt, the cheetah's meal, panting and lookout. Seldom met in the wild, so summon them.
+  night hunt, the cheetah's meal, panting and lookout. Since 23 December hunters get hungry and go out to find prey
+  (`docs/plans/real-hunger.md`), so hunts are met in the wild; the counts are in `docs/soaks/`. Next: the lioness steals round
+  the herd, so that the big impala scene plays more.
 - **Cheetah, hyena, vulture, gemsbok** (one plan each), **prey bodies** (`prey-carcasses.md`), **a land for each animal**
   (`animal-lands.md`; next is step 4, the steppe river's animals). Lands and herds show in a new world.
 - **Speed work** (`savanna-loading-3.md`) and **look-back fixes, round 1** (`docs/reviews/look-back-2026-12-21.md`). Round 2
@@ -37,6 +39,8 @@ film was approved, not that the user played it. **Playing comes before new featu
 - Before merging: run the termite and Matabele tests too, since shared legs, bodies and path finding changed.
 
 ## Films waiting for the user's verdict
+
+Ten idle moments for the hyena and the gemsbok (`claude/idle-moments-f48c8d`, brings `claude/gemsbok-moves-7acd28`).
 
 Lioness and warthog; lioness and gemsbok (needs lions on the flats); python and hare; cheetah and hare; the hyena pack on the
 gemsbok. No game code until approved. `claude/lioness-hunts-081210` holds all of `claude/gemsbok-moves-7acd28`. In the making:

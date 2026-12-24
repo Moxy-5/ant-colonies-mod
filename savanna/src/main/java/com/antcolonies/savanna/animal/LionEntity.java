@@ -287,6 +287,7 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
         super(type, level);
         setId(ENTITY_COUNTER.getAndAdd(chain.size() + 1) + 1);   // its hit beads take the ids right after its own
         life = new AnimalLife(this, DATA_LIFE);
+        hunt.hunger.set(level.getGameTime(), Hunger.Mood.FULL);  // (a start of its own comes with its spawn or its save)
         moveControl = new HeavyTurn(this, MAX_TURN);
         getNavigation().setCanFloat(true);
     }
@@ -453,7 +454,7 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
     private boolean midday;
     static final int HEAT_PER_GALLOP = 10, HEAT_MOST = 2400;
     /**
-     * Fed (less than {@link LionHunt#HUNGRY} since its meal) it gets back one of so many parts of its health this often
+     * Not hungry it gets back one of so many parts of its health this often
      * (ticks): from nearly dead to whole in two game days. My pick.
      */
     static final int HEAL_EVERY = 1200;
@@ -856,14 +857,19 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
 
     /** The wildlife count's hungry mode: hungry again at once, unless it is at a hunt or a feast. */
     public void hungryForCount() {
-        if (hunt.stage == LionHunt.Stage.NONE) {
-            hunt.sinceMeal = Math.max(hunt.sinceMeal, LionHunt.HUNGRY);
+        if (hunt.stage == LionHunt.Stage.NONE && !hunt.mood(this).searches()) {
+            hunt.hunger.set(level().getGameTime(), Hunger.Mood.HUNGRY);
         }
     }
 
     /** Tests: whether she is creeping up on an impala now ({@link LionAmbush}). */
     public boolean ambushCreepForTests() {
         return ambush.step == LionAmbush.Step.CREEP;
+    }
+
+    /** Tests: whether she is up and after an impala at a gallop. */
+    public boolean ambushRushForTests() {
+        return ambush.step == LionAmbush.Step.RUSH;
     }
 
     /** Where it is in a hunt now (tests). */
@@ -943,13 +949,30 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
         entityData.set(DATA_STRIKE_WORD, (byte) word);
     }
 
-    /** Ticks it has lived since its last meal (hungry from {@link LionHunt#HUNGRY}). */
+    /** How long ago its stomach was full, by what is in it (ticks; hungry from {@link LionHunt#HUNGRY}, empty at {@link LionHunt#STOMACH}). */
     public int sinceMeal() {
-        return hunt.sinceMeal;
+        return Math.round((1.0F - food()) * LionHunt.STOMACH);
     }
 
+    /** Its stomach was full this long ago. */
     public void setSinceMeal(int ticks) {
-        hunt.sinceMeal = ticks;
+        float food = LionHunt.foodAfter(ticks);
+        hunt.hunger.set(level().getGameTime(), ticks >= LionHunt.HUNGRY ? Math.min(food, Hunger.PECKISH_ABOVE) : food);
+    }
+
+    /** What is in its stomach (0 to 1), and what that makes of it. */
+    public float food() {
+        return hunt.hunger.food(level().getGameTime());
+    }
+
+    public Hunger.Mood hunger() {
+        return hunt.mood(this);
+    }
+
+    /** Tests: whom she is on her way to, out seeking prey far off, or null. */
+    @Nullable
+    public PathfinderMob seeksForTests() {
+        return hunt.stage == LionHunt.Stage.SEEK && hunt.search != null ? hunt.search.prey() : null;
     }
 
     /** Its head bead's box: a hit lands only where this touches. */
@@ -1127,8 +1150,7 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
         if (den == null) {
             takeDen();
         }
-        hunt.sinceMeal = Math.min(hunt.sinceMeal + 1, LionHunt.HUNGRY * 4);
-        if (tickCount % (hunt.sinceMeal < LionHunt.HUNGRY ? HEAL_EVERY : HEAL_EVERY * 2) == 0 && isAlive()) {
+        if (tickCount % HEAL_EVERY == 0 && isAlive() && (tickCount % (HEAL_EVERY * 2) == 0 || !hunt.mood(this).searches())) {
             // its hurts mend slowly (a pride hunts for life, review R20-7), hungry at half the pace: a hurt lioness hunts
             // again only once mended (LionHunt.HUNTS_FROM), so one alone must mend unfed
             heal(getMaxHealth() / HEAL_PARTS);
@@ -1274,7 +1296,7 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
         life.setUp(false, level.getRandom());
         life.apply();
         rollCoat(level.getRandom());
-        hunt.sinceMeal = LionHunt.HUNGRY;           // one from an egg or a summon is hungry (a hunt can be set up at once); the world's prides roll theirs
+        hunt.hunger.set(level().getGameTime(), Hunger.Mood.HUNGRY);   // one from an egg or a summon is hungry (a hunt can be set up at once); the world's prides roll theirs
         ambush.eager = spawnType == MobSpawnType.SPAWN_EGG || spawnType == MobSpawnType.COMMAND || spawnType == MobSpawnType.DISPENSER;
         return out;
     }
@@ -1295,7 +1317,7 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
         tag.putByte("Coat", coat());
         tag.putLong("Drank", drankEvening);
         tag.putLong("Roared", roaredChorus);
-        hunt.save(tag);
+        hunt.save(tag, level().getGameTime());
         ambush.save(tag);
         byte d = doing();
         if (d == REST || d == SIT) {
@@ -1319,7 +1341,7 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
         drankEvening = tag.contains("Drank") ? tag.getLong("Drank") : Long.MIN_VALUE;
         roaredChorus = tag.contains("Roared") ? tag.getLong("Roared") : Long.MIN_VALUE;
         led = tag.getBoolean("Led");
-        hunt.load(tag);
+        hunt.load(tag, level().getGameTime());
         byte lying = tag.getByte("Lying");
         if (lying == REST || lying == SIT) {
             setDoing(lying);
@@ -1335,7 +1357,8 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
                 + ", act " + act + ", temper " + temper + (temperOn == null ? "" : " on " + temperOn.getName().getString())
                 + ", mood " + MOODS[Mth.clamp(mood(), 0, MOODS.length - 1)] + ", route " + (p == null ? "none" : p.getNextNodeIndex() + "/"
                 + p.getNodeCount() + " to " + p.getTarget() + (p.canReach() ? "" : " (can't reach)")) + ", on ground " + onGround()
-                + ambush.about() + ", hunt " + hunt.stage + (hunt.holding ? " holding" : "") + ", since meal " + hunt.sinceMeal + (hunt.full ? " full" : "")
+                + ambush.about() + ", hunt " + hunt.stage + (hunt.holding ? " holding" : "") + ", " + hunt.hunger.about(level().getGameTime()) + (hunt.full ? " full" : "")
+                + (seeksForTests() == null ? "" : ", seeks " + seeksForTests().getType().toShortString() + " " + Math.round(distanceTo(seeksForTests())) + " off")
                 + (pottering ? ", pottering" : "") + (cubDuet == null ? "" : ", cub duet " + cubDuet);
     }
 
@@ -1358,7 +1381,7 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
         if (hunt.prey != null) {
             out.put("prey", hunt.prey.getId());
         }
-        out.put("since_meal", hunt.sinceMeal);
+        out.put("hunger", hunt.hunger.about(level().getGameTime()));
         out.put("ambush", ambush.about());
         String turn = turnHand == null ? null : turnHand.fact();
         if (turn != null) {

@@ -5,6 +5,24 @@ The user, 2026-11-25: "start step 2, you can use 6 agents for this task to speed
 my pick. Agents for this step: 2 design critics (done, their changes merged below), then at most 4 for the review
 (3 readers, 1 skeptic): 6 in all.
 
+## Real hunger (23 December 2026, built; `docs/plans/real-hunger.md`): what changed here
+
+Where this section and the older ones below differ, this one holds. All numbers my picks.
+
+- **A stomach** instead of `SinceMeal`: full to empty in 48,000 ticks, hungry after 31,200. Each bite fills a share: a full meal (male 6,
+  lioness 4, cub 2) takes one from hungry to full. A kill feeds nobody by itself. Laid prides start peckish to full, one from an egg hungry.
+  A save from before loads hungry at most, not starving.
+- **The leader's mood decides.** FULL: no hunt. PECKISH: as before, one try at dusk and one at dawn, prey within 96 of the den. HUNGRY and
+  STARVING: at any hour, 3,500 ticks of rest between tries, prey within 64 of her; with none there she sets out (`SEEK`).
+- **SEEK:** she trots in legs to the nearest buffalo or impala she may take within 400 blocks (`PreySearch`), her lionesses in file behind
+  (she slows to a walk for one 16 behind); from 40 blocks off the usual hunts take over. Prey with no way to it is left out for 6,000 ticks,
+  and all within 24 of it. Not saved: loaded, she looks again. Home is their day's own way.
+- **Male and cubs stay.** A kill within 96 calls them as before; hungry, they go by themselves to their pride's kill up to 200 off.
+- **No herd is spared** (the floor of four grown and the last of its sex are gone), but horns are weighed: calves and the badly hurt (half
+  their health or less) first, for one lioness alone; then an impala within 48; then a healthy grown cow for two lionesses, a bull for three;
+  a starving leader dares both with fewer. Badly hurt lionesses still leave the hunt (`LEAVES_BELOW`, `HUNTS_FROM`).
+- **The meat gone and still hungry:** the feast is over, not a day's lying by bones.
+
 ## What real lions and buffalo do (the ideas used)
 - Lionesses do most of the hunting, together, at dusk, at night and at dawn: they fan out, creep up crouched, freeze
   flat when a head comes up, creep on while heads are down grazing, then rush from close. Lions are sprinters: the rush

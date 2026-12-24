@@ -1,0 +1,297 @@
+BEFORE REAL HUNGER: the game as it was (branch claude/real-hunger, 1e35207ec, which changes no behaviour), counted with
+tools/wild_soak.sh 3 6 on 2026-12-23, 19:55 to 20:29. All three servers ran their six game days to the end.
+In the tables below "given up" counts only what a leader says: on the plains 5 more lion hunts ended with the lionesses in
+them leaving badly hurt ("leaves the hunt, badly hurt", 10 times), so 8 of 11 hunts there brought no kill. The counter
+says "no kill" since then.
+
+Wildlife count: 3 servers, 6 game day(s) each, Wed Dec 23 20:29:30 PST 2026, 35 minutes in all; 2586bdff1 The wildlife count proves hunts: hunts and kills a day for each hunter, on the plains, in the woodland and on the flats
+
+=== server 1 (seed 8675309) ===
+Wildlife count, seed 8675309, antcolonies:dry_savanna
+[day 0.00, 08:24] Place 1 at -2808, 64, 1822, live land 592 blocks a side, 78 in 100 of it antcolonies:dry_savanna; 6 game days
+[day 0.00, 08:24] CENSUS start: african_rock_python 2+0, buffalo 15+1, cheetah 1+0, hippo 3+0, impala 48+11, lion 4+0, lion_cub 10+0, lioness 6+0, martial_eagle 11+0, martial_eagle_chick 0+2, scrub_hare 8+0, warthog 11+18, (grown+young); 20 outside the live land (hunters standing still there: none); 0.0 ms a tick
+[day 0.00, 08:24]   herds: buffalo -2633, 70, 2057 = 3+0; buffalo -2711, 71, 1916 = 4+1; buffalo -2854, 70, 1797 = 4+0; buffalo -2918, 71, 1964 = 4+0; impala -2472, 69, 1704 = 4+0; impala -2632, 71, 1656 = 8+2; impala -2680, 71, 2040 = 2+0; impala -2808, 71, 1752 = 6+3; impala -2840, 70, 1528 = 2+0; impala -2888, 71, 2088 = 5+0; impala -2888, 76, 1896 = 8+2; impala -2984, 67, 1671 = 5+1; impala -3097, 72, 1864 = 8+3; warthog -2514, 70, 1748 = 1+0; warthog -2580, 70, 2093 = 1+3; warthog -2616, 71, 1560 = 1+3; warthog -2637, 70, 1729 = 1+0; warthog -2703, 72, 2086 = 1+0; warthog -2811, 71, 1843 = 1+3; warthog -2858, 71, 1668 = 1+2; warthog -2900, 71, 2012 = 1+3; warthog -2997, 71, 1703 = 1+0; warthog -3101, 66, 1817 = 1+2; warthog -3126, 65, 1706 = 1+2;
+[day 0.44, 18:55] * lioness: hunt begun on a grown one: 11 blocks off
+[day 0.48, 19:50] * lioness: creeps, all at their places: 909 ticks in, 909 in SPREAD, prey 12.5 blocks off, doing graze_loop
+[day 0.49, 20:05] * lioness: leaps out of its creep: 1167 ticks in, 258 in STALK, prey 4.4 blocks off, doing graze_loop
+[day 0.49, 20:15] * lioness: leader gives up in FIGHT, its sprint spent: 1321 ticks in, 154 in FIGHT, prey 1.8 blocks off, doing threat_stomp
+[day 0.88, 05:30] * lioness: hungry, but no buffalo it may take: den -2582, 70, 2047
+[day 0.88, 05:30] * lioness: hunt begun on a grown one: 50 blocks off
+[day 0.90, 06:00] CENSUS 6:00: african_rock_python 2+0, buffalo 15+1, cheetah 1+0, hippo 3+0, impala 48+11, lion 4+0, lion_cub 10+0, lioness 6+0, martial_eagle 11+0, martial_eagle_chick 0+2, scrub_hare 8+0, warthog 11+18, (grown+young); 23 outside the live land (hunters standing still there: none); 7.8 ms a tick
+[day 0.90, 06:00] * lioness: creeps, all at their places: 512 ticks in, 512 in SPREAD, prey 22.3 blocks off, doing idle
+[day 0.93, 06:44] - scrub_hare (grown female) killed by martial_eagle at -2763, 72, 1908
+[day 0.98, 07:48] * lioness: rushes with a mate: 2313 ticks in, 1801 in STALK, prey 5.6 blocks off, doing graze_down
+[day 0.99, 08:05] - buffalo (grown female) killed by lioness at -2951, 76, 1947
+[day 1.44, 18:58] * lioness: hungry, but no buffalo it may take: den -2582, 70, 2047
+[day 1.53, 21:00] * lioness: hunt begun on a grown one: 22 blocks off
+[day 1.55, 21:30] * lioness: creeps, all at their places: 501 ticks in, 501 in SPREAD, prey 21.2 blocks off, doing graze_loop
+[day 1.57, 22:04] * lioness: leaps out of its creep: 1065 ticks in, 566 in STALK, prey 4.3 blocks off, doing threat_stomp
+[day 1.57, 22:04] * lioness: rushes with a mate: 1067 ticks in, 566 in STALK, prey 4.1 blocks off, doing threat_stomp
+[day 1.57, 22:11] * lioness: leader gives up in FIGHT, its sprint spent: 1188 ticks in, 121 in FIGHT, prey 9.7 blocks off, doing idle
+[day 1.86, 05:01] * cheetah: hunt begun
+[day 1.87, 05:18] * cheetah: gives up: its sprint ran out n blocks short
+[day 1.88, 05:30] * lioness: hunt begun on a grown one: 70 blocks off
+[day 1.88, 05:30] * lioness: hungry, but no buffalo it may take: den -2582, 70, 2047
+[day 1.90, 06:00] CENSUS 6:00: african_rock_python 2+0, buffalo 14+1, cheetah 1+0, hippo 3+0, impala 48+11, lion 4+0, lion_cub 10+0, lioness 6+0, martial_eagle 11+0, martial_eagle_chick 0+2, scrub_hare 7+0, warthog 11+18, (grown+young); 24 outside the live land (hunters standing still there: none); 7.5 ms a tick
+[day 1.93, 06:42] * lioness: creeps, not all at their places: 1201 ticks in, 1201 in SPREAD, prey 19.3 blocks off, doing mood_alert
+[day 1.96, 07:23] * lioness: rushes with a mate: 1898 ticks in, 697 in STALK, prey 9.8 blocks off, doing idle
+[day 1.99, 08:10] - buffalo (grown female) killed by lioness at -2907, 71, 1725
+[day 2.04, 09:20] * cheetah: hunt begun
+[day 2.04, 09:21] * cheetah: gives up: seen too soon
+[day 2.25, 14:30] * cheetah: hunt begun
+[day 2.26, 14:31] * cheetah: gives up: seen too soon
+[day 2.42, 18:32] * cheetah: hunt begun
+[day 2.45, 19:06] - impala (grown female) killed by cheetah at -2855, 72, 1858
+[day 2.51, 20:35] * lioness: hunt begun on a young one: 13 blocks off
+[day 2.52, 20:46] * lioness: creeps, all at their places: 173 ticks in, 173 in SPREAD, prey 12.6 blocks off, doing idle
+[day 2.54, 21:23] * lioness: leaps out of its creep: 798 ticks in, 625 in STALK, prey 4.1 blocks off, doing graze_loop
+[day 2.55, 21:36] * lioness: leaves the hunt, badly hurt: 1018 ticks in, 220 in FIGHT, prey 2.6 blocks off, doing idle
+[day 2.55, 21:38] * lioness: leaves the hunt, badly hurt: 1044 ticks in, 246 in FIGHT, prey 2.1 blocks off, doing rest_down
+[day 2.90, 06:00] CENSUS 6:00: african_rock_python 2+0, buffalo 13+10, cheetah 1+0, hippo 3+0, impala 47+11, lion 4+0, lion_cub 10+0, lioness 6+0, martial_eagle 11+0, martial_eagle_chick 0+2, scrub_hare 8+0, warthog 11+18, (grown+young); 26 outside the live land (hunters standing still there: none); 8.2 ms a tick
+[day 3.46, 19:29] * lioness: hunt begun on a young one: 16 blocks off
+[day 3.50, 20:23] * lioness: creeps, all at their places: 897 ticks in, 897 in SPREAD, prey 20.2 blocks off, doing idle
+[day 3.53, 21:01] * lioness: leaps out of its creep: 1538 ticks in, 641 in STALK, prey 4.0 blocks off, doing graze_down
+[day 3.53, 21:07] * lioness: leaves the hunt, badly hurt: 1628 ticks in, 90 in FIGHT, prey 5.1 blocks off, doing rest_up
+[day 3.54, 21:17] * lioness: leaves the hunt, badly hurt: 1794 ticks in, 256 in FIGHT, prey 2.9 blocks off, doing idle
+[day 3.88, 05:30] * lioness: hunt begun on a young one: 39 blocks off
+[day 3.90, 06:00] CENSUS 6:00: african_rock_python 2+0, buffalo 13+10, cheetah 1+0, hippo 3+0, impala 47+23, lion 4+0, lion_cub 10+0, lioness 6+0, martial_eagle 11+0, martial_eagle_chick 0+2, scrub_hare 8+0, warthog 11+18, (grown+young); 26 outside the live land (hunters standing still there: none); 8.9 ms a tick
+[day 3.93, 06:40] * lioness: creeps, all at their places: 1173 ticks in, 1173 in SPREAD, prey 35.4 blocks off, doing idle
+[day 3.97, 07:43] - warthog (teen male) vanished at -2814, 71, 1845
+[day 4.00, 08:23] * lioness: rushes, the herd runs: 2897 ticks in, 1724 in STALK, prey 6.8 blocks off, doing graze_down
+[day 4.01, 08:32] * lioness: leaves the hunt, badly hurt: 3038 ticks in, 141 in FIGHT, prey 1.9 blocks off, doing rest_down
+[day 4.01, 08:34] * lioness: leader gives up in FIGHT, its sprint spent: 3077 ticks in, 180 in FIGHT, prey 3.2 blocks off, doing rest_up
+[day 4.45, 19:06] * lioness: hunt begun on a young one: 25 blocks off
+[day 4.47, 19:43] * lioness: creeps, all at their places: 623 ticks in, 623 in SPREAD, prey 21.0 blocks off, doing idle
+[day 4.49, 20:16] * lioness: leaps out of its creep: 1176 ticks in, 553 in STALK, prey 4.4 blocks off, doing idle
+[day 4.51, 20:33] * lioness: leaves the hunt, badly hurt: 1464 ticks in, 289 in FIGHT, prey 2.1 blocks off, doing idle
+[day 4.51, 20:36] * lioness: leaves the hunt, badly hurt: 1512 ticks in, 336 in FIGHT, prey 2.2 blocks off, doing idle
+[day 4.65, 00:07] - martial_eagle_chick (grown female) vanished at -3016, 81, 2095
+[day 4.88, 05:30] * lioness: hunt begun on a young one: 62 blocks off
+[day 4.90, 06:00] CENSUS 6:00: african_rock_python 2+0, buffalo 13+10, cheetah 1+0, hippo 3+0, impala 47+23, lion 4+0, lion_cub 10+0, lioness 6+0, martial_eagle 11+1, martial_eagle_chick 0+1, scrub_hare 8+0, warthog 11+24, (grown+young); 29 outside the live land (hunters standing still there: none); 9.2 ms a tick
+[day 4.91, 06:14] * lioness: creeps, all at their places: 737 ticks in, 737 in SPREAD, prey 20.4 blocks off, doing idle
+[day 4.91, 06:18] * lioness: hunt begun on a young one: 76 blocks off
+[day 4.94, 06:50] * lioness: leaps out of its creep: 1340 ticks in, 603 in STALK, prey 4.0 blocks off, doing idle
+[day 4.95, 07:09] * lioness: leaves the hunt, badly hurt: 1664 ticks in, 324 in FIGHT, prey 2.3 blocks off, doing rest_down
+[day 4.95, 07:14] * lioness: creeps, all at their places: 927 ticks in, 927 in SPREAD, prey 19.5 blocks off, doing graze_up
+[day 4.97, 07:43] * lioness: leaps out of its creep: 1409 ticks in, 482 in STALK, prey 3.3 blocks off, doing idle
+[day 4.98, 07:48] - buffalo (teen male) killed by lioness at -2918, 71, 1951
+[day 5.88, 05:30] * lioness: hunt begun on a young one: 62 blocks off
+[day 5.90, 06:00] CENSUS 6:00: african_rock_python 2+0, buffalo 14+8, cheetah 1+0, hippo 3+0, impala 47+25, lion 4+0, lion_cub 10+0, lioness 6+0, martial_eagle 11+1, martial_eagle_chick 0+1, scrub_hare 8+0, warthog 11+24, (grown+young); 35 outside the live land (hunters standing still there: none); 8.3 ms a tick
+[day 5.91, 06:09] * lioness: creeps, all at their places: 654 ticks in, 654 in SPREAD, prey 20.9 blocks off, doing graze_loop
+[day 5.91, 06:13] * lioness: rushes with a mate: 720 ticks in, 66 in STALK, prey 18.9 blocks off, doing graze_up
+[day 5.92, 06:25] * lioness: leaves the hunt, badly hurt: 936 ticks in, 216 in FIGHT, prey 1.6 blocks off, doing idle
+[day 5.92, 06:26] * lioness: leaves the hunt, badly hurt: 938 ticks in, 220 in FIGHT, prey 2.3 blocks off, doing idle
+[day 6.00, 08:24] CENSUS end: african_rock_python 2+0, buffalo 14+13, cheetah 1+0, hippo 3+0, impala 47+25, lion 4+0, lion_cub 10+0, lioness 6+0, martial_eagle 11+1, martial_eagle_chick 0+1, scrub_hare 8+0, warthog 11+24, (grown+young); 37 outside the live land (hunters standing still there: none); 4.1 ms a tick
+[day 6.00, 08:24]   herds: buffalo -2633, 70, 2057 = 3+4; buffalo -2711, 71, 1916 = 5+2; buffalo -2854, 70, 1797 = 3+4; buffalo -2918, 71, 1964 = 3+3; impala -2472, 69, 1704 = 4+0; impala -2632, 71, 1656 = 8+3; impala -2680, 71, 2040 = 2+0; impala -2808, 71, 1752 = 6+5; impala -2840, 70, 1528 = 2+0; impala -2888, 71, 2088 = 5+4; impala -2888, 76, 1896 = 7+3; impala -2984, 67, 1671 = 5+7; impala -3097, 72, 1864 = 8+3; warthog -2514, 70, 1748 = 1+0; warthog -2580, 70, 2093 = 1+7; warthog -2616, 71, 1560 = 1+3; warthog -2637, 70, 1729 = 1+0; warthog -2703, 72, 2086 = 1+0; warthog -2811, 71, 1843 = 1+2; warthog -2858, 71, 1668 = 1+5; warthog -2900, 71, 2012 = 1+3; warthog -2997, 71, 1703 = 1+0; warthog -3101, 66, 1817 = 1+2; warthog -3126, 65, 1706 = 1+2;
+TOTALS
+  african_rock_python | sent by the spawner | 2
+  buffalo | born | 14
+  buffalo | killed by lioness | 3
+  cheetah | gives up: its sprint ran out n blocks short | 1
+  cheetah | gives up: seen too soon | 2
+  cheetah | hunt begun | 4
+  cheetah | sent by the spawner | 1
+  impala | born | 14
+  impala | killed by cheetah | 1
+  lioness | creeps, all at their places | 10
+  lioness | creeps, not all at their places | 1
+  lioness | hungry, but no buffalo it may take | 3
+  lioness | hunt begun on a grown one | 4
+  lioness | hunt begun on a young one | 7
+  lioness | leader gives up in FIGHT, its sprint spent | 3
+  lioness | leaps out of its creep | 7
+  lioness | leaves the hunt, badly hurt | 10
+  lioness | rushes with a mate | 4
+  lioness | rushes, the herd runs | 1
+  martial_eagle | born | 1
+  martial_eagle | hunt begun | 1
+  martial_eagle_chick | vanished | 1
+  scrub_hare | killed by martial_eagle | 1
+  scrub_hare | sent by the spawner | 9
+  warthog | born | 7
+  warthog | vanished | 1
+  python hunts: {eaten: python_eat_warthog_teen=1, evenings with a spot found=1, evenings with young of its size near=3, gave up: no young left outside=1, lay in wait=2, mornings with a spot found=1, mornings with young of its size near=2, searches: none by the burrow=27, searches: the family at its door=23, spots by the burrow=2, spots found=2, strikes: python_eat_warthog_teen=1, time: microseconds searching=14934, young drawn onto its spot=1}
+SUMMARY
+  dry_savanna     lions on buffalo     11    1.83         3      3    0.50   20 -> 20
+  dry_savanna     lions on impala       0    0.00         0      0    0.00   20 -> 20
+  dry_savanna     cheetah               4    0.67         3      1    0.17   1 -> 1
+    prey, start -> end: buffalo 16 -> 27, impala 59 -> 72, warthog 29 -> 35, scrub_hare 8 -> 8,
+    lions on buffalo killed: {buffalo=3}
+    lions on buffalo gave up: {leader gives up in FIGHT, its sprint spent=3}
+    cheetah killed: {impala=1}
+    cheetah gave up: {gives up: its sprint ran out n blocks short=1, gives up: seen too soon=2}
+    hunters lost: none
+    dry_savanna: 6.00 of 6 game days run, live land 592 blocks a side
+
+=== server 2 (seed 20261105) ===
+Wildlife count, seed 20261105, minecraft:savanna
+[day 0.00, 08:24] Place 1 at -1083, 64, 7777, live land 592 blocks a side, 45 in 100 of it minecraft:savanna; 6 game days
+[day 0.00, 08:24] CENSUS start: african_rock_python 2+0, buffalo 29+1, crocodile 3+0, hippo 8+0, impala 49+11, lion 4+0, lion_cub 3+0, lioness 12+0, martial_eagle 18+0, martial_eagle_chick 0+1, scrub_hare 8+0, warthog 7+11, (grown+young); 38 outside the live land (hunters standing still there: lioness lion_cub lion_cub lioness lioness); 0.0 ms a tick
+[day 0.00, 08:24]   herds: buffalo -1128, 71, 7928 = 4+0; buffalo -1130, 71, 7736 = 4+0; buffalo -1188, 70, 8091 = 3+0; buffalo -1223, 71, 7492 = 3+0; buffalo -764, 71, 7707 = 1+1; buffalo -780, 66, 7961 = 3+0; buffalo -932, 70, 7818 = 3+0; buffalo -968, 71, 7993 = 5+0; buffalo -984, 69, 7657 = 3+0; impala -1016, 72, 8040 = 8+1; impala -1032, 71, 7832 = 5+2; impala -1176, 71, 7688 = 4+0; impala -1176, 73, 8024 = 8+3; impala -1288, 71, 7464 = 8+3; impala -1353, 68, 7800 = 2+0; impala -808, 72, 7688 = 7+1; impala -856, 64, 7880 = 7+1; warthog -1037, 72, 7654 = 1+0; warthog -1047, 72, 7786 = 1+2; warthog -1159, 71, 7805 = 1+3; warthog -1331, 64, 7547 = 1+0; warthog -1340, 72, 8072 = 1+2; warthog -791, 64, 7881 = 1+4; warthog -893, 69, 7819 = 1+0;
+[day 0.44, 19:00] * lioness: hunt begun on a grown one: 20 blocks off
+[day 0.49, 20:12] * lioness: creeps, not all at their places: 1201 ticks in, 1201 in SPREAD, prey 24.1 blocks off, doing graze_up
+[day 0.52, 20:51] * lioness: leaps out of its creep: 1848 ticks in, 647 in STALK, prey 4.4 blocks off, doing graze_loop
+[day 0.52, 20:51] * lioness: rushes with a mate: 1849 ticks in, 648 in STALK, prey 14.6 blocks off, doing graze_loop
+[day 0.52, 20:58] * lioness: leader gives up in FIGHT, its sprint spent: 1970 ticks in, 121 in FIGHT, prey 14.0 blocks off, doing idle
+[day 0.88, 05:30] * lioness: hunt begun on a grown one: 51 blocks off
+[day 0.90, 06:00] CENSUS 6:00: african_rock_python 2+0, buffalo 29+1, crocodile 3+0, hippo 8+0, impala 49+11, lion 4+0, lion_cub 3+0, lioness 12+0, martial_eagle 18+0, martial_eagle_chick 0+1, scrub_hare 8+0, warthog 7+11, (grown+young); 53 outside the live land (hunters standing still there: lioness lion_cub lion_cub lioness lion lion_cub lioness lioness); 13.4 ms a tick
+[day 0.93, 06:42] * lioness: creeps, not all at their places: 1201 ticks in, 1201 in SPREAD, prey 26.7 blocks off, doing graze_loop
+[day 0.94, 06:54] * lioness: rushes with a mate: 1403 ticks in, 202 in STALK, prey 26.6 blocks off, doing graze_down
+[day 0.94, 07:01] * lioness: leader gives up in FIGHT, its sprint spent: 1524 ticks in, 121 in FIGHT, prey 40.6 blocks off, doing idle
+[day 1.44, 19:01] * lioness: hunt begun on a grown one: 23 blocks off
+[day 1.48, 20:00] * lioness: creeps, all at their places: 985 ticks in, 985 in SPREAD, prey 20.9 blocks off, doing mood_alert
+[day 1.50, 20:23] * lioness: rushes with a mate: 1376 ticks in, 391 in STALK, prey 8.6 blocks off, doing mood_alert
+[day 1.50, 20:31] * lioness: leader gives up in FIGHT, its sprint spent: 1497 ticks in, 121 in FIGHT, prey 16.9 blocks off, doing idle
+[day 1.88, 05:30] * lioness: hunt begun on a grown one: 62 blocks off
+[day 1.88, 05:30] * lioness: hunt begun on a grown one: 78 blocks off
+[day 1.90, 06:00] CENSUS 6:00: african_rock_python 2+0, buffalo 29+1, crocodile 3+0, hippo 8+0, impala 49+11, lion 4+0, lion_cub 3+0, lioness 12+0, martial_eagle 18+0, martial_eagle_chick 0+1, scrub_hare 8+0, warthog 7+11, (grown+young); 53 outside the live land (hunters standing still there: lioness lion_cub lion_cub lioness lion lion_cub lioness lioness); 12.8 ms a tick
+[day 1.93, 06:42] * lioness: creeps, not all at their places: 1201 ticks in, 1201 in SPREAD, prey 23.1 blocks off, doing graze_up
+[day 1.93, 06:42] * lioness: creeps, not all at their places: 1201 ticks in, 1201 in SPREAD, prey 22.1 blocks off, doing idle
+[day 1.95, 07:15] * lioness: rushes, the herd runs: 1752 ticks in, 551 in STALK, prey 12.1 blocks off, doing graze_loop
+[day 1.96, 07:26] * lioness: leader gives up in FIGHT, its sprint spent: 1948 ticks in, 196 in FIGHT, prey 3.4 blocks off, doing held_down
+[day 1.96, 07:28] - buffalo (grown female) killed by lioness at -1133, 72, 7715
+[day 1.97, 07:45] * lioness: rushes with a mate: 2265 ticks in, 1064 in STALK, prey 15.3 blocks off, doing graze_loop
+[day 1.98, 07:53] - warthog (young female) vanished at -1163, 71, 7804
+[day 1.98, 07:55] - buffalo (grown female) killed by lioness at -957, 72, 7977
+[day 2.38, 17:34] - scrub_hare (grown female) killed by martial_eagle at -945, 71, 7839
+[day 2.61, 22:59] - impala (grown male) killed by crocodile at -1091, 61, 7832
+[day 2.90, 06:00] CENSUS 6:00: african_rock_python 2+0, buffalo 27+13, crocodile 3+0, hippo 8+0, impala 48+11, lion 4+0, lion_cub 3+0, lioness 12+0, martial_eagle 18+0, martial_eagle_chick 0+1, scrub_hare 7+0, warthog 7+10, (grown+young); 56 outside the live land (hunters standing still there: lioness lion_cub lion_cub lioness lion lion_cub lioness lioness); 13.5 ms a tick
+[day 2.93, 06:47] - scrub_hare (grown female) killed by martial_eagle at -1158, 72, 7717
+[day 3.90, 06:00] CENSUS 6:00: african_rock_python 2+0, buffalo 27+14, crocodile 3+0, hippo 8+0, impala 48+19, lion 4+0, lion_cub 3+0, lioness 12+0, martial_eagle 18+0, martial_eagle_chick 0+1, scrub_hare 7+0, warthog 7+10, (grown+young); 58 outside the live land (hunters standing still there: lioness lion_cub lion_cub lioness lion lion_cub lioness lioness); 12.4 ms a tick
+[day 4.44, 18:53] * lioness: hunt begun on a young one: 33 blocks off
+[day 4.44, 19:01] * lioness: hunt begun on a young one: 28 blocks off
+[day 4.46, 19:23] * lioness: creeps, all at their places: 375 ticks in, 375 in SPREAD, prey 18.2 blocks off, doing idle
+[day 4.46, 19:25] * lioness: rushes, the herd runs: 401 ticks in, 26 in STALK, prey 18.2 blocks off, doing graze_down
+[day 4.47, 19:38] - buffalo (young male) killed by lioness at -1103, 71, 7776
+[day 4.49, 20:05] * lioness: creeps, not all at their places: 1201 ticks in, 1201 in SPREAD, prey 21.6 blocks off, doing graze_loop
+[day 4.51, 20:41] * lioness: leaps out of its creep: 1802 ticks in, 601 in STALK, prey 5.9 blocks off, doing idle
+[day 4.51, 20:41] * lioness: rushes with a mate: 1803 ticks in, 602 in STALK, prey 18.0 blocks off, doing idle
+[day 4.53, 21:02] * lioness: leaves the hunt, badly hurt: 2150 ticks in, 347 in FIGHT, prey 2.7 blocks off, doing idle
+[day 4.53, 21:03] * lioness: leaves the hunt, badly hurt: 2174 ticks in, 373 in FIGHT, prey 1.7 blocks off, doing idle
+[day 4.88, 05:30] * lioness: hunt begun on a young one: 46 blocks off
+[day 4.90, 06:00] CENSUS 6:00: african_rock_python 2+0, buffalo 27+13, crocodile 3+0, hippo 8+0, impala 48+19, lion 4+0, lion_cub 3+0, lioness 12+0, martial_eagle 18+0, martial_eagle_chick 0+1, scrub_hare 7+1, warthog 7+12, (grown+young); 59 outside the live land (hunters standing still there: lioness lion_cub lion_cub lioness lion lion_cub lioness lioness); 13.1 ms a tick
+[day 4.93, 06:42] * lioness: creeps, not all at their places: 1201 ticks in, 1201 in SPREAD, prey 21.2 blocks off, doing idle
+[day 4.98, 07:57] * lioness: leaps out of its creep: 2452 ticks in, 1251 in STALK, prey 4.6 blocks off, doing graze_loop
+[day 4.98, 07:58] - buffalo (teen female) killed by lioness at -995, 72, 8004
+[day 5.77, 02:50] - martial_eagle_chick (grown female) vanished at -959, 83, 7829
+[day 5.90, 06:00] CENSUS 6:00: african_rock_python 2+0, buffalo 27+12, crocodile 3+0, hippo 8+0, impala 48+19, lion 4+0, lion_cub 3+0, lioness 12+0, martial_eagle 18+1, scrub_hare 7+1, warthog 7+12, (grown+young); 60 outside the live land (hunters standing still there: lioness lion_cub lion_cub lioness lion lion_cub lioness lioness); 13.6 ms a tick
+[day 6.00, 08:24] CENSUS end: african_rock_python 2+0, buffalo 27+17, crocodile 3+0, hippo 8+0, impala 48+19, lion 4+0, lion_cub 3+0, lioness 12+0, martial_eagle 18+1, scrub_hare 7+1, warthog 7+12, (grown+young); 60 outside the live land (hunters standing still there: lioness lion_cub lion_cub lioness lion lion_cub lioness lioness); 13.4 ms a tick
+[day 6.00, 08:24]   herds: buffalo -1128, 71, 7928 = 4+3; buffalo -1130, 71, 7736 = 3+3; buffalo -1188, 70, 8091 = 3+0; buffalo -1223, 71, 7492 = 3+0; buffalo -764, 71, 7707 = 1+1; buffalo -780, 66, 7961 = 3+0; buffalo -932, 70, 7818 = 3+4; buffalo -968, 71, 7993 = 4+2; buffalo -984, 69, 7657 = 3+4; impala -1016, 72, 8040 = 8+2; impala -1032, 71, 7832 = 5+6; impala -1176, 71, 7688 = 3+0; impala -1176, 73, 8024 = 8+3; impala -1288, 71, 7464 = 8+3; impala -1353, 68, 7800 = 2+0; impala -808, 72, 7688 = 7+1; impala -856, 64, 7880 = 7+4; warthog -1037, 72, 7654 = 1+0; warthog -1047, 72, 7786 = 1+4; warthog -1159, 71, 7805 = 1+2; warthog -1331, 64, 7547 = 1+0; warthog -1340, 72, 8072 = 1+2; warthog -791, 64, 7881 = 1+4; warthog -893, 69, 7819 = 1+0;
+TOTALS
+  african_rock_python | sent by the spawner | 2
+  buffalo | born | 18
+  buffalo | killed by lioness | 4
+  crocodile | sent by the spawner | 3
+  impala | born | 8
+  impala | killed by crocodile | 1
+  lioness | creeps, all at their places | 2
+  lioness | creeps, not all at their places | 6
+  lioness | hunt begun on a grown one | 5
+  lioness | hunt begun on a young one | 3
+  lioness | leader gives up in FIGHT, its sprint spent | 4
+  lioness | leaps out of its creep | 3
+  lioness | leaves the hunt, badly hurt | 2
+  lioness | rushes with a mate | 5
+  lioness | rushes, the herd runs | 2
+  martial_eagle | born | 1
+  martial_eagle | gives up in LINING_UP | 13
+  martial_eagle | gives up in STOOPING | 4
+  martial_eagle | hunt begun | 36
+  martial_eagle | misses | 17
+  martial_eagle_chick | vanished | 1
+  scrub_hare | killed by martial_eagle | 2
+  scrub_hare | sent by the spawner | 10
+  warthog | born | 2
+  warthog | vanished | 1
+  python hunts: {eaten: python_eat_piglet=1, evenings with young of its size near=4, gave up: no way to=1, lay in wait=1, mornings with a spot found=1, mornings with young of its size near=2, searches: no circle fits in time=16, searches: none by the burrow=44, searches: the family at its door=25, spots by the burrow=2, spots found=2, strikes: python_eat_piglet=1, time: microseconds searching=57914, young drawn onto its spot=3}
+SUMMARY
+  savanna         lions on buffalo      8    1.33         4      4    0.67   19 -> 19 (8 of them out of the live land, standing still)
+  savanna         lions on impala       0    0.00         0      0    0.00   19 -> 19 (8 of them out of the live land, standing still)
+    prey, start -> end: buffalo 30 -> 44, impala 60 -> 67, warthog 18 -> 19, scrub_hare 8 -> 8,
+    lions on buffalo killed: {buffalo=4}
+    lions on buffalo gave up: {leader gives up in FIGHT, its sprint spent=4}
+    hunters lost: none
+    savanna: 6.00 of 6 game days run, live land 592 blocks a side
+
+=== server 3 (seed 424242) ===
+Wildlife count, seed 424242, antcolonies:deadwood_flats
+[day 0.00, 07:12] Place 1 at -6872, 64, 7240, live land 592 blocks a side, 74 in 100 of it antcolonies:deadwood_flats; 6 game days
+[day 0.00, 07:12] CENSUS start: buffalo 8+2, cheetah 1+0, gemsbok 5+2, impala 29+7, martial_eagle 2+0, martial_eagle_chick 0+1, scrub_hare 8+0, spotted_hyena 3+1, vulture 4+0, warthog 5+8, (grown+young); 20 outside the live land (hunters standing still there: none); 0.0 ms a tick
+[day 0.00, 07:12]   herds: buffalo -6695, 70, 6980 = 4+1; buffalo -7158, 70, 7260 = 4+1; impala -6664, 71, 6920 = 8+3; impala -6696, 71, 7384 = 6+3; impala -6776, 72, 7528 = 4+0; impala -6888, 71, 7336 = 6+1; impala -7064, 69, 7449 = 2+0; impala -7112, 72, 7274 = 3+0; warthog -6585, 72, 7484 = 1+2; warthog -6700, 72, 7349 = 1+0; warthog -6713, 72, 6939 = 1+2; warthog -6726, 73, 7490 = 1+2; warthog -6820, 72, 7068 = 1+2;
+[day 0.95, 06:00] CENSUS 6:00: buffalo 8+2, cheetah 1+0, gemsbok 5+2, impala 29+7, martial_eagle 2+0, martial_eagle_chick 0+1, scrub_hare 8+0, spotted_hyena 3+1, vulture 4+0, warthog 5+8, (grown+young); 26 outside the live land (hunters standing still there: none); 4.9 ms a tick
+[day 1.95, 06:00] CENSUS 6:00: buffalo 8+2, cheetah 1+0, gemsbok 5+2, impala 29+7, martial_eagle 2+0, martial_eagle_chick 0+1, scrub_hare 8+0, spotted_hyena 3+1, vulture 4+0, warthog 5+8, (grown+young); 26 outside the live land (hunters standing still there: none); 4.1 ms a tick
+[day 2.84, 03:26] * spotted_hyena: hunt begun
+[day 2.84, 03:26] * spotted_hyena: hunt: it got away
+[day 2.95, 06:00] CENSUS 6:00: buffalo 8+4, cheetah 1+0, gemsbok 5+3, impala 29+7, martial_eagle 2+0, martial_eagle_chick 0+1, scrub_hare 8+0, spotted_hyena 3+1, vulture 4+0, warthog 5+8, (grown+young); 26 outside the live land (hunters standing still there: none); 4.4 ms a tick
+[day 2.96, 06:10] * cheetah: hunt begun
+[day 2.96, 06:10] * cheetah: gives up: its prey is off (n blocks)
+[day 3.47, 18:29] * spotted_hyena: hunt begun
+[day 3.47, 18:29] * spotted_hyena: hunt: it got away
+[day 3.95, 06:00] CENSUS 6:00: buffalo 8+4, cheetah 1+0, gemsbok 5+3, impala 29+14, martial_eagle 2+0, martial_eagle_chick 0+1, scrub_hare 8+0, spotted_hyena 3+1, vulture 4+0, warthog 5+8, (grown+young); 26 outside the live land (hunters standing still there: none); 4.5 ms a tick
+[day 4.11, 09:53] * cheetah: hunt begun
+[day 4.11, 09:53] * cheetah: gives up: its prey is off (n blocks)
+[day 4.36, 15:48] * cheetah: hunt begun
+[day 4.36, 15:48] * cheetah: gives up: its prey is off (n blocks)
+[day 4.53, 19:59] * spotted_hyena: hunt begun
+[day 4.55, 20:18] - impala (grown female) killed by spotted_hyena at -6920, 73, 7253
+[day 4.55, 20:28] - martial_eagle_chick (grown male) vanished at -6577, 81, 7463
+[day 4.95, 06:00] CENSUS 6:00: buffalo 8+4, cheetah 1+0, gemsbok 5+3, impala 28+14, martial_eagle 2+1, scrub_hare 8+0, spotted_hyena 4+0, vulture 4+0, warthog 5+8, (grown+young); 27 outside the live land (hunters standing still there: none); 5.5 ms a tick
+[day 5.95, 06:00] CENSUS 6:00: buffalo 10+2, cheetah 1+0, gemsbok 6+2, impala 28+14, martial_eagle 2+1, scrub_hare 8+0, spotted_hyena 4+0, vulture 4+0, warthog 5+10, (grown+young); 31 outside the live land (hunters standing still there: none); 5.1 ms a tick
+[day 6.00, 07:12] CENSUS end: buffalo 10+2, cheetah 1+0, gemsbok 6+2, impala 28+14, martial_eagle 2+1, scrub_hare 8+0, spotted_hyena 4+0, vulture 4+0, warthog 5+10, (grown+young); 31 outside the live land (hunters standing still there: none); 6.5 ms a tick
+[day 6.00, 07:12]   herds: buffalo -6695, 70, 6980 = 5+2; buffalo -7158, 70, 7260 = 5+0; impala -6664, 71, 6920 = 8+3; impala -6696, 71, 7384 = 6+3; impala -6776, 72, 7528 = 4+2; impala -6888, 71, 7336 = 5+5; impala -7064, 69, 7449 = 2+1; impala -7112, 72, 7274 = 3+0; warthog -6585, 72, 7484 = 1+2; warthog -6700, 72, 7349 = 1+0; warthog -6713, 72, 6939 = 1+2; warthog -6726, 73, 7490 = 1+4; warthog -6820, 72, 7068 = 1+2;
+TOTALS
+  buffalo | born | 2
+  cheetah | gives up: its prey is off (n blocks) | 3
+  cheetah | hunt begun | 3
+  cheetah | sent by the spawner | 1
+  gemsbok | born | 1
+  gemsbok | sent by the spawner | 7
+  impala | born | 7
+  impala | killed by spotted_hyena | 1
+  martial_eagle | born | 1
+  martial_eagle_chick | vanished | 1
+  scrub_hare | sent by the spawner | 8
+  spotted_hyena | hunt begun | 3
+  spotted_hyena | hunt: a kill | 4
+  spotted_hyena | hunt: it got away | 2
+  spotted_hyena | sent by the spawner | 4
+  vulture | sent by the spawner | 4
+  warthog | born | 2
+  python hunts: {}
+SUMMARY
+  deadwood_flats  cheetah               3    0.50         3      0    0.00   1 -> 1
+  deadwood_flats  hyenas                3    0.50         2      1    0.17   4 -> 4
+    prey, start -> end: buffalo 10 -> 12, impala 36 -> 42, gemsbok 7 -> 8, warthog 13 -> 15, scrub_hare 8 -> 8,
+    cheetah gave up: {gives up: its prey is off (n blocks)=3}
+    hyenas killed: {impala=1}
+    hyenas gave up: {hunt: it got away=2}
+    hunters lost: none
+    deadwood_flats: 6.00 of 6 game days run, live land 592 blocks a side
+
+=== ALL THE HUNTERS ===
+  land            hunter            hunts   a day  given up  kills   a day   hunters, start -> end
+  dry_savanna     lions on buffalo     11    1.83         3      3    0.50   20 -> 20
+  dry_savanna     lions on impala       0    0.00         0      0    0.00   20 -> 20
+  dry_savanna     cheetah               4    0.67         3      1    0.17   1 -> 1
+    prey, start -> end: buffalo 16 -> 27, impala 59 -> 72, warthog 29 -> 35, scrub_hare 8 -> 8,
+    lions on buffalo killed: {buffalo=3}
+    lions on buffalo gave up: {leader gives up in FIGHT, its sprint spent=3}
+    cheetah killed: {impala=1}
+    cheetah gave up: {gives up: its sprint ran out n blocks short=1, gives up: seen too soon=2}
+    hunters lost: none
+    dry_savanna: 6.00 of 6 game days run, live land 592 blocks a side
+  savanna         lions on buffalo      8    1.33         4      4    0.67   19 -> 19 (8 of them out of the live land, standing still)
+  savanna         lions on impala       0    0.00         0      0    0.00   19 -> 19 (8 of them out of the live land, standing still)
+    prey, start -> end: buffalo 30 -> 44, impala 60 -> 67, warthog 18 -> 19, scrub_hare 8 -> 8,
+    lions on buffalo killed: {buffalo=4}
+    lions on buffalo gave up: {leader gives up in FIGHT, its sprint spent=4}
+    hunters lost: none
+    savanna: 6.00 of 6 game days run, live land 592 blocks a side
+  deadwood_flats  cheetah               3    0.50         3      0    0.00   1 -> 1
+  deadwood_flats  hyenas                3    0.50         2      1    0.17   4 -> 4
+    prey, start -> end: buffalo 10 -> 12, impala 36 -> 42, gemsbok 7 -> 8, warthog 13 -> 15, scrub_hare 8 -> 8,
+    cheetah gave up: {gives up: its prey is off (n blocks)=3}
+    hyenas killed: {impala=1}
+    hyenas gave up: {hunt: it got away=2}
+    hunters lost: none
+    deadwood_flats: 6.00 of 6 game days run, live land 592 blocks a side
