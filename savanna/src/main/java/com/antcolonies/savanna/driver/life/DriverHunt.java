@@ -209,12 +209,31 @@ public final class DriverHunt {
         LevelCellMap map = new LevelCellMap(level);
         for (int y = RISES; y >= -RISES; y--) {
             BlockPos cell = at.above(y);
-            if (map.isOpen(cell) && map.isSolidFace(cell.below(), Direction.UP) && !level.getBlockState(cell.below()).is(TreeBlocks.TREE_WOOD)
-                    && !level.getBlockState(cell.below()).is(BlockTags.LOGS) && !level.getBlockState(cell.below()).is(BlockTags.LEAVES)) {
+            if (isGround(level, map, cell)) {
                 return cell;
             }
         }
         return null;
+    }
+
+    /** The same, but the one nearest to the height given: under a roof the floor, not the roof. */
+    @Nullable
+    public static BlockPos groundNear(Level level, BlockPos at) {
+        LevelCellMap map = new LevelCellMap(level);
+        for (int y = 0; y <= RISES; y++) {
+            if (isGround(level, map, at.above(y))) {
+                return at.above(y);
+            }
+            if (isGround(level, map, at.below(y))) {
+                return at.below(y);
+            }
+        }
+        return null;
+    }
+
+    private static boolean isGround(Level level, LevelCellMap map, BlockPos cell) {
+        return map.isOpen(cell) && map.isSolidFace(cell.below(), Direction.UP) && !level.getBlockState(cell.below()).is(TreeBlocks.TREE_WOOD)
+                && !level.getBlockState(cell.below()).is(BlockTags.LOGS) && !level.getBlockState(cell.below()).is(BlockTags.LEAVES);
     }
 
     private boolean foeNear(ServerLevel level, BlockPos to) {

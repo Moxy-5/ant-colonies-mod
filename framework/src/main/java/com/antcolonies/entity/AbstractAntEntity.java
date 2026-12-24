@@ -3389,6 +3389,14 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
     }
 
     /**
+     * The lane it walks in, from -1 (its left) to 1 (its right); {@code own}: the one it was born with. An insect on a trail
+     * used both ways may keep to one side instead.
+     */
+    public double lane(double own) {
+        return own;
+    }
+
+    /**
      * Server: it meets this one head on in a tunnel dug by cubes, their feelers about to touch ({@code nav/TunnelWalk}). How
      * long it stops for that (ticks), if nobody else is near ({@code quiet}); 0: it goes by.
      */

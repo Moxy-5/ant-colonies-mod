@@ -12,6 +12,7 @@ import com.antcolonies.savanna.SavannaSpecies;
 import com.antcolonies.savanna.driver.nest.DriverHome;
 import com.antcolonies.savanna.driver.nest.DriverPlan;
 import com.antcolonies.savanna.driver.nest.DriverSite;
+import com.antcolonies.savanna.driver.trail.PlainAnts;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 
 import net.minecraft.commands.CommandSourceStack;
@@ -26,11 +27,12 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 /**
  * The driver ant colony by command: {@code /antcolonies driver colony} (20 arrive under the nearest tree and dig),
- * {@code driver colony 20..150} (that nest is cut and lived in), {@code add <n>}, {@code real <n>}, {@code look}.
+ * {@code driver colony 20..150} (that nest is cut and lived in), {@code add <n>}, {@code real <n>}, {@code look}; and
+ * {@code driver plain [n]}: so many ants with no nest, who make a trail of smell from a spot before the player (0: they go).
  */
 @EventBusSubscriber(modid = SavannaMod.MODID)
 public final class DriverLifeCommands {
-    private static final int REACH = 64, ARRIVE = 20, FROM_AFAR = 6;
+    private static final int REACH = 64, ARRIVE = 20, FROM_AFAR = 6, PLAIN = 30;
 
     private DriverLifeCommands() {
     }
@@ -49,6 +51,8 @@ public final class DriverLifeCommands {
                         }))))
                         .then(Commands.literal("real").then(Commands.argument("n", IntegerArgumentType.integer(0, 150)).executes(c -> tell(c.getSource(),
                                 colony -> DriverLife.of(colony).ifPresent(life -> life.setRealAnts(IntegerArgumentType.getInteger(c, "n")))))))
+                        .then(Commands.literal("plain").executes(c -> plain(c.getSource(), PLAIN))
+                                .then(Commands.argument("ants", IntegerArgumentType.integer(0, 150)).executes(c -> plain(c.getSource(), IntegerArgumentType.getInteger(c, "ants")))))
                         .then(Commands.literal("look").executes(c -> tell(c.getSource(), colony -> { })))));
     }
 
@@ -71,6 +75,23 @@ public final class DriverLifeCommands {
                 ? "Driver ants: a queen and " + ARRIVE + " workers arrive at the tree at " + plan.ground().toShortString() + " and will dig their nest under it."
                 : "Driver ants: a colony of " + ants + " lives under the tree at " + plan.ground().toShortString() + "."), true);
         return 1;
+    }
+
+    private static int plain(CommandSourceStack source, int ants) {
+        ServerLevel level = source.getLevel();
+        int gone = PlainAnts.clear(level, source.getPosition(), REACH);
+        if (ants == 0) {
+            source.sendSuccess(() -> Component.literal("Driver ants: " + gone + " ants on their trail taken away."), true);
+            return gone;
+        }
+        BlockPos home = DriverHunt.groundNear(level, BlockPos.containing(source.getPosition().add(Vec3.directionFromRotation(0.0F, source.getRotation().y).scale(3.0))));
+        if (home == null) {
+            source.sendFailure(Component.literal("Driver ants: there is no ground before you."));
+            return 0;
+        }
+        PlainAnts.make(level, home, ants);
+        source.sendSuccess(() -> Component.literal("Driver ants: " + ants + " ants begin a trail at " + home.toShortString() + "."), true);
+        return ants;
     }
 
     @Nullable

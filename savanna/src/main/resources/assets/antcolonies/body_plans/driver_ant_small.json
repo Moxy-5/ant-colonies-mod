@@ -120,7 +120,7 @@
    "pull": ["l1", "r1"],
    "load": ["l1", "r1"],
    "drop_wipe": ["l1"],
-   "groom_antenna_l": ["l1"],
+   "clean_l": ["l1"], "clean_r": ["r1"], "groom_antenna_l": ["l1"],
    "groom_antenna_r": ["r1"],
    "groom_antenna_both": ["l1", "r1"],
    "guard_*": ["l1", "r1"],

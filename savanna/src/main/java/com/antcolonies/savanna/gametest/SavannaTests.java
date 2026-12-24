@@ -51,7 +51,7 @@ public final class SavannaTests {
         // The legs: climbing, crawling through termite tunnels, reloads of climbing insects, the Matabele up a pillar.
         TestFilter.addCategory("legs", TermiteClimbingTests.class, TermiteTunnelTests.class, MatabeleTests.class, LegsTests.class, SmallTunnelTests.class, BusyTunnelTests.class);
         // The driver ants: they keep their size over a save, and the smallest to the largest climb a pillar.
-        TestFilter.addCategory("driver_ants", DriverAntTests.class, LivingCurtainTests.class);
+        TestFilter.addCategory("driver_ants", DriverAntTests.class, SmellTrailTests.class, LivingCurtainTests.class);
         // Their nest and its digging; their colony: eggs, the hunt at dusk, the curtain.
         TestFilter.addCategory("driver_nest", com.antcolonies.savanna.driver.nest.DriverNestTests.class);
         TestFilter.addCategory("driver_life", com.antcolonies.savanna.driver.life.DriverLifeTests.class);

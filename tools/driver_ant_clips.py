@@ -917,6 +917,58 @@ def look(name):
     return t
 
 
+def briefly(t, a, b, ease):
+    """0 before a and after b, 1 between; it comes and goes in so long."""
+    return smooth((t - a) / ease) * smooth((b - t) / ease)
+
+
+def brief_feel(name):
+    """The first touches of the long look. She lifts the feeler between two of them; the soldier's jaws stay off the ground,
+    and she touches only once, farther out, or the feeler comes against her own jaw."""
+    words = steady(name, spots(name, st.feel), .5, 5)
+
+    def f(t):
+        w, touch, feet = words(t)
+        if name == 'soldier':
+            h = w['head']
+            w = dict(w, head=(h[0] + 4 * briefly(t, .1, 1.35, .3), h[1], h[2]))
+            touch = dict(touch, l=touch['l'] if .59 <= t <= .95 else (0, None))
+        up = max(briefly(t, .46, .72, .13), briefly(t, .82, 1.08, .13))
+        w = dict(w, fl=tuple(u + (v - u) * up for u, v in zip(w['fl'], (16, 12, 6, 4))))
+        return w, touch, feet
+    return f
+
+
+@clip('feel')
+def feel(name, side='l'):
+    """The short look for a busy trail: one feeler on the ground beside her, and on."""
+    t = stand_take(name, brief_feel(name), 1.4)
+    t.close = .35
+    if side == 'r':
+        film = t.film
+        t.film = lambda u: mirrored(film(u))
+    return t
+
+
+clip('feel_r')(lambda name: feel(name, 'r'))
+
+
+@clip('clean_l')
+def clean(name, side='l'):
+    """One quick stroke of the front foot along that feeler, and the foot is down again. From how she stands, and back to it."""
+    t = groom(name)
+    stands, film = feel(name).film(0.0), t.film
+    t.film = lambda u: between(stands, film(u), smooth(u / .35))
+    if side == 'r':
+        whole = t.film
+        t.film = lambda u: mirrored(whole(u))
+    t.length, t.close = 2.5, .65
+    return t
+
+
+clip('clean_r')(lambda name: clean(name, 'r'))
+
+
 @clip('groom_antenna_l')
 def groom(name, side='l'):
     """The front foot of that side takes the feeler and draws it through; she tries it on the ground, stops, and does it once more."""
@@ -1373,7 +1425,7 @@ def checks(who):
 
 
 # clips in which feet leave the ground on purpose, by her true sides: a foot at a feeler, on the wall, against the load, or reared up
-AIR = {'dig': ('l1', 'r1'), 'pull': ('l1', 'r1'), 'load': ('l1', 'r1'), 'drop_wipe': ('l1',), 'groom_antenna_l': ('l1',), 'groom_antenna_r': ('r1',), 'groom_antenna_both': ('l1', 'r1'),
+AIR = {'dig': ('l1', 'r1'), 'pull': ('l1', 'r1'), 'load': ('l1', 'r1'), 'drop_wipe': ('l1',), 'clean_l': ('l1',), 'clean_r': ('r1',), 'groom_antenna_l': ('l1',), 'groom_antenna_r': ('r1',), 'groom_antenna_both': ('l1', 'r1'),
        'guard_*': ('l1', 'r1'), 'clamp_lifted': ('l1', 'r1', 'l2', 'r2'), 'limp': ('l1',), 'egg_take': ('l1', 'r1', 'l2', 'r2', 'l3', 'r3')}
 
 

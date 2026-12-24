@@ -133,7 +133,9 @@ adistichodusbitesonlytheouteredgeofhippograss 0.69
 adistichodusleapsclearofthewaterwhenhit 0.00
 adriedpanisdugasitisplannedwithitsbones 0.00
 adriverantcolonyisonecolonyandsurvivesasave 0.02
+adriverantfaroutwithnosmellleftcomeshome 0.03
 adriverantnesthasonecurtainalsoafterasaveandnonewhenthecolonyends 0.10
+adriverantstrailiskeptoverasave 0.04
 adrywallowliesflatinopengrassonly 0.00
 aduginbeetletossesitshornwhentouchedthenfliesoff 0.07
 adustdevilgoesroundrocksandkeepstothepan 0.17
@@ -706,6 +708,7 @@ dragonflyroostsstillatnight 0.62
 driedpanslieonthedeadwoodflats 5.03
 driverantshatchfromtheireggsandkeeptheirsizeoverasave 0.01
 driverantsloadedinthemiddleofahuntallcomehome 0.07
+driverantsmakeatrailandfinditagainpastawall 0.08
 driverantsofeverysizeclimbapillarandcomedown 0.04
 drygrassdriesoutandtermitesonlyeatitdry 0.00
 drygrasseatenbyaholeleavesbaregroundandgrowsback 0.43

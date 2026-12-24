@@ -21,17 +21,23 @@ import com.antcolonies.savanna.driver.nest.DriverDigGoal;
 import com.antcolonies.savanna.driver.nest.DriverHaulGoal;
 import com.antcolonies.savanna.driver.nest.DriverOutGoal;
 import com.antcolonies.savanna.driver.nest.DriverStep;
+import com.antcolonies.savanna.driver.trail.SmellTrailGoal;
 import com.antcolonies.savanna.registry.SavannaEntities;
 
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
+
+import org.jetbrains.annotations.Nullable;
+import java.util.UUID;
 
 /**
  * A driver ant worker (Dorylus): small, medium or soldier ({@code docs/plans/driver-ants-game/README.md}, part 1). Real
@@ -78,6 +84,10 @@ public class DriverAntEntity extends DriverAnt implements ColonyBorn {
 
     private final Build build;
     private boolean colonyChecked;
+    /** The trail of smell she walks ({@code driver/trail/SmellTrail}); null: none. (No initializer: her goals are signed up before the fields.) */
+    @Nullable
+    private UUID trail;
+    private boolean strays;
 
     private DriverAntEntity(EntityType<? extends DriverAntEntity> type, Level level, Build build) {
         super(type, level);
@@ -139,6 +149,7 @@ public class DriverAntEntity extends DriverAnt implements ColonyBorn {
             }
         });
         goalSelector.addGoal(7, new WaitAtNestGoal(this));
+        goalSelector.addGoal(7, new SmellTrailGoal(this));
         goalSelector.addGoal(8, new DriverPressGoal(this));
         goalSelector.addGoal(8, new DriverNapGoal(this));
         goalSelector.addGoal(8, new DriverNoticeGoal(this));
@@ -222,6 +233,60 @@ public class DriverAntEntity extends DriverAnt implements ColonyBorn {
         }
     }
 
+    // ---------------------------------------------------------------- her trail of smell
+
+    @Nullable
+    public UUID trail() {
+        return trail;
+    }
+
+    /** Whether she has lost her trail and given up looking for a while; only then does an ant with a trail stroll about. */
+    public void setStrays(boolean strays) {
+        this.strays = strays;
+    }
+
+    public boolean strays() {
+        return strays;
+    }
+
+    @Override
+    protected boolean strolls() {
+        return super.strolls() && (trail == null || strays);
+    }
+
+    /** From now on she goes out and home along this trail (null: along none). */
+    public void setTrail(@Nullable UUID trail) {
+        this.trail = trail;
+    }
+
+    /**
+     * On a trail each keeps to her own right, so that the two streams pass each other; one with a load has the middle. And
+     * the trail itself weaves a little over the ground, the same for all who walk there, so it is never a ruler's line.
+     */
+    @Override
+    public double lane(double own) {
+        if (trail == null) {
+            return super.lane(own);
+        }
+        double yaw = Math.toRadians(yBodyRot), x = getX(), z = getZ();
+        double weaves = -Math.cos(yaw) * Math.sin(0.9 * z + 0.5 * x) - Math.sin(yaw) * Math.sin(0.8 * x - 0.4 * z + 1.3);
+        return Mth.clamp((hasFullMandibles() ? 0.1 : 0.4 + 0.3 * Math.abs(own)) + 0.4 * weaves, -1.0, 1.0);
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        if (trail != null) {
+            tag.putUUID("SmellTrail", trail);
+        }
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        trail = tag.hasUUID("SmellTrail") ? tag.getUUID("SmellTrail") : null;
+    }
+
     // ---------------------------------------------------------------- hanging in a living curtain
 
     /**
@@ -263,7 +328,7 @@ public class DriverAntEntity extends DriverAnt implements ColonyBorn {
     public void tick() {
         if (curtain() == 0) {
             super.tick();
-            if (!colonyChecked && !isRemoved() && level() instanceof ServerLevel server) {
+            if (!colonyChecked && trail == null && !isRemoved() && level() instanceof ServerLevel server) {
                 lookForColony(server);
             }
             return;

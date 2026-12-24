@@ -1718,7 +1718,7 @@ public class AntNavigator {
         long bits = ant.getUUID().getLeastSignificantBits() ^ ant.getUUID().getMostSignificantBits();
         double a = ((bits >>> 8) & 0xFFFF) / 65536.0;
         double b = ((bits >>> 32) & 0xFFFF) / 65536.0;
-        return a + b - 1.0;
+        return ant.lane(a + b - 1.0);
     }
 
     /** How far its lane may lie off a cell's middle in a passage {@code width} wide sideways: up to {@link #LANE_ROOM}. */

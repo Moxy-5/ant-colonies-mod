@@ -10,13 +10,14 @@ import net.minecraft.world.phys.Vec3;
 /**
  * A driver ant's feelers, her eyes and nose (she is blind). They gather soil from the ground she walks on, more in a tunnel
  * with soil all round; when enough has gathered and she stands with nothing to do, she cleans the one she cleaned longest
- * ago, or both. And where she has lost her way, has fallen, or has come out of a tunnel, she stops and feels about.
- * Never a roll of the dice: each has its cause.
+ * ago: mostly a quick stroke, now and then the long way. And where she has lost her way, has fallen, or has come out of a
+ * tunnel, she stops and feels about. Each has its cause; only how long she takes over the cleaning is left to chance.
  */
 public class FeelerGoal extends Goal {
     /** Blocks walked till a feeler wants cleaning, till both do, and what a block in a tunnel counts for (my picks). */
     private static final double DIRTY = 14.0;
-    private static final double BOTH_DIRTY = 28.0;
+    /** One cleaning in so many is the long one (my pick). */
+    private static final int LONG_ONE = 5;
     private static final double IN_A_TUNNEL = 3.0;
     /** A fall this deep (blocks) and she feels where she is. */
     private static final double FELL = 0.4;
@@ -76,8 +77,8 @@ public class FeelerGoal extends Goal {
     public void start() {
         ant.getNavigator().stop();
         cleans = !lost;
-        boolean both = soil >= BOTH_DIRTY;
-        if (ant.act(lost ? "look" : both ? "groom_antenna_both" : leftNext ? "groom_antenna_l" : "groom_antenna_r") == 0) {
+        String cleaning = ant.getRandom().nextInt(LONG_ONE) == 0 ? "groom_antenna_" : "clean_";
+        if (ant.act(lost ? leftNext ? "feel" : "feel_r" : cleaning + (leftNext ? "l" : "r")) == 0) {
             soil = 0; // (a queen has no such clips: her workers clean her)
         }
         lost = false;
