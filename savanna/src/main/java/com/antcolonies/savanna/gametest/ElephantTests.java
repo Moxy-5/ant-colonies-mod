@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import com.antcolonies.savanna.tree.DoumShape;
 import com.antcolonies.animal.Sex;
 import com.antcolonies.gametest.TestClock;
 import com.antcolonies.savanna.SavannaMod;
@@ -23,6 +24,8 @@ import com.antcolonies.savanna.worldgen.GiantTreePiece;
 import com.antcolonies.savanna.worldgen.GiantTreeStructure;
 import com.antcolonies.savanna.worldgen.SiteBiomes;
 
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -336,6 +339,62 @@ public class ElephantTests {
         helper.succeedWhen(() -> helper.assertTrue(level.getBlockState(fruit).is(TreeBlocks.FIG_BUNCH.get())
                         && level.getBlockState(fruit).getValue(HangingFruit.STAGE) == HangingFruit.BARE && cow.getHealth() > 50.0F && cow.carried().isEmpty(),
                 "not picked and eaten: " + level.getBlockState(fruit) + ", " + cow.about() + ", at " + helper.relativePos(cow.blockPosition())));
+    }
+
+    /** Still, a player is smelled; crouching then, patted; jumping, they give her a fright and she walks back, and lets them be. */
+    @GameTest(template = "arena", timeoutTicks = 2000, skyAccess = true, batch = "elephantpats")
+    public static void anElephantPatsWhoeverCrouchesAndBacksFromAJump(GameTestHelper helper) {
+        TestClock.still(helper, 9.0);
+        LeopardTortoiseTests.field(helper, 0, 0, 40, 40);
+        AfricanElephantEntity cow = one(helper, 14, 20, false, Sex.FEMALE);
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        p.setInvulnerable(true);
+        Vec3 at = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(25, FEET, 20)));
+        p.moveTo(at);
+        p.setOnGround(true);
+        double[] off = new double[1];
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(cow.doing() == AfricanElephantEntity.SNIFF, "not smelled: " + cow.about())).thenExecute(() -> p.setPose(Pose.CROUCHING))
+                .thenWaitUntil(() -> {
+                    p.setPose(Pose.CROUCHING);
+                    helper.assertTrue(cow.doing() == AfricanElephantEntity.PAT, "not patted: " + cow.about());
+                }).thenIdle(70).thenExecute(() -> {
+                    off[0] = cow.position().distanceTo(at);
+                    p.setPos(at.add(0, 0.5, 0));
+                    p.setOnGround(false);
+                }).thenWaitUntil(() -> helper.assertTrue(cow.doing() == AfricanElephantEntity.FLINCH, "no fright: " + cow.about())).thenExecute(() -> {
+                    p.setPos(at);
+                    p.setOnGround(true);
+                }).thenIdle(60).thenExecute(() -> {
+                    double back = cow.position().distanceTo(at) - off[0];
+                    helper.assertTrue(back > 1.0 && back < 2.6, "walked back " + back);
+                    p.discard();
+                }).thenSucceed();
+    }
+
+    /** A cow of a feeding herd near a ripe doum palm shoves it; its nuts come down and she eats some off the ground. */
+    @GameTest(template = "arena", timeoutTicks = 2400, skyAccess = true, batch = "elephantnuts")
+    public static void anElephantShakesDoumNutsDownAndEatsThem(GameTestHelper helper) {
+        TestClock.still(helper, 9.0);
+        LeopardTortoiseTests.field(helper, 0, 0, 40, 40);
+        ServerLevel level = helper.getLevel();
+        BlockPos foot = helper.absolutePos(new BlockPos(20, FEET, 20));
+        DoumShape.make(3, DoumShape.Age.byId("grown")).placed().setDown(level, foot);
+        List<BlockPos> bunches = new ArrayList<>();
+        for (BlockPos q : BlockPos.betweenClosed(foot.offset(-9, -1, -9), foot.offset(9, 25, 9))) {
+            BlockState s = level.getBlockState(q);
+            if (s.is(TreeBlocks.DOUM_NUT_BUNCH.get())) {
+                level.setBlock(q, s.setValue(HangingFruit.STAGE, HangingFruit.RIPE), 2);
+                bunches.add(q.immutable());
+            } else if (s.is(TreeBlocks.FALLEN_DOUM_NUTS.get())) {
+                level.removeBlock(q, false);
+            }
+        }
+        helper.assertTrue(!bunches.isEmpty(), "a palm without nuts");
+        AfricanElephantEntity cow = one(helper, 11, 20, false, Sex.FEMALE);
+        cow.setHealth(50.0F);
+        helper.succeedWhen(() -> helper.assertTrue(cow.getHealth() >= 52.0F && bunches.stream().anyMatch(q -> level.getBlockState(q).getValue(HangingFruit.STAGE) == HangingFruit.BARE),
+                "no nuts shaken down and eaten: " + cow.about() + ", at " + helper.relativePos(cow.blockPosition())));
     }
 
     private static List<AfricanElephantEntity> near(GameTestHelper helper) {

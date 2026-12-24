@@ -285,6 +285,11 @@ public final class HangingFruit {
         return new ItemStack(fruit.ripe());
     }
 
+    /** An animal shakes a ripe bunch loose: it is bare till its tree's next crop; true if it was ripe (its fruit is the caller's to let {@link #fall}). */
+    public static boolean shaken(ServerLevel level, BlockPos pos, BlockState state) {
+        return !torn(level, pos, state).isEmpty();
+    }
+
     /** A player picks a ripe bunch by hand, as Minecraft's sweet berries: the fruit pops out, the bunch is bare. */
     public static InteractionResult pick(Fruit fruit, int ripeMin, int ripeMax, BlockState state, Level level, BlockPos pos, Player player) {
         if (state.getValue(STAGE) != RIPE) {

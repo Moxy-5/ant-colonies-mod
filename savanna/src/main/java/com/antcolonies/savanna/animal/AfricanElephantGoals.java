@@ -1,7 +1,10 @@
 package com.antcolonies.savanna.animal;
 
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import javax.annotation.Nullable;
 
@@ -11,6 +14,8 @@ import com.antcolonies.savanna.animal.AfricanElephantEntity.Does;
 import com.antcolonies.savanna.block.HangingFruit;
 import com.antcolonies.savanna.block.WaterberryLeavesBlock;
 import com.antcolonies.savanna.registry.SavannaItems;
+import com.antcolonies.savanna.registry.SavannaSounds;
+import com.antcolonies.savanna.registry.TreeBlocks;
 import com.antcolonies.savanna.tree.Forest;
 
 import net.minecraft.core.BlockPos;
@@ -18,17 +23,21 @@ import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.GoalSelector;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -56,6 +65,7 @@ final class AfricanElephantGoals {
         goals.addGoal(2, new HandGoal(e));
         goals.addGoal(2, new PushGoal(e));
         goals.addGoal(2, new FruitGoal(e));
+        goals.addGoal(2, new NutGoal(e));
         goals.addGoal(2, new SniffGoal(e));
         goals.addGoal(3, new DayGoal(e));
     }
@@ -99,6 +109,28 @@ final class AfricanElephantGoals {
             if (path == null || !path.canReach()) {
                 nextRoute = e.tickCount + wait;
             }
+        }
+
+        /** Set by {@link #walkTo}: there is no way there. */
+        boolean noWay;
+
+        /** Walks to this very spot (its route counts as walked some three blocks early: the last steps straight); true once it stands there. */
+        boolean walkTo(Vec3 to) {
+            double d = HomeGroup.flat(e.position(), to.x, to.z);
+            if (d <= 0.35) {
+                e.getNavigation().stop();
+                return true;
+            }
+            if (d > 4.0 && routeDue(20)) {
+                go(to, AfricanElephantEntity.WALK_PACE);
+                ifNoWay(60);
+                var path = e.getNavigation().getPath();
+                noWay = path == null || !path.canReach();
+            }
+            if (d <= 4.0 && e.getNavigation().isDone()) {
+                e.getMoveControl().setWantedPosition(to.x, to.y, to.z, e.speedFor(AfricanElephantEntity.WALK_PACE));
+            }
+            return false;
         }
 
         /** Turns on the spot to face a place; true once it does (within 15 degrees). */
@@ -494,7 +526,7 @@ final class AfricanElephantGoals {
     /**
      * A player who has stood quite still for ten seconds near a calm herd: one grown one comes to see who that is, smells their
      * face and hands, huffs, and goes back to its life. Whoever walks off is let go; whoever jumps or runs while it is close
-     * makes it draw back. It comes to one player about every four minutes (every number my pick).
+     * gives it a fright, and it walks back; whoever crouches while its trunk is out to them is patted on the head. It comes to one player about every four minutes (every number my pick).
      */
     static final class SniffGoal extends ElephantGoal {
         private static final int GIVE_UP = 500, AGAIN = 4800;
@@ -502,7 +534,7 @@ final class AfricanElephantGoals {
         private Player p;
         private Vec3 spot;
         private int look, ticks;
-        private boolean over;
+        private boolean over, patted;
 
         SniffGoal(AfricanElephantEntity e) {
             super(e);
@@ -547,6 +579,7 @@ final class AfricanElephantGoals {
             spot = p.position();
             ticks = 0;
             over = false;
+            patted = false;
             e.getNavigation().stop();
         }
 
@@ -554,11 +587,12 @@ final class AfricanElephantGoals {
         public void stop() {
             super.stop();
             e.guest = null;
-            e.noSniffUntil = e.tickCount + (e.doing() == AfricanElephantEntity.SNIFF ? AGAIN : AGAIN / 4);
+            boolean met = e.doing() >= AfricanElephantEntity.SNIFF;
+            e.noSniffUntil = e.tickCount + (met ? AGAIN : AGAIN / 4);
             if (p.isAlive() && e.alarm == null) {
                 e.letBe(p);
             }
-            if (e.doing() == AfricanElephantEntity.SNIFF && e.busy()) {
+            if (met && e.busy()) {
                 e.setDoing(AfricanElephantEntity.CALM);
             }
             e.aimAtNothing();
@@ -567,16 +601,39 @@ final class AfricanElephantGoals {
         @Override
         public void tick() {
             double d = HomeGroup.flat(e.position(), p.getX(), p.getZ()), best = reach();
-            if (p.position().distanceToSqr(spot) > 0.7 * 0.7 || p.isSprinting()) {
-                over = true;
-                if (d < best + 2.0) {
-                    e.playSound(SoundEvents.HORSE_BREATHE, 1.6F, 0.5F);      // (its fright: a scene of its own is on its way)
+            if (e.doing() == AfricanElephantEntity.FLINCH) {
+                flinch();
+                return;
+            }
+            if (p.isSprinting() || !p.onGround() && p.getY() > spot.y + 0.2) {
+                if (d < best + 2.0 && e.onGround() && room("flinch")) {
+                    e.getNavigation().stop();
+                    e.aimAt(p);
+                    e.setDoing(AfricanElephantEntity.FLINCH);
+                } else {
+                    over = true;
+                    if (d < best + 2.0) {
+                        e.playSound(SoundEvents.HORSE_BREATHE, 1.6F, 0.5F);      // (no room behind it to walk back)
+                    }
                 }
+                return;
+            }
+            if (p.position().distanceToSqr(spot) > 0.7 * 0.7) {
+                over = true;
+                return;
+            }
+            if (e.doing() == AfricanElephantEntity.PAT) {
+                pat();
                 return;
             }
             if (e.doing() == AfricanElephantEntity.SNIFF) {
                 int t = e.clipTick();
                 face(p.getX(), p.getZ());
+                if (!patted && t >= AfricanElephantEntity.SNIFFS_FROM - 15 && p.isCrouching() && room("pat")) {
+                    patted = true;
+                    e.setDoing(AfricanElephantEntity.PAT);
+                    return;
+                }
                 if (t >= AfricanElephantEntity.SNIFFS_FROM && t < AfricanElephantEntity.SNIFFS_FROM + 50 && (t - AfricanElephantEntity.SNIFFS_FROM) % 22 == 0) {
                     e.playSound(SoundEvents.SNIFFER_SNIFFING, 0.6F, 0.6F);
                 } else if (t == AfricanElephantEntity.HUFF_AT) {
@@ -617,12 +674,65 @@ final class AfricanElephantGoals {
                 e.setDoing(AfricanElephantEntity.SNIFF);
             }
         }
+
+        private void flinch() {
+            int t = e.clipTick();
+            walk("flinch", t);
+            if (t == AfricanElephantEntity.SNORT_AT) {
+                e.playSound(SoundEvents.HORSE_BREATHE, 1.8F, 0.55F);
+            } else if (t == AfricanElephantEntity.SHAKE_AT) {
+                e.playSound(SavannaSounds.ELEPHANT_EAR_FAN.get(), 1.0F, 1.1F);
+            } else if (t == AfricanElephantEntity.BREATH_AT) {
+                e.playSound(SoundEvents.HORSE_BREATHE, 0.9F, 0.45F);
+            } else if (t >= AfricanElephantEntity.ASK_AT && t <= AfricanElephantEntity.ASK_AT + 12 && (t - AfricanElephantEntity.ASK_AT) % 6 == 0) {
+                e.playSound(SoundEvents.SNIFFER_SNIFFING, 0.4F, 0.8F);
+            }
+            over = !e.busy();
+        }
+
+        private void pat() {
+            int t = e.clipTick(), at = t - AfricanElephantEntity.PAT_AT;
+            face(p.getX(), p.getZ());
+            walk("pat", t);
+            if (at >= 0 && at <= 2 * AfricanElephantEntity.PATS_APART && at % AfricanElephantEntity.PATS_APART == 0) {
+                e.playSound(SoundEvents.WOOL_HIT, 0.7F, 0.7F);
+            } else if (t == AfricanElephantEntity.HUM_AT) {
+                e.playSound(SavannaSounds.ELEPHANT_RUMBLE.get(), 0.7F, 1.0F);
+            } else if (t == AfricanElephantEntity.GLAD_AT) {
+                e.playSound(SavannaSounds.ELEPHANT_EAR_FAN.get(), 1.0F, 1.0F);
+            }
+            over = !e.busy();
+        }
+
+        /** Straight ahead (pixels of the bull, below 0: back) as a shift in the world: its steps are as long as its legs. */
+        private Vec3 ahead(double px) {
+            double r = e.yBodyRot * Mth.DEG_TO_RAD, legs = switch (e.look()) {
+                case COW -> 0.89;
+                case TUSKER -> 1.04;
+                default -> 1.0;
+            }, by = px / 16 * legs * e.drawnSize();
+            return new Vec3(-Math.sin(r) * by, 0, Math.cos(r) * by);
+        }
+
+        /** The body goes with the clip's feet. */
+        private void walk(String clip, int t) {
+            double back = StageWalk.step(clip, t);
+            if (back != 0) {
+                e.move(MoverType.SELF, ahead(-back));
+            }
+        }
+
+        /** Whether there is room and ground (a step up or down at most) where the clip takes it. */
+        private boolean room(String clip) {
+            AABB there = e.getBoundingBox().move(ahead(-StageWalk.farthest(clip)));
+            return e.level().noCollision(e, there.move(0, 1.0, 0)) && !e.level().noCollision(e, there.move(0, -1.1, 0));
+        }
     }
 
     /**
      * Ripe fruit on a tree over it, while the herd feeds: a grown one goes to stand where its trunk just reaches it, picks one
      * bunch of figs or one leaf block's waterberries and eats it; the tree bears again as it does for a player. (Doum nuts hang
-     * too high for any trunk.) Not with the game rule {@code mobGriefing} off. Every number my pick.
+     * too high for any trunk: {@link NutGoal}.) Not with the game rule {@code mobGriefing} off. Every number my pick.
      */
     static final class FruitGoal extends ElephantGoal {
         /** It looks this far round (blocks) this often (ticks, and up to as much again), rests from it so long after one, walks so long at most. */
@@ -726,6 +836,7 @@ final class AfricanElephantGoals {
             ticks = 0;
             over = false;
             eaten = false;
+            noWay = false;
             e.getNavigation().stop();
         }
 
@@ -761,20 +872,10 @@ final class AfricanElephantGoals {
             if (!e.onFeet()) {
                 return;
             }
-            double d = HomeGroup.flat(e.position(), stand.x, stand.z);
-            if (d > 0.35) {
-                if (d > 4.0 && routeDue(20)) {
-                    go(stand, AfricanElephantEntity.WALK_PACE);
-                    ifNoWay(60);
-                    var path = e.getNavigation().getPath();
-                    over = path == null || !path.canReach();
-                }
-                if (d <= 4.0 && e.getNavigation().isDone()) {   // (its route counts as walked some three blocks early: HandGoal)
-                    e.getMoveControl().setWantedPosition(stand.x, stand.y, stand.z, e.speedFor(AfricanElephantEntity.WALK_PACE));
-                }
+            if (!walkTo(stand)) {
+                over = noWay;
                 return;
             }
-            e.getNavigation().stop();
             if (face(f.x, f.z) && e.onGround()) {
                 double off = Math.abs(far(f.y - e.getY(), e.drawnSize()) - HomeGroup.flat(e.position(), f.x, f.z));
                 if (off > 1.0) {
@@ -821,6 +922,228 @@ final class AfricanElephantGoals {
                 e.playSound(SoundEvents.GENERIC_EAT, 0.7F, 0.6F);
             }
             over |= !e.busy();
+        }
+    }
+
+    /**
+     * A doum palm near, while the herd feeds: its nuts hang too high for any trunk, so a grown one sets its forehead to the stem
+     * and shoves till the ripe ones rain down, then eats them off the ground, heap by heap; heaps that lie there already it
+     * eats without a shove. The palm bears again as it does for a player. Not with {@code mobGriefing} off. Every number my pick.
+     */
+    static final class NutGoal extends ElephantGoal {
+        /** It looks this far round for a stem (blocks) this often (ticks, and up to as much again), rests from it so long, walks so long at most, eats so many heaps. */
+        private static final int REACH = 14, LOOK_EVERY = 300, FULL = 2400, GIVE_UP = 500, HEAPS = 4;
+        /** Its middle from the stem's when its forehead is on it (a bull; the push's own), how far round the stem its nuts hang and lie, and how high. */
+        private static final double AT = 3.4;
+        private static final int ROUND = 11, HIGH = 20;             // (a clump's stems lean well apart, and all of it shakes)
+        private final Map<BlockPos, Integer> falling = new HashMap<>();
+        private BlockPos stem;
+        @Nullable
+        private BlockPos heap;
+        @Nullable
+        private Vec3 stand;
+        private int look, ticks, eaten;
+        private boolean over, shoved;
+
+        NutGoal(AfricanElephantEntity e) {
+            super(e);
+            look = e.getRandom().nextInt(LOOK_EVERY);
+        }
+
+        @Override
+        public boolean canUse() {
+            if (e.tickCount < look || e.isCalf()) {
+                return false;
+            }
+            look = e.tickCount + LOOK_EVERY + e.getRandom().nextInt(LOOK_EVERY);
+            AfricanElephantEntity lead = e.leader();
+            if (!e.free() || e.alarm != null || e.down() || e.busy() || !e.onGround() || lead.place == null || lead.does != Does.FEED
+                    || !e.level().getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING) || !LandReady.round(e.level(), e.blockPosition(), REACH + ROUND)) {
+                return false;
+            }
+            stem = null;
+            double best = Double.MAX_VALUE;
+            BlockPos here = e.blockPosition().above(2);
+            for (BlockPos p : BlockPos.betweenClosed(here.offset(-REACH, 0, -REACH), here.offset(REACH, 0, REACH))) {
+                double d = p.distToCenterSqr(e.position());
+                if (d < best && e.level().getBlockState(p).is(TreeBlocks.DOUM_WOOD.get())) {
+                    best = d;
+                    stem = p.immutable();
+                }
+            }
+            if (stem == null || e.herd().stream().anyMatch(m -> m != e && m.doing() == AfricanElephantEntity.SHOVE)) {
+                return false;
+            }
+            shoved = false;
+            nextHeap();
+            if (heap == null) {
+                boolean bare = ripe().isEmpty();
+                look = bare ? e.tickCount + FULL : look;     // (nothing on it for days: no search of its crowns every time)
+                stand = bare ? null : by(Vec3.atCenterOf(stem), AT * e.look().trunk / AfricanElephantEntity.Look.BULL.trunk * e.drawnSize());
+            }
+            return stand != null;
+        }
+
+        /** The ripe bunches over the stem. */
+        private List<BlockPos> ripe() {
+            List<BlockPos> out = new ArrayList<>();
+            for (BlockPos p : BlockPos.betweenClosed(stem.offset(-ROUND, 2, -ROUND), stem.offset(ROUND, HIGH, ROUND))) {
+                BlockState s = e.level().getBlockState(p);
+                if (HangingFruit.of(s) == HangingFruit.Fruit.DOUM && s.getValue(HangingFruit.STAGE) == HangingFruit.RIPE) {
+                    out.add(p.immutable());
+                }
+            }
+            return out;
+        }
+
+        /** The nearest heap of nuts under the palm it can stand before, and where. */
+        private void nextHeap() {
+            heap = null;
+            stand = null;
+            List<BlockPos> heaps = new ArrayList<>();
+            for (BlockPos p : BlockPos.betweenClosed(stem.offset(-ROUND, -5, -ROUND), stem.offset(ROUND, 1, ROUND))) {
+                if (nuts(p)) {
+                    heaps.add(p.immutable());
+                }
+            }
+            heaps.sort(java.util.Comparator.comparingDouble(p -> p.distToCenterSqr(e.position())));
+            for (BlockPos p : heaps) {
+                stand = by(Vec3.atBottomCenterOf(p), e.look().trunk * e.drawnSize());
+                if (stand != null) {
+                    heap = p;
+                    return;
+                }
+            }
+        }
+
+        private boolean nuts(BlockPos p) {
+            return e.level().getBlockState(p).is(TreeBlocks.FALLEN_DOUM_NUTS.get());
+        }
+
+        /** A place to stand so far from this one, on its own side of it first, with room for it; or null. */
+        @Nullable
+        private Vec3 by(Vec3 at, double far) {
+            double side = Math.atan2(e.getZ() - at.z, e.getX() - at.x);
+            for (int i = 0; i < 9; i++) {
+                double way = side + (i + 1) / 2 * (i % 2 == 0 ? -0.7 : 0.7);
+                double x = at.x + Math.cos(way) * far, z = at.z + Math.sin(way) * far;
+                BlockPos cell = Grazing.grassStand(e.level(), Mth.floor(x), Mth.floor(z), e.getBlockY(), 2);
+                if (cell != null) {
+                    Vec3 to = new Vec3(x, cell.getY(), z);
+                    if (e.level().noBlockCollision(e, e.getDimensions(e.getPose()).makeBoundingBox(to).deflate(0.05).move(0, 0.1, 0))) {
+                        return to;
+                    }
+                }
+            }
+            return null;
+        }
+
+        @Override
+        public void start() {
+            ticks = 0;
+            eaten = 0;
+            over = false;
+            noWay = false;
+            e.getNavigation().stop();
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return !over && e.free() && e.alarm == null;
+        }
+
+        @Override
+        public void stop() {
+            super.stop();
+            look = e.tickCount + (eaten > 0 || shoved ? FULL : LOOK_EVERY) + e.getRandom().nextInt(LOOK_EVERY);
+            land(true);
+        }
+
+        @Override
+        public void tick() {
+            land(false);
+            int t = e.clipTick();
+            if (e.busy() && e.doing() == AfricanElephantEntity.SHOVE) {
+                if (!shoved && t >= AfricanElephantEntity.PUSH_AT) {
+                    shoved = true;
+                    shake();
+                }
+                return;
+            }
+            if (e.busy() && e.doing() == AfricanElephantEntity.FEED) {
+                if (t == AfricanElephantEntity.PLUCK_AT && heap != null && nuts(heap)) {
+                    e.level().removeBlock(heap, false);
+                    e.playSound(SoundEvents.ITEM_PICKUP, 0.5F, 0.6F);
+                    e.heal(2.0F);
+                    eaten++;
+                } else if (t > AfricanElephantEntity.PLUCK_AT + 20 && t % 11 == 0) {
+                    e.playSound(SoundEvents.GENERIC_EAT, 0.7F, 0.6F);
+                }
+                return;
+            }
+            if (!falling.isEmpty()) {
+                return;                                      // it watches them come down
+            }
+            if (shoved && heap == null || heap != null && !nuts(heap)) {
+                ticks = 0;
+                noWay = false;
+                nextHeap();
+                over = heap == null || eaten >= HEAPS;
+                return;
+            }
+            if (++ticks > GIVE_UP) {
+                over = true;
+                return;
+            }
+            if (!e.onFeet()) {
+                return;
+            }
+            if (!walkTo(stand)) {
+                over = noWay;
+                return;
+            }
+            BlockPos to = heap != null ? heap : stem;
+            if (face(to.getX() + 0.5, to.getZ() + 0.5) && e.onGround()) {
+                e.setDoing(heap != null ? AfricanElephantEntity.FEED : AfricanElephantEntity.SHOVE);
+            }
+        }
+
+        /** The palm shakes: every ripe bunch lets go. The nuts seen falling are only for show; the heaps come to lie when they land. */
+        private void shake() {
+            if (!(e.level() instanceof ServerLevel level)) {
+                return;
+            }
+            e.playSound(SoundEvents.WOOD_HIT, 1.6F, 0.5F);
+            e.playSound(SoundEvents.AZALEA_LEAVES_BREAK, 1.6F, 0.6F);
+            for (BlockPos p : ripe()) {
+                if (!HangingFruit.shaken(level, p, level.getBlockState(p))) {
+                    continue;
+                }
+                double down = p.getY() - GroundTop.cell(level, p).getY();
+                int time = 4 + (int) Math.sqrt(Math.max(0, down) * 50);              // (an item falls 0.04 a tick faster each tick)
+                falling.put(p, e.tickCount + time);
+                for (int i = 0; i < 2; i++) {
+                    ItemEntity nut = new ItemEntity(level, p.getX() + 0.35 + 0.3 * i, p.getY() + 0.2, p.getZ() + 0.5, new ItemStack(SavannaItems.DOUM_NUT.get()), 0, 0, 0);
+                    nut.setNeverPickUp();
+                    nut.lifespan = time;
+                    level.addFreshEntity(nut);
+                }
+                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, TreeBlocks.DOUM_FRONDS.get().defaultBlockState()), p.getX() + 0.5, p.getY() + 1, p.getZ() + 0.5, 6, 0.5, 0.3, 0.5, 0.02);
+            }
+        }
+
+        /** Nuts that have reached the ground lie there. */
+        private void land(boolean all) {
+            if (!falling.isEmpty() && e.level() instanceof ServerLevel level) {
+                falling.entrySet().removeIf(f -> {
+                    boolean now = all || e.tickCount >= f.getValue();
+                    if (now) {
+                        HangingFruit.fall(HangingFruit.Fruit.DOUM, level, f.getKey(), 1 + e.getRandom().nextInt(3));
+                        level.playSound(null, f.getKey().getX(), e.getY(), f.getKey().getZ(), SoundEvents.WOOD_FALL, SoundSource.BLOCKS, 0.8F, 1.3F);
+                    }
+                    return now;
+                });
+            }
         }
     }
 

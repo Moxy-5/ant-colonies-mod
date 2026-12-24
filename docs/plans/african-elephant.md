@@ -53,12 +53,16 @@ Fun first: every number here is a pick. Code: `AfricanElephantEntity` (its body,
 - **Picking fruit** (`FruitGoal`): while the herd feeds, a grown one looks every 10 to 20 seconds for ripe figs or waterberries within
   10 blocks that its trunk just reaches (a bull: 4.4 to 6.9 blocks up), stands so that it does, picks one bunch and eats it, then
   leaves fruit alone for 2 minutes. The bunch bears again as after a player's hand. Not with `mobGriefing` off. Doum nuts hang 7 blocks
-  up and more, out of reach: next, it shoves the palm (`tree_shove`) and eats what falls.
+  up and more, out of reach, so:
+- **Doum nuts** (`NutGoal`): while the herd feeds, one looks every 15 to 30 seconds for a doum palm within 14 blocks. Nuts already on the ground
+  it eats; else, if bunches are ripe, it shoves the stem (`tree_shove`), they all fall, and it eats up to 4 heaps, then rests from it 2 minutes.
 - **The sniff** (`SniffGoal`): a player who stood in one spot for ten seconds within 16 blocks of a calm herd is smelled by one of it:
   face, hand, a huff. About every four minutes; walk off and it lets you be. In the running game, all of these:
   `tools/film/elephant_pick_sniff.film`, `tools/film/elephant_fruit.film`.
-- **Filmed, not in the game yet**: `flinch` (you jump: a fright, it walks back, shakes its head, asks) and `pat` (you crouch: it pats your
-  head), `python tools/elephant_scenes_food.py flinch|pat <folder> cow`. Their legs are planted by `Moving`; the game must move it by `back(t)`.
+- **You jump or crouch while it smells you** (`SniffGoal`): jump or run and it gets a fright, walks back two blocks, shakes its head and asks
+  (`flinch`); crouch and it steps nearer and pats your head three times (`pat`). The clip plants its feet and the server moves its body by
+  the same sum (`StageWalk`, `back` in the trunk file): a new scene that walks needs `back(t)` and `STEPS` in `Moving`, no code. No room
+  behind it: only a snort. In the running game: `tools/film/elephant_jump_pat_nuts.film`.
 - **Agreed next** (the user, 2026-12-23). Family: hello (trunk to the other's mouth), mom's touch, trunk wrestling. Calf and mud:
   "what is this thing on my face?", the baby drink (kneels, drinks by mouth), mud bath. You and food: the sniff, taking any fruit
   from a hand (only a calm one; it builds trust; filmed already, `apple`), picking figs, waterberries and doum nuts. Later:
