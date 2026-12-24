@@ -117,7 +117,7 @@ class SoftMeshTest {
     }
 
     /** Draws the model as GeckoLib walks it, each bone's corners kept apart. */
-    private static void draw(PoseStack stack, GeoBone bone, boolean eye, Map<String, Float> soft, Map<String, List<double[]>> out) {
+    private static void draw(PoseStack stack, GeoBone bone, boolean eye, BodyPlans.Soft soft, Map<String, List<double[]>> out) {
         stack.pushPose();
         RenderUtil.prepMatrixForBone(stack, bone);
         Kept kept = new Kept();
@@ -127,7 +127,7 @@ class SoftMeshTest {
         stack.popPose();
     }
 
-    private static Map<String, List<double[]>> drawn(BakedGeoModel model, JsonObject pose, Map<GeoBone, float[]> rest, Map<String, Float> soft) {
+    private static Map<String, List<double[]>> drawn(BakedGeoModel model, JsonObject pose, Map<GeoBone, float[]> rest, BodyPlans.Soft soft) {
         Map<String, List<double[]>> out = new HashMap<>();
         for (GeoBone top : model.topLevelBones()) {
             pose(top, pose, rest);
@@ -146,9 +146,9 @@ class SoftMeshTest {
     }
 
     /** The animals with soft joints, from the plans the game reads. */
-    private static Map<String, Map<String, Float>> animals() throws Exception {
+    private static Map<String, BodyPlans.Soft> animals() throws Exception {
         BodyPlans.signUp(SavannaMod.class, ASSETS + "body_plans/");
-        Map<String, Map<String, Float>> out = new java.util.TreeMap<>();
+        Map<String, BodyPlans.Soft> out = new java.util.TreeMap<>();
         for (JsonElement e : json(ASSETS + "body_plans/index.json").getAsJsonArray("plans")) {
             BodyPlans.Plan plan = BodyPlans.of(e.getAsString());
             if (plan != null && !plan.soft().isEmpty()) {
@@ -160,14 +160,14 @@ class SoftMeshTest {
 
     @Test
     void theGameBendsABackAsTheOfflineRuleDoes() throws Exception {
-        Map<String, Map<String, Float>> animals = animals();
-        assertEquals(Map.of("chest", 1.2F, "hips", 1.2F, "neck", 1.2F), animals.get("honey_badger"), "the badger's soft joints");
+        Map<String, BodyPlans.Soft> animals = animals();
+        assertEquals(Map.of("chest", 1.2F, "hips", 1.2F, "neck", 1.2F), animals.get("honey_badger").joints(), "the badger's soft joints");
         for (String animal : animals.keySet()) {
-            Map<String, Float> soft = animals.get(animal);
+            BodyPlans.Soft soft = animals.get(animal);
             JsonObject golden = json("/soft_joints/" + animal + ".json");
             BakedGeoModel model = model(animal), firmModel = model(animal);
             Map<GeoBone, float[]> rests = new java.util.IdentityHashMap<>();
-            Map<String, List<double[]>> rest = drawn(model, null, rests, soft), firmRest = drawn(firmModel, null, rests, Map.of());
+            Map<String, List<double[]>> rest = drawn(model, null, rests, soft), firmRest = drawn(firmModel, null, rests, BodyPlans.Soft.NONE);
             // each drawn corner's place in the offline list
             Map<String, int[]> which = new HashMap<>();
             for (String bone : golden.getAsJsonObject("rest").keySet()) {
@@ -197,7 +197,7 @@ class SoftMeshTest {
                 JsonObject pose = e.getAsJsonObject();
                 String name = pose.get("name").getAsString();
                 Map<String, List<double[]>> now = drawn(model, pose.getAsJsonObject("bones"), rests, soft);
-                Map<String, List<double[]>> firm = drawn(firmModel, pose.getAsJsonObject("bones"), rests, Map.of());
+                Map<String, List<double[]>> firm = drawn(firmModel, pose.getAsJsonObject("bones"), rests, BodyPlans.Soft.NONE);
                 softOut.append(",\"").append(name).append("\":").append(text(now));
                 firmOut.append(",\"").append(name).append("\":").append(text(firm));
                 for (String bone : which.keySet()) {
@@ -240,12 +240,13 @@ class SoftMeshTest {
      */
     @Test
     void onlySlicesTurnedAwayAreLeftOut() throws Exception {
-        Map<String, Map<String, Float>> animals = animals();
+        Map<String, BodyPlans.Soft> animals = animals();
         for (String animal : animals.keySet()) {
             BakedGeoModel model = model(animal);
             Map<GeoBone, float[]> rests = new java.util.IdentityHashMap<>();
             int left = 0, all = 0;
-            for (JsonElement e : json("/soft_joints/" + animal + ".json").getAsJsonArray("poses")) {
+            JsonObject golden = json("/soft_joints/" + animal + ".json");
+            for (JsonElement e : golden.getAsJsonArray("poses")) {
                 for (int turn = 0; turn < 8; turn++) {
                     for (GeoBone top : model.topLevelBones()) {
                         pose(top, e.getAsJsonObject().getAsJsonObject("bones"), rests);
@@ -256,7 +257,7 @@ class SoftMeshTest {
                             stack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(turn * 45.0F + 10.0F));
                             draw(stack, top, eye, animals.get(animal), eye ? seen : every);
                         }
-                        for (String bone : List.of("chest", "waist", "hips", "neck")) {
+                        for (String bone : golden.getAsJsonObject("rest").keySet()) {
                             List<double[]> a = every.get(bone), s = seen.get(bone);
                             int at = 0;
                             for (int f = 0; f < a.size(); f += 4) {

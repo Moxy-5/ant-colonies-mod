@@ -114,7 +114,7 @@ public final class BoneMesh {
      * @param softJoints     the soft joints of the model the bone is of (asked only as the bone is made ready)
      */
     public static void draw(PoseStack.Pose pose, GeoBone bone, VertexConsumer buffer, int packedLight, int packedOverlay,
-            int colour, boolean eyeAtTheMiddle, Supplier<Map<String, Float>> softJoints) {
+            int colour, boolean eyeAtTheMiddle, Supplier<BodyPlans.Soft> softJoints) {
         Ready ready = MESHES.get(bone);
         if (ready == null || plansRead != BodyPlans.reads()) {
             if (MESHES.size() >= MOST || plansRead != BodyPlans.reads()) {
@@ -196,6 +196,30 @@ public final class BoneMesh {
 
     /** The bone's faces, each {@link #FACE} numbers, cut up by {@code cut} and the buried pieces left out. */
     static List<float[]> faces(GeoBone bone, Function<float[], List<float[]>> cut) {
+        List<Box> boxes = boxes(bone);
+        List<float[]> faces = new ArrayList<>();
+        for (Box box : boxes) {
+            faces(box, boxes, cut, faces);
+        }
+        return faces;
+    }
+
+    /** One box of a bone whose boxes move against each other ({@link SoftMesh}'s riding ones): the middle of its foot, and all its faces. */
+    record Loose(Vector3f root, List<float[]> faces) {
+    }
+
+    static List<Loose> looseBoxes(GeoBone bone) {
+        List<Loose> out = new ArrayList<>();
+        for (Box box : boxes(bone)) {
+            List<float[]> faces = new ArrayList<>();
+            faces(box, List.of(), List::of, faces);         // (what one box hides now shows when they fan apart)
+            out.add(new Loose(box.turn().transformPosition(new Vector3f((box.lo()[0] + box.hi()[0]) / 2.0F, box.lo()[1],
+                    (box.lo()[2] + box.hi()[2]) / 2.0F)), faces));
+        }
+        return out;
+    }
+
+    private static List<Box> boxes(GeoBone bone) {
         List<Box> boxes = new ArrayList<>();
         for (GeoCube cube : bone.getCubes()) {
             PoseStack stack = new PoseStack();  // exactly GeoRenderer.renderCube's own steps, on a clean matrix
@@ -223,53 +247,54 @@ public final class BoneMesh {
             }
             boxes.add(new Box(cube, turn, new Matrix3f(stack.last().normal()), new Matrix4f(turn).invert(), lo, hi, whole));
         }
-        List<float[]> faces = new ArrayList<>();
+        return boxes;
+    }
+
+    /** One box's faces cut up, those inside another of {@code boxes} left out. */
+    private static void faces(Box box, List<Box> boxes, Function<float[], List<float[]>> cut, List<float[]> faces) {
         Vector3f point = new Vector3f();
-        for (Box box : boxes) {
-            int flat = (box.cube().size().x() == 0.0 ? 1 : 0) | (box.cube().size().y() == 0.0 ? 2 : 0)
-                    | (box.cube().size().z() == 0.0 ? 4 : 0);
-            for (GeoQuad quad : box.cube().quads()) {
-                if (quad == null) {
-                    continue;
+        int flat = (box.cube().size().x() == 0.0 ? 1 : 0) | (box.cube().size().y() == 0.0 ? 2 : 0)
+                | (box.cube().size().z() == 0.0 ? 4 : 0);
+        for (GeoQuad quad : box.cube().quads()) {
+            if (quad == null) {
+                continue;
+            }
+            float[] face = new float[FACE];
+            Vector3f normal = box.normals().transform(new Vector3f(quad.normal()));
+            face[0] = normal.x();
+            face[1] = normal.y();
+            face[2] = normal.z();
+            GeoVertex[] vertices = quad.vertices();
+            float midX = 0.0F, midY = 0.0F, midZ = 0.0F;
+            for (int v = 0; v < 4; v++) {
+                box.turn().transformPosition(vertices[v].position(), point);
+                face[4 + v * 5] = point.x();
+                face[5 + v * 5] = point.y();
+                face[6 + v * 5] = point.z();
+                face[7 + v * 5] = vertices[v].texU();
+                face[8 + v * 5] = vertices[v].texV();
+                midX += point.x() / 4.0F;
+                midY += point.y() / 4.0F;
+                midZ += point.z() / 4.0F;
+            }
+            int marks = flat;
+            if (flat == 0 && box.whole() && !card(box)) {
+                // which way the face really looks: from its box's middle out through its own (a mirrored box's
+                // normal is turned round, and stays so for the light)
+                box.turn().transformPosition((box.lo()[0] + box.hi()[0]) / 2.0F, (box.lo()[1] + box.hi()[1]) / 2.0F,
+                        (box.lo()[2] + box.hi()[2]) / 2.0F, point);
+                float out = normal.x() * (midX - point.x()) + normal.y() * (midY - point.y()) + normal.z() * (midZ - point.z());
+                if (Math.abs(out) > INSIDE) {
+                    marks |= WHOLE | (out < 0.0F ? INWARD : 0);
                 }
-                float[] face = new float[FACE];
-                Vector3f normal = box.normals().transform(new Vector3f(quad.normal()));
-                face[0] = normal.x();
-                face[1] = normal.y();
-                face[2] = normal.z();
-                GeoVertex[] vertices = quad.vertices();
-                float midX = 0.0F, midY = 0.0F, midZ = 0.0F;
-                for (int v = 0; v < 4; v++) {
-                    box.turn().transformPosition(vertices[v].position(), point);
-                    face[4 + v * 5] = point.x();
-                    face[5 + v * 5] = point.y();
-                    face[6 + v * 5] = point.z();
-                    face[7 + v * 5] = vertices[v].texU();
-                    face[8 + v * 5] = vertices[v].texV();
-                    midX += point.x() / 4.0F;
-                    midY += point.y() / 4.0F;
-                    midZ += point.z() / 4.0F;
-                }
-                int marks = flat;
-                if (flat == 0 && box.whole() && !card(box)) {
-                    // which way the face really looks: from its box's middle out through its own (a mirrored box's
-                    // normal is turned round, and stays so for the light)
-                    box.turn().transformPosition((box.lo()[0] + box.hi()[0]) / 2.0F, (box.lo()[1] + box.hi()[1]) / 2.0F,
-                            (box.lo()[2] + box.hi()[2]) / 2.0F, point);
-                    float out = normal.x() * (midX - point.x()) + normal.y() * (midY - point.y()) + normal.z() * (midZ - point.z());
-                    if (Math.abs(out) > INSIDE) {
-                        marks |= WHOLE | (out < 0.0F ? INWARD : 0);
-                    }
-                }
-                face[3] = marks;
-                for (float[] piece : cut.apply(face)) {
-                    if (!buried(piece, box, boxes)) {
-                        faces.add(piece);
-                    }
+            }
+            face[3] = marks;
+            for (float[] piece : cut.apply(face)) {
+                if (!buried(piece, box, boxes)) {
+                    faces.add(piece);
                 }
             }
         }
-        return faces;
     }
 
     /** Whether the box is a card: thinner than {@link #CARD} on some side (flat boxes are cards too). */

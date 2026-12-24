@@ -36,14 +36,6 @@ Nose to nose or side by side, the pairs start and end this far apart, middle to 
 **Left as it is:** the checker still marks the lifted hind leg in `greet` (meant) and a few overlaps of a pixel or so on steps; the calf's
 hooves shuffle half a pixel when it plays the grown one's `shake`; `scratch_horn` is measured on the bull, on the cow the tip is up to a pixel off.
 
-## Waits
-
-- Game code and `master`: the user has seen all ten films and loves them (23 December 2026); putting them in the game is the next step.
-- Then: by chance while the animal is calm, awake and unhurried, seldom enough to stay a small surprise, `flies` the most often, `roll_back`
-  seldom; broken off at once by a fright, a hunt or food. A pair needs flat open ground and a free partner near by. Beside the hyenas' sniff,
-  sit and laugh, never instead of them.
-- If liked: the same for the other animals.
-
 ## The cub's own (asked for by the user after the ten films: "more animations with the baby hyena")
 
 Films first again. Played by the cub only (size 0.55); each starts and ends in the idle pose, the grown one of `cub_climb` in `rest`.
@@ -60,12 +52,9 @@ Films first again. Played by the cub only (size 0.55); each starts and ends in t
 The stick is in the mouth when a clip starts, and in a mouth when it ends, so the game can simply let a cub carry one, and a clip broken off
 leaves it in the mouth. Its path is kept beside the clip (Neon's model is not touched).
 
-**Made (24 December 2026), as films; the user has yet to say which stay.** Makers: `tools/spotted_hyena_cub.py` (alone), `tools/spotted_hyena_cub_pairs.py`
+**Made (24 December 2026); the user loves all six.** Makers: `tools/spotted_hyena_cub.py` (alone), `tools/spotted_hyena_cub_pairs.py`
 (the pairs, duets like `pester`). The stick is 9 px long in `cub_stick` and 14 in `cub_tug`; its path is `stick_at` and `tug_boxes` there. A film draws
 it, and the grass tuft, as a `Prop` (`tools/hunt_film.py`).
-
-**For the game, if they are wanted:** `cub_shy` needs a plant in front of the cub, `cub_stick` and `cub_tug` a cub that carries a stick (the drawn stick must
-follow the maker's path while the clip plays), `cub_climb` a grown one at rest, `cub_tug` two cubs (a clan has two at most), `cub_whoop` a small high whoop.
 
 ## The model mended (24 December 2026, the user: "look to the fur how it just cuts and the model cuts")
 
@@ -77,6 +66,35 @@ Mended in `tools/spotted_hyena_models.py`, for all three coats, bone names and j
 - A thick base between the neck and the chest, the withers as wide as the chest, the belly level; no two boxes' sides or tops in one plane (they flicker).
 - `SOFT` there: the back bends at the chest, the hips and the neck like a hose (`docs/plans/soft-spine.md`). `RIDES`: each tuft keeps its shape and
   turns with the spot of the back it is rooted in.
-- The films draw both (`Soft` in `tools/hunt_film.py`). **The game does not yet:** it can bend the back once the joints are named in the body plan
-  (`"soft"`, then the golden file), but a mane that rides on it needs a small addition to the shared drawing code (`SoftMesh`; the rule is
-  `SoftBody.riding` in `tools/soft_joints.py`, taken once per tuft, at the middle of its root). To be built together with the idle moments, on the user's yes.
+- The films draw both (`Soft` in `tools/hunt_film.py`), and so does the game: the body plan's `"soft"` and `"rides"` (the maker writes them from the two
+  tables), drawn by `SoftMesh`. `python tools/soft_joints_game.py golden` writes the poses `SoftMeshTest` holds the game to: run it when the model changes.
+
+## In the game (24 December 2026, on the user's "Yes! Thats perfect build it")
+
+All sixteen. `IdleMoments` (savanna, `animal`) is the part both animals share, for the next animal too: a table of moments with weights, the walk up of a pair,
+the breaking off. `SpottedHyenaMoments` and the top of `GemsbokEntity` hold the tables. Every number is Claude's pick.
+
+- **When.** The start of a calm pause may put one moment into it; the pause then begins again, so the dice for sniff, sit, laugh and walk are as they were.
+  Grown hyena 1 pause in 6, cub 1 in 3, gemsbok 1 in 4, with a rest after each (20 s, gemsbok 12 s), never the same twice running. `flies` comes the most,
+  `roll_back` the least. Half the grown hyenas yawn and stretch as they get up at dusk. By day a lying cub gets up to play now and then (about every 75 s),
+  mostly to climb on a resting grown one.
+- **Room.** Alone: flat open ground round it. A pair: a free partner within 9 blocks and flat ground for the scene. The two may be a quarter off the sizes
+  the scene was made for (a cub outgrows its scenes with grown ones at about two days); while it plays each is drawn at just those sizes, eased in and out.
+- **Broken off** at once by anything that presses (a fright, a hurt, food, a hunt), for both of a pair.
+- **`cub_shy`** needs a small plant without a body (grass, a flower) within 5 blocks; it rustles at the clip's two gusts. It does not bend.
+- **The stick.** The cub noses at the ground and comes up with it; after the game it chews it up. Broken off, the stick snaps and is gone. Nothing is dropped.
+- **Sounds** are Minecraft's and the hyena's own; the cub's whoop is a dog's whine, high. No recording of a cub's whoop has been looked for.
+- **Tests**: `aHyenasIdleMomentsPlayToTheirEnd`, `aCubClimbsOnARestingOneAndAHurtEndsAGameForBoth`, `aGemsboksIdleMomentsPlayToTheirEnd`.
+
+**To see one at will**, on flat open ground: a tag makes an animal do that moment at every pause. Stand still for ten seconds (it backs off from one who
+moves near it), 8 blocks off for the hyenas, 20 for the gemsbok.
+
+- Hyenas by night (`/time set 14000`): `/summon antcolonies:spotted_hyena ~8 ~ ~ {young:false,Tags:["idle.roll_back"]}`; also `idle.scratch_ear`,
+  `idle.yawn_stretch`, and `idle.greet` with a second grown one beside it.
+- Cubs by night: `/summon antcolonies:spotted_hyena ~8 ~ ~ {young:true,Tags:["idle.cub_stick"]}`; also `idle.cub_doze`, `idle.cub_whoop`, `idle.cub_shy`
+  (by grass), `idle.pester` (a grown one beside it), `idle.cub_tug` (a second cub beside it).
+- By day (`/time set 6000`): the same cub with `idle.cub_climb`, a grown one beside it, both lying.
+- Gemsbok in the morning (`/time set 1000`): `/summon antcolonies:gemsbok ~20 ~ ~ {young:false,Tags:["idle.flies"]}`; also `idle.shake`, `idle.scratch_horn`,
+  `idle.nudge` (a second grown one beside it), and `idle.calf_play` with `young:true`.
+
+If liked: the same for the other animals.

@@ -14,7 +14,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 from idle_duets import off_stage, on_stage  # noqa: E402
 from motion_kit import spline  # noqa: E402
 from model_parts import blend_turn, cross, euler, from_axes, mat_mul, mat_vec, rot, transpose, turn_y, unit, vadd, vsub  # noqa: E402
-from spotted_hyena_cub import _BITES, _SAT_KNEE, _SITS, CUB, FALL, GRIP, THICK, _box  # noqa: E402
+from spotted_hyena_cub import _BITES, _SAT_KNEE, _SITS, CUB, FALL, GRIP, LONG, STICK, THICK, _box, stick_at  # noqa: E402
 from spotted_hyena_hunt import FEET, _added, rough, track  # noqa: E402
 from spotted_hyena_idle import _lowest_leg, aimed, posed, ramp, shaken  # noqa: E402
 import spotted_hyena_meet  # noqa: E402
@@ -622,6 +622,22 @@ def tug_boxes(rig):
         p, m = at(t)
         return [[vadd(p, mat_vec(m, q)) for q in _box([-half, -h, -h], [half, h, h])]]
     return boxes
+
+
+def make_stick(rig, bake):
+    """The stick's own clips, for its model spotted_hyena_stick (one box, LONG px long along x, its middle at 0): cub_stick in the cub's own frame, cub_tug
+    on the stage. The game draws it by these while the cubs' clips play, and else across the mouth of the one that holds it."""
+    alone, pulled = stick_at(rig), tug_stick(rig)
+
+    def pose(where, scale):
+        def at(t):
+            p, m = where(t)
+            return {"stick": {"position": list(p), "rotation": rot(m), "scale": scale}}
+        return at
+    return {"cub_stick": bake(rig, "cub_stick", STICK, round(STICK * 40), pose(alone, [1, 1, 1]), loop=False),
+            "cub_tug": bake(rig, "cub_tug", TUG, round(TUG * 40), pose(pulled, [CUB * TUG_LONG / LONG, CUB, CUB]), loop=False),
+            "held": bake(rig, "held", 1.0, 1, pose(lambda t: ([0, 0, 0], turn_y(0)), [1, 1, 1]), loop=False),
+            "held_long": bake(rig, "held_long", 1.0, 1, pose(lambda t: ([0, 0, 0], turn_y(0)), [TUG_LONG / LONG, 1, 1]), loop=False)}
 
 
 SCENES = {"cub_climb": (CLIMB, _climb, 1.0), "cub_tug": (TUG, _tug, CUB)}

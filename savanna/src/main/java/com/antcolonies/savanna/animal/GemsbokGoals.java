@@ -239,7 +239,7 @@ final class GemsbokGoals {
         @Nullable
         private BlockPos plant;
         private long drankDay = -1;
-        private boolean shadeTried;
+        private boolean shadeTried, calm;
 
         DayGoal(GemsbokEntity gemsbok) {
             this.gemsbok = gemsbok;
@@ -275,6 +275,7 @@ final class GemsbokGoals {
             step = PAUSE;
             timer = 40 + gemsbok.getRandom().nextInt(80);
             plant = null;
+            calm = true;
         }
 
         @Override
@@ -336,6 +337,10 @@ final class GemsbokGoals {
             long day = clock / 24000;
             switch (step) {
                 case PAUSE -> {
+                    if (calm || gemsbok.idles().asked() != null && gemsbok.tickCount % 20 == 0) {
+                        calm = false;
+                        gemsbok.idles().roll(GemsbokEntity.MOMENT_CHANCE);
+                    }
                     if (--timer > 0) {
                         return;
                     }

@@ -649,5 +649,15 @@
     }
    ]
   }
+ },
+ "soft": {
+  "chest": 1.6,
+  "hips": 2.4,
+  "neck": 1.7
+ },
+ "rides": {
+  "mane_neck": "neck",
+  "mane_chest": "chest",
+  "mane_back": "hips"
  }
 }

@@ -194,9 +194,9 @@ public class BoneMeshRenderer<T extends Entity & GeoAnimatable> extends GeoEntit
     }
 
     /** The soft joints of the model drawn now, by its body plan (2026-12-12, {@link SoftMesh}): where its boxes bend and do not hinge. */
-    private final java.util.function.Supplier<java.util.Map<String, Float>> softJoints = () -> {
+    private final java.util.function.Supplier<com.antcolonies.entity.body.BodyPlans.Soft> softJoints = () -> {
         var plan = animatable == null ? null : com.antcolonies.entity.body.BodyPlans.ofGeo(getGeoModel().getModelResource(animatable, this));
-        return plan == null ? java.util.Map.of() : plan.soft();
+        return plan == null ? com.antcolonies.entity.body.BodyPlans.Soft.NONE : plan.soft();
     };
 
     /** A bone's boxes from its ready-made faces ({@link BoneMesh}), the buried ones and those turned away from the eye left out. */

@@ -966,6 +966,7 @@ def export_all(draft=False):
     spotted_hyena_meet.into_plan(plan)
     spotted_hyena_cub.into_plan(plan)
     spotted_hyena_cub_pairs.into_plan(plan)
+    plan["soft"], plan["rides"] = dict(spotted_hyena_models.SOFT), dict(spotted_hyena_models.RIDES)
 
     bm = block_moves(
         clips, [1.0], lambda s: 16.0 / s,
@@ -984,6 +985,8 @@ def export_all(draft=False):
         "animations/entity/spotted_hyena_carcass.animation.json": carcass_data,
         "animations/entity/spotted_hyena_tug_leg.animation.json": animations(
             spotted_hyena_tug.make_leg(HyenaRig(raw_bones), _bake_clip)),
+        "animations/entity/spotted_hyena_stick.animation.json": animations(
+            spotted_hyena_cub_pairs.make_stick(HyenaRig(raw_bones), _bake_clip)),
         "body_plans/spotted_hyena.json": plan,
         "block_moves/spotted_hyena.json": bm,
     }, mod="savanna", faces=True, draft=draft)

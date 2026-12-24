@@ -118,6 +118,20 @@ class SoftBody:
                 host = w[0][0]
         return [(host, 1.0)]
 
+    def tufts(self, bone, host):
+        """A bone that rides on host: each of its boxes as (its eight rest corners, the weights all of it goes by: those of the
+        middle of its foot)."""
+        for c in self.bones[bone].get("cubes", []):
+            at, _, _ = self._box(bone, c)
+            yield [at([i, j, k]) for i in (0, 1) for j in (0, 1) for k in (0, 1)], self.riding(host, at([.5, 0, .5]))
+
+    def place_riding(self, bone, host, p, weights, world):
+        """A rest point of a riding bone posed: first where its own bone puts it on the host, then as the back there goes."""
+        (Pb, Rb), (Ph, Rh) = world(bone), world(host)
+        q = [Pb[i] + v - Ph[i] for i, v in enumerate(_mv(Rb, _sub(p, self.bones[bone]["pivot"])))]
+        on = [a + b for a, b in zip(self.bones[host]["pivot"], _mv([list(r) for r in zip(*Rh)], q))]
+        return self.place(on, weights, world)
+
     def near(self, bone, corners):
         """Whether a box with these rest corners reaches into a joint's blend."""
         for j in self.joints:
