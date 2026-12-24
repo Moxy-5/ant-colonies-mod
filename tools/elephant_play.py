@@ -16,7 +16,8 @@ hold, write the key twice. Nothing arrives at the same time: eyes first, then th
 
 Feet look after themselves. A planted foot stays on its spot of ground however the body moves; it takes a real step when its place at the
 next key is elsewhere (another place or turn, or the Act's `feet`). Far ways become a walk, back foot then front foot of a side; `walk`
-[(from, to, strides)] sets one by hand (fewer strides: longer steps). If a leg cannot reach, the body comes down until it can.
+[(from, to, strides)] sets one by hand (fewer strides: longer steps). The legs are pillars: the body rides as high as they allow, a foot that must
+reach tips onto its toes or heel. Only an Act's `down` folds the knees, and fast: 2 pixels are 20 degrees, 4 are 35. check() names bent knees.
 
 more(t): numbers added to any of Act's own, for breath, sway, nods, sobs: {'roll': 2, 'head': (3, 0, 0), 'ears': (5, 0, 0)}.
 trunks: [(seconds, trunk, on)] more places for the trunk's tip between the keys. on: 'mouth', 'brow', 'between', 'back', 'rump', 'crown',
@@ -102,9 +103,7 @@ class Play(ea.Act):
             now['shut'] = [max(0.0, min(1.0, s)) for s in now['shut']]
             now['jaw'] = [max(0.0, now['jaw'][0])]
             if self.falls:
-                x = max(0.0, min(len(self.falls) - 1.001, t * 15))
-                i = int(x)
-                now['down'] = [now['down'][0] + self.falls[i] + (self.falls[i + 1] - self.falls[i]) * (x - i)]
+                now['down'] = [now['down'][0] + self.fallen(t)[0]]
             self.known_v[t] = now
         return self.known_v[t]
 
@@ -182,8 +181,8 @@ class Play(ea.Act):
 
     def feet(self, t):
         x, z, turned = self.place(t)
-        out = {}
-        for leg in ea.LEGS:
+        out, rolls = {}, self.fallen(t)[1:] if self.falls else (0, 0, 0, 0)
+        for leg, roll in zip(ea.LEGS, rolls):
             p, high = self.first[leg], flowing([(k[0], [k[3].steps.get(leg, (0, 0, 0))[2]]) for k in self.keys], t)[0] * self.size
             for up, land, a, b in self.moves[leg]:
                 if t >= land:
@@ -192,10 +191,12 @@ class Play(ea.Act):
                     f = (t - up) / (land - up)
                     g = smooth(f)
                     p = (a[0] + (b[0] - a[0]) * g, a[1] + (b[1] - a[1]) * g)
-                    high = max(high, (3 + 8 * min(1, math.dist(a, b) / 30 / self.size)) * self.size * math.sin(math.pi * f ** .85))
+                    high = max(high, (2.5 + 4 * min(1, math.dist(a, b) / 30 / self.size)) * self.size * math.sin(math.pi * f ** .85))
+                    roll += 16 * math.sin(math.pi * f) * (1 - f)       # (the toes leave the ground last)
                     break
             own = mat_vec(turn_y(-turned), [p[0] - x, 0, p[1] - z])
-            out[leg] = (own[2] - self.rest[leg][1], high, own[0] - self.rest[leg][0])
+            _, up, along = self.tipped(roll)
+            out[leg] = (own[2] - self.rest[leg][1] + along, high + up, own[0] - self.rest[leg][0], roll)
         return out
 
     def gait(self, t):
@@ -204,34 +205,66 @@ class Play(ea.Act):
             if t0 < t < t1:
                 e = smooth((t - t0) / .4) * smooth((t1 - t) / .4) * min(1, .9 / T + .25)
                 q = 2 * math.pi * (t - t0) / T
-                return {'roll': 1.7 * e * math.sin(q - .6), 'side': 1.4 * e * math.sin(q - .6), 'down': .9 * e * math.cos(2 * q), 'pitch': .7 * e * math.sin(2 * q),
+                return {'roll': 1.7 * e * math.sin(q - .6), 'side': 1.4 * e * math.sin(q - .6), 'down': .3 * e * math.cos(2 * q), 'pitch': .7 * e * math.sin(2 * q),
                         'hips': (0, 2.6 * e * math.sin(q), 1.5 * e * math.sin(q - .6)), 'chest': (0, -2.2 * e * math.sin(q), 0),
                         'head': (2.4 * e * math.sin(2 * q - 1.2), 0, 0), 'neck': (1.4 * e * math.sin(2 * q - .8), 0, 0), 'tail': (0, 9 * e * math.sin(q - 1), 0),
                         'swing': (1.6 * e * math.sin(2 * q - 2), 1.5 * e * math.sin(q - 1))}
         return {}
 
     def let_down(self, el):
-        """The body comes down where a leg could not reach: how far, fifteen times a second."""
-        n = math.ceil(self.length * 15) + 2
-        need = []
+        """An elephant's legs are pillars (the user, 2026-12-23: "careful with the legs bending"). Fifteen times a second: how high the body can
+        ride on them, and how far each foot that must reach tips onto its toes (or its heel) so that the others need not fold."""
+        n, legs = math.ceil(self.length * 15) + 2, ea.LEGS
+        idle = el.idle.pose(0)
+        full, high, tips = {}, [], []
+        for leg in legs:
+            full[leg] = math.dist(self.joint(el, idle, f'leg_{leg}_1'), self.joint(el, idle, f'leg_{leg}_foot'))
         for i in range(n):
-            t, deep = min(self.length, i / 15), 0.0
-            while deep < 11 and max(_off(el, self, t).values()) > .7:
-                deep += .7
-                self.falls = [deep] * n
-                self.forget(el, t)
-            self.falls = None
-            self.forget(el, t)
-            need.append(deep)
-        high = [max(need[max(0, i - 2):i + 3]) for i in range(n)]
-        self.falls = [sum(high[max(0, min(n - 1, i + k))] for k in range(-2, 3)) / 5 for i in range(n)]
+            t = min(self.length, i / 15)
+            pose, want, room = el.bare(self, t), self.feet(t), {}
+            idle = el.idle.pose(round(t * 360) / 360 % el.idle.length)
+            sunk = self.value(t)['down'][0] * self.size
+            for leg in legs:
+                back, up, side, _ = want[leg]
+                if up < 1:
+                    hip, foot = self.joint(el, pose, f'leg_{leg}_1'), vadd(self.joint(el, idle, f'leg_{leg}_foot'), [side, up, back])
+                    room[leg] = (hip[0], hip[1] + sunk, hip[2]), foot, foot[1] + math.sqrt(max(0, full[leg] ** 2 - (hip[0] - foot[0]) ** 2 - (hip[2] - foot[2]) ** 2)) - hip[1] - sunk
+            least = min((r[2] for r in room.values()), default=0)
+            high.append(min(least + 2.2 * self.size, sum(r[2] for r in room.values()) / max(1, len(room))))
+            tips.append(room)
+        def even(row, k=2):                                        # noqa: E306
+            return [sum(row[max(0, min(n - 1, i + j))] for j in range(-k, k + 1)) / (2 * k + 1) for i in range(n)]
+        high = even([min(high[max(0, i - 1):i + 2]) for i in range(n)])
+        rolls = {leg: [0.0] * n for leg in legs}
+        for i, room in enumerate(tips):
+            sunk = self.value(min(self.length, i / 15))['down'][0] * self.size
+            for leg, (hip, foot, _) in room.items():
+                hip = (hip[0], hip[1] - sunk + high[i], hip[2])
+                sign = 1 if foot[2] > hip[2] else -1               # behind it: onto its toes; ahead: onto its heel
+                for r in range(0, 31, 2):
+                    if math.dist(hip, vadd(foot, self.tipped(sign * r))) <= full[leg] + .3 * self.size:
+                        break
+                rolls[leg][i] = float(sign * r)
+        self.falls = [(-h / self.size, *(row[i] for row in (even(rolls[leg], 1) for leg in legs))) for i, h in enumerate(high)]
         self.known_v.clear()
+        for k in [k for k in el.bodies if k[0] is self]:
+            del el.bodies[k]
         return self.falls
 
-    def forget(self, el, t):
-        t = round(t * 360) / 360
-        self.known_v.pop(t, None)
-        el.bodies.pop((self, t), None)
+    def joint(self, el, pose, bone):
+        R, T = el.frame(pose, bone)
+        return vadd(mat_vec(R, el.piv[bone]), T)
+
+    def tipped(self, roll):
+        """How far the ankle moves when the foot tips about its toes (+) or its heel (-): [0, up, back]."""
+        a, (far, tall) = math.radians(abs(roll)), (6.0 * self.size, 6.2 * self.size)
+        up, along = tall * math.cos(a) + far * math.sin(a) - tall, far * math.cos(a) - tall * math.sin(a) - far
+        return [0, up, along if roll > 0 else -along]
+
+    def fallen(self, t):
+        x = max(0.0, min(len(self.falls) - 1.001, t * 15))
+        i = int(x)
+        return [a + (b - a) * (x - i) for a, b in zip(self.falls[i], self.falls[i + 1])]
 
     # a place on the other one, in this one's own frame
     def mark(self, el, name, t):
@@ -261,7 +294,7 @@ def _off(el, play, t):
     for leg in ea.LEGS:
         f = f'leg_{leg}_foot'
         (R, T), (R0, T0) = el.frame(pose, f), el.frame(idle, f)
-        back, up, side = want[leg]
+        back, up, side, _ = want[leg]
         out[leg] = math.dist(vadd(mat_vec(R, el.piv[f]), T), vadd(vadd(mat_vec(R0, el.piv[f]), T0), [side, up, back]))
     return out
 
@@ -440,10 +473,12 @@ def _kind(b):
 
 def _look(job):
     cast, known, times, least = job
-    pair, cuts, feet = ready(cast, known), [], []
+    pair, cuts, feet, knees = ready(cast, known), [], [], []
     for t in times:
         for i, (el, p) in enumerate(pair):
             feet += [(round(v, 1), i, leg, round(t, 2)) for leg, v in _off(el, p, t).items() if v > 1.2]
+            pose, idle, want = el.bare(p, t), el.idle.pose(0), p.feet(t)
+            knees += [(round(b), i, leg, round(t, 2)) for leg in ea.LEGS for b in [pose[f'leg_{leg}_2'][0][0] - idle[f'leg_{leg}_2'][0][0]] if b > 26 and want[leg][1] < 2.5 * p.size]
         sets = [[(n, cs, [min(p[i] for p in cs) for i in range(3)], [max(p[i] for p in cs) for i in range(3)]) for n, cs, _ in b] for b in _boxes(pair, t)]
         jobs = [(f'{i + 1} own', [x for x in s if x[0] in ('trunk_4', 'trunk_5', 'trunk_6', 'trunk_7')], [x for x in s if _kind(x[0]) in ('tusk', 'leg') or x[0] in ('chest', 'body')])
                 for i, s in enumerate(sets)]
@@ -460,7 +495,7 @@ def _look(job):
                         if k > least and k > worst.get(key, 0):
                             worst[key] = k
             cuts += [(round(k, 1), *key, round(t, 2)) for key, k in worst.items()]
-    return cuts, feet
+    return cuts, feet, knees
 
 
 def check(cast, step=.1, least=1.5, start=0.0, end=None, quick=True):
@@ -471,14 +506,16 @@ def check(cast, step=.1, least=1.5, start=0.0, end=None, quick=True):
     with ProcessPoolExecutor(WORKERS) as pool:
         known = prepared(cast, pool, quick)
         got = list(pool.map(_look, [(cast, known, times[k::WORKERS], least) for k in range(WORKERS)]))
-    cuts, feet = {}, {}
-    for c, f in got:
+    cuts, feet, knees = {}, {}, {}
+    for c, f, b in got:
+        for k, i, leg, t in b:
+            knees.setdefault((i + 1, leg), []).append((k, t))
         for k, *key, t in c:
             cuts.setdefault(tuple(key), []).append((k, t))
         for k, i, leg, t in f:
             feet.setdefault((i + 1, leg), []).append((k, t))
-    for name, rows in (('CUTS', cuts), ('FEET OFF', feet)):
+    for name, rows in (('CUTS in pixels', cuts), ('FEET OFF in pixels', feet), ('BENT KNEES of standing legs (degrees more than at ease)', knees)):
         print(name if rows else name + ': none')
         for key, v in sorted(rows.items(), key=lambda kv: -max(kv[1])[0]):
-            print(f'  {" / ".join(map(str, key))}: {max(v)[0]} px at {max(v)[1]} s; {len(v)} of {len(times)} moments, {min(t for _, t in v)} to {max(t for _, t in v)} s')
-    print('let down at most', [round(max(f), 1) for f, _ in known], f'({time.time() - began:.0f} s)')
+            print(f'  {" / ".join(map(str, key))}: {max(v)[0]} at {max(v)[1]} s; {len(v)} of {len(times)} moments, {min(t for _, t in v)} to {max(t for _, t in v)} s')
+    print('body lower than at ease by up to', [round(max(r[0] for r in f), 1) for f, _ in known], f'({time.time() - began:.0f} s)')

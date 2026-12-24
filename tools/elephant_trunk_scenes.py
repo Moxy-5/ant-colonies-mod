@@ -126,8 +126,8 @@ class Elephant:
             self.bodies[scene, t] = pose
         return dict(self.bodies[scene, t])
 
-    def plant(self, pose, idle, leg, back=0.0, up=0.0, side=0.0):
-        """Bends a leg so that its foot stands where the idle clip has it (and so far off), flat."""
+    def plant(self, pose, idle, leg, back=0.0, up=0.0, side=0.0, roll=0.0):
+        """Bends a leg so that its foot stands where the idle clip has it (and so far off), flat, or tipped by `roll` degrees (+ onto its toes)."""
         a, b, f = (f'leg_{leg}_{n}' for n in ('1', '2', 'foot'))
         FR, FT = self.frame(idle, f)
         want = vadd(vadd(mat_vec(FR, self.piv[f]), FT), [side, up, back])
@@ -162,7 +162,7 @@ class Elephant:
         for n, d in zip((a, b), x):
             r, p, s = base[n]
             pose[n] = ((r[0] + d, r[1], r[2] + (out[0] if n == a else 0)), p, s)
-        pose[f] = (tuple(rot(mat_mul(transpose(at(x)[0]), FR))), *base[f][1:])
+        pose[f] = (tuple(rot(mat_mul(transpose(at(x)[0]), mat_mul(euler((roll, 0, 0)), FR) if roll else FR))), *base[f][1:])
 
     def key_now(self, scene, j, t):
         """The trunk's 42 numbers for key j, worked out for where the head is at t."""
