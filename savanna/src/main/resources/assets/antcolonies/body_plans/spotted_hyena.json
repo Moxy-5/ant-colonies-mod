@@ -203,7 +203,10 @@
     "r1"
    ],
    "cub_climb_b": "*",
-   "cub_tug_b": "*"
+   "cub_tug_b": [
+    "l1",
+    "r1"
+   ]
   },
   "body_bones": [
    "chest",

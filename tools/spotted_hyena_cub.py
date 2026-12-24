@@ -77,7 +77,8 @@ def cub_shy(rig):
 # of it leans, a little back, further, and over it goes on its side, softly, legs out. That wakes it. Up at once, and a look round: did anybody see that?
 DOZE = 7.7
 _SITS = dict(at=[0, -4.4, 1.6], body=[-34, 0, 0], chest=[14, 0, 0], hips=[-8, 0, 0], neck=[13, 0, 0], head=[0, 0, 0], tail=[70, 24, 14])
-_LIES = dict(at=[10.4, -9.4, .6], body=[0, 0, 88], chest=[4, 0, 0], hips=[-6, 0, 0], neck=[12, -26, 0], head=[16, 0, 86], jaw=2, ear_back=10, hackle=-.4, tail=[34, 4, 0], sway=[-30, 0, 6])
+# (its chin is on its chest: laid back, the head would bare the red of its throat)
+_LIES = dict(at=[10.4, -9.4, .6], body=[0, 0, 88], chest=[4, 0, 0], hips=[-6, 0, 0], neck=[16, -26, 0], head=[8, 38, 86], jaw=-2, ear_back=10, hackle=-.4, tail=[34, 4, 0], sway=[-30, 0, 6])
 
 
 def _of(pose, **kw):
@@ -97,13 +98,13 @@ _DOZE = [
     (2.50, _of(_SITS, chest=[12, 0, 0], neck=[4, 0, 0], head=[-4, 0, 0], ear_back=-14)),
     (3.20, _of(_SITS, at=[.7, -4.8, 1.2], body=[-31, 0, 7], chest=[17, 0, 3], neck=[30, 0, 0], head=[32, 0, 20], ear_back=6, ear_l=22, ear_r=-20, tail=[62, 26, 16])),
     (3.42, _of(_SITS, at=[.5, -4.7, 1.2], body=[-31, 0, 5], chest=[17, 0, 2], neck=[28, 0, 0], head=[28, 0, 14], ear_back=6, ear_l=24, ear_r=-22, tail=[62, 26, 16])),
-    (3.90, _of(_SITS, at=[1.9, -5.3, 1.0], body=[-28, 0, 21], chest=[19, 0, 6], neck=[36, 0, 0], head=[38, 0, 44], ear_back=8, ear_l=28, ear_r=-28, tail=[60, 26, 16])),
-    (4.18, _of(_LIES, at=[9.9, -8.8, .8], body=[-4, 0, 86], neck=[14, -20, 0], head=[16, 0, 78])),
+    (3.90, _of(_SITS, at=[1.9, -5.3, 1.0], body=[-28, 0, 21], chest=[19, 0, 6], neck=[36, 0, 0], head=[42, 20, 34], ear_back=8, ear_l=28, ear_r=-28, tail=[60, 26, 16])),
+    (4.18, _of(_LIES, at=[9.9, -8.8, .8], body=[-4, 0, 86], neck=[16, -20, 0], head=[12, 30, 78])),
     (4.27, _LIES),
     (4.95, _LIES),
     (5.03, _of(_LIES, ear_back=-16)),                        # ...?
-    (5.16, _of(_LIES, neck=[-2, 2, -10], head=[-6, 0, 42], ear_back=-16, tail=[46, 4, 0], sway=[-12, 0, 0])),
-    (5.28, _of(_LIES, neck=[-4, 4, -14], head=[-4, 0, 36], ear_back=-16, tail=[48, 4, 0], sway=[0, 0, 0])),
+    (5.16, _of(_LIES, neck=[8, 2, -10], head=[4, 26, 46], ear_back=-16, tail=[46, 4, 0], sway=[-12, 0, 0])),
+    (5.28, _of(_LIES, neck=[4, 4, -14], head=[6, 14, 36], jaw=0, ear_back=-16, tail=[48, 4, 0], sway=[0, 0, 0])),
     (5.48, dict(at=[5.4, -5.9, .2], body=[0, 0, 52], chest=[0, 0, -4], hips=[-2, 0, -9], neck=[4, 0, 0], head=[2, 0, 18], ear_back=4, hackle=-.3, tail=[48, 10, 6])),
     (5.66, dict(at=[.6, -6.0, .3], body=[-2, 0, 7], chest=[0, 0, 0], hips=[-3, 0, -3], neck=[8, 0, 0], head=[4, 0, 2], ear_back=2, hackle=-.1, tail=[44, 14, 8])),
     (5.86, dict(at=[0, -4.4, .8], body=[-13, 0, 0], hips=[-5, 0, 0], neck=[6, 0, 0], head=[0, 0, 0], tail=[48, 14, 8])),

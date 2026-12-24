@@ -323,10 +323,10 @@ SCENES = {"greet": (GREET, _greet, 1.0), "pester": (PESTER, _pester, CUB)}
 
 
 # --- into the maker ------------------------------------------------------------------------------------------------------
-def make(rig, bake):
+def make(rig, bake, scenes=None):
     """{name: clip} of the duets' parts; bake is the maker's _bake_clip."""
     out = {}
-    for n, (long, scene, size) in SCENES.items():
+    for n, (long, scene, _) in (scenes or SCENES).items():
         both, known = scene(rig), {}
 
         def at(t, i, both=both, known=known):
