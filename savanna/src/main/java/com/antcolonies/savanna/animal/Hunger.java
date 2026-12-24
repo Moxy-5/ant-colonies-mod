@@ -88,4 +88,13 @@ public final class Hunger {
     public String about(long now) {
         return mood(now) + String.format(java.util.Locale.ROOT, " %.2f", food(now));
     }
+
+    /**
+     * Whether a player put it down (a spawn egg, {@code /summon}, a dispenser): such a hunter starts starving, whichever kind it
+     * is, so that it goes hunting at once (the user, 2026-12-23: easier to test). What the world sends starts as it did.
+     */
+    static boolean byHand(net.minecraft.world.entity.MobSpawnType how) {
+        return how == net.minecraft.world.entity.MobSpawnType.SPAWN_EGG || how == net.minecraft.world.entity.MobSpawnType.COMMAND
+                || how == net.minecraft.world.entity.MobSpawnType.DISPENSER;
+    }
 }

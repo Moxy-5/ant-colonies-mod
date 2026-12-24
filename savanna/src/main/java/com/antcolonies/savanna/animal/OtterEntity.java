@@ -1064,6 +1064,9 @@ public class OtterEntity extends PathfinderMob implements GeoEntity, HasLife, Du
             }
         }
         life.setUp(world && life.spawnsYoung(level.getRandom()), level.getRandom());
+        if (Hunger.byHand(spawnType)) {
+            makeHungry();
+        }
         return out;
     }
 

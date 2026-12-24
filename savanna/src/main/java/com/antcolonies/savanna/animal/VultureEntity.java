@@ -477,6 +477,8 @@ public class VultureEntity extends PathfinderMob implements GeoEntity, com.antco
         setCoat(coat < RARE_SHARE ? COAT_BLEACHED : coat < RARE_SHARE * 2.0F ? COAT_GRIFFON : COAT_CRIMSON);
         if (spawnType == MobSpawnType.NATURAL || spawnType == MobSpawnType.CHUNK_GENERATION) {
             hunger.set(level.getLevel().getGameTime(), 0.15F + 0.55F * level.getRandom().nextFloat());
+        } else if (Hunger.byHand(spawnType)) {
+            hunger.set(level.getLevel().getGameTime(), Hunger.Mood.STARVING);
         }
         return out;
     }

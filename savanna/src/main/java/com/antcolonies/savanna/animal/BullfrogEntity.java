@@ -562,6 +562,9 @@ public class BullfrogEntity extends Animal implements GeoEntity, HasLife {
             boolean water = level.getFluidState(BlockPos.containing(getX(), top - 1, getZ())).is(FluidTags.WATER);
             setPos(getX(), water ? top - 0.4 : top, getZ());
         }
+        if (Hunger.byHand(spawnType)) {
+            makeHungry();
+        }
         return out;
     }
 

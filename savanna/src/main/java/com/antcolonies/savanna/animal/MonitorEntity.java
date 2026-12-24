@@ -1050,6 +1050,9 @@ public class MonitorEntity extends PathfinderMob implements GeoEntity, HasLife {
         }
         life.setUp(false, level.getRandom());
         refresh();
+        if (Hunger.byHand(spawnType)) {
+            makeHungry();
+        }
         return out;
     }
 

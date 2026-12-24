@@ -303,6 +303,8 @@ public class SpottedHyenaTests {
         saved.putLong("HungryAt", 0L);
         loaded.load(saved);
         helper.assertTrue(loaded.foodForTests(0) == start, "a hungry one in an old save loaded with " + loaded.foodForTests(0));
+        loaded.finalizeSpawn(helper.getLevel(), helper.getLevel().getCurrentDifficultyAt(loaded.blockPosition()), net.minecraft.world.entity.MobSpawnType.COMMAND, null);
+        helper.assertTrue(loaded.foodForTests(0) <= 0.1F, "a summoned one is not starving: " + loaded.foodForTests(0));
         helper.succeed();
     }
 

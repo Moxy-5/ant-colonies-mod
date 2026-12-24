@@ -1296,8 +1296,8 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
         life.setUp(false, level.getRandom());
         life.apply();
         rollCoat(level.getRandom());
-        hunt.hunger.set(level().getGameTime(), Hunger.Mood.HUNGRY);   // one from an egg or a summon is hungry (a hunt can be set up at once); the world's prides roll theirs
-        ambush.eager = spawnType == MobSpawnType.SPAWN_EGG || spawnType == MobSpawnType.COMMAND || spawnType == MobSpawnType.DISPENSER;
+        ambush.eager = Hunger.byHand(spawnType);
+        hunt.hunger.set(level().getGameTime(), ambush.eager ? Hunger.Mood.STARVING : Hunger.Mood.HUNGRY);   // (a hunt can be set up at once); the world's prides roll theirs
         return out;
     }
 
