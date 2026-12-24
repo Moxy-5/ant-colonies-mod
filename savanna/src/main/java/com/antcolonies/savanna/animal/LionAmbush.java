@@ -136,6 +136,15 @@ final class LionAmbush {
             return step == Step.CATCH;
         }
 
+        /** Out after one now (not yet panting by it), and whether she has sprung. */
+        boolean hunts() {
+            return on() && step != Step.PANT;
+        }
+
+        boolean sprung() {
+            return step == Step.RUSH || step == Step.CATCH || step == Step.DOWN;
+        }
+
         private boolean stalks() {
             return step == Step.NEAR || step == Step.CREEP;
         }

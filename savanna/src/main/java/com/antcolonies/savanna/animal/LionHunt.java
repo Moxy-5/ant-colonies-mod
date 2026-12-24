@@ -37,7 +37,7 @@ import net.minecraft.world.phys.Vec3;
  * weak and the small first, an impala ({@link LionAmbush}) before a healthy grown buffalo, and that one only with
  * lionesses enough or starving ({@link #mayTake}). A try under way runs to its own end, by its stages' deadlines
  * (2026-12-21, BUGS 694: the hour's end cut most hunts off in their creep). Her lionesses join; the male and the cubs lie
- * where they are until a kill calls them or the try ends.</li>
+ * where they are and watch ({@code watchHunt}) until a kill calls them or the try ends.</li>
  * <li><b>SEEK</b>: hungry with nothing near, she walks to the nearest buffalo or impala she may take, up to 400 blocks off
  * ({@link PreySearch}), her lionesses after her in file; the male and the cubs stay behind, and come to a kill far off by
  * themselves once they are hungry ({@link #FAR_KILL}). The way home is their day's. Not saved: loaded, she looks again.</li>
@@ -80,6 +80,14 @@ public final class LionHunt {
     static final float WEAK = 0.5F;
     /** After a try, whatever came of it, the pride rests this long before the next (ticks; one fresh from an egg, after an impala, less: {@link LionAmbush}). */
     static final int REST_BETWEEN = 3500;
+    /**
+     * Those who stay watch a mate that hunts this near (blocks); each sees her a little later than the last (ticks); it turns
+     * after her once she is this far round (degrees), then not again for so long (ticks). The male glances so long, each so
+     * often (ticks).
+     */
+    static final double WATCHES = 64.0;
+    static final float TURNS_FROM = 50.0F;
+    static final int NOTICES_IN = 12, TURN_REST = 160, MALE_GLANCE = 120, MALE_LOOKS = 500;
     /** Out seeking: she has found its place this near the prey (blocks: before a standing impala notices a lion, at 32). */
     static final double SEEK_NEAR = 40.0;
     /** Her lionesses follow this far behind her, this much more by rank; with one this far behind she slows to a walk (blocks). */
@@ -832,6 +840,7 @@ public final class LionHunt {
                 l.setDoing(LionEntity.CALM);
             }
             s.holding = false;
+            l.watch(null);
             toKill.reset();
         }
 
@@ -1202,6 +1211,9 @@ public final class LionHunt {
                 backOff();
                 return;
             }
+            if (s.stage != Stage.WAIT) {
+                l.watch(null);
+            }
             switch (s.stage) {
                 case SEEK -> walkOut(now);
                 case SPREAD -> spread(now);
@@ -1210,9 +1222,10 @@ public final class LionHunt {
                 case WAIT -> {
                     if (s.killAt != null) {
                         l.getNavigation().stop();
+                        l.watch(null);
                         standUp();
                     } else {
-                        lieDown();
+                        watchHunt(now);
                     }
                 }
                 case FEAST -> feast(now);
@@ -1736,7 +1749,67 @@ public final class LionHunt {
             return s.struck && l.settle != null && l.settle.missed();
         }
 
-        // WAIT: the male and the cubs lie where they are while the lionesses hunt
+        // WAIT: those who stay watch her hunt
+
+        /** The mate it watches, when it saw her begin, when it may turn again after her, and whether it is turning now. */
+        @Nullable
+        private LionEntity her;
+        private int sawHer, turnAgain;
+        private boolean turning;
+
+        /**
+         * The family watches (2026-12-23, the user): one by one their heads come up and follow the mate that hunts near; one
+         * lying turned from her gets up, turns and settles again, a cub sitting, the others mostly lying. The male only
+         * glances, and dozes between. When she springs all are on their feet. None hunting in sight: it lies where it is.
+         */
+        private void watchHunt(int now) {
+            if (now % 10 == 0 || her != null && !her.isAlive()) {
+                LionEntity hunter = hunterNear();
+                if (hunter != her) {
+                    her = hunter;
+                    sawHer = now;
+                    turnAgain = now;
+                    turning = false;
+                }
+            }
+            int seen = now - sawHer - NOTICES_IN * (1 + l.getId() % 8);
+            boolean sprung = her != null && (her.hunt.stage == Stage.FIGHT || her.ambush.sprung());
+            boolean dozes = l.form() == LionEntity.Form.MALE && !sprung && seen % MALE_LOOKS >= MALE_GLANCE;
+            if (her == null || seen < 0 && !sprung || dozes) {
+                l.watch(null);
+                turning = false;
+                lieDown();
+                return;
+            }
+            l.watch(her);
+            l.getNavigation().stop();
+            float to = (float) (Mth.atan2(her.getZ() - l.getZ(), her.getX() - l.getX()) * Mth.RAD_TO_DEG) - 90.0F;
+            if (sprung || turning || now >= turnAgain && Math.abs(Mth.wrapDegrees(to - l.yBodyRot)) > TURNS_FROM) {
+                turning = !sprung;
+                if (onFeet() && l.faceYaw(to, 5.0F) && turning) {
+                    turning = false;
+                    turnAgain = now + TURN_REST;
+                }
+                return;
+            }
+            byte d = l.doing();
+            if (d == LionEntity.CALM || d == LionEntity.MOOD_FLEHMEN || d == LionEntity.MOOD_ALERT) {
+                l.toward(l.isCub() || l.form() == LionEntity.Form.LIONESS && l.getId() % 4 == 0 ? LionEntity.SIT : LionEntity.REST);
+            }
+        }
+
+        /** The mate that hunts now, near enough to watch (its nearest that ambushes, else the leader of the pride's hunt), or null. */
+        @Nullable
+        private LionEntity hunterNear() {
+            LionEntity leader = leader(l);
+            for (LionEntity m : l.mates()) {
+                if (m != l && m.isAlive() && (m.ambush.hunts() || m == leader && m.hunt.hunting()) && m.distanceTo(l) <= WATCHES) {
+                    return m;
+                }
+            }
+            return null;
+        }
+
         private void lieDown() {
             l.getNavigation().stop();
             byte d = l.doing();

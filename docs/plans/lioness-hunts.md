@@ -25,6 +25,10 @@
 - **Measured** with a free, grazing herd of seven on flat ground, 24 hunts each: the scene played in 0 before, 21 after, 17 to 44 seconds into
   her creep. On real land (`docs/soaks/wild-count-2026-12-23-after-sneak.txt`, four worlds, 6 days): 11 hunts, 6 in the scene, 4 killed after a rush, 1 lost. What had kept it away most: a grazing impala counts as "down" (`ImpalaEntity.down`), so she passed over every one with its head
   in the grass.
+- **The family watches** (23 December, the user; `LionHunt.watchHunt`, for the pride's buffalo hunts too): those who stay, within 64 blocks,
+  lift their heads one by one and follow her; one turned over 50 degrees from her gets up, turns and settles again. Cubs sit or lie, curious;
+  the male glances 6 s in every 25 and dozes. When she springs all are on their feet. With a male and three cubs by the herd: 23 of 24 hunts
+  in the scene (9 before the impala took a rustle for nearer than the lions they were staring at).
 - **The end:** the impala becomes its body in `dead_limp` (`RemainsEntity.LIMP`), her pride's own; she pants 10 s, then all feed on it by the
   buffalo feast's code. Its feeding spots: `spots` in `body_plans/impala.json` (4; checked offline, bodies 1.2 px into each other at most for a
   lioness). The first bite changes it to Neon's opened body, made for `dead`: the neck straightens a little at that moment.

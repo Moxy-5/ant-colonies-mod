@@ -424,7 +424,7 @@ final class ImpalaGoals {
             if (!i.standUp()) {
                 return;
             }
-            Vec3 at = i.wary != null ? i.wary.position() : i.rustle() != null ? i.rustle() : i.fright != null && i.fright.isAlive() ? i.fright.position() : i.frightFrom;
+            Vec3 at = i.rustle() != null ? i.rustle() : i.wary != null ? i.wary.position() : i.fright != null && i.fright.isAlive() ? i.fright.position() : i.frightFrom;
             if (at != null) {
                 i.getLookControl().setLookAt(at.x, at.y + 1.0, at.z, 30.0F, 30.0F);   // its body turns to face it, a little at a time
             }
