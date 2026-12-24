@@ -21,8 +21,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * A driver ant that carries the dug soil out: she packs a load from the pile behind a digger with jaws and front legs, backs
- * off, turns, takes it up the slope and lets it go at the foot of the heap round the tree, where it is lowest. One that is
+ * A driver ant that carries the dug soil out: she scoops a load together from the soil behind a digger, hug by hug, takes it in
+ * her jaws ({@link DriverScoop}), backs off, turns, takes it up the slope and lets it go at the foot of the heap round the tree, where it is lowest. One that is
  * met with a load in her jaws (a reload, a fright) goes on with it.
  */
 public final class DriverHaulGoal extends Goal {
@@ -33,8 +33,8 @@ public final class DriverHaulGoal extends Goal {
     private static final int WALK_MOST = 1200, STEP_MOST = 160;
     /** No place at the heap: she asks again after so many ticks, so many times. */
     private static final int ASK_AGAIN = 40, ASKS = 6;
-    /** From the middle of the pile to hers while she packs it, for a medium one (the film: 2.9 pixels); and her steps (blocks a tick). */
-    private static final double FROM_PILE = 0.18, STEP = 0.028;
+    /** Her steps (blocks a tick), and how much quicker than others one comes who was called. */
+    private static final double STEP = 0.028, HURRIES = 1.3;
 
     private final DriverAntEntity ant;
     @Nullable
@@ -49,7 +49,8 @@ public final class DriverHaulGoal extends Goal {
     private BlockPos cameFrom;
     private Do now = Do.WALK;
     private int asked, ticks, momentAt, endsAt;
-    private boolean done, over;
+    private int[] hugs = {};
+    private boolean done, over, called;
     private Vec3 stand = Vec3.ZERO;
     private float yaw;
 
@@ -111,6 +112,8 @@ public final class DriverHaulGoal extends Goal {
             toHeap((ServerLevel) ant.level());
         } else {
             go(Do.WALK);
+            DriverScoop.Comer hers = pile.comer(ant.getUUID());
+            called = hers != null && hers.called;
             toPile();
         }
     }
@@ -120,7 +123,7 @@ public final class DriverHaulGoal extends Goal {
         ant.getNavigator().stop();
         if (home != null) {
             if (pile != null) {
-                home.givesUp(pile, ant);
+                home.givesUp((ServerLevel) ant.level(), pile, ant);
             }
             if (ant.getCarriedBlock() == null) {
                 home.carriesNoMore(ant);
@@ -146,7 +149,7 @@ public final class DriverHaulGoal extends Goal {
 
     private void toPile() {
         BlockPos cell = cellOf(pile);
-        if (!ant.getNavigator().moveTo(cell, 1.0) && !near(cell)) {
+        if (!ant.getNavigator().moveTo(cell, called ? HURRIES : 1.0) && !near(cell)) {
             home.outOfReach((ServerLevel) ant.level(), ant, pile);
             over = true;
         }
@@ -178,25 +181,27 @@ public final class DriverHaulGoal extends Goal {
                     if (ant.getNavigator().isDone()) {
                         toPile();
                     } else {
-                        home.stillComing(level, pile);
+                        home.stillComing(level, pile, ant);
                     }
                 }
             }
             case STEP -> {
-                double from = FROM_PILE * (ant.build() == DriverAntEntity.Build.SMALL ? 0.6 : ant.build() == DriverAntEntity.Build.SOLDIER ? 1.5 : 1.0);
-                DriverFace.Loading loading = DriverFace.loading(home.plan(), pile.at, pile.half, DriverFace.facing(home.job(pile.job)).toYRot(), from);
-                stand = loading.stand();
-                yaw = loading.yaw();
-                if (pile.cubes <= 0) {
+                DriverScoop.Comer hers = pile.comer(ant.getUUID());
+                if (hers.stand == null) {
+                    float wall = DriverScoop.wall(home.job(pile.job));
+                    DriverFace.Loading loading = DriverScoop.spot(level, home.plan(), pile.dirt, ant, wall, home.inTheWay(level, pile, ant));
+                    loading = loading == null ? DriverFace.loading(home.plan(), pile.at, pile.half, wall, DriverScoop.from(ant)) : loading;
+                    hers.stand = stand = loading.stand();
+                    yaw = loading.yaw();
+                }
+                if (pile.lying() <= 0) {
                     over = true;
                 } else if (DriverStep.walk(ant, stand, yaw, STEP, false)) {
-                    endsAt = Math.max(1, ant.act("load"));
-                    momentAt = DriverClips.at(ant, DriverClips.Moment.LOAD_UP);
-                    if (endsAt == 1) {              // (a soldier has no such clip: she only takes it)
-                        endsAt = 12;
-                        momentAt = 6;
-                    }
+                    endsAt = Math.max(1, ant.act(DriverScoop.clip(ant)));
+                    momentAt = DriverScoop.liftsAt(ant);
+                    hugs = DriverScoop.hugs(ant);
                     done = false;
+                    home.stillComing(level, pile, ant);
                     go(Do.PACK);
                 } else if (ticks > STEP_MOST) {
                     over = true;
@@ -204,6 +209,15 @@ public final class DriverHaulGoal extends Goal {
             }
             case PACK -> {
                 DriverStep.toward(ant, stand, 0.004);
+                for (int i = 0; i < hugs.length && !done; i++) {
+                    if (ticks == hugs[i]) {
+                        int load = pile.comer(ant.getUUID()).load;
+                        Vec3 before = stand.add(Vec3.directionFromRotation(0, yaw).scale(DriverScoop.from(ant)));
+                        if (home.scoops(level, pile, ant, Math.round((i + 1.0F) * load / hugs.length), before)) {
+                            level.playSound(null, before.x, before.y, before.z, pile.soil.getSoundType().getHitSound(), SoundSource.BLOCKS, 0.05F, 1.5F + 0.2F * ant.getRandom().nextFloat());
+                        }
+                    }
+                }
                 if (!done && ticks >= momentAt) {
                     done = true;
                     BlockState soil = pile.soil;

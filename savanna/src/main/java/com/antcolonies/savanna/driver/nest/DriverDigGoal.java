@@ -21,18 +21,21 @@ import net.minecraft.world.phys.Vec3;
 /**
  * A driver ant at a wall of soil: she stands on real ground with her feet against it, bites, strikes with her front legs,
  * and stroke by stroke the soil comes out of the wall and flies back under her; then she steps aside to her other column, and
- * when both are gone a cube forward ({@code docs/plans/driver-ants-ten/swipe.md}). When the loose soil behind her is in her
- * way she lets go, and carries a load of it out herself ({@link DriverHaulGoal}).
+ * when both are gone a cube forward ({@code docs/plans/driver-ants-ten/swipe.md}). When too much loose soil lies
+ * behind her she stops, rears up and calls: the nearest come and clear it ({@link DriverScoop}). If nobody comes she carries a
+ * load of it out herself ({@link DriverHaulGoal}).
  */
 public final class DriverDigGoal extends Goal {
     private enum Do {
-        WALK, STEP, STRIKE, ASIDE, OUT
+        WALK, STEP, STRIKE, ASIDE, CALL, OUT
     }
 
     /** Ticks a walk or a few steps may take before she gives this place up. */
     private static final int WALK_MOST = 900, STEP_MOST = 160;
     /** Side steps as in the film (blocks a tick), a cube forward, and backing out. */
     private static final double ASIDE = 0.0047, FORWARD = 0.018, OUT = 0.03;
+    /** One look in so many she asks for a place to dig; a small one more seldom, for they are the ones who clear the soil away. */
+    private static final int ONE_IN = 8, SMALL_ONE_IN = 32;
     /** One time in this many she shakes a clod off her head, when soil came down from over her. */
     private static final int SHAKES_ONE_IN = 9;
 
@@ -46,7 +49,7 @@ public final class DriverDigGoal extends Goal {
     private Do now = Do.WALK;
     @Nullable
     private DriverSwipe swipe;
-    private int ticks, endsAt;
+    private int ticks, endsAt, heardAt;
     /** The cubes have left the wall; the soil has given. */
     private boolean swapped, struck, over;
     private SoundType sound = SoundType.GRAVEL;
@@ -67,7 +70,7 @@ public final class DriverDigGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (ant.hasFullMandibles() || ant.isClimbing() || ant.isActing() || ant.getRandom().nextInt(8) != 0 || !DriverRules.mayDig(ant)) {
+        if (ant.hasFullMandibles() || ant.isClimbing() || ant.isActing() || ant.getRandom().nextInt(ant.build() == DriverAntEntity.Build.SMALL ? SMALL_ONE_IN : ONE_IN) != 0 || !DriverRules.mayDig(ant)) {
             return false;
         }
         home = homeOf(ant);
@@ -99,7 +102,7 @@ public final class DriverDigGoal extends Goal {
             home.leave((ServerLevel) ant.level(), place);
         }
         ant.getNavigator().stop();
-        if (ant.hurtTime == 0 && (now == Do.STRIKE || now == Do.ASIDE)) { // (hurt: she flinches now)
+        if (ant.hurtTime == 0 && (now == Do.STRIKE || now == Do.ASIDE || now == Do.CALL)) { // (hurt: she flinches now)
             ant.stopActing();
         }
         home = null;
@@ -207,6 +210,17 @@ public final class DriverDigGoal extends Goal {
                     DriverStep.toward(ant, to, ASIDE * home.stepPace());
                 }
             }
+            case CALL -> {
+                if (ticks == heardAt) {
+                    DriverHome.Pile pile = home.pileAt(place.job, place.half);
+                    if (pile != null) {
+                        home.calls(level, ant, pile);
+                    }
+                }
+                if (ticks >= Math.max(endsAt, heardAt + 1)) {
+                    next(level);
+                }
+            }
             case OUT -> {
                 BlockPos cell = DriverFace.approach(home.plan(), home.job(place.job));
                 Vec3 back = Vec3.atBottomCenterOf(cell);
@@ -220,8 +234,15 @@ public final class DriverDigGoal extends Goal {
     /** What she does now: the next strike at her half, or out. */
     private void next(ServerLevel level) {
         DriverHome.Pile pile = home.pileAt(place.job, place.half);
-        if (pile != null && pile.cubes >= DriverHome.PILE_FULL && pile.carrier == null && !ant.hasFullMandibles()) {
-            home.takePileOf(level, ant, pile);  // it is in her way: she clears it herself
+        if (pile != null && pile.free() >= DriverScoop.CALLS_AT && pile.comers.size() < DriverScoop.MOST_AT_ONE && pile.calledUntil < level.getGameTime()) {
+            ant.stopActing();
+            endsAt = ant.act(DriverClips.or(ant, "call", "look"));
+            heardAt = DriverClips.at(ant, DriverClips.Moment.CALL_HEARD);
+            go(Do.CALL);
+            return;
+        }
+        if (pile != null && pile.cubes >= DriverHome.PILE_FULL && pile.comers.isEmpty() && !ant.hasFullMandibles()) {
+            home.comes(level, ant, pile, false);    // it is in her way, and nobody comes: she clears it herself
             go(Do.OUT);
             return;
         }

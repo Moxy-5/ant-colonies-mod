@@ -1,0 +1,57 @@
+# The swipe in the real nest: twenty dig in the show's bank, one of them close up on the slope and one in the room.
+#   python tools/swipe_films.py swipe_nest
+cmd gamerule doDaylightCycle false
+cmd weather clear
+cmd time set noon
+view 6
+lens 70
+camera 0.5 -60 7 180 0
+wait 20
+cmd execute positioned 0 -60 6 rotated 180 0 run antcolonies driver show 0 5
+wait 40
+camera 8.5 -55.5 -6.5 48 22
+wait 300
+cmd antcolonies driver point
+wait 10
+aim Digger
+cam back 0.55 0.5 0.25
+cam above 0.2 0.8 -0.45
+lens 45
+wait 5
+cmd tick freeze
+burst slope 220 1
+cmd tick unfreeze
+cam off
+aim off
+lens 70
+cmd antcolonies driver hurry
+wait 60
+cmd antcolonies driver hurry
+wait 60
+cmd antcolonies driver hurry
+wait 60
+cmd antcolonies driver hurry
+wait 60
+cmd antcolonies driver hurry
+wait 60
+cmd antcolonies driver hurry
+wait 60
+camera 0 -61.0 2.2 180 0
+wait 500
+shot room
+cmd antcolonies driver digging
+cmd antcolonies driver point
+wait 10
+aim Digger
+cam side_e 0.55 0.3 0.3
+cam side_s 0.3 0.3 0.55
+cam side_n 0.3 0.3 -0.55
+cam side_w -0.55 0.3 0.3
+lens 45
+wait 5
+cmd tick freeze
+burst room 180 1
+cmd tick unfreeze
+cam off
+aim off
+quit

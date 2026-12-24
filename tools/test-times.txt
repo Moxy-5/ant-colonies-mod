@@ -853,6 +853,7 @@ noflatspotonthewayhomemeanstodaysambush 0.27
 noraidsetsouttoaspotwherenotermiteisnowandthefindisforgotten 0.04
 noraidsetsouttotermitestheraidershavenowayinto 0.04
 noravinesorcavesstartinthesavannaoritswaters 0.00
+nosoilislostwhentheystopinthemiddleofaswipe 0.52
 notilapianestwhiletheriverisfull 0.00
 notreeisputoveraravine 0.00
 nymphsgrowintosoldierswhenthecolonyneedsthem 0.31
@@ -1124,6 +1125,7 @@ whatthebeescost 0.06
 whatthespawnercostsforourgroups 0.02
 wherenonestfitsthefoundersdignoshaft 0.47
 whetherablockisadoorwayisjudgedinoneplacebytheinsect 0.00
+whocallsishelpedandhalfaloadisneverlost 0.42
 withnoflowersahiveleavesitscombempty 0.00
 withnoflowersahivethinsthendiesout 0.00
 workerscarryseedsandclipgrassintothefoodstore 8.73

@@ -2,10 +2,16 @@ package com.antcolonies.savanna.driver.nest;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
+import com.antcolonies.savanna.entity.DriverAnt;
+import com.antcolonies.savanna.entity.DriverAntEntity;
 import com.antcolonies.savanna.registry.SavannaEntities;
 
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 
 import org.jetbrains.annotations.Nullable;
@@ -41,6 +47,8 @@ public final class SoilPile extends Entity {
     private static final EntityDataAccessor<Float> DATA_SIZE = SynchedEntityData.defineId(SoilPile.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<CompoundTag> DATA_BITE = SynchedEntityData.defineId(SoilPile.class, EntityDataSerializers.COMPOUND_TAG);
     private static final EntityDataAccessor<CompoundTag> DATA_BREAK = SynchedEntityData.defineId(SoilPile.class, EntityDataSerializers.COMPOUND_TAG);
+    /** Who scoops of it just now, and how full her arms are. (Before the places: what is gone from there then is hers.) */
+    private static final EntityDataAccessor<CompoundTag> DATA_SCOOP = SynchedEntityData.defineId(SoilPile.class, EntityDataSerializers.COMPOUND_TAG);
     /** The places where a digger's soil lies. */
     private static final EntityDataAccessor<CompoundTag> DATA_LIES = SynchedEntityData.defineId(SoilPile.class, EntityDataSerializers.COMPOUND_TAG);
     /** The number of the swipe she stopped in the middle of. */
@@ -70,6 +78,21 @@ public final class SoilPile extends Entity {
     @Nullable
     Object drawn;
     private float shownSize, shownSizeO;
+    /** Little blocks on their way into somebody's arms, and what each has there, by her number. */
+    final List<Scooped> scooped = new ArrayList<>();
+    final Map<Integer, Armful> arms = new HashMap<>();
+    private long scoopedAt;
+
+    /** One little block she draws to her: the place it lay at, and when it sets off (this heap's ticks). */
+    record Scooped(int place, Vec3 from, float starts, int ant) {
+        /** So long it is on its way (ticks). */
+        static final float TAKES = 6;
+    }
+
+    /** How full her arms are, 0 to 1: as told, and as shown (this tick and the last). */
+    static final class Armful {
+        float told, shown, shownO;
+    }
 
     public SoilPile(EntityType<? extends SoilPile> type, Level level) {
         super(type, level);
@@ -109,6 +132,21 @@ public final class SoilPile extends Entity {
         tag.putLong("From", soil.base().asLong());
         tag.putIntArray("At", soil.all());
         entityData.set(DATA_LIES, tag);
+        untouched = 0;
+    }
+
+    /** She draws some of it to her: what is gone with the next {@link #lies}. {@code share}: how full her arms are then, 0 to 1. */
+    void scoops(DriverAnt ant, float share) {
+        long now = level().getGameTime();
+        CompoundTag was = entityData.get(DATA_SCOOP), tag = new CompoundTag();
+        ListTag all = was.getLong("At") == now ? was.getList("Who", Tag.TAG_COMPOUND).copy() : new ListTag(); // (two at the same moment)
+        CompoundTag hers = new CompoundTag();
+        hers.putInt("Ant", ant.getId());
+        hers.putFloat("Share", share);
+        all.add(hers);
+        tag.put("Who", all);
+        tag.putLong("At", now);
+        entityData.set(DATA_SCOOP, tag);
         untouched = 0;
     }
 
@@ -247,8 +285,13 @@ public final class SoilPile extends Entity {
         }
         if (DATA_LIES.equals(key)) {
             CompoundTag tag = entityData.get(DATA_LIES);
-            liesFrom = BlockPos.of(tag.getLong("From"));
-            lies = tag.getIntArray("At");
+            BlockPos from = BlockPos.of(tag.getLong("From"));
+            int[] now = tag.getIntArray("At");
+            if (from.equals(liesFrom)) {
+                scooped(now);
+            }
+            liesFrom = from;
+            lies = now;
             seenIn = AABB.ofSize(position(), 1, 1, 1);
             for (int at : lies) {
                 Vec3 there = LyingSoil.middle(liesFrom, at);
@@ -284,6 +327,40 @@ public final class SoilPile extends Entity {
         } else if (DATA_STOPPED.equals(key) && isOf(entityData.get(DATA_STOPPED))) {
             bits.crumbles(level(), clock());
         }
+    }
+
+    /** What lay there and is gone now goes to whoever scoops just now, the nearest first. */
+    private void scooped(int[] now) {
+        CompoundTag tag = entityData.get(DATA_SCOOP);
+        if (tag.getLong("At") == scoopedAt || tickCount < 2) {
+            scoopedAt = tag.getLong("At");          // (told already; or a player who has just come near)
+            return;
+        }
+        scoopedAt = tag.getLong("At");
+        List<DriverAnt> who = new ArrayList<>();
+        for (Tag t : tag.getList("Who", Tag.TAG_COMPOUND)) {
+            if (level().getEntity(((CompoundTag) t).getInt("Ant")) instanceof DriverAnt ant) {
+                who.add(ant);
+                arms.computeIfAbsent(ant.getId(), id -> new Armful()).told = ((CompoundTag) t).getFloat("Share");
+            }
+        }
+        IntOpenHashSet left = new IntOpenHashSet(now);
+        for (int place : lies) {
+            // (one that only sank a little is still there, lower down)
+            if (left.contains(place) || who.isEmpty()) {
+                continue;
+            }
+            Vec3 at = LyingSoil.middle(liesFrom, place);
+            DriverAnt hers = who.stream().min(Comparator.comparingDouble(a -> a.distanceToSqr(at))).orElseThrow();
+            float far = (float) Math.hypot(at.x - hers.getX(), at.z - hers.getZ());
+            scooped.add(new Scooped(place, at, tickCount + Math.min(3, far * 8) + random.nextFloat(), hers.getId()));
+        }
+    }
+
+    /** Between her front feet, on the ground, where she hugs it together. */
+    static Vec3 mouth(DriverAnt ant, float part) {
+        double mouth = ant instanceof DriverAntEntity worker ? DriverScoop.mouth(worker.build()) : 0;
+        return ant.getPosition(part).add(Vec3.directionFromRotation(0, Mth.rotLerp(part, ant.yBodyRotO, ant.yBodyRot)).scale(mouth));
     }
 
     /** Whether the swipe shown is that one; its turn has come now, if it still waits. */
@@ -328,6 +405,13 @@ public final class SoilPile extends Entity {
         super.tick();
         if (level().isClientSide) {
             shownSizeO = shownSize;
+            scooped.removeIf(one -> tickCount > one.starts + Scooped.TAKES);
+            // (once it is in her jaws she draws it herself; called away, it lies where it lay)
+            arms.entrySet().removeIf(e -> !(level().getEntity(e.getKey()) instanceof DriverAnt ant) || !ant.acts().equals("load") && !ant.acts().equals("pick_up") || ant.getCarriedBlock() != null);
+            for (Armful arm : arms.values()) {
+                arm.shownO = arm.shown;
+                arm.shown += Mth.clamp(arm.told - arm.shown, -0.1F, arm.told > 0.99F ? 0.12F : 0.05F);
+            }
             if (bits != null) {
                 bits.tick(level(), clock());
                 bits = bits.isOver(clock()) ? null : bits;
@@ -357,6 +441,7 @@ public final class SoilPile extends Entity {
         builder.define(DATA_SIZE, 0.0F);
         builder.define(DATA_BITE, new CompoundTag());
         builder.define(DATA_BREAK, new CompoundTag());
+        builder.define(DATA_SCOOP, new CompoundTag());
         builder.define(DATA_LIES, new CompoundTag());
         builder.define(DATA_STOPPED, 0);
     }

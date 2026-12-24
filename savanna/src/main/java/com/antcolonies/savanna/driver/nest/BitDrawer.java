@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.antcolonies.savanna.entity.DriverAnt;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
@@ -86,6 +87,7 @@ final class BitDrawer {
         Vec3 eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
         Matrix4f pose = poses.last().pose();
         VertexConsumer solid = buffers.getBuffer(RenderType.solid());
+        scooped(solid, pose, pile, own, level, now + (pile.tickCount - pile.clock()), at, eye, light);
         boolean clear = lying(solid, pose, pile, own, level, now, at, eye, light, false);
         if (bits != null) {
             clear |= flying(solid, pose, pile, own, level, now, at, eye, light, false);
@@ -202,6 +204,25 @@ final class BitDrawer {
                 }
                 pose.transformPosition(v);
                 corner(into, c, k + 3, shade, free, dim * 255 * shade(side), light);
+            }
+        }
+    }
+
+    /** Those that somebody draws to her: along the ground into her arms, and smaller as they are pressed together there. {@code now}: this heap's ticks. */
+    private void scooped(VertexConsumer into, Matrix4f pose, SoilPile pile, Taken own, ClientLevel level, float now, Vec3 at, Vec3 eye, int light) {
+        for (SoilPile.Scooped one : pile.scooped) {
+            Look look = own.lying.get(one.place());
+            float u = Mth.clamp((now - one.starts()) / SoilPile.Scooped.TAKES, 0.0F, 1.0F);
+            if (look == null || u >= 1 || !(level.getEntity(one.ant()) instanceof DriverAnt ant)) {
+                continue;
+            }
+            Vec3 to = SoilPile.mouth(ant, now - Mth.floor(now)).add(0, 0.03, 0);
+            float go = u * u * (3 - 2 * u), size = 1.0F - 0.65F * u * u;
+            Vec3 middle = new Vec3(Mth.lerp(go, one.from().x, to.x), Mth.lerp(Math.min(1, 1.6 * go), one.from().y, to.y), Mth.lerp(go, one.from().z, to.z));
+            float yaw = -ant.yBodyRot * Mth.DEG_TO_RAD;
+            turn.rotation(1.9F * u, Mth.cos(yaw), 0, -Mth.sin(yaw));   // (it rolls towards her)
+            for (Direction side : SIDES) {
+                side(into, pose, look, side, middle, size, turn, tone(one.place()), 1.0F, dim(level, own, middle), at, eye, light, false);
             }
         }
     }
