@@ -74,12 +74,12 @@ final class DriverScoop {
         };
     }
 
-    /** How big it is drawn in her jaws, against a medium one's. */
+    /** How big it is drawn in her jaws, for her body (which is bigger or smaller itself). */
     static float drawn(DriverAntEntity.Build build) {
         return switch (build) {
-            case SMALL -> 0.8F;
-            case MEDIUM -> 1.0F;
-            case SOLDIER -> 1.5F;
+            case SMALL -> 1.0F;
+            case MEDIUM -> 1.25F;
+            case SOLDIER -> 1.7F;
         };
     }
 
@@ -191,10 +191,11 @@ final class DriverScoop {
             }
         }
         all.sort(Comparator.comparingDouble(t -> -t.worth));
-        for (int i = 0; i < Math.min(all.size(), TRIES / 2); i++) {
+        for (int i = 0; i < Math.min(all.size(), TRIES); i++) {
             Try t = all.get(i);
             Vec3 floor = floor(level, ant, t.stand);
-            if (floor != null && level.clip(new ClipContext(ant.position().add(0, 0.2, 0), floor.add(0, 0.2, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty())).getType()
+            // (the ground goes on under what she hugs: not over the edge of a pit)
+            if (floor != null && Math.abs(SoilPile.groundUnder(level, floor.add(Vec3.directionFromRotation(0, t.yaw).scale(mouth(ant.build())))) - floor.y) < 0.14 && level.clip(new ClipContext(ant.position().add(0, 0.2, 0), floor.add(0, 0.2, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty())).getType()
                     == HitResult.Type.MISS) {
                 return new DriverFace.Loading(floor, t.yaw);
             }

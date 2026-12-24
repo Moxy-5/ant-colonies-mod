@@ -23,27 +23,35 @@ lens 55
 until clip=call 9000 freeze
 cmd execute positioned -1910 71 -2140 run antcolonies driver digging
 cmd execute positioned -1910 71 -2140 run antcolonies driver point
-lens 45
+# (down in the hole, one block wide and open above: the cameras stand over her and along it)
+lens 50
 aim fact clip=call
-cam calls -0.55 0.4 0.6
+cam back -0.5 0.62 0.08
+cam up -0.12 0.8 0.05
+cam low -0.42 0.3 0.12
 wait 5
 burst c 50 1
 aim off
 cam off
-camera -1916.0 71.0 -2143.9 180 40
-lens 50
+camera -1917.2 71.6 -2146.5 270 42
+lens 55
 wait 5
-burst come 130 2
+burst come 40 2
 until clip=load 2000 freeze
-cmd execute positioned -1910 71 -2140 run antcolonies driver point
-aim Scooper
-cam side 0.1 0.35 0.6
-cam over -0.45 0.5 -0.3
-lens 42
+aim fact clip=load
+cam south 0.1 0.3 0.5
+cam east 0.45 0.35 0.1
+cam west -0.5 0.4 0.1
+cam up -0.1 0.62 0.05
+lens 45
 wait 5
-burst scoop 100 1
+burst scoop 72 1
 aim off
 cam off
+camera -1917.2 71.6 -2146.5 270 42
+lens 55
+wait 5
+burst clear 90 2
 cmd execute positioned -1910 71 -2140 run antcolonies driver digging
 camera -1915.2 70.9 -2144.3 180 36
 lens 45

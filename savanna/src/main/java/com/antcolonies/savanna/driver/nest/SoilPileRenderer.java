@@ -89,7 +89,7 @@ public final class SoilPileRenderer extends EntityRenderer<SoilPile> {
         }
         pile.arms.forEach((id, arm) -> {
             if (pile.level().getEntity(id) instanceof DriverAnt ant && arm.shown > 0) {
-                float full = Mth.lerp(part, arm.shownO, arm.shown), big = bigness(ant) * (float) Math.cbrt(full) * InsectSizes.DRIVER_ANT_DRAWN;
+                float full = Mth.lerp(part, arm.shownO, arm.shown), big = bigness(ant) * (float) Math.cbrt(full) * InsectSizes.DRIVER_ANT_DRAWN * ant.getScale(); // (just as it is drawn in her jaws)
                 Vec3 there = SoilPile.mouth(ant, part).subtract(at);
                 poses.pushPose();
                 poses.translate(there.x, there.y + 0.06 * big, there.z);
@@ -113,7 +113,7 @@ public final class SoilPileRenderer extends EntityRenderer<SoilPile> {
         return 0xFFFFFFFF;
     }
 
-    /** How big a load is in her jaws, against a medium one's: a soldier carries more, a small one less. */
+    /** How big a load is in her jaws, for her body: the bigger she is, the more she takes on top of being bigger. */
     public static float bigness(Entity ant) {
         return ant instanceof DriverAntEntity worker ? DriverScoop.drawn(worker.build()) : 1.0F;
     }
