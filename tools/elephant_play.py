@@ -17,7 +17,8 @@ hold, write the key twice. Nothing arrives at the same time: eyes first, then th
 Feet look after themselves. A planted foot stays on its spot of ground however the body moves; it takes a real step when its place at the
 next key is elsewhere (another place or turn, or the Act's `feet`). Far ways become a walk, back foot then front foot of a side; `walk`
 [(from, to, strides)] sets one by hand (fewer strides: longer steps). The legs are pillars: the body rides as high as they allow, a foot that must
-reach tips onto its toes or heel. Only an Act's `down` folds the knees, and fast: 2 pixels are 20 degrees, 4 are 35. check() names bent knees.
+reach tips onto its toes or heel. Only an Act's `down` folds the knees, and fast: 2 pixels are 20 degrees, 4 are 35; a
+`roll` or `pitch` of the body folds one side or end too: lean with `side` or `forward`, let chest, hips, neck and head do the tilting. check() names bent knees.
 
 more(t): numbers added to any of Act's own, for breath, sway, nods, sobs: {'roll': 2, 'head': (3, 0, 0), 'ears': (5, 0, 0)}.
 trunks: [(seconds, trunk, on)] more places for the trunk's tip between the keys. on: 'mouth', 'brow', 'between', 'back', 'rump', 'crown',
@@ -158,7 +159,10 @@ class Play(ea.Act):
                     for k in range(n):
                         up = t0 + T * (k + GAIT[leg])
                         land = up + T * SWING
-                        to = self.spot(leg, t1 if k == n - 1 else min(t1, land + T * (1 - SWING) * .57))      # (a little ahead of it)
+                        mid = t1 if k == n - 1 else min(t1, land + T * (1 - SWING) * .57)      # (a little ahead of it)
+                        a, s, *_ = self.offset(leg, mid)
+                        lean = 0 if k == n - 1 else flowing(self.rows['forward'], mid)[0]     # (who leans into the run steps out under it)
+                        to = self.spot(leg, mid, (a + lean, s))
                         if math.dist(at[leg], to) > 1:
                             self.moves[leg].append((up, land, at[leg], to))
                             at[leg] = to
@@ -219,6 +223,7 @@ class Play(ea.Act):
         full, high, tips = {}, [], []
         for leg in legs:
             full[leg] = math.dist(self.joint(el, idle, f'leg_{leg}_1'), self.joint(el, idle, f'leg_{leg}_foot'))
+        reach = lambda hip, foot: max(0.0, min(1.0, (abs(foot[2] - hip[2]) / self.size - 2) / 5))    # only ahead or behind: a lean to the side tips no foot  # noqa: E731
         for i in range(n):
             t = min(self.length, i / 15)
             pose, want, room = el.bare(self, t), self.feet(t), {}
@@ -229,8 +234,8 @@ class Play(ea.Act):
                 if up < 1:
                     hip, foot = self.joint(el, pose, f'leg_{leg}_1'), vadd(self.joint(el, idle, f'leg_{leg}_foot'), [side, up, back])
                     room[leg] = (hip[0], hip[1] + sunk, hip[2]), foot, foot[1] + math.sqrt(max(0, full[leg] ** 2 - (hip[0] - foot[0]) ** 2 - (hip[2] - foot[2]) ** 2)) - hip[1] - sunk
-            least = min((r[2] for r in room.values()), default=0)
-            high.append(min(least + 2.2 * self.size, sum(r[2] for r in room.values()) / max(1, len(room))))
+            least = min((r[2] + 2.2 * self.size * reach(*r[:2]) for r in room.values()), default=0)
+            high.append(min(least, sum(r[2] for r in room.values()) / max(1, len(room))))
             tips.append(room)
         def even(row, k=2):                                        # noqa: E306
             return [sum(row[max(0, min(n - 1, i + j))] for j in range(-k, k + 1)) / (2 * k + 1) for i in range(n)]
@@ -241,7 +246,7 @@ class Play(ea.Act):
             for leg, (hip, foot, _) in room.items():
                 hip = (hip[0], hip[1] - sunk + high[i], hip[2])
                 sign = 1 if foot[2] > hip[2] else -1               # behind it: onto its toes; ahead: onto its heel
-                for r in range(0, 31, 2):
+                for r in range(0, 2 + round(28 * reach(hip, foot)), 2):
                     if math.dist(hip, vadd(foot, self.tipped(sign * r))) <= full[leg] + .3 * self.size:
                         break
                 rolls[leg][i] = float(sign * r)
