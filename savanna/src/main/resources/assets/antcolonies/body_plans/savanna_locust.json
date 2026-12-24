@@ -1,6 +1,6 @@
 {
  "model": "savanna_locust",
- "about": "Savanna Locust (Schistocerca gregaria / Locusta migratoria) \u2014 Prey Batch 2 (#3 of 4), swarm-optimized 106/300 boxes across 38 bones, 0.30b body x 0.47b open 4-wing glide span at MODEL_SCALE=0.145, 2 shared-geo 256x256 phases (Emerald Solitary & Golden Swarm), 9 clips.",
+ "about": "Savanna Locust (Schistocerca gregaria / Locusta migratoria) — Prey Batch 2 (#3 of 4), swarm-optimized 106/300 boxes across 38 bones, 0.30b body x 0.47b open 4-wing glide span at MODEL_SCALE=0.145, 2 shared-geo 256x256 phases (Emerald Solitary & Golden Swarm), 9 clips.",
  "family": "six_legged",
  "root": "root",
  "forebody": "body",
@@ -129,21 +129,27 @@
    "flutter_fly",
    "swarm_glide",
    "jump_land",
-   "death"
+   "death",
+   "struggle",
+   "kick"
   ],
   "feet_up_ok": {
    "jump_launch": "*",
    "flutter_fly": "*",
    "swarm_glide": "*",
    "jump_land": "*",
-   "death": "*"
+   "death": "*",
+   "struggle": "*",
+   "kick": "*"
   },
   "tuck_ok": [
    "jump_launch",
    "flutter_fly",
    "swarm_glide",
    "jump_land",
-   "death"
+   "death",
+   "struggle",
+   "kick"
   ],
   "body_bones": [
    "body"
@@ -221,6 +227,46 @@
    [
     "jump_land",
     "walk"
+   ],
+   [
+    "idle",
+    "struggle"
+   ],
+   [
+    "struggle",
+    "idle"
+   ],
+   [
+    "walk",
+    "struggle"
+   ],
+   [
+    "graze_chomp",
+    "struggle"
+   ],
+   [
+    "struggle",
+    "kick"
+   ],
+   [
+    "kick",
+    "struggle"
+   ],
+   [
+    "kick",
+    "idle"
+   ],
+   [
+    "struggle",
+    "death"
+   ],
+   [
+    "struggle",
+    "jump_charge"
+   ],
+   [
+    "kick",
+    "death"
    ]
   ]
  }

@@ -9,7 +9,7 @@ import com.antcolonies.colony.Colony;
 import com.antcolonies.colony.ColonyManager;
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.SavannaSpecies;
-import com.antcolonies.savanna.animal.FieldCricketEntity;
+import com.antcolonies.savanna.animal.SmallCreature;
 import com.antcolonies.savanna.driver.DriverGround;
 import com.antcolonies.savanna.driver.nest.DriverHome;
 import com.antcolonies.savanna.driver.nest.DriverPlan;
@@ -24,6 +24,7 @@ import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -59,7 +60,11 @@ public final class DriverLifeCommands {
                                 colony -> DriverLife.of(colony).ifPresent(life -> life.setRealAnts(IntegerArgumentType.getInteger(c, "n")))))))
                         .then(Commands.literal("plain").executes(c -> plain(c.getSource(), PLAIN))
                                 .then(Commands.argument("ants", IntegerArgumentType.integer(0, 150)).executes(c -> plain(c.getSource(), IntegerArgumentType.getInteger(c, "ants")))))
-                        .then(Commands.literal("cricket").executes(c -> cricket(c.getSource())))
+                        .then(Commands.literal("cricket").executes(c -> bug(c.getSource(), "cricket", SavannaEntities.FIELD_CRICKET.get())))
+                        .then(Commands.literal("locust").executes(c -> bug(c.getSource(), "locust", SavannaEntities.SAVANNA_LOCUST.get())))
+                        .then(Commands.literal("armored_cricket").executes(c -> bug(c.getSource(), "armored cricket", SavannaEntities.ARMORED_GROUND_CRICKET.get())))
+                        .then(Commands.literal("spider").executes(c -> bug(c.getSource(), "king baboon spider", SavannaEntities.KING_BABOON_SPIDER.get())))
+                        .then(Commands.literal("beetle").executes(c -> bug(c.getSource(), "rhinoceros beetle", SavannaEntities.RHINOCEROS_BEETLE.get())))
                         .then(Commands.literal("look").executes(c -> tell(c.getSource(), colony -> { })))));
     }
 
@@ -101,7 +106,8 @@ public final class DriverLifeCommands {
         return ants;
     }
 
-    private static int cricket(CommandSourceStack source) {
+    /** One of the bugs they catch, before the ant nearest to the player. */
+    private static int bug(CommandSourceStack source, String name, EntityType<? extends SmallCreature> kind) {
         ServerLevel level = source.getLevel();
         Vec3 at = source.getPosition();
         DriverAntEntity ant = level.getEntitiesOfClass(DriverAntEntity.class, AABB.ofSize(at, REACH, REACH, REACH), one -> one.trail() != null && one.isAlive()).stream()
@@ -110,18 +116,18 @@ public final class DriverLifeCommands {
             source.sendFailure(Component.literal("Driver ants: no ants on a trail near you. First: /antcolonies driver plain"));
             return 0;
         }
-        FieldCricketEntity cricket = SavannaEntities.FIELD_CRICKET.get().create(level);
-        if (cricket == null) {
+        SmallCreature bug = kind.create(level);
+        if (bug == null) {
             return 0;
         }
-        Vec3 ahead = ant.position().add(Vec3.directionFromRotation(0.0F, ant.yBodyRot).scale(0.4));
-        cricket.moveTo(ahead.x, ahead.y, ahead.z, ant.yBodyRot + 90.0F, 0.0F);
-        if (!level.noCollision(cricket)) {
-            cricket.moveTo(ant.getX(), ant.getY(), ant.getZ(), ant.yBodyRot + 90.0F, 0.0F);
+        Vec3 ahead = ant.position().add(Vec3.directionFromRotation(0.0F, ant.yBodyRot).scale(0.2 + kind.getWidth() / 2.0));
+        bug.moveTo(ahead.x, ahead.y, ahead.z, ant.yBodyRot + 90.0F, 0.0F);
+        if (!level.noCollision(bug)) {
+            bug.moveTo(ant.getX(), ant.getY(), ant.getZ(), ant.yBodyRot + 90.0F, 0.0F);
         }
-        cricket.setPersistenceRequired();
-        level.addFreshEntity(cricket);
-        source.sendSuccess(() -> Component.literal("Driver ants: a cricket before the ant at " + ant.blockPosition().toShortString() + "."), true);
+        bug.setPersistenceRequired();
+        level.addFreshEntity(bug);
+        source.sendSuccess(() -> Component.literal("Driver ants: a " + name + " before the ant at " + ant.blockPosition().toShortString() + "."), true);
         return 1;
     }
 

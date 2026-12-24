@@ -453,6 +453,85 @@ public class KingBaboonSpiderEntity extends SmallCreature {
         }
     }
 
+    // --- driver ants (my picks): it rears and strikes at one after the other -------------------------------------------
+
+    /** It strikes so often (ticks). */
+    private static final int STRIKES_EVERY = 36;
+    /** Its first two pairs of legs: those its fangs reach first. */
+    private static final int FRONT = 4;
+    private int strikes;
+
+    @Override
+    public com.antcolonies.savanna.driver.hunt.PreyBug preyBug() {
+        return com.antcolonies.savanna.driver.hunt.PreyBug.KING_BABOON_SPIDER;
+    }
+
+    /** Only in the open: never in its burrow, nor while it digs one. */
+    @Override
+    public boolean mayBeCaught() {
+        return super.mayBeCaught() && !inDen();
+    }
+
+    @Override
+    protected void gripStarts() {
+        super.gripStarts();
+        carry(null);
+        setCreeping(false);
+        threat = null;
+        fleeUntil = 0;
+    }
+
+    @Override
+    protected void struggle() {
+        if (!displaying() || doing() == THREAT_OUT) {
+            setDoing(THREAT_IN);
+        }
+    }
+
+    @Override
+    protected void gripEnds() {
+        if (displaying()) {
+            setDoing(THREAT_OUT);
+        }
+    }
+
+    /** A strike, and one of them is thrown off (none is hurt). */
+    @Override
+    public void inJaws(com.antcolonies.savanna.driver.hunt.Jaws jaws) {
+        if (doing() == THREAT_HOLD && doingFor() >= STRIKES_EVERY) {
+            setDoing(THREAT_BITE);
+            playSound(SoundEvents.SPIDER_AMBIENT, 0.35F, 1.7F + random.nextFloat() * 0.2F);
+        } else if (doing() == THREAT_BITE && clipTick() == BITE_TICK) {
+            int legs = preyBug().legs.size(), first = random.nextInt(FRONT);
+            for (int i = 0; i < legs; i++) {
+                int leg = i < FRONT ? (first + i) % FRONT : i;
+                if (jaws.has(leg)) {
+                    strikes++;
+                    jaws.throwOff(leg, leg % 2 == 0 ? "flinch_l" : "flinch_r");
+                    return;
+                }
+            }
+        }
+    }
+
+    /** One with a burrow always gets away in the end, whatever hangs on it: a burrow is laid with the land, and no spider comes to an empty one. */
+    @Override
+    public boolean breaksFree(com.antcolonies.savanna.driver.hunt.Jaws jaws, boolean enough) {
+        return !enough || den.site() != null && jaws.heldFor() > preyBug().dies / 2;
+    }
+
+    /** Shaken off, and home. */
+    @Override
+    protected void tornLoose(Vec3 from) {
+        fleeUntil = tickCount + 160;
+        fleeFrom = from;
+        den.searchUntil = level().getGameTime();
+    }
+
+    public int strikesForTests() {
+        return strikes;
+    }
+
     /** Its life in its burrow. */
     public SpiderDen den() {
         return den;
@@ -692,10 +771,12 @@ public class KingBaboonSpiderEntity extends SmallCreature {
         }
         den.tick();
         holdPrey();
+        if (free() || gripped() && !led && !duet().on()) {
+            pivotTurn();                                 // (bitten in a turn it ends it, as the player's side draws it)
+        }
         if (!free()) {
             return;
         }
-        pivotTurn();
         if ((tickCount + getId()) % 4 == 0) {
             watch();
             felt = mayHunt() ? SpiderHunt.feel(this) : null;

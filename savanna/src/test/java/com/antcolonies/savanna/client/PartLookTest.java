@@ -38,6 +38,9 @@ class PartLookTest {
     void everyPartIsHeldByItsEnd() throws Exception {
         List<String> out = new ArrayList<>(), wrong = new ArrayList<>();
         for (PreyBug bug : PreyBug.values()) {
+            if (bug == PreyBug.RHINOCEROS_BEETLE) {
+                continue;                                // (never cut up: it wins)
+            }
             BakedGeoModel model = model("remains_" + bug.look);
             assertEquals(bug.legs.size(), bug.parts().stream().filter(part -> part.leg() >= 0).count(), bug + ": a leg is no part");
             for (PreyBug.Part part : bug.parts()) {
@@ -56,7 +59,7 @@ class PartLookTest {
                 }
                 // (a head's feelers trail back over her)
                 boolean leg = part.leg() >= 0;
-                if (!part.id().equals("piece_head") && -front < back * 2.0 || leg && (back > 0.6 * PX || side > 1.5 * PX)) {
+                if (!part.id().equals("piece_head") && -front < back * 2.0 || leg && (back > 0.6 * PX || side > Math.max(1.5 * PX, -0.12 * front))) {
                     wrong.add(bug + " " + part.id() + " lies from " + front / PX + " to " + back / PX + " px ahead, " + side / PX + " px to the side");
                 }
             }

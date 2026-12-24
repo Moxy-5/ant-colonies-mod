@@ -64,7 +64,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * renderer in its held pose ({@link #heldClip}), never on its own, till eaten.
  */
 public abstract class SmallCreature extends PathfinderMob implements GeoEntity, HasLife, Duets.Dancer, com.antcolonies.debug.FilmFacts,
-        HeavyTurn.Handed {
+        HeavyTurn.Handed, com.antcolonies.savanna.driver.hunt.JawHeld {
     /** Calm: standing (its {@code idle}) or moving in its gait. Every kind's doing 0. */
     public static final byte CALM = 0;
     /**
@@ -88,6 +88,9 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
     /** Up a plant (a cricket in its bush by day, {@code BushClimb}): off it, sitting, or climbing; and its body's slope there. */
     private static final EntityDataAccessor<Byte> DATA_PLANT = SynchedEntityData.defineId(SmallCreature.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Float> DATA_PITCH = SynchedEntityData.defineId(SmallCreature.class, EntityDataSerializers.FLOAT);
+    /** In driver ants' jaws, and killed there ({@link JawGrip}). */
+    private static final EntityDataAccessor<CompoundTag> DATA_JAWS = SynchedEntityData.defineId(SmallCreature.class, EntityDataSerializers.COMPOUND_TAG);
+    private static final EntityDataAccessor<Boolean> DATA_CAUGHT = SynchedEntityData.defineId(SmallCreature.class, EntityDataSerializers.BOOLEAN);
     static final byte PLANT_OFF = 0, PLANT_SITTING = 1, PLANT_CLIMBING = 2;
     /** Its drawn slope eases to the line's at most this a tick (degrees): it bends round a corner of its climb, never snaps. */
     static final float PITCH_TURN = 12.0F;
@@ -107,6 +110,9 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
     final Placement placement = new Placement(this);
     /** Its part in the spider's catches. */
     private final Duets.Player duet = new Duets.Player(this, KingBaboonSpiderEntity.DUETS, DATA_DUET, placement);
+    /** What driver ants do with it (null: they leave its kind alone). */
+    @Nullable
+    private final JawGrip jaws;
     /** Its duet's partner (the entity's id) while in one, kept a tick past its end (-1: none). */
     int duetPartner = -1;
 
@@ -123,6 +129,7 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
     protected SmallCreature(EntityType<? extends SmallCreature> type, Level level) {
         super(type, level);
         life = new AnimalLife(this, DATA_LIFE);
+        jaws = preyBug() == null ? null : new JawGrip(this, preyBug(), DATA_JAWS, DATA_CAUGHT);
         gaits = walks() ? BodyPlans.gaitsOf(model()) : null;
         BlockMoves moves = moves();
         // standing below half its walk's pace a tick (at most the rider's 0.004: only a kind as slow as the locust is told)
@@ -313,9 +320,110 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
         return false;
     }
 
-    /** Whether its own mind runs: not led, not in a duet. */
+    /** Whether its own mind runs: not led, not in a duet, not in driver ants' jaws. */
     boolean free() {
-        return !led && !duet.on();
+        return !led && !duet.on() && !gripped();
+    }
+
+    // --- driver ants (driver/hunt/Catch, JawGrip) ---------------------------------------------------------------------
+
+    /** How driver ants take its kind, by which legs; null: they leave it alone. Asked while it is made: a constant of its kind. */
+    @Override
+    @Nullable
+    public com.antcolonies.savanna.driver.hunt.PreyBug preyBug() {
+        return null;
+    }
+
+    /** What they do with it (null: nothing, ever). */
+    @Nullable
+    public JawGrip jaws() {
+        return jaws;
+    }
+
+    /** Whether they bite at it or have it by the legs now (the server). */
+    public boolean gripped() {
+        return jaws != null && jaws.gripped();
+    }
+
+    /** Whether they may go after it: alive, on the ground, nobody else's. */
+    public boolean mayBeCaught() {
+        return jaws != null && isAlive() && !isRemoved() && !held() && !duet.on() && !led && !onPlant() && !com.antcolonies.animal.PlayersOwn.is(this);
+    }
+
+    /** Whether its feet are on the ground, so that somebody can bite at them (not in a hop, not in the air). */
+    public boolean onItsFeet() {
+        return true;
+    }
+
+    /** What it does in their jaws (the clip of this doing, a loop); calm: it only stands. */
+    protected byte struggleDoing() {
+        return CALM;
+    }
+
+    /** They have bitten: whatever it was about is over. */
+    protected void gripStarts() {
+        rider.cut();
+    }
+
+    /** Every tick they have it: it cannot go. */
+    protected void heldStill() {
+    }
+
+    /** Every tick jaws are closed on it. */
+    protected void struggle() {
+        if (doing() != struggleDoing()) {
+            setDoing(struggleDoing());
+        }
+    }
+
+    /** They let go of it, and it did not tear loose. */
+    protected void gripEnds() {
+        if (doing() != CALM && doing() == struggleDoing()) {
+            setDoing(CALM);
+        }
+    }
+
+    /** Every tick jaws are closed on it, after {@link #struggle}: its kind's own defence. */
+    public void inJaws(com.antcolonies.savanna.driver.hunt.Jaws jaws) {
+    }
+
+    /** Whether it works itself loose now. {@code enough}: their weight holds it down. */
+    public boolean breaksFree(com.antcolonies.savanna.driver.hunt.Jaws jaws, boolean enough) {
+        return !enough;
+    }
+
+    /** It is loose: away from there. */
+    protected void tornLoose(Vec3 from) {
+    }
+
+    @Override
+    public int pulledBy(int leg) {
+        return jaws == null ? 0 : jaws.pulledBy(leg);
+    }
+
+    @Override
+    public PulledLegs pulledLegs() {
+        return jaws.legs;
+    }
+
+    @Override
+    public double drawnSize() {
+        return Math.max(0.05, getScale());
+    }
+
+    @Override
+    public Vec3 drawnAt(float partialTick) {
+        return getPosition(partialTick);
+    }
+
+    @Override
+    public float drawnYaw(float partialTick) {
+        return Mth.rotLerp(partialTick, yBodyRotO, yBodyRot);
+    }
+
+    @Override
+    public int ticks() {
+        return tickCount;
     }
 
     @Override
@@ -359,6 +467,8 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
         MoveRider.define(builder, DATA_MOVE);
         Duets.Player.define(builder, DATA_DUET);
         builder.define(DATA_HELD_BY, -1);
+        builder.define(DATA_JAWS, new CompoundTag());
+        builder.define(DATA_CAUGHT, false);
         builder.define(DATA_PLANT, PLANT_OFF);
         builder.define(DATA_PITCH, 0.0F);
     }
@@ -717,7 +827,7 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
 
     /** Whether a block move may start: calm, alive, its kind willing, in no duet. */
     protected boolean mayStartMove() {
-        return doing() == CALM && !isDeadOrDying() && !isPassenger() && !duet.on();
+        return doing() == CALM && !isDeadOrDying() && !isPassenger() && !duet.on() && !gripped();
     }
 
     /** Placed by a duet, nothing pushes it; and small creatures never push one another (a cricket shoved by a creeping spider). */
@@ -745,6 +855,9 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
         rider.noteMoved();
         pitchDrawnO = pitchDrawn;
         pitchDrawn += Mth.clamp(entityData.get(DATA_PITCH) - pitchDrawn, -PITCH_TURN, PITCH_TURN);
+        if (jaws != null) {
+            jaws.tick();
+        }
         if (level().isClientSide) {
             return;
         }
@@ -853,10 +966,12 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
             }
             return;
         }
-        int lies = droppedDead ? LET_GO_LIES : liesDead();
+        int lies = droppedDead ? LET_GO_LIES : liesCaught() ? JawGrip.LIES : liesDead();
         if (deathTime >= lies) {
             level().broadcastEntityEvent(this, (byte) 60);
             remove(Entity.RemovalReason.KILLED);
+        } else if (jaws != null) {
+            jaws.dying();
         }
     }
 
@@ -868,9 +983,9 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
         return clips().ticks("death") + blend() + 20;
     }
 
-    /** Killed as prey and left lying a good while: drawn without the red of a hurt animal (both sides). */
+    /** Killed by driver ants and lying as their prey: drawn without the red of a hurt animal (both sides). */
     public boolean liesCaught() {
-        return false;
+        return entityData.get(DATA_CAUGHT);
     }
 
     /** A body let go of by its hunter lies this long (ticks) before it goes. */
@@ -902,7 +1017,7 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
 
     @Override
     protected boolean shouldDropLoot() {
-        return !held() && super.shouldDropLoot();
+        return !held() && !liesCaught() && super.shouldDropLoot();
     }
 
     @Override
@@ -932,6 +1047,9 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
         if (held()) {
             tag.putBoolean("Held", true);
         }
+        if (liesCaught()) {
+            tag.putBoolean("Caught", true);
+        }
     }
 
     @Override
@@ -940,6 +1058,7 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
         life.load(tag);
         home = NbtUtils.readBlockPos(tag, "Home").orElse(null);
         led = tag.getBoolean("Led");
+        entityData.set(DATA_CAUGHT, tag.getBoolean("Caught"));
         life.apply();
         if (tag.getBoolean("Held")) {
             awaitHolder = true;                          // (its hunter finds it again by its id: KingBaboonSpiderEntity.holdPrey)
@@ -1088,7 +1207,8 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
     /** How fast its looping clips play: 0.92 to 1.08 of their speed, fixed for each one, so a crowd never breathes in step. */
     public double loopRate() {
         long bits = getUUID().getLeastSignificantBits() ^ getUUID().getMostSignificantBits();
-        return 0.92 + 0.16 * (Math.floorMod(bits, 1000L) / 999.0);
+        double own = 0.92 + 0.16 * (Math.floorMod(bits, 1000L) / 999.0);
+        return jaws != null && doing() != CALM && doing() == struggleDoing() ? own * jaws.tired() : own;
     }
 
     /** The speed its gait is judged at (blocks a tick at its model's size 1). */

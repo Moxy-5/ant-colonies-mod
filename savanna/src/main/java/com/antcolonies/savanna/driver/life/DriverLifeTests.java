@@ -103,7 +103,7 @@ public class DriverLifeTests {
         List<UUID> ants = new ArrayList<>();
         List<FieldCricketEntity> crickets = new ArrayList<>();
         int[] food = new int[1], most = new int[1];
-        boolean[] early = new boolean[1];
+        String[] early = new String[1];
         helper.startSequence().thenIdle(20).thenExecute(() -> {
             colony[0] = livingInItsNest(helper);
             ants.addAll(antsOf(helper, colony[0]));
@@ -121,10 +121,13 @@ public class DriverLifeTests {
                     helper.assertTrue(raid(colony[0]).caught() == 1, "it is not caught; " + raid(colony[0]).describe());
                     int now = DriverFood.of(colony[0]).orElseThrow().count();
                     most[0] = Math.max(most[0], now);
-                    early[0] |= now > food[0] && helper.getEntities(SavannaEntities.BUG_IN_PIECES.get()).stream().noneMatch(BugInPieces::served);
+                    if (early[0] == null && now > food[0] && helper.getEntities(SavannaEntities.BUG_IN_PIECES.get()).stream().noneMatch(BugInPieces::served)) {
+                        early[0] = now + " food, it was " + food[0] + ", none of it at home; " + bodies(helper) + "; near: " + level.getEntitiesOfClass(BugInPieces.class,
+                                new AABB(helper.absolutePos(GROUND)).inflate(48.0)).stream().map(body -> body.look() + (body.served() ? " laid" : " free") + " at " + helper.relativePos(body.blockPosition()).toShortString()).toList();
+                    }
                     helper.assertTrue(now >= food[0] + 30, now + " food, it was " + food[0] + "; " + raid(colony[0]).describe() + "; " + bodies(helper));
                 }).thenExecute(() -> {
-                    helper.assertTrue(!early[0], "it was food before any of it was home");
+                    helper.assertTrue(early[0] == null, "it was food before any of it was home: " + early[0]);
                     helper.assertTrue(most[0] <= food[0] + 36, "one cricket was worth " + (most[0] - food[0]));
                 }).thenWaitUntil(() -> {
                     // (always some crickets by them: so only their own limit stops them)
@@ -186,10 +189,10 @@ public class DriverLifeTests {
         }).thenWaitUntil(() -> helper.assertTrue(outside(helper, colony[0], ants) >= 6, "only " + outside(helper, colony[0], ants) + " ants outside; "
                 + raid(colony[0]).describe() + where(helper, colony[0], ants))).thenExecute(() -> {
             colony[0] = savedAndLoaded(helper, colony[0]);
-        }).thenIdle(100).thenExecute(() -> {
-            helper.assertTrue(outside(helper, colony[0], ants) >= 5 && raid(colony[0]).isOn(), "after the load the raid is over; " + raid(colony[0]).describe());
-            clock.skipTo(FIRST_LIGHT);
-        }).thenWaitUntil(() -> allAreHome(helper, colony[0], ants))
+        }).thenIdle(100).thenExecute(() -> helper.assertTrue(raid(colony[0]).isOn() && ants.stream().map(helper.getLevel()::getEntity).filter(one -> one instanceof DriverAntEntity ant
+                && raid(colony[0]).isOut(ant)).count() >= 6, "after the load the raid is over; " + raid(colony[0]).describe()))
+                .thenWaitUntil(() -> helper.assertTrue(outside(helper, colony[0], ants) >= 6, "after the load only " + outside(helper, colony[0], ants) + " are outside"))
+                .thenExecute(() -> clock.skipTo(FIRST_LIGHT)).thenWaitUntil(() -> allAreHome(helper, colony[0], ants))
                 .thenExecute(() -> end(helper, colony[0])).thenSucceed();
     }
 

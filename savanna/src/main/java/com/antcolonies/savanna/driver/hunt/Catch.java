@@ -1,6 +1,6 @@
 package com.antcolonies.savanna.driver.hunt;
 
-import com.antcolonies.savanna.animal.FieldCricketEntity;
+import com.antcolonies.savanna.animal.SmallCreature;
 import com.antcolonies.savanna.driver.life.DriverRaid;
 import com.antcolonies.savanna.entity.DriverAntEntity;
 import net.minecraft.server.level.ServerLevel;
@@ -10,41 +10,46 @@ import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
 /**
- * One cricket the driver ants are catching (docs/plans/driver-ants-behaviour.md, step 2): the alarm smell of those who bite
+ * One bug the driver ants are catching (docs/plans/driver-ants-behaviour.md, steps 2 and 5): the alarm smell of those who bite
  * it, who comes, and who has it by which leg. One small ant is thrown off again and again; when enough weight hangs on it, it can
- * no longer hop, only struggle, and after a while it is dead. Kept only while it lasts, never saved: after a load they find it anew.
- * Every number is my pick.
+ * no longer get away, only struggle, and after a while it is dead. How hard each kind is stands in {@link PreyBug}, what it does about it in
+ * its own {@link SmallCreature#inJaws}. Kept only while it lasts, never saved: after a load they find it anew. Every number is my pick.
  */
-public final class Catch {
+public final class Catch implements Jaws {
     /** The alarm smell reaches so far (blocks) and is gone so long after the last bite (ticks). */
     static final double SMELLS = 10.0;
     static final int SMELL_LASTS = 200;
-    /** So many run to one cricket: one for each leg, and two who find no leg left. */
-    static final int COME = 8;
-    /** So much weight holds it down (a small one is 1, a medium 2, a soldier 4); with less it tears loose. */
-    static final int HOLDS = 5;
-    /** With too few on it, it tears loose after so long, and after so much longer each time, as it tires (ticks). */
-    private static final int TEARS_AFTER = 30, TIRES = 15;
-    /** Held down, it is dead after so long (ticks). */
-    private static final int DIES_AFTER = 200;
+    /** Every time it tore loose it needs so much longer for the next (ticks): it tires. */
+    private static final int TIRES = 15;
+    /** At a beetle's shell her jaws slip off so long after they closed (ticks), and after so many slips in all they have had enough of it. */
+    private static final int SLIPS_AFTER = 8, SLIPS = 14;
+    /** Whatever got the better of them is left alone so long (ticks), whoever comes upon it. */
+    private static final int LEFT_ALONE = 6000;
+    private static final Map<UUID, Long> LEFT = new HashMap<>();
     private static final List<Catch> ALL = new ArrayList<>();
 
-    final FieldCricketEntity cricket;
-    private final PreyBug bug = PreyBug.FIELD_CRICKET;
-    private final DriverAntEntity[] at = new DriverAntEntity[bug.legs.size()];
+    final SmallCreature prey;
+    final PreyBug bug;
+    private final DriverAntEntity[] at;
     /** Whether she bites at it or has it, and whether her jaws have closed on it. */
-    private final boolean[] holds = new boolean[at.length], closed = new boolean[at.length];
+    private final boolean[] holds, closed;
+    /** So long her jaws have been shut there (ticks; only at a shell). */
+    private final int[] shut;
     private final Set<DriverAntEntity> comers = new HashSet<>();
     private Vec3 smell;
     private long smellAt, ticked;
-    private int heldFor, looseFor, tears;
+    private int heldFor, looseFor, tears, slips;
+    /** Jaws have closed on it at least once. */
+    private boolean bitten;
     /** Whose it is: the colony of the ant that found it; null: plain ants'. */
     @Nullable
     private final UUID colony;
@@ -52,18 +57,23 @@ public final class Catch {
     @Nullable
     private BugInPieces body;
 
-    private Catch(FieldCricketEntity cricket, @Nullable UUID colony) {
-        this.cricket = cricket;
+    private Catch(SmallCreature prey, @Nullable UUID colony) {
+        this.prey = prey;
+        bug = prey.preyBug();
+        at = new DriverAntEntity[bug.legs.size()];
+        holds = new boolean[at.length];
+        closed = new boolean[at.length];
+        shut = new int[at.length];
         this.colony = colony;
-        smell = cricket.position();
-        smellAt = cricket.level().getGameTime();
+        smell = prey.position();
+        smellAt = prey.level().getGameTime();
     }
 
-    /** The catch of this cricket: a new one if nobody has found it yet. Null: it is another colony's, or hers has caught enough for now. */
+    /** The catch of this bug: a new one if nobody has found it yet. Null: it is another colony's, or hers has caught enough for now. */
     @Nullable
-    static Catch of(FieldCricketEntity cricket, DriverAntEntity ant) {
+    static Catch of(SmallCreature prey, DriverAntEntity ant) {
         for (Catch one : ALL) {
-            if (one.cricket == cricket) {
+            if (one.prey == prey) {
                 return one.isHers(ant) ? one : null;
             }
         }
@@ -71,7 +81,7 @@ public final class Catch {
         if (raid != null && !raid.mayCatch((int) ALL.stream().filter(one -> one.isHers(ant) && !one.over()).count())) {
             return null;
         }
-        Catch one = new Catch(cricket, ant.getColonyId());
+        Catch one = new Catch(prey, ant.getColonyId());
         ALL.add(one);
         return one;
     }
@@ -89,7 +99,7 @@ public final class Catch {
         for (Catch one : ALL) {
             one.forgetTheDead();
             double far = one.smell.distanceToSqr(ant.position());
-            if (!one.over() && one.isHers(ant) && one.cricket.level() == ant.level() && one.tears + one.heldFor + one.looseFor > 0 && one.comers.size() < COME && far < least) {
+            if (!one.over() && one.isHers(ant) && one.prey.level() == ant.level() && one.bitten && one.wantsMore() && far < least) {
                 least = far;
                 nearest = one;
             }
@@ -97,21 +107,32 @@ public final class Catch {
         return nearest;
     }
 
-    /** Whether a cricket may be caught: alive, and in nobody's jaws. */
-    static boolean fair(FieldCricketEntity cricket) {
-        return cricket.isAlive() && !cricket.isRemoved() && !cricket.held() && !cricket.duet().on();
+    /** Whether they may go after it: nobody else's, on the ground, and not left alone for a while. */
+    static boolean fair(SmallCreature prey) {
+        Long until = LEFT.get(prey.getUUID());
+        return prey.mayBeCaught() && (until == null || prey.level().getGameTime() >= until);
+    }
+
+    private void leaveAlone() {
+        long now = prey.level().getGameTime();
+        LEFT.values().removeIf(until -> now >= until);
+        LEFT.put(prey.getUUID(), now + LEFT_ALONE);
+    }
+
+    private boolean wantsMore() {
+        return comers.size() < bug.come && slips < SLIPS / 2;
     }
 
     /** It is dead, gone or another's, or nobody has bitten it for long. */
     boolean over() {
-        Level level = cricket.level();
-        return !fair(cricket) || level.getGameTime() - smellAt > SMELL_LASTS || level.getServer() == null || !level.getServer().isRunning();
+        Level level = prey.level();
+        return !fair(prey) || level.getGameTime() - smellAt > SMELL_LASTS || level.getServer() == null || !level.getServer().isRunning();
     }
 
     /** This one has become a body in pieces: whoever has a leg in her jaws has that body's now. */
     static void handOver(LivingEntity dead, BugInPieces body) {
         for (Catch one : ALL) {
-            if (one.cricket != dead) {
+            if (one.prey != dead) {
                 continue;
             }
             one.body = body;
@@ -130,7 +151,7 @@ public final class Catch {
 
     /** It died in their jaws and lies there. */
     boolean caught() {
-        return cricket.isDeadOrDying() && cricket.liesCaught() && !cricket.isRemoved();
+        return prey.isDeadOrDying() && prey.liesCaught() && !prey.isRemoved();
     }
 
     Vec3 smell() {
@@ -139,7 +160,7 @@ public final class Catch {
 
     boolean join(DriverAntEntity ant) {
         forgetTheDead();
-        return comers.size() < COME && comers.add(ant);
+        return (comers.contains(ant) || wantsMore()) && comers.add(ant);
     }
 
     private void forgetTheDead() {
@@ -149,6 +170,7 @@ public final class Catch {
     /** The world was closed. */
     public static void clear() {
         ALL.clear();
+        LEFT.clear();
     }
 
     void leave(DriverAntEntity ant) {
@@ -163,7 +185,10 @@ public final class Catch {
     /** She has given it up: one that nobody is after and nobody has bitten is as if never found. */
     void forsake(DriverAntEntity ant) {
         leave(ant);
-        if (comers.isEmpty() && tears + heldFor + looseFor == 0) {
+        if (comers.isEmpty() && (!bitten || slips > 0)) {
+            if (slips > 0) {
+                leaveAlone();
+            }
             ALL.remove(this);
         }
     }
@@ -172,6 +197,7 @@ public final class Catch {
         at[leg] = null;
         holds[leg] = false;
         closed[leg] = false;
+        shut[leg] = 0;
     }
 
     /** The free leg nearest to her with room for her there, now hers; -1: none. */
@@ -183,7 +209,7 @@ public final class Catch {
                 continue;
             }
             Vec3 stand = stand(i, ant, 0.0);
-            double far = stand.distanceToSqr(ant.position());
+            double far = stand.distanceToSqr(ant.position()) - (bug == PreyBug.SAVANNA_LOCUST && i >= at.length - 2 ? 100.0 : 0.0); // (the hind legs first)
             if (far < least && ant.level().noCollision(ant, ant.getBoundingBox().move(stand.x - ant.getX(), 0.02, stand.z - ant.getZ()))) {
                 least = far;
                 best = i;
@@ -212,90 +238,190 @@ public final class Catch {
 
     /** Where that foot is, pulled out so far (0: as it stands, 1: the leg straight). */
     Vec3 leg(int leg, double pulled) {
-        return bug.foot(leg, cricket.position(), cricket.yBodyRot, cricket.getScale(), pulled);
+        return bug.foot(leg, prey.position(), prey.yBodyRot, prey.getScale(), pulled);
     }
 
     /** Where she stands with that foot in her jaws, pulled out so far. */
     Vec3 stand(int leg, DriverAntEntity ant, double pulled) {
-        return PreyBug.from(leg(leg, pulled), cricket.yBodyRot, bug.legs.get(leg).side() * bug.legs.get(leg).from(), JawReach.jaws(ant), 0.0);
+        return PreyBug.from(leg(leg, pulled), prey.yBodyRot, bug.legs.get(leg).side() * bug.legs.get(leg).from(), JawReach.jaws(ant), 0.0);
     }
 
     private int side(int leg) {
         return bug.legs.get(leg).side();
     }
 
+    /** It is in the air or in a hop: nothing there to bite at. */
+    boolean away() {
+        return !prey.onItsFeet();
+    }
+
     /** Once a tick, whoever of them asks first. */
     void tick() {
-        long now = cricket.level().getGameTime();
+        long now = prey.level().getGameTime();
         if (now == ticked || over() && !caught()) {
             return;
         }
         ticked = now;
-        int weight = 0;
-        Vec3 middle = Vec3.ZERO;
-        int hold = 0, have = 0;
+        if (bug == PreyBug.SAVANNA_LOCUST && tears > 0 && !away() && smell.distanceToSqr(prey.position()) > 1.0) {
+            smell = prey.position();                    // (what they bit it with still clings to it: it smells from where it came down)
+            smellAt = now;
+        }
+        int weight = 0, hold = 0, have = 0;
         DriverAntEntity one = null;
         DriverAntEntity[] pull = new DriverAntEntity[at.length];
         for (int i = 0; i < at.length; i++) {
             if (holds[i] && at[i].isAlive() && !at[i].isRemoved()) {
                 hold++;
-                if (!closed[i]) {
-                    continue;
+                if (has(i)) {
+                    one = at[i];
+                    pull[i] = one;
+                    have++;
+                    weight += one.strength();
                 }
-                one = at[i];
-                pull[i] = one;
-                have++;
-                middle = middle.add(one.position());
-                weight += one.strength();
             }
         }
         if (hold == 0) {
             return;
         }
-        cricket.pulledBy(pull);
+        boolean shell = bug == PreyBug.RHINOCEROS_BEETLE;
+        if (!shell) {
+            prey.jaws().pulledBy(pull);
+        }
         if (caught()) {
             return;
         }
-        cricket.grip(have > 0);
+        prey.jaws().grip(have > 0 || shell);
         if (have == 0) {
             return;
         }
-        smell = cricket.position();
+        bitten = true;
+        smell = prey.position();
         smellAt = now;
-        if (weight >= HOLDS) {
-            looseFor = 0;
-            if (++heldFor >= DIES_AFTER) {
-                cricket.caughtBy(one);
-                DriverRaid.of(one.getColony()).ifPresent(raid -> raid.caught((ServerLevel) cricket.level()));
-            }
-        } else if (++looseFor >= TEARS_AFTER + TIRES * tears) {
-            looseFor = 0;
-            tears++;
-            for (int i = 0; i < at.length; i++) {
-                if (holds[i]) {
-                    at[i].act(side(i) > 0 ? "flinch_l" : "flinch_r");
-                }
-                free(i);
-            }
-            cricket.tearLoose(middle.scale(1.0 / have));
+        if (shell) {
+            slip();
+            return;
         }
+        boolean enough = weight >= bug.holds, breaks = prey.breaksFree(this, enough);
+        heldFor += enough && !breaks ? 1 : 0;
+        looseFor = breaks ? looseFor + 1 : 0;
+        if (heldFor >= bug.dies) {
+            prey.jaws().caughtBy(one);
+            DriverRaid.of(one.getColony()).ifPresent(raid -> raid.caught((ServerLevel) prey.level()));
+        } else if (looseFor >= bug.tears + TIRES * tears) {
+            tearLoose(enough);
+        } else {
+            prey.inJaws(this);
+        }
+    }
+
+    /** All of them are thrown off, and it is away. {@code enough}: though they were enough to hold it down. */
+    private void tearLoose(boolean enough) {
+        Vec3 from = middle();
+        looseFor = 0;
+        tears++;
+        for (int i = 0; i < at.length; i++) {
+            if (holds[i]) {
+                at[i].act(side(i) > 0 ? "flinch_l" : "flinch_r");
+            }
+            free(i);
+        }
+        prey.jaws().tearLoose(from);
+        if (enough && bug == PreyBug.KING_BABOON_SPIDER) { // (home to its burrow: they do not wait for it there)
+            leaveAlone();
+        }
+    }
+
+    /** There is nothing to hold on to at a shell: her jaws slip off, one after the other. */
+    private void slip() {
+        for (int i = 0; i < at.length; i++) {
+            if (has(i) && ++shut[i] >= SLIPS_AFTER) {
+                at[i].act(side(i) > 0 ? "flinch_l" : "flinch_r");
+                free(i);
+                if (++slips >= SLIPS) {
+                    leaveAlone();
+                }
+            }
+        }
+    }
+
+    // --- as it feels them ---
+
+    @Override
+    public boolean has(int leg) {
+        return at[leg] != null && holds[leg] && closed[leg] && at[leg].isAlive() && !at[leg].isRemoved();
+    }
+
+    @Override
+    public int heldFor() {
+        return heldFor;
+    }
+
+    @Override
+    public int looseFor() {
+        return looseFor;
+    }
+
+    @Override
+    public int tears() {
+        return tears;
+    }
+
+    @Override
+    public void throwOff(int leg, String act) {
+        Vec3 from = middle();
+        at[leg].act(act);
+        free(leg);
+        for (int i = 0; i < at.length; i++) {
+            if (has(i)) {
+                return;
+            }
+        }
+        looseFor = 0;                                   // (that was the last of them)
+        tears++;
+        for (int i = 0; i < at.length; i++) {
+            free(i);
+        }
+        prey.jaws().tearLoose(from);
+    }
+
+    @Override
+    public Vec3 middle() {
+        Vec3 sum = Vec3.ZERO;
+        int have = 0;
+        for (int i = 0; i < at.length; i++) {
+            if (has(i)) {
+                sum = sum.add(at[i].position());
+                have++;
+            }
+        }
+        return have == 0 ? prey.position() : sum.scale(1.0 / have);
     }
 
     // --- for the tests ---
 
-    /** How many hold this cricket now. */
-    public static int holdersForTests(FieldCricketEntity cricket) {
+    /** How many hold this bug now. */
+    public static int holdersForTests(SmallCreature prey) {
         int n = 0;
         for (Catch one : ALL) {
-            for (int i = 0; one.cricket == cricket && i < one.at.length; i++) {
+            for (int i = 0; one.prey == prey && i < one.at.length; i++) {
                 n += one.holds[i] ? 1 : 0;
             }
         }
         return n;
     }
 
-    /** How often this cricket tore loose. */
-    public static int tearsForTests(FieldCricketEntity cricket) {
-        return ALL.stream().filter(one -> one.cricket == cricket).mapToInt(one -> one.tears).sum();
+    /** How often this bug tore loose. */
+    public static int tearsForTests(SmallCreature prey) {
+        return ALL.stream().filter(one -> one.prey == prey).mapToInt(one -> one.tears).sum();
+    }
+
+    /** How often jaws slipped off this one's shell. */
+    public static int slipsForTests(SmallCreature prey) {
+        return ALL.stream().filter(one -> one.prey == prey).mapToInt(one -> one.slips).sum();
+    }
+
+    /** Whether they leave this one alone now. */
+    public static boolean leftForTests(SmallCreature prey) {
+        return LEFT.containsKey(prey.getUUID());
     }
 }

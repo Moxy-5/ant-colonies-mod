@@ -9,8 +9,8 @@ import net.minecraft.world.phys.Vec3;
 final class JawReach {
     /** So fast she goes straight for it (blocks a tick). */
     static final double RUSH = 0.07;
-    /** To the far side she goes round it: at most so many degrees on at a time, this far from its middle (blocks). */
-    private static final double ROUND = 40.0, ROUND_IT = 0.3;
+    /** To the far side she goes round it: at most so many degrees on at a time. */
+    private static final double ROUND = 40.0;
 
     private JawReach() {
     }
@@ -29,8 +29,8 @@ final class JawReach {
         return ant.build() == DriverAntEntity.Build.SOLDIER ? 19 : 12;
     }
 
-    /** A tick nearer to where she stands to take it, round the thing's middle if that is between. False: something is in her way. */
-    static boolean goTo(DriverAntEntity ant, Vec3 stand, Vec3 middle, Vec3 looks) {
+    /** A tick nearer to where she stands to take it, round the thing's middle, so far from it, if that is between. False: something is in her way. */
+    static boolean goTo(DriverAntEntity ant, Vec3 stand, Vec3 middle, double far, Vec3 looks) {
         if (!ant.getNavigator().isDone()) {
             ant.getNavigator().stop();
         }
@@ -39,7 +39,7 @@ final class JawReach {
         Vec3 to = stand;
         if (Math.abs(round) > ROUND) {
             double on = is + Math.toRadians(Math.copySign(ROUND, round));
-            to = new Vec3(middle.x + Math.cos(on) * ROUND_IT, stand.y, middle.z + Math.sin(on) * ROUND_IT);
+            to = new Vec3(middle.x + Math.cos(on) * far, stand.y, middle.z + Math.sin(on) * far);
         }
         boolean free = DriverStep.toward(ant, to, RUSH);
         turn(ant, far(ant, stand) < 0.12 ? looks : to);

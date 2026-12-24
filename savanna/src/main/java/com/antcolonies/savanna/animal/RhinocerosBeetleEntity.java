@@ -55,8 +55,8 @@ import net.minecraft.world.phys.Vec3;
  * females; one in {@link #OBSIDIAN_ONE_IN} wears the obsidian coat.
  */
 public class RhinocerosBeetleEntity extends PreyFlier {
-    public static final byte DIG = 1, HORN = 2, TAKEOFF = 3, FLY = 4, LAND = 5;
-    static final String[] CLIPS = {"idle", "dig_push", "horn_threat", "takeoff", "fly", "land"};
+    public static final byte DIG = 1, HORN = 2, TAKEOFF = 3, FLY = 4, LAND = 5, TUCK_IN = 6, TUCK_HOLD = 7, TUCK_OUT = 8;
+    static final String[] CLIPS = {"idle", "dig_push", "horn_threat", "takeoff", "fly", "land", "tuck_in", "tuck_hold", "tuck_out"};
     /** Neon's drawn scale (the male 0.40 blocks long with his horn, the female 0.35). */
     public static final float MODEL_SCALE = 0.160F;
     /** The two coats' last names (mahogany, obsidian), after the male's or the female's model. */
@@ -232,7 +232,7 @@ public class RhinocerosBeetleEntity extends PreyFlier {
     /** After the takeoff its flight; after anything else, calm. */
     @Override
     protected byte after(byte doing) {
-        return doing == TAKEOFF ? FLY : CALM;
+        return doing == TAKEOFF ? FLY : doing == TUCK_IN ? TUCK_HOLD : CALM;
     }
 
     @Override
@@ -457,14 +457,58 @@ public class RhinocerosBeetleEntity extends PreyFlier {
     /** Busy with its own flight, a toss, or a contest: its mind waits. */
     @Override
     protected boolean busy() {
-        return super.busy() || doing() == HORN || rival != null;
+        return super.busy() || doing() == HORN || rival != null || tucked();
+    }
+
+    // --- driver ants: it sits down, its legs under it, and nothing gives them hold (my picks) --------------------------
+
+    /** Left in peace so long, it looks out and gets up (ticks). */
+    private static final int WAITS = 100;
+    private int bittenAt;
+
+    @Override
+    public com.antcolonies.savanna.driver.hunt.PreyBug preyBug() {
+        return com.antcolonies.savanna.driver.hunt.PreyBug.RHINOCEROS_BEETLE;
+    }
+
+    @Override
+    public boolean mayBeCaught() {
+        return super.mayBeCaught() && !dug();
+    }
+
+    @Override
+    public boolean onItsFeet() {
+        return !flying();
+    }
+
+    /** Sat down, its legs under it, or on its way there or up again. */
+    public boolean tucked() {
+        return doing() >= TUCK_IN && doing() <= TUCK_OUT;
+    }
+
+    @Override
+    protected void gripStarts() {
+        super.gripStarts();
+        if (rival != null) {
+            endContest(rival);
+        }
+        fleeAfter = null;
+        fleeUntil = 0;
+    }
+
+    @Override
+    protected void struggle() {
+        bittenAt = tickCount;
+        if (doing() != TUCK_IN && doing() != TUCK_HOLD) {
+            setDoing(TUCK_IN);
+        }
     }
 
     // --- horn contests ------------------------------------------------------------------------------------------------
 
     /** Whether it would face off with this male now: both out, at wood, neither busy, nor at peace after a contest. */
     private boolean mayContest() {
-        return male() && isAlive() && outNow() && free() && rival == null && !flying() && !fleeing() && doing() != HORN
+        return male() && isAlive() && outNow() && free() && rival == null && !flying() && !tucked() && !fleeing() && doing() != HORN
                 && tickCount >= peaceUntil;
     }
 
@@ -576,6 +620,9 @@ public class RhinocerosBeetleEntity extends PreyFlier {
             return;
         }
         byte d = doing();
+        if (d == TUCK_HOLD && tickCount - bittenAt > WAITS) {
+            setDoing(TUCK_OUT);
+        }
         if (d == HORN) {
             int t = clipTick();
             if (tossAt != null && tossAt.isAlive() && t < TOSS_TOP) {

@@ -107,11 +107,11 @@ public class CarryPartGoal extends Goal {
             letBe();
             return;
         }
-        if (JawReach.far(ant, body.position()) > CLOSE || Math.abs(body.getY() - ant.getY()) > 0.3 || !ant.onGround() || ant.isClimbing()) {
+        if (JawReach.far(ant, body.position()) > (body.alone() ? CLOSE : body.preyBug().near) || Math.abs(body.getY() - ant.getY()) > 0.3 || !ant.onGround() || ant.isClimbing()) {
             run();
             return;
         }
-        if (!JawReach.goTo(ant, stand, body.alone() ? at : body.position(), at) && ++blocked > BLOCKED) {
+        if (!JawReach.goTo(ant, stand, body.alone() ? at : body.position(), body.alone() ? 0.3 : body.preyBug().round * body.size(), at) && ++blocked > BLOCKED) {
             letBe();
             return;
         }

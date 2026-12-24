@@ -1,6 +1,6 @@
 package com.antcolonies.savanna.driver.hunt;
 
-import com.antcolonies.savanna.animal.FieldCricketEntity;
+import com.antcolonies.savanna.animal.SmallCreature;
 import com.antcolonies.savanna.driver.nest.DriverStep;
 import com.antcolonies.savanna.entity.DriverAntEntity;
 import net.minecraft.core.BlockPos;
@@ -13,25 +13,25 @@ import java.util.EnumSet;
 import java.util.List;
 
 /**
- * A driver ant on a trail of smell, with no nest or out on her colony's raid, comes upon a cricket, or smells the alarm of one who has: she runs there, takes it by a leg that is
+ * A driver ant on a trail of smell, with no nest or out on her colony's raid, comes upon a bug, or smells the alarm of one who has: she runs there, takes it by a leg that is
  * free and hangs on ({@code bite}, {@code clamp_hold}) till it throws her off or is dead; then she lets go and goes back to her
  * trail. Every number is my pick.
  */
 public class CatchGoal extends Goal {
     /** She smells it this near (blocks from her box, to the sides and up or down), and she looks so often (ticks). */
     private static final double FEELS = 2.5, UP = 1.0;
+    /** A locust that sits still she all but walks past: only this near does she find it. */
+    private static final double FEELS_STILL = 0.8;
     private static final int LOOKS = 5;
     /** From this near she knows where it is, else she runs to where the alarm smells. */
     private static final double KNOWS = 4.0;
-    /** From this near she goes straight for a leg, so fast (blocks a tick). */
-    private static final double CLOSE = 0.85;
     private static final double RUNS = 1.6;
     /** She plans her way to it anew at most this often (ticks). */
     private static final int PLANS = 10;
     /** Without any hold for this long she gives up (ticks), and then minds no cricket for a while. */
     private static final int TRIES = 300, GIVES_UP = 200;
     /** Thrown off this often she has had enough of it too. */
-    private static final int THROWN = 4;
+    private static final int THROWN = 4, SLIPPED = 3;
     /** Something in her way to that leg for so long: she lets another try (ticks). And this far from it she no longer has hold of it (blocks). */
     private static final int BLOCKED = 15;
     private static final double TORN_OFF = 0.3;
@@ -44,7 +44,7 @@ public class CatchGoal extends Goal {
     private int nextLook, leg = -1, clip, tries, plannedAt, fails, thrown, blocked;
     /** Ticks since she bit, and till her jaws are open (0: they are). */
     private int bitten, opens;
-    private boolean holds, leaves, done;
+    private boolean holds, leaves, done, felt;
 
     public CatchGoal(DriverAntEntity ant) {
         this.ant = ant;
@@ -59,7 +59,7 @@ public class CatchGoal extends Goal {
         nextLook = ant.tickCount + LOOKS;
         quarry = Catch.smelt(ant);
         if (quarry == null) {
-            List<FieldCricketEntity> near = ant.level().getEntitiesOfClass(FieldCricketEntity.class, ant.getBoundingBox().inflate(FEELS, UP, FEELS), one -> Catch.fair(one) && !one.hopping());
+            List<SmallCreature> near = ant.level().getEntitiesOfClass(SmallCreature.class, ant.getBoundingBox().inflate(FEELS, UP, FEELS), this::finds);
             if (near.isEmpty()) {
                 return false;
             }
@@ -67,6 +67,11 @@ public class CatchGoal extends Goal {
             quarry = Catch.of(near.getFirst(), ant);
         }
         return quarry != null && quarry.join(ant);
+    }
+
+    private boolean finds(SmallCreature one) {
+        return one.preyBug() != null && one.onItsFeet() && Catch.fair(one)
+                && (one.preyBug() != PreyBug.SAVANNA_LOCUST || one.walking() || one.gripped() || one.distanceToSqr(ant) < FEELS_STILL * FEELS_STILL);
     }
 
     @Override
@@ -82,6 +87,7 @@ public class CatchGoal extends Goal {
         holds = false;
         leaves = false;
         done = false;
+        felt = false;
         ant.getNavigator().stop();
     }
 
@@ -141,13 +147,28 @@ public class CatchGoal extends Goal {
         if (ant.isActing()) {
             return;
         }
-        if (++tries > TRIES || fails > 3 || thrown >= THROWN) {
-            giveUp(false);
+        boolean shell = quarry.bug == PreyBug.RHINOCEROS_BEETLE;
+        if (++tries > TRIES || fails > 3 || thrown >= (shell ? SLIPPED : THROWN)) {
+            giveUp(shell);
             return;
         }
-        FieldCricketEntity cricket = quarry.cricket;
-        double far = Math.hypot(cricket.getX() - ant.getX(), cricket.getZ() - ant.getZ()), up = Math.abs(cricket.getY() - ant.getY());
-        if (far < CLOSE && up < 0.3 && !cricket.hopping() && ant.onGround() && !ant.isClimbing()) {
+        SmallCreature prey = quarry.prey;
+        if (quarry.bug == PreyBug.SAVANNA_LOCUST && quarry.away()) {
+            if (leg >= 0) {
+                quarry.leave(ant);
+                leg = -1;
+                quarry.join(ant);
+            }
+            ant.getNavigator().stop();                  // it is in the air: she feels where it went, till she smells it again
+            if (!felt) {
+                felt = true;
+                ant.act(ant.getRandom().nextBoolean() ? "feel" : "feel_r");
+            }
+            return;
+        }
+        felt = false;
+        double far = Math.hypot(prey.getX() - ant.getX(), prey.getZ() - ant.getZ()), up = Math.abs(prey.getY() - ant.getY());
+        if (far < quarry.bug.near * prey.getScale() && up < 0.3 && !quarry.away() && ant.onGround() && !ant.isClimbing()) {
             rush();
             return;
         }
@@ -156,7 +177,7 @@ public class CatchGoal extends Goal {
             leg = -1;
             quarry.join(ant);
         }
-        run(far < KNOWS && up < 2.0 ? cricket.blockPosition() : BlockPos.containing(quarry.smell().add(0.0, 0.05, 0.0)));
+        run(far < KNOWS && up < 2.0 ? prey.blockPosition() : BlockPos.containing(quarry.smell().add(0.0, 0.05, 0.0)));
     }
 
     /** It is dead or gone: she opens her jaws if she held it, and is done. */
@@ -210,7 +231,7 @@ public class CatchGoal extends Goal {
             }
         }
         Vec3 stand = quarry.stand(leg, ant, 0.0), foot = quarry.leg(leg, 0.0);
-        if (!JawReach.goTo(ant, stand, quarry.cricket.position(), foot) && ++blocked > BLOCKED) {
+        if (!JawReach.goTo(ant, stand, quarry.prey.position(), quarry.bug.round * quarry.prey.getScale(), foot) && ++blocked > BLOCKED) {
             giveUp(false);
             return;
         }

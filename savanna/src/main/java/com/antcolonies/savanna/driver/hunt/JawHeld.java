@@ -5,6 +5,8 @@ import net.minecraft.world.phys.Vec3;
 
 /** Something with legs that driver ants may have in their jaws, alive or dead: what {@code client/HeldLegs} must know to draw each held foot there. */
 public interface JawHeld {
+    /** Null: nobody ever has it by a leg. */
+    @org.jetbrains.annotations.Nullable
     PreyBug preyBug();
 
     /** Whose jaws have that leg (her number in the game, 0: nobody's); both sides. */

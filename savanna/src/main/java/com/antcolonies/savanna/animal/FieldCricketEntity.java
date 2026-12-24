@@ -7,8 +7,6 @@ import java.util.List;
 import javax.annotation.Nullable;
 
 import com.antcolonies.entity.body.BlockMoves;
-import com.antcolonies.savanna.driver.hunt.BugInPieces;
-import com.antcolonies.savanna.driver.hunt.JawHeld;
 import com.antcolonies.savanna.driver.hunt.PreyBug;
 import com.antcolonies.savanna.registry.SavannaSounds;
 
@@ -51,7 +49,7 @@ import net.minecraft.world.phys.Vec3;
  * ({@link Wariness}) it looks out ({@code peek}) and goes on. Touched or hit it hops away, one to three hops of a block
  * ({@code hop}); it has no block moves, and hops over a step too. It never nips.
  */
-public class FieldCricketEntity extends PreyInsect implements SingingInsect, JawHeld {
+public class FieldCricketEntity extends PreyInsect implements SingingInsect {
     public static final byte EAT = 1, HOP = 2, CALL_IN = 3, CALL = 4, CALL_OUT = 5, HUSH = 6, SLIP_IN = 7, PEEK = 8, GROOM = 9,
             GROOM_RIGHT = 10, GROOM_ANTENNA = 11, GROOM_ANTENNA_RIGHT = 12, STRUGGLE = 13;
     static final String[] CLIPS = {"idle", "eat", "hop", "call_in", "call", "call_out", "hush", "slip_in", "peek", "groom", "groom_right",
@@ -83,12 +81,6 @@ public class FieldCricketEntity extends PreyInsect implements SingingInsect, Jaw
     static final double BRISK = 1.4;
 
     private static final EntityDataAccessor<Byte> DATA_COAT = SynchedEntityData.defineId(FieldCricketEntity.class, EntityDataSerializers.BYTE);
-    /** Killed by driver ants: it lies as their prey. */
-    private static final EntityDataAccessor<Boolean> DATA_CAUGHT = SynchedEntityData.defineId(FieldCricketEntity.class, EntityDataSerializers.BOOLEAN);
-
-    /** Which ants have it by which leg, left front, right front, and so to the right hind one (their numbers in the game, 0: nobody). */
-    private static final List<EntityDataAccessor<Integer>> DATA_PULLED_BY = java.util.stream.IntStream.range(0, 6)
-            .mapToObj(leg -> SynchedEntityData.defineId(FieldCricketEntity.class, EntityDataSerializers.INT)).toList();
 
     private final Wariness wary = new Wariness();
     /** One of those kept round a player ({@link InsectStock}): never saved with the world. */
@@ -108,12 +100,6 @@ public class FieldCricketEntity extends PreyInsect implements SingingInsect, Jaw
     /** What it has to clean (a foot after a meal, a feeler after hiding), which side next, and the meal last seen. */
     private boolean footDirty, feelerDirty, otherSide;
     private int lastFull;
-    /** Driver ants have it by the legs till then (its ticks; they say so anew every tick). */
-    private int grippedUntil, pulledUntil;
-    /** How long it has struggled in their jaws (ticks, both sides). */
-    private int struggles;
-    /** Drawing only: how its held legs are drawn now ({@code client/HeldLegs}). */
-    private final PulledLegs pulledLegs = new PulledLegs(6, false);
 
     public FieldCricketEntity(EntityType<? extends FieldCricketEntity> type, Level level) {
         super(type, level);
@@ -129,8 +115,6 @@ public class FieldCricketEntity extends PreyInsect implements SingingInsect, Jaw
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(DATA_COAT, (byte) 0);
-        builder.define(DATA_CAUGHT, false);
-        DATA_PULLED_BY.forEach(leg -> builder.define(leg, 0));
     }
 
     // --- its looks ----------------------------------------------------------------------------------------------------
@@ -180,9 +164,6 @@ public class FieldCricketEntity extends PreyInsect implements SingingInsect, Jaw
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putByte("Coat", (byte) coat());
-        if (liesCaught()) {
-            tag.putBoolean("Caught", true);
-        }
     }
 
     @Override
@@ -191,7 +172,6 @@ public class FieldCricketEntity extends PreyInsect implements SingingInsect, Jaw
         if (tag.contains("Coat")) {
             setCoat(tag.getByte("Coat"));
         }
-        entityData.set(DATA_CAUGHT, tag.getBoolean("Caught"));
     }
 
     /** One of those kept round a player: not saved with the world, unless somebody named it. */
@@ -409,116 +389,27 @@ public class FieldCricketEntity extends PreyInsect implements SingingInsect, Jaw
 
     // --- caught by driver ants (driver/hunt/Catch) ---------------------------------------------------------------------
 
-    /** Their dead cricket lies this long before it goes (ticks; my pick: it is a body in pieces long before, {@link #tickDeath}). */
-    private static final int CAUGHT_LIES = 1200;
-
-    /** Said every tick, also when it is dead: who has it by which leg (null: nobody). Nobody has to take it back. */
-    public void pulledBy(net.minecraft.world.entity.LivingEntity[] ants) {
-        pulledUntil = tickCount + 3;
-        for (int leg = 0; leg < ants.length; leg++) {
-            entityData.set(DATA_PULLED_BY.get(leg), ants[leg] == null ? 0 : ants[leg].getId());
-        }
-    }
-
-    @Override
-    public int pulledBy(int leg) {
-        return entityData.get(DATA_PULLED_BY.get(leg));
-    }
-
     @Override
     public PreyBug preyBug() {
         return PreyBug.FIELD_CRICKET;
     }
 
     @Override
-    public PulledLegs pulledLegs() {
-        return pulledLegs;
+    protected byte struggleDoing() {
+        return STRUGGLE;
     }
 
     @Override
-    public double drawnSize() {
-        return Math.max(0.05, getScale());
+    public boolean onItsFeet() {
+        return hopTo == null;
     }
 
+    /** (Every tick: a player's blow sends it off, and it cannot go.) */
     @Override
-    public Vec3 drawnAt(float partialTick) {
-        return getPosition(partialTick);
-    }
-
-    @Override
-    public float drawnYaw(float partialTick) {
-        return Mth.rotLerp(partialTick, yBodyRotO, yBodyRot);
-    }
-
-    @Override
-    public int ticks() {
-        return tickCount;
-    }
-
-    /** Its death played out in their jaws, it becomes a body in pieces, and whoever holds a leg goes on holding that. */
-    @Override
-    protected void tickDeath() {
-        super.tickDeath();
-        if (!level().isClientSide && liesCaught() && !isRemoved() && deathTime == clips().ticks("death") + blend()) {
-            BugInPieces.open(this, preyBug(), coat());
-        }
-    }
-
-    /** In their jaws it tires: it struggles slower and slower. */
-    @Override
-    public double loopRate() {
-        return super.loopRate() * (doing() == STRUGGLE ? Math.max(0.45, 1.0 - struggles / 360.0) : 1.0);
-    }
-
-    /** Said every tick while they bite at it or have it by the legs: it stands, or it can only struggle. Nobody has to set it free. */
-    public void grip(boolean struggle) {
-        hopTo = null;                                    // (every tick: a player's blow sends it off, and it cannot go)
+    protected void heldStill() {
+        hopTo = null;
         hopsLeft = 0;
         slipTo = null;
-        if (!gripped()) {
-            leaveSpot();
-            halt();
-        }
-        grippedUntil = tickCount + 3;
-        setDeltaMovement(0.0, getDeltaMovement().y, 0.0);
-        if (struggle && doing() != STRUGGLE) {
-            setDoing(STRUGGLE);
-        }
-    }
-
-    public boolean gripped() {
-        return tickCount < grippedUntil;
-    }
-
-    /** Too few held it: it is loose, and hops away from them. */
-    public void tearLoose(Vec3 from) {
-        grippedUntil = 0;
-        hopTo = null;
-        setDoing(CALM);
-        flee(from);
-    }
-
-    /** They have it: it dies where they hold it, and stays lying. (Never by a blow: a blow knocks its victim up and away.) */
-    public void caughtBy(net.minecraft.world.entity.LivingEntity ant) {
-        entityData.set(DATA_CAUGHT, true);
-        setDeltaMovement(Vec3.ZERO);
-        setHealth(0.0F);
-        die(damageSources().mobAttack(ant));
-    }
-
-    @Override
-    protected int liesDead() {
-        return liesCaught() ? CAUGHT_LIES : super.liesDead();
-    }
-
-    @Override
-    public boolean liesCaught() {
-        return entityData.get(DATA_CAUGHT);
-    }
-
-    @Override
-    boolean free() {
-        return super.free() && !gripped();
     }
 
     /** On its way by a hop, or down from one with the next to come (its last ticks count: its alarm cut the rest off, R16-16). */
@@ -614,9 +505,6 @@ public class FieldCricketEntity extends PreyInsect implements SingingInsect, Jaw
             return;
         }
         if (doing() == STRUGGLE) {
-            if (!gripped()) {
-                setDoing(CALM);
-            }
             return;
         }
         if (hopTo != null) {
@@ -674,12 +562,8 @@ public class FieldCricketEntity extends PreyInsect implements SingingInsect, Jaw
     @Override
     public void tick() {
         super.tick();
-        struggles = doing() == STRUGGLE ? struggles + 1 : 0;
         if (level().isClientSide) {
             return;
-        }
-        if (tickCount == pulledUntil) {
-            DATA_PULLED_BY.forEach(leg -> entityData.set(leg, 0));
         }
         if (fullUntil != lastFull) {
             lastFull = fullUntil;

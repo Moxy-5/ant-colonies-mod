@@ -115,7 +115,7 @@ public class HelpCarryGoal extends Goal {
     private void follow() {
         tries++;
         if (JawReach.far(ant, first.position()) < 0.7 && Math.abs(first.getY() - ant.getY()) < 0.2 && ant.onGround() && first.takesAlong()) {
-            JawReach.goTo(ant, first.beside(ant, 1.0F), first.position(), first.position());
+            JawReach.goTo(ant, first.beside(ant, 1.0F), first.position(), 0.3, first.position());
         } else if (ant.tickCount - plannedAt >= LOOKS) {
             plannedAt = ant.tickCount;
             ant.getNavigator().moveTo(first.blockPosition(), RUNS);

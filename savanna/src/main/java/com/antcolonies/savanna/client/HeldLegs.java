@@ -49,6 +49,9 @@ public final class HeldLegs {
     }
 
     static void draw(JawHeld bug, Function<String, GeoBone> bones, float pt) {
+        if (bug.preyBug() == null) {
+            return;
+        }
         PulledLegs legs = bug.pulledLegs();
         double now = bug.ticks() + pt, went = Mth.clamp(now - legs.drawn, 0.0, 20.0);
         boolean first = legs.drawn < 0.0;

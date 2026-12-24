@@ -31,7 +31,7 @@ import java.util.stream.IntStream;
 public class CricketCatchTests {
     private static final BlockPos HOME = new BlockPos(32, 1, 32);
 
-    private static void ground(GameTestHelper helper) {
+    static void ground(GameTestHelper helper) {
         for (int x = 4; x < 61; x++) {
             for (int z = 4; z < 61; z++) {
                 helper.setBlock(x, 0, z, Blocks.DIRT);
@@ -47,7 +47,7 @@ public class CricketCatchTests {
         return cricket;
     }
 
-    private static boolean busyWithIt(DriverAntEntity ant) {
+    static boolean busyWithIt(DriverAntEntity ant) {
         return List.of("bite", "clamp_hold", "let_go").contains(ant.acts());
     }
 
@@ -105,7 +105,7 @@ public class CricketCatchTests {
         });
     }
 
-    private static List<BugInPieces> bodies(GameTestHelper helper) {
+    static List<BugInPieces> bodies(GameTestHelper helper) {
         return helper.getEntities(SavannaEntities.BUG_IN_PIECES.get());
     }
 

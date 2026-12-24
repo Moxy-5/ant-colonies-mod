@@ -103,10 +103,17 @@ Later, a piece of its own: moving house. Beside this: soldiers round the waiting
 - A part counts as food when it is laid down in a room of the nest.
 - Saved: the trail, the catch and when it began. Whoever has the raid's trail is out on the raid, so a load changes nothing.
 
-**Step 5, the other bugs.** What the cricket got in step 2 moves into one part any small animal may have (`animal/JawGrip`), with its legs in a table.
-- **Locust:** one that has not moved is mostly missed. Bitten, it kicks one ant away and leaps off, unless they have it by a hind leg; so they take those first.
-- **Armored cricket:** squirts (three times, then it is dry). Whoever holds one of its four front legs lets go and wipes herself; at the hind legs it cannot reach.
-  It takes more ants than the field cricket.
-- **King baboon spider:** only in the open, never in its burrow. It rears and strikes at one ant after the other. Too few, and it shakes them off and goes home.
-- **Rhinoceros beetle:** sits down, legs in, and the jaws slip off. They try, give up one by one and leave that beetle alone; it gets up and
-  walks on. No food, nobody dead.
+**Step 5, the other bugs. (Built, 24 December 2026.)** What the cricket got in step 2 is now `animal/JawGrip`, which every small creature has whose
+`preyBug()` names a row of `driver/hunt/PreyBug`: its legs, the weight that holds it, how long till it dies, how many come. `Catch` runs the fight,
+and the bug does its own part in `inJaws` and `breaksFree`. No bug notices an ant by itself: every defence starts with the first bite.
+- **Locust:** one that sits still is felt only within 0.8 blocks (other bugs 2.5). The ants take the hind legs first, and only both hind legs hold it. With one of
+  them free it kicks an ant away (`kick`), then leaps 4 to 7 blocks; it smells where it comes down, and they go after it.
+- **Armored cricket:** squirts three times (full again after 5 minutes). Whoever has a front or middle leg lets go and wipes herself; the hind legs it cannot
+  reach. It needs more weight than the field cricket (7 for 5; a small ant is 1, a medium 2, a soldier 4).
+- **King baboon spider:** only in the open. It rears and strikes one ant off every two seconds, unhurt. Weight 9. **One with a burrow always gets
+  home in the end and is left alone** (burrows come with new land and never fill again, so killing those would empty the land); only one without (egg,
+  command) can be killed.
+- **Rhinoceros beetle:** sits down, legs under it (`tuck_in`, `tuck_hold`, `tuck_out`), and the jaws slip off. Each ant gives up after three slips; after 14
+  in all they leave that beetle alone for 5 minutes. It gets up and walks on. No food, nobody dead, nothing off the raid's limit.
+- The locust's and the beetle's clips: `tools/driver_prey_clips.py`. The other two use clips they had.
+- `/antcolonies driver locust`, `armored_cricket`, `spider`, `beetle`: one before the driver ant nearest to the player. Every number is Claude's pick.

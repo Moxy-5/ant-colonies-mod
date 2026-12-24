@@ -102,11 +102,11 @@ final class PartLook {
                 // (with no turn in it a leg of these models lies straight out to its side)
                 float side = Math.signum(foot.getPivotX() - thigh.getPivotX());
                 to.rotateY((float) (-Math.PI / 2.0) * side).translate(-(foot.getPivotX() + side * (float) leg.foot()) / 16.0F, -foot.getPivotY() / 16.0F, -foot.getPivotZ() / 16.0F);
-                GeoBone hip = model.getBone("piece_" + leg.bones()).orElse(thigh);
+                GeoBone hip = model.getBone(part.id()).orElse(thigh);
                 straight(hip, to, faces);
             }
         } else {
-            to.rotateY((float) Math.PI).translate((float) part.grip().x / 16.0F, (float) -part.grip().y / 16.0F, (float) -part.grip().z / 16.0F);
+            to.rotateY(Math.abs(part.from()) > 90.0 ? 0.0F : (float) Math.PI).translate((float) part.grip().x / 16.0F, (float) -part.grip().y / 16.0F, (float) -part.grip().z / 16.0F);
             for (String name : part.bones()) {
                 model.getBone(name).ifPresent(bone -> add(bone, placed(bone.getParent(), to), faces));
             }
