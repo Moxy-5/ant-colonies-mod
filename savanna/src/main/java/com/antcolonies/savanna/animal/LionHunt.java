@@ -1754,13 +1754,13 @@ public final class LionHunt {
         /** The mate it watches, when it saw her begin, when it may turn again after her, and whether it is turning now. */
         @Nullable
         private LionEntity her;
-        private int sawHer, turnAgain;
+        private int sawHer, turnAgain, copiesAt;
         private boolean turning;
 
         /**
          * The family watches (2026-12-23, the user): one by one their heads come up and follow the mate that hunts near; one
          * lying turned from her gets up, turns and settles again, a cub sitting, the others mostly lying. The male only
-         * glances, and dozes between. When she springs all are on their feet. None hunting in sight: it lies where it is.
+         * glances, and dozes between. Now and then a cub copies her ({@link LionCubCopies}). When she springs all are on their feet. None hunting in sight: it lies where it is.
          */
         private void watchHunt(int now) {
             if (now % 10 == 0 || her != null && !her.isAlive()) {
@@ -1770,10 +1770,20 @@ public final class LionHunt {
                     sawHer = now;
                     turnAgain = now;
                     turning = false;
+                    copiesAt = her == null ? Integer.MAX_VALUE : LionCubCopies.when(l);
                 }
             }
             int seen = now - sawHer - NOTICES_IN * (1 + l.getId() % 8);
             boolean sprung = her != null && (her.hunt.stage == Stage.FIGHT || her.ambush.sprung());
+            if (l.copies != null) {
+                if (her == null || sprung) {
+                    l.copies.end();                             // she springs, or it is over: so is this
+                } else if (l.copies.tick(l, her)) {
+                    l.watch(her);
+                    turning = false;
+                    return;
+                }
+            }
             boolean dozes = l.form() == LionEntity.Form.MALE && !sprung && seen % MALE_LOOKS >= MALE_GLANCE;
             if (her == null || seen < 0 && !sprung || dozes) {
                 l.watch(null);
@@ -1782,6 +1792,10 @@ public final class LionHunt {
                 return;
             }
             l.watch(her);
+            if (!sprung && now >= copiesAt && now % 10 == 0 && LionCubCopies.begin(l, her)) {
+                copiesAt = Integer.MAX_VALUE;                   // (once a hunt)
+                return;
+            }
             l.getNavigation().stop();
             float to = (float) (Mth.atan2(her.getZ() - l.getZ(), her.getX() - l.getX()) * Mth.RAD_TO_DEG) - 90.0F;
             if (sprung || turning || now >= turnAgain && Math.abs(Mth.wrapDegrees(to - l.yBodyRot)) > TURNS_FROM) {

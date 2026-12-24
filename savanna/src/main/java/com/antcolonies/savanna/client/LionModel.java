@@ -108,8 +108,9 @@ public class LionModel extends DefaultedEntityGeoModel<LionEntity> {
         if (!lion.isAlive()) {
             return;
         }
-        // the neck's lift: lying still and watching a player
-        double want = lion.doing() == LionEntity.REST && (lion.attention.on() instanceof Player || lion.watched() != null) ? NECK_LIFT : 0.0;
+        // the neck's lift: lying still and watching a player or a mate's hunt (a lioness in her cub's scene too: her clip
+        // there is made without it, the cub's own carries its neck)
+        double want = lion.doing() == LionEntity.REST && !(lion.isCub() && lion.duet().on()) && (lion.attention.on() instanceof Player || lion.watched() != null) ? NECK_LIFT : 0.0;
         long now = DrawClock.nanos(lion, pt);
         double dt = lion.neckNanos == 0 ? 1.0 : Mth.clamp((now - lion.neckNanos) / 1.0E9, 0.0, 0.5);
         lion.neckNanos = now;

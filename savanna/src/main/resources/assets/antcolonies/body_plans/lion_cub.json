@@ -207,7 +207,8 @@
    "duet_box_a",
    "duet_box_b",
    "duet_tail_a",
-   "duet_tail_b"
+   "duet_tail_b",
+   "duet_copies_a"
   ],
   "tuck_ok": [
    "sit_down",
@@ -243,7 +244,8 @@
    "duet_box_a",
    "duet_box_b",
    "duet_tail_a",
-   "duet_tail_b"
+   "duet_tail_b",
+   "duet_copies_a"
   ],
   "feet_up_ok": {
    "groom": [
@@ -850,6 +852,43 @@
      "bone_a": "chest",
      "bone_b": "leg_fl_paw",
      "max_gap": 3.5
+    }
+   ]
+  },
+  "cub_copies_her": {
+   "about": "The family watches her hunt: a cub creeps as she does, rump far too high; the lioness lying by it lays a paw on its back without taking her eyes off the hunt, draws it in, and puts the paw down again when the rump comes up. Made by tools/lion_cub_copies_duet.py.",
+   "partner": "lioness",
+   "clip_a": "duet_copies_a",
+   "clip_b": "duet_copies_b",
+   "size_a": 1.0,
+   "size_b": 1.0,
+   "arena_radius": 50.0,
+   "ground": "bodies",
+   "water_ok": false,
+   "entry_clip_a": "sit",
+   "entry_clip_b": "rest",
+   "exit_clip": "rest",
+   "soft_bones": [
+    "leg_fl_paw",
+    "leg_fl_2",
+    "leg_fl_1"
+   ],
+   "beats": [
+    {
+     "t": 4.13,
+     "name": "her paw comes down",
+     "kind": "contact",
+     "bone_a": "chest",
+     "bone_b": "leg_fl_paw",
+     "max_gap": 2.5
+    },
+    {
+     "t": 8.13,
+     "name": "and again",
+     "kind": "contact",
+     "bone_a": "chest",
+     "bone_b": "leg_fl_paw",
+     "max_gap": 2.5
     }
    ]
   }

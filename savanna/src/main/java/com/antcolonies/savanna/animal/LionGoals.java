@@ -1073,7 +1073,7 @@ public final class LionGoals {
                     Vec3 at = Vec3.atBottomCenterOf(s);
                     float faces = yawTo(bed, at);
                     for (Duets.Duet x : LionEntity.CUB_DUETS.all()) {
-                        if (x.ambush() && x.fitsSizes(size, size)
+                        if (x.ambush() && x.partner().equals("lion_cub") && x.fitsSizes(size, size)
                                 && Duets.fits(x, Duets.Stage.onB(x, at, faces, x.stageSize(size, size)), l, l)) {
                             spots.add(at);
                             break;
@@ -2124,7 +2124,7 @@ public final class LionGoals {
             Duets.Stage bestStage = null;
             double bestD = Double.MAX_VALUE;
             for (Duets.Duet x : LionEntity.CUB_DUETS.all()) {
-                if (!x.ambush() || forced != null && !x.name().equals(forced) || !x.fitsSizes(sa, sb)) {
+                if (!x.ambush() || !x.partner().equals("lion_cub") || forced != null && !x.name().equals(forced) || !x.fitsSizes(sa, sb)) {
                     continue;
                 }
                 Duets.Stage st = Duets.Stage.onB(x, b.position(), b.yBodyRot, x.stageSize(sa, sb));
@@ -2147,7 +2147,7 @@ public final class LionGoals {
         }
 
         /** Whether the straight way from p to q comes within r of c (over the ground). */
-        private static boolean passesNear(Vec3 p, Vec3 q, Vec3 c, double r) {
+        static boolean passesNear(Vec3 p, Vec3 q, Vec3 c, double r) {
             double vx = q.x - p.x, vz = q.z - p.z, len2 = vx * vx + vz * vz;
             double t = len2 < 1.0E-6 ? 0.0 : Mth.clamp(((c.x - p.x) * vx + (c.z - p.z) * vz) / len2, 0.0, 1.0);
             double dx = p.x + vx * t - c.x, dz = p.z + vz * t - c.z;
