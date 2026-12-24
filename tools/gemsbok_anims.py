@@ -19,6 +19,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mod_paths  # noqa: E402
 import gemsbok_idle  # noqa: E402
+import gemsbok_meet  # noqa: E402
 from gemsbok_rig import TRUNK, HOW, TAGS, Rig, bake, geo_file, key, mix_place, ring  # noqa: E402
 from model_parts import aim, euler, mat_mul, mat_vec, rot, transpose, vadd, vsub  # noqa: E402
 
@@ -786,7 +787,7 @@ MAKERS = {'step_up_1000': ('gemsbok', step_up), 'step_down_1000': ('gemsbok', st
           'mood_alert': ('gemsbok', mood_alert), 'snort_alarm': ('gemsbok', snort_alarm), 'stumble': ('gemsbok', stumble),
           'held_sink': ('gemsbok', held_sink), 'held_down': ('gemsbok', held_down), 'death_down': ('gemsbok', death_down),
           'calf_held_sink': ('gemsbok_baby', calf_held_sink), 'calf_held_down': ('gemsbok_baby', calf_held_down),
-          'calf_death_down': ('gemsbok_baby', calf_death_down), **gemsbok_idle.MAKERS}
+          'calf_death_down': ('gemsbok_baby', calf_death_down), **gemsbok_idle.MAKERS, **gemsbok_meet.MAKERS}
 
 
 def made(names=()):

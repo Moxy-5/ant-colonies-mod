@@ -140,7 +140,11 @@
    "feed_tug_b",
    "scratch_ear",
    "yawn_stretch",
-   "roll_back"
+   "roll_back",
+   "greet_a",
+   "greet_b",
+   "pester_a",
+   "pester_b"
   ],
   "tuck_ok": [
    "trot",
@@ -164,7 +168,11 @@
    "feed_tug_b",
    "scratch_ear",
    "yawn_stretch",
-   "roll_back"
+   "roll_back",
+   "greet_a",
+   "greet_b",
+   "pester_a",
+   "pester_b"
   ],
   "feet_up_ok": {
    "death": "*",
@@ -419,6 +427,92 @@
      "t": 7.12,
      "name": "swallowed",
      "kind": "event"
+    }
+   ]
+  },
+  "greet": {
+   "about": "Two hyenas greet: the lower one (b) comes up to the other, they stand head to tail, each lifts its near hind leg and is sniffed, b first.",
+   "partner": "spotted_hyena",
+   "clip_a": "greet_a",
+   "clip_b": "greet_b",
+   "size_a": 1.0,
+   "size_b": 1.0,
+   "arena_radius": 63.0,
+   "water_ok": false,
+   "entry_clip": "idle",
+   "exit_clip": "idle",
+   "soft_bones": [
+    "head"
+   ],
+   "beats": [
+    {
+     "t": 1.75,
+     "name": "noses",
+     "kind": "event"
+    },
+    {
+     "t": 3.78,
+     "name": "sniff_a",
+     "kind": "contact",
+     "bone_a": "head",
+     "bone_b": "hips",
+     "max_gap": 1.5
+    },
+    {
+     "t": 5.16,
+     "name": "sniff_b",
+     "kind": "contact",
+     "bone_a": "hips",
+     "bone_b": "head",
+     "max_gap": 1.5
+    }
+   ]
+  },
+  "pester": {
+   "about": "A cub (b, drawn at size_b) plays at a patient grown one: it has her ear, is shaken off, is pressed flat under her chin, and gets out backwards.",
+   "partner": "spotted_hyena",
+   "clip_a": "pester_a",
+   "clip_b": "pester_b",
+   "size_a": 1.0,
+   "size_b": 0.55,
+   "arena_radius": 44.0,
+   "water_ok": false,
+   "entry_clip": "idle",
+   "exit_clip": "idle",
+   "soft_bones": [
+    "leg_fl_paw",
+    "leg_fr_paw",
+    "head"
+   ],
+   "beats": [
+    {
+     "t": 3.05,
+     "name": "tug",
+     "kind": "contact",
+     "bone_a": "ear_l",
+     "bone_b": "head",
+     "max_gap": 1.0
+    },
+    {
+     "t": 3.52,
+     "name": "tug_again",
+     "kind": "contact",
+     "bone_a": "ear_l",
+     "bone_b": "head",
+     "max_gap": 1.0
+    },
+    {
+     "t": 4.02,
+     "name": "shaken_off",
+     "kind": "event"
+    },
+    {
+     "t": 5.62,
+     "name": "pressed",
+     "kind": "contact",
+     "bone_a": "jaw",
+     "bone_b": "body",
+     "max_gap": 1.0
     }
    ]
   }

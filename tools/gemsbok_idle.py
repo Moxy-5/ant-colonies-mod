@@ -156,21 +156,21 @@ def flies(rig):
     long = 3.8
     stamp, thrown = 2.02, 2.34                                 # (the hoof lands; the head is at its side)
     k = {
-        'front': [(0, 0), (1.66, 0), (1.86, .35), (stamp, -.5, 'in'), (2.16, -.1), (2.34, -.7), (2.62, -.2), (2.96, .25), (3.4, 0)],
+        'front': [(0, 0), (1.66, 0), (1.88, .7), (stamp, -1.5, 'in'), (2.18, -.1), (2.34, -.9), (2.62, -.2), (2.96, .25), (3.4, 0)],
         'rear': [(0, 0), (.72, 0), (.92, -.25), (1.30, -.1), (1.50, -.35), (1.8, -.1), (2.34, -.3), (2.9, 0)],
         'x': [(0, 0), (.66, 0), (.9, -.35), (1.24, .1), (1.48, .4), (1.86, -.9), (stamp, -.5), (2.34, -.7), (2.8, 0)],     # off the foot it lifts
-        'roll': [(0, 0), (.7, 0), (.88, .9), (1.10, 0), (1.44, -.9), (1.66, 0), (1.86, -1.0), (stamp, .9, 'in'), (2.2, 0), (2.36, 1.3), (2.7, 0)],
-        'chest': [(0, [0, 0, 0]), (2.08, [0, 0, 0]), (2.32, [1, -5, 2]), (2.44, [1, -5, 2]), (2.78, [0, 0, 0])],
+        'roll': [(0, 0), (.7, 0), (.88, .9), (1.10, 0), (1.44, -.9), (1.66, 0), (1.88, -1.6), (stamp, 2.4, 'in'), (2.2, -.2), (2.36, 1.6), (2.7, 0)],
+        'chest': [(0, [0, 0, 0]), (2.10, [0, 1.5, 0]), (2.30, [1, -8, 3], 'out'), (2.44, [1, -7.5, 3]), (2.78, [0, 0, 0])],
         'hips': [(0, [0, 0, 0]), (.68, [0, 0, 0]), (.88, [0, 2.5, 1.5]), (1.14, [0, 0, 0]), (1.44, [0, -2.5, -1.5]), (1.72, [0, 0, 0])],
-        'neck': [(0, [0, 0, 0]), (.5, [1.5, 0, 0]), (1.6, [2, 0, 0]), (1.86, [-3, 0, 0]), (stamp, [3, 0, 0], 'in'), (2.10, [2, 1, 0]), (2.32, [8, -24, 0], 'out'), (2.44, [8, -23, 0]),
+        'neck': [(0, [0, 0, 0]), (.5, [1.5, 0, 0]), (1.6, [2, 0, 0]), (1.88, [-4, 0, 0]), (stamp + .02, [6, 0, 0], 'in'), (2.13, [2, 4, 0]), (2.31, [6, -33, 0], 'out'), (2.45, [6, -31, 0]),
                  (2.78, [0, 2, 0]), (3.05, [3, 0, 0]), (long, [0, 0, 0])],
-        'neck2': [(0, [0, 0, 0]), (.5, [1, 0, 0]), (1.6, [2, 0, 0]), (1.88, [-2, 0, 0]), (stamp + .02, [3, 0, 0], 'in'), (2.12, [2, 1, 0]), (2.34, [6, -28, 0], 'out'), (2.46, [6, -27, 0]),
+        'neck2': [(0, [0, 0, 0]), (.5, [1, 0, 0]), (1.6, [2, 0, 0]), (1.90, [-3, 0, 0]), (stamp + .04, [5, 0, 0], 'in'), (2.15, [2, 5, 0]), (2.33, [4, -35, 0], 'out'), (2.47, [4, -33, 0]),
                   (2.82, [0, 2, 0]), (3.1, [2, 0, 0]), (long, [0, 0, 0])],
-        'head': [(0, [0, 0, 0]), (.5, [2, 0, 0]), (.6, [2, 0, -2]), (1.0, [2, 1, 0]), (1.6, [3, 0, 0]), (1.90, [-2, -3, 0]), (stamp + .04, [6, -2, 0], 'in'), (2.14, [2, 2, 0]), (2.36, [14, -34, 16], 'out'),
-                 (2.48, [13, -32, 14]), (2.70, [2, -6, -8]), (2.88, [0, 2, 4]), (3.14, [4, 0, 0]), (long, [0, 0, 0])],
+        'head': [(0, [0, 0, 0]), (.10, [0, 0, 0]), (.20, [4, 0, 4], 'out'), (.34, [-1, 0, -1]), (.5, [2, 0, 0]), (.6, [2, 0, -2]), (1.0, [2, 1, 0]), (1.6, [3, 0, 0]), (1.92, [-3, -3, 0]), (stamp + .06, [10, -2, 0], 'in'), (2.17, [2, 6, 0]), (2.35, [14, -42, 20], 'out'),
+                 (2.49, [13, -39, 17]), (2.70, [2, -6, -8]), (2.88, [0, 2, 4]), (3.14, [4, 0, 0]), (long, [0, 0, 0])],
         'lids': [(0, 0), (.4, .25), (.74, .3), (.92, .1), (1.5, .3), (1.7, 0), (2.18, 0), (2.26, .9), (2.44, .9), (2.6, 0), (2.94, .1), (3.02, 1), (3.18, .2), (long, 0)],
         # the left one; the right one, twice; both, as the head goes round
-        'ears': [(0, [0, 0]), (.10, [0, 0]), (.17, [42, 0], 'out'), (.25, [-8, 0]), (.36, [5, 0]), (.55, [0, 0]), (.62, [0, 38], 'out'), (.70, [0, -8]), (.79, [0, 30], 'out'), (.90, [0, -4]), (1.1, [4, 6]),
+        'ears': [(0, [0, 0]), (.10, [0, 0]), (.18, [60, 0], 'out'), (.27, [-14, 0]), (.35, [24, 0], 'out'), (.44, [-4, 0]), (.55, [0, 0]), (.62, [0, 38], 'out'), (.70, [0, -8]), (.79, [0, 30], 'out'), (.90, [0, -4]), (1.1, [4, 6]),
                  (1.6, [6, 4]), (1.72, [34, 4], 'out'), (stamp, [26, 8]), (2.2, [8, 8]), (2.30, [44, 18], 'out'), (2.39, [6, 44]), (2.48, [42, 6]), (2.57, [0, 36]), (2.68, [24, -8]), (2.80, [-6, 6]), (3.0, [0, 0]),
                  (3.24, [0, 0]), (3.31, [0, 34], 'out'), (3.40, [0, -6]), (3.56, [0, 0])],
         'droop': [(0, [0, 0]), (.5, [5, 5]), (1.6, [6, 6]), (2.2, [0, 0]), (2.34, [16, -10]), (2.44, [-10, 16]), (2.54, [14, -8]), (2.66, [-4, 6]), (2.9, [5, 5]), (long, [0, 0])],
@@ -180,64 +180,72 @@ def flies(rig):
         v = {n: key(t, q) for n, q in k.items()}
         skin = math.sin(math.pi * clamp((t - 1.62) / .28, 0.0, 1.0))                 # that one is on the shoulder
         v['roll'] += .7 * skin * math.sin(t * 88.0)
-        v['front'] += ring(t, stamp, .35, 6, 9)
-        v['head'][0] += ring(t, stamp + .02, 3, 5, 7)
+        v['front'] += ring(t, stamp, .7, 6, 9)
+        v['rear'] += ring(t, stamp + .03, .3, 6, 9)
+        v['head'][0] += ring(t, stamp + .03, 4, 5, 7)
         p = rig.pose(rig.trunk(v['front'], v['rear'], v['x'], 0, 0, v['roll']), v['neck'], v['neck2'], v['head'], 0, v['lids'], v['ears'], v['droop'], chest=v['chest'], hips=v['hips'])
         # the tail: + lands on its left flank
         slap = key(t, [(0, 0), (.58, 0), (.70, -.35), (.86, 1.05, 'out'), (.95, .8), (1.12, 0), (1.26, .3), (1.42, -1.05, 'out'), (1.51, -.8), (1.7, 0), (2.2, 0), (2.36, .55, 'out'), (2.6, -.1), (2.8, 0)])
         slapped(rig, p, slap)
         up = key(t, [(1.68, 0), (1.88, 1), (1.92, 1), (stamp, 0, 'in')])
-        fore = rig.stand('fl', lift=3.4 * up, dz=.9 * up, heel=38 * up)
+        fore = rig.stand('fl', lift=4.4 * up, dz=.9 * up, heel=44 * up)
         return standing(rig, p, ramp(t, 0, .3) * (1 - ramp(t, 3.4, long)), fl=fore)
 
     return tail_from_idle(bake(rig, long, frame, name='flies', tail=dict(hold=26.0, drag=22.0, high=.6)), .3, .6)
 
 
 # --- shake ---------------------------------------------------------------------------------------------------------------
-# It sets its feet a little wide, drops its head, and lets go: the shake starts at the nose, and head, neck, shoulders, barrel, rump and tail each
-# take it up as the one before is at its height; the head is long still when the tail gives its last swing. It stands there a moment, a little
-# dazed, one ear the wrong way round. A blink; the ear goes home, and so do the feet.
+# It sets its feet wide, one after another, drops its head, and lets go. The horns are long, so the head does the least of it: the shoulders roll, then
+# the barrel, then the rump, each a third of a swing behind the one before, and the rump is at its wildest when the head is already still. The tail has
+# the last of it. Then it stands there, a little dazed: it sways, one ear the wrong way round. A blink; the ears go home, one after the other.
 def shake(rig):
-    long = 3.0
-    at, rate = .48, 5.2                                        # when it starts at the nose; swings a second
-    wave = {'head': (0, 23), 'neck2': (.05, 8), 'neck': (.10, 7), 'chest': (.16, 9), 'body': (.24, 9), 'hips': (.34, 12), 'tail': (.46, 1.1)}
+    long = 3.6
+    at, rate = .56, 4.7                                        # when it starts at the nose; swings a second
+    # how late (in swings), how long it lasts, how far it rolls (its own roll over the ground), when it is at its wildest (0..1)
+    wave = {'head': (0, .80, 11, .30), 'neck2': (.12, .84, 5, .34), 'neck': (.22, .88, 5, .38), 'chest': (.36, .96, 12, .42), 'body': (.69, 1.00, 13, .52), 'hips': (1.02, 1.04, 18, .62),
+            'tail': (1.40, 1.02, 1.1, .62)}
 
     def swing(t, part, by=0.0):
-        late, big = wave[part]
-        u = (t - at - late - by) / .82
-        return big * math.sin(2 * math.pi * rate * (t - at - late - by)) * math.sin(math.pi * u ** .75) if 0 < u < 1 else 0.0
+        late, lasts, big, peak = wave[part]
+        since = t - at - (late + by) / rate
+        u = since / lasts
+        if not 0 < u < 1:
+            return 0.0
+        return big * math.sin(2 * math.pi * rate * since) * (math.sin(math.pi / 2 * u / peak) if u < peak else math.cos(math.pi / 2 * (u - peak) / (1 - peak)) ** 1.5)
 
     k = {
-        'front': [(0, 0), (.12, 0), (.42, -1.5), (.9, -1.0), (1.4, -.8), (1.62, .3), (1.86, 0)],
-        'rear': [(0, 0), (.2, 0), (.5, -.9), (1.0, -1.3), (1.5, -.9), (1.80, .2), (2.05, 0)],
-        'neck': [(0, [0, 0, 0]), (.12, [0, 0, 0]), (.42, [15, 0, 0]), (1.0, [12, 0, 0]), (1.42, [-3, 0, 0]), (1.66, [3, 0, 0]), (2.2, [2, 0, 0]), (long, [0, 0, 0])],
-        'neck2': [(0, [0, 0, 0]), (.14, [0, 0, 0]), (.45, [9, 0, 0]), (1.0, [8, 0, 0]), (1.46, [-3, 0, 0]), (1.70, [3, 0, 0]), (2.2, [2, 0, 0]), (long, [0, 0, 0])],
-        'head': [(0, [0, 0, 0]), (.16, [0, 0, 0]), (.47, [-6, 0, 5]), (1.0, [-8, 0, 0]), (1.48, [-4, 0, 0]), (1.72, [4, 2, 5]), (2.16, [4, 2, 6]), (2.44, [1, 0, 0]), (long, [0, 0, 0])],
-        'lids': [(0, 0), (.3, 0), (.46, 1), (1.3, 1), (1.46, .45), (2.02, .5), (2.08, 1), (2.17, 1), (2.27, 0), (2.36, 1), (2.45, 0), (long, 0)],
-        'ears': [(0, [0, 0]), (.2, [0, 0]), (.44, [22, 22]), (1.2, [16, 16]), (1.5, [-14, 48]), (2.20, [-14, 50]), (2.30, [4, -14], 'out'), (2.42, [0, 5]), (2.6, [0, 0])],
-        'droop': [(0, [0, 0]), (1.3, [0, 0]), (1.6, [16, 26]), (2.20, [16, 28]), (2.34, [0, -4]), (2.5, [0, 0])],
-        'jaw': [(0, 0), (.5, 0), (.6, 4), (1.2, 3), (1.4, 0)],
+        'front': [(0, 0), (.12, 0), (.50, -1.9), (1.1, -1.6), (1.66, -1.0), (1.92, .2), (2.2, -.1), (3.0, 0)],
+        'rear': [(0, 0), (.2, 0), (.56, -1.3), (1.3, -1.8), (1.8, -1.0), (2.06, .2), (2.3, 0)],
+        'x': [(0, 0), (1.72, 0), (2.02, .9), (2.40, -.6), (2.74, .2), (3.0, 0)],                 # dazed: it sways
+        'roll': [(0, 0), (1.72, 0), (2.02, -1.6), (2.40, 1.2), (2.74, -.3), (3.0, 0)],
+        'neck': [(0, [0, 0, 0]), (.12, [0, 0, 0]), (.50, [16, 0, 0]), (1.2, [13, 0, 0]), (1.64, [-2, 0, 0]), (1.92, [4, 0, 1]), (2.4, [3, 0, -1]), (2.8, [2, 0, 0]), (long, [0, 0, 0])],
+        'neck2': [(0, [0, 0, 0]), (.14, [0, 0, 0]), (.53, [10, 0, 0]), (1.2, [8, 0, 0]), (1.68, [-2, 0, 0]), (1.96, [4, 0, 2]), (2.4, [3, 0, -1]), (2.8, [2, 0, 0]), (long, [0, 0, 0])],
+        'head': [(0, [0, 0, 0]), (.16, [0, 0, 0]), (.55, [-6, 0, 3]), (1.2, [-8, 0, 0]), (1.72, [-3, 0, 0]), (2.00, [5, 2, 6]), (2.44, [5, -1, 3]), (2.70, [1, 0, 0]), (long, [0, 0, 0])],
+        'lids': [(0, 0), (.36, 0), (.54, 1), (1.44, 1), (1.64, .45), (2.26, .5), (2.34, 1), (2.46, 1), (2.58, 0), (2.68, 1), (2.78, 0), (long, 0)],
+        'ears': [(0, [0, 0]), (.2, [0, 0]), (.52, [22, 22]), (1.3, [16, 16]), (1.64, [-12, 48]), (2.46, [-14, 50]), (2.56, [6, 46], 'out'), (2.70, [0, 44]), (2.80, [0, -16], 'out'), (2.92, [0, 5]), (3.1, [0, 0])],
+        'droop': [(0, [0, 0]), (1.4, [0, 0]), (1.7, [18, 26]), (2.46, [18, 28]), (2.58, [-3, 26]), (2.70, [0, 24]), (2.82, [0, -4]), (3.0, [0, 0])],
+        'jaw': [(0, 0), (.56, 0), (.68, 4), (1.3, 3), (1.6, 0)],
     }
 
     def frame(t):
         v = {n: key(t, q) for n, q in k.items()}
         for part in ('head', 'neck2', 'neck'):
-            v[part] = [v[part][0], v[part][1] + .35 * swing(t, part, .04), v[part][2] + swing(t, part)]
-        flap = swing(t, 'head', .05) / 23
+            v[part] = [v[part][0], v[part][1] + .3 * swing(t, part, .2), v[part][2] + swing(t, part)]
+        flap = swing(t, 'head', .25) / 11
         v['ears'] = [v['ears'][0] + 30 * flap, v['ears'][1] - 30 * flap]
         v['droop'] = [v['droop'][0] + 34 * flap, v['droop'][1] - 34 * flap]
         body = swing(t, 'body')
-        p = rig.pose(rig.trunk(v['front'], v['rear'], -.10 * body, 0, 0, body), v['neck'], v['neck2'], v['head'], v['jaw'], v['lids'], v['ears'], v['droop'],
-                     chest=[0, 0, swing(t, 'chest') - .5 * body], hips=[0, .3 * swing(t, 'hips'), swing(t, 'hips') - .5 * body])
-        side = swing(t, 'tail') + key(t, [(1.4, 0), (1.62, .5, 'out'), (1.84, -.25), (2.1, 0)])
+        p = rig.pose(rig.trunk(v['front'], v['rear'], v['x'] - .06 * body, 0, 0, v['roll'] + body), v['neck'], v['neck2'], v['head'], v['jaw'], v['lids'], v['ears'], v['droop'],
+                     chest=[0, 0, swing(t, 'chest') - body], hips=[0, .25 * swing(t, 'hips'), swing(t, 'hips') - body])
+        side = swing(t, 'tail') + key(t, [(1.9, 0), (2.10, .5, 'out'), (2.34, -.25), (2.6, 0)])
         rig.tail_way(p, (side * .9, -1 + .5 * abs(side), .35), (side * 1.1, -1 + .5 * abs(side), .1), (side * .9, -1 + .2 * abs(side), .02))
-        # the feet: one fore, one hind, set wide; home again when it is over
+        # the feet: set wide, one after another; home again when it is over
         places = {}
-        for tag, a, b in (('fr', .10, .30), ('bl', .20, .40)):
-            wide = ramp(t, a, b) - ramp(t, 2.34 + a, 2.34 + b)
-            up = math.sin(math.pi * ramp(t, a, b)) + math.sin(math.pi * ramp(t, 2.34 + a, 2.34 + b))
-            places[tag] = rig.stand(tag, out=1.4 * wide, dz=(-1.0 if tag == 'fr' else 1.0) * wide, lift=1.0 * up, heel=9 * up)
-        return standing(rig, p, ramp(t, 0, .12) * (1 - ramp(t, 2.72, long)), **places)
+        for tag, a, b, back in (('fr', .08, .24, 2.86), ('bl', .18, .34, 2.96), ('fl', .30, .45, 3.08), ('br', .40, .55, 3.18)):
+            wide = ramp(t, a, b) - ramp(t, back, back + .18)
+            up = math.sin(math.pi * ramp(t, a, b)) + math.sin(math.pi * ramp(t, back, back + .18))
+            places[tag] = rig.stand(tag, out=(2.3 if tag[0] == 'f' else 1.9) * wide, dz=(-1.2 if tag[0] == 'f' else 1.0) * wide, lift=(1.2 if tag[0] == 'f' else .8) * up, heel=10 * up)
+        return standing(rig, p, ramp(t, 0, .12) * (1 - ramp(t, 3.36, long)), **places)
 
     return tail_from_idle(bake(rig, long, frame, name='shake', tail=dict(hold=26.0, drag=22.0, high=.6)), .3, .5)
 

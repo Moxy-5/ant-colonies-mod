@@ -153,7 +153,9 @@
    "animation.gemsbok.snort_alarm",
    "animation.gemsbok.stumble",
    "animation.gemsbok.step_up_1000",
-   "animation.gemsbok.step_down_1000"
+   "animation.gemsbok.step_down_1000",
+   "animation.gemsbok.nudge_a",
+   "animation.gemsbok.nudge_b"
   ],
   "tuck_ok": [
    "animation.gemsbok.rest_start",
@@ -475,6 +477,47 @@
     ],
     "out": -90
    }
+  }
+ },
+ "duets": {
+  "about": "Two gemsbok in one scene, written together on one stage (tools/gemsbok_meet.py). Both on the bull's model.",
+  "nudge": {
+   "about": "Move over: a pushes b's shoulder with its muzzle, then leans into it, and b takes a step aside; b points its horns back at a over its shoulder, once; then they stand side by side.",
+   "partner": "gemsbok",
+   "clip_a": "animation.gemsbok.nudge_a",
+   "clip_b": "animation.gemsbok.nudge_b",
+   "size_a": 1.0,
+   "size_b": 1.0,
+   "arena_radius": 60.0,
+   "water_ok": false,
+   "entry_clip": "animation.gemsbok.idle",
+   "exit_clip": "animation.gemsbok.idle",
+   "soft_bones": [
+    "head"
+   ],
+   "beats": [
+    {
+     "t": 1.95,
+     "name": "push",
+     "kind": "contact",
+     "bone_a": "head",
+     "bone_b": "chest",
+     "max_gap": 1.0
+    },
+    {
+     "t": 3.1,
+     "name": "lean",
+     "kind": "contact",
+     "bone_a": "head",
+     "bone_b": "chest",
+     "max_gap": 1.0
+    },
+    {
+     "t": 4.3,
+     "name": "horns",
+     "kind": "event"
+    }
+   ]
   }
  }
 }

@@ -30,6 +30,7 @@ from motion_kit import ease, stride, two_bone  # noqa: E402
 import spotted_hyena_hunt  # noqa: E402
 import spotted_hyena_tug  # noqa: E402
 import spotted_hyena_idle  # noqa: E402
+import spotted_hyena_meet  # noqa: E402
 import spotted_hyena_models  # noqa: E402
 
 
@@ -841,6 +842,7 @@ def build_all_clips(raw_bones=None):
         **spotted_hyena_hunt.make(rig, GAIT_SPECS["sprint"], _bake_clip),
         **spotted_hyena_tug.make(rig, _bake_clip),
         **spotted_hyena_idle.make(rig, _bake_clip),
+        **spotted_hyena_meet.make(rig, _bake_clip),
     }
 
 
@@ -955,6 +957,7 @@ def export_all(draft=False):
     spotted_hyena_hunt.into_plan(plan, plan["checks"]["walks"])
     spotted_hyena_tug.into_plan(plan)
     spotted_hyena_idle.into_plan(plan)
+    spotted_hyena_meet.into_plan(plan)
 
     bm = block_moves(
         clips, [1.0], lambda s: 16.0 / s,

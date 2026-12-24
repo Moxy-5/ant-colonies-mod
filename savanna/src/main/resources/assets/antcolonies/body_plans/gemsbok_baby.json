@@ -173,7 +173,10 @@
    "animation.gemsbok.calf_held_sink": "*",
    "animation.gemsbok.calf_held_down": "*",
    "animation.gemsbok.calf_death_down": "*",
-   "animation.gemsbok.calf_play": "*"
+   "animation.gemsbok.calf_play": "*",
+   "animation.gemsbok.flies": [
+    "l1"
+   ]
   },
   "body_bones": [
    "chest",
