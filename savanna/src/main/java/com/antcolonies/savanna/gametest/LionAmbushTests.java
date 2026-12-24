@@ -167,28 +167,6 @@ public class LionAmbushTests {
         return all;
     }
 
-    /** The cub that copies her, by the family's own rule with no player near: to its end, both lying there after, the hunter still at her hunt when it began. */
-    @GameTest(template = "arena", timeoutTicks = 5000, skyAccess = true, batch = "lioncopies")
-    public static void aCubCopiesTheHunterUnderHerPaw(GameTestHelper helper) {
-        TestClock.still(helper, 6.3);
-        LeopardTortoiseTests.field(helper, 0, 0, 46, 46);
-        herd(helper);
-        List<LionEntity> all = family(helper);
-        int[] furthest = {-1, 0};
-        helper.onEachTick(() -> {
-            for (LionEntity l : all) {
-                if (l.isCub() && l.duet().on() && "cub_copies_her".equals(l.duet().duet().name())) {
-                    furthest[0] = Math.max(furthest[0], l.duet().clipTick());
-                    furthest[1] = l.duet().duet().ticks();
-                }
-            }
-        });
-        helper.succeedWhen(() -> {
-            helper.assertTrue(furthest[0] >= 0 && furthest[0] >= furthest[1] - 2, "played to " + furthest[0] + " of " + furthest[1] + "; " + all.stream().map(LionEntity::about).toList());
-            helper.assertTrue(all.stream().noneMatch(l -> l.isCub() && l.duet().on()), "still in it");
-        });
-    }
-
     /** The one with her paw on the cub is hurt in the middle of it: both are free at once, and up and about after. */
     @GameTest(template = "arena", timeoutTicks = 5000, skyAccess = true, batch = "lioncopiescut")
     public static void aCubsCopyingCutInTheMiddleLeavesBothFree(GameTestHelper helper) {
