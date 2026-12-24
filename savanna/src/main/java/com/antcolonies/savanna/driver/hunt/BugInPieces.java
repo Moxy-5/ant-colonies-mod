@@ -221,7 +221,12 @@ public class BugInPieces extends Entity implements GeoEntity, JawHeld {
         return Double.NaN;
     }
 
-    /** The part she would take: nobody's, with nothing left before it (but what nobody can get at), near her and about right for her strength. */
+    /** Nowhere round it is flat ground for her to stand on, as on a slope: she takes this part from as near as she gets. */
+    boolean noRoom(PreyBug.Part part) {
+        return Double.isNaN(round[part.bit()]);
+    }
+
+    /** The part she would take: nobody's, with nothing left before it (but what is hard to get at), near her and about right for her strength. */
     @Nullable
     private PreyBug.Part pick(DriverAntEntity ant) {
         PreyBug.Part best = null;
@@ -231,15 +236,15 @@ public class BugInPieces extends Entity implements GeoEntity, JawHeld {
             if (!has(part) || taken(part.bit())) {
                 continue;
             }
-            if (Double.isNaN(room(part, ant))) {
+            boolean hard = Double.isNaN(room(part, ant));
+            if (hard) {
                 still &= ~(1 << part.bit());
-                continue;
             }
             if ((still & part.before()) != 0) {
                 continue;
             }
             double fits = part.weight() > ant.strength() ? 0.25 * part.weight() / ant.strength() : 0.1 * (ant.strength() - part.weight());
-            double score = stand(part, ant, 0.0).distanceTo(ant.position()) + fits;
+            double score = stand(part, ant, 0.0).distanceTo(ant.position()) + fits + (hard ? 1.0 : 0.0);
             if (score < least) {
                 least = score;
                 best = part;

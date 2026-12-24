@@ -9,6 +9,7 @@ import com.antcolonies.nav.AntPathFinder;
 import com.antcolonies.nav.LevelCellMap;
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.colony.SavannaParts;
+import com.antcolonies.savanna.driver.hunt.BugInPieces;
 import com.antcolonies.savanna.driver.nest.DriverHome;
 import com.antcolonies.savanna.driver.nest.DriverPlan;
 import com.antcolonies.savanna.driver.trail.SmellTrail;
@@ -26,7 +27,7 @@ import java.util.UUID;
 /**
  * The raid at dusk (docs/plans/driver-ants-behaviour.md, step 4): the colony part {@code driver_raid}. At dusk a new trail of smell begins at
  * one of the nest's holes, the next night at the other. Nobody plans where it goes: whoever is given it ({@link DriverSetOutGoal}) walks it as any ant walks
- * a trail ({@code SmellTrailGoal}), and what they come upon they catch and carry home ({@code driver/hunt}). At first light nobody goes out any more.
+ * a trail ({@code SmellTrailGoal}), and what they come upon they catch and carry home ({@code driver/hunt}). At first light they fetch what is left of their catch, and then nobody goes out any more.
  * An ant is out as long as she has this raid's trail, so a save in the middle changes nothing. Every number is my pick.
  */
 public final class DriverRaid {
@@ -44,6 +45,8 @@ public final class DriverRaid {
     private static final int MOST = 3, ONE_MORE = 60, TWO_MORE = 110, AT_ONCE = 25;
     /** So long before they turn home they bite nothing new (ticks): what is caught needs more than one trip. */
     private static final int LAST_BITE = 2200;
+    /** At first light they still fetch what is left of a bug, for so long at most (ticks), and no farther from the hole than this (blocks). */
+    private static final int FETCH = 2400, FETCH_FAR = 32;
     /** Another colony's middle is left at least this far away (blocks). */
     private static final int FOES = 24;
     /** The clock ran on by so much more than the time that was played (ticks): somebody slept, or set it. */
@@ -118,7 +121,7 @@ public final class DriverRaid {
         DriverPlan plan = home == null ? null : home.plan();
         boolean hours = isNight(time);
         slept(level, now, time);
-        late = time >= HOME_FROM - LAST_BITE;
+        late = !hours || time >= HOME_FROM - LAST_BITE;
         out = (int) colony.population().realMembers(level).stream().filter(member -> member instanceof DriverAntEntity ant && isOut(ant)).count();
         if (trail != null && (hours && now - begun > HOME_FROM - OUT_FROM || now < begun || SmellTrails.get(level).trail(level, trail) == null)) {
             end(level); // (last night's: nobody was here to end it)
@@ -127,7 +130,8 @@ public final class DriverRaid {
             on = false;
             if (trail != null) {
                 turned = turned == 0 ? now : turned;
-                if (now - turned > FADES || out == 0 && now - turned > FADES / 6) {
+                on = plan != null && home.roomReady() && now - turned < FETCH && somethingLeft(level);
+                if (now - turned > FADES || !on && out == 0 && now - turned > FADES / 6) {
                     end(level);
                 }
             }
@@ -140,7 +144,7 @@ public final class DriverRaid {
             BlockPos from = SmellTrails.get(level).trail(level, trail).home();
             boolean open = from.equals(plan.mouth(DriverPlan.LEFT)) && open(level, home, DriverPlan.LEFT) || from.equals(plan.mouth(DriverPlan.RIGHT)) && open(level, home, DriverPlan.RIGHT);
             closed = open ? 0 : closed + 1;
-            if (closed > CLOSED) {
+            if (closed > CLOSED && (open(level, home, DriverPlan.LEFT) || open(level, home, DriverPlan.RIGHT))) {
                 int before = caught;
                 end(level);
                 begin(level, home, plan);
@@ -149,7 +153,13 @@ public final class DriverRaid {
         } else {
             begin(level, home, plan);
         }
-        on = trail != null;
+        on = trail != null && closed <= CLOSED; // (no hole open at all: they wait, and it stays the same night's raid)
+    }
+
+    /** Whether a part of a bug still lies out there, so that they go once more: they bite nothing new ({@link #mayCatch}). */
+    private boolean somethingLeft(ServerLevel level) {
+        BlockPos mouth = begins(level);
+        return mouth != null && BugInPieces.free(level).stream().anyMatch(body -> body.blockPosition().closerThan(mouth, FETCH_FAR));
     }
 
     private static boolean isNight(int time) {

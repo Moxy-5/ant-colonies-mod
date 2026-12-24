@@ -85,6 +85,7 @@ Later, a piece of its own: moving house. Beside this: soldiers round the waiting
   it is worth: a small part 2, a medium one 4, one for two ants 8 (a cricket is 36).
 - `CarryPartGoal`: whoever holds a leg tugs till it comes off, 3 to 8 seconds, each for herself. What lies free smells, and others come for it:
   legs and head first, then the chest, then the belly. The way home is the trail's (`SmellTrailGoal`: with a part in her jaws she only goes home).
+  On a slope there may be no flat ground to stand on beside it: then she creeps up as near as she gets, bites, and it is hers without the tugging.
 - `LayPartGoal`: at home she lays it down; there it lies half a minute and is eaten. One who cannot get home lays it down where she is after two minutes.
 - **By two** (`HelpCarryGoal`): the first has the load, always. A second with empty jaws takes the far side of it and goes along, set beside it by
   the first; up a wall or in a hole each is by herself again. Alone a small ant with a heavy part is half as fast.
@@ -98,7 +99,7 @@ Later, a piece of its own: moving house. Beside this: soldiers round the waiting
   bites: nobody is sent home for it, and what is caught is carried home. For the last 2200 ticks before first light they bite nothing new.
 - An ant on her way out turns off the trail into new land now and then, so the raid spreads. `DriverSetOutGoal` brings her up to the hole's mouth.
 - If somebody sleeps through the raid, what it would still have caught is put into the food.
-- At first light nobody sets out any more, who is out goes home, who carries finishes, and a while later the smell is gone.
+- At first light (also when the player slept) they bite nothing new. While a part of a bug still lies within 32 blocks of the hole they fetch it, for 2400 ticks at most. Then nobody sets out any more, who is out goes home, who carries finishes, and a while later the smell is gone.
 - 8 or 12 stay at home as before, four small ones among them for the young. Not nearer than 24 blocks to another colony.
 - A part counts as food when it is laid down in a room of the nest.
 - Saved: the trail, the catch and when it began. Whoever has the raid's trail is out on the raid, so a load changes nothing.

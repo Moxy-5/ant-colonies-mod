@@ -21,6 +21,7 @@ import com.antcolonies.savanna.curtain.LivingCurtain;
 import com.antcolonies.savanna.animal.FieldCricketEntity;
 import com.antcolonies.savanna.registry.SavannaEntities;
 import com.antcolonies.savanna.driver.hunt.BugInPieces;
+import com.antcolonies.savanna.driver.hunt.BugLoads;
 import com.antcolonies.savanna.driver.nest.DriverHome;
 import com.antcolonies.savanna.driver.nest.DriverPlan;
 import com.antcolonies.savanna.entity.DriverAntEntity;
@@ -92,7 +93,8 @@ public class DriverLifeTests {
 
     /**
      * One raid: nobody sets out before dusk; a cricket on their way is caught, and it is food only once its parts lie in the room; of all the
-     * others round them they catch no more than their night's share; and at first light everybody is home again.
+     * others round them they catch no more than their night's share; and at first light they fetch
+     * what is left of it and everybody is home again.
      */
     @GameTest(template = "arena", timeoutTicks = 24000, skyAccess = true)
     public static void theDriverAntsRaidFromDuskAndCarryTheirCatchIntoTheRoom(GameTestHelper helper) {
@@ -104,6 +106,7 @@ public class DriverLifeTests {
         List<FieldCricketEntity> crickets = new ArrayList<>();
         int[] food = new int[1], most = new int[1];
         String[] early = new String[1];
+        boolean[] laid = new boolean[1]; // (a part laid down at home is eaten after a while, and its food stays)
         helper.startSequence().thenIdle(20).thenExecute(() -> {
             colony[0] = livingInItsNest(helper);
             ants.addAll(antsOf(helper, colony[0]));
@@ -118,14 +121,16 @@ public class DriverLifeTests {
         }).thenWaitUntil(() -> helper.assertTrue(farOut(helper, colony[0], ants) != null, "nobody is out at dusk; " + raid(colony[0]).describe() + where(helper, colony[0], ants)))
                 .thenExecute(() -> crickets.add(cricketBy(helper, farOut(helper, colony[0], ants))))
                 .thenWaitUntil(() -> {
-                    helper.assertTrue(raid(colony[0]).caught() == 1, "it is not caught; " + raid(colony[0]).describe());
+                    helper.assertTrue(crickets.getFirst().isRemoved(), "it is not caught; " + raid(colony[0]).describe() + "; " + crickets.getFirst().about());
                     int now = DriverFood.of(colony[0]).orElseThrow().count();
                     most[0] = Math.max(most[0], now);
-                    if (early[0] == null && now > food[0] && helper.getEntities(SavannaEntities.BUG_IN_PIECES.get()).stream().noneMatch(BugInPieces::served)) {
+                    laid[0] |= helper.getEntities(SavannaEntities.BUG_IN_PIECES.get()).stream().anyMatch(BugInPieces::served);
+                    if (early[0] == null && now > food[0] && !laid[0]) {
                         early[0] = now + " food, it was " + food[0] + ", none of it at home; " + bodies(helper) + "; near: " + level.getEntitiesOfClass(BugInPieces.class,
                                 new AABB(helper.absolutePos(GROUND)).inflate(48.0)).stream().map(body -> body.look() + (body.served() ? " laid" : " free") + " at " + helper.relativePos(body.blockPosition()).toShortString()).toList();
                     }
-                    helper.assertTrue(now >= food[0] + 30, now + " food, it was " + food[0] + "; " + raid(colony[0]).describe() + "; " + bodies(helper));
+                    // (not by the food alone: the young eat of it meanwhile)
+                    helper.assertTrue(now > food[0] && nothingOut(helper, colony[0]), "not all of it is home: " + now + " food, it was " + food[0] + "; " + raid(colony[0]).describe() + "; " + bodies(helper) + loads(helper, colony[0]));
                 }).thenExecute(() -> {
                     helper.assertTrue(early[0] == null, "it was food before any of it was home: " + early[0]);
                     helper.assertTrue(most[0] <= food[0] + 36, "one cricket was worth " + (most[0] - food[0]));
@@ -143,7 +148,10 @@ public class DriverLifeTests {
                     clock.skipTo(FIRST_LIGHT);
                 }).thenIdle(100).thenExecute(() -> helper.assertTrue(raid(colony[0]).begins(level) != null, "their trail is gone as soon as it is light"))
                 .thenWaitUntil(() -> allAreHome(helper, colony[0], ants))
-                .thenExecute(() -> end(helper, colony[0])).thenSucceed();
+                .thenExecute(() -> {
+                    helper.assertTrue(helper.getEntities(SavannaEntities.BUG_IN_PIECES.get()).stream().allMatch(BugInPieces::served), "they left some of their catch out there; " + bodies(helper));
+                    end(helper, colony[0]);
+                }).thenSucceed();
     }
 
     /** Where those on the raid are and what they do. */
@@ -171,9 +179,48 @@ public class DriverLifeTests {
         return cricket;
     }
 
+    /** No part of any bug lies outside or is on its way. */
+    private static boolean nothingOut(GameTestHelper helper, Colony colony) {
+        return helper.getEntities(SavannaEntities.BUG_IN_PIECES.get()).stream().allMatch(BugInPieces::served) && loads(helper, colony).isEmpty();
+    }
+
+    /** Who has a part in her jaws, and what she does. */
+    private static String loads(GameTestHelper helper, Colony colony) {
+        return TestIsolation.insectsOf(helper.getLevel(), colony, DriverAntEntity.class).stream().filter(ant -> ant.isCarrying(BugLoads.PART))
+                .map(ant -> "; a " + ant.build() + " with " + ant.getLoad().item() + " at " + helper.relativeVec(ant.position()) + " " + ant.acts() + " " + ant.runningGoals() + (raid(colony).isOut(ant) ? "" : " no trail")).reduce("", String::concat);
+    }
+
     private static List<String> bodies(GameTestHelper helper) {
         return helper.getEntities(SavannaEntities.BUG_IN_PIECES.get()).stream().map(body -> Integer.toBinaryString(body.parts()) + (body.served() ? " laid" : " free") + " at "
                 + helper.relativePos(body.blockPosition()).toShortString()).toList();
+    }
+
+    /** Dead crickets lie on the slope of their own hole, where nobody finds flat ground to stand on: every part of them comes into the room all the same. */
+    @GameTest(template = "arena", timeoutTicks = 14000, skyAccess = true)
+    public static void driverAntsTakeDeadBugsApartOnASlope(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        level.getServer().tickRateManager().setTickRate(2000.0F);
+        TestClock.still(helper, DUSK);
+        Colony[] colony = new Colony[1];
+        List<BugInPieces> crickets = new ArrayList<>();
+        helper.startSequence().thenIdle(20).thenExecute(() -> {
+            colony[0] = livingInItsNest(helper);
+            DriverPlan plan = DriverHome.of(colony[0]).orElseThrow().plan();
+            for (int n = 0; n < 6; n++) { // (each somewhere else, turned another way)
+                BugInPieces body = SavannaEntities.BUG_IN_PIECES.get().create(level);
+                CompoundTag tag = new CompoundTag();
+                tag.putString("look", "field_cricket");
+                tag.putFloat("size", 1.0F);
+                tag.putInt("parts", 0b111111111);
+                body.load(tag);
+                Vec3 at = Vec3.atBottomCenterOf(plan.ramp(DriverPlan.LEFT, 1 + n % 3).above());
+                body.moveTo(at.x + (level.random.nextDouble() - 0.5) * 0.7, at.y, at.z + (level.random.nextDouble() - 0.5) * 0.7, level.random.nextFloat() * 360.0F, 0.0F);
+                level.addFreshEntity(body);
+                crickets.add(body);
+            }
+        }).thenWaitUntil(() -> helper.assertTrue(crickets.stream().allMatch(Entity::isRemoved) && helper.getEntities(SavannaEntities.BUG_IN_PIECES.get()).stream().allMatch(BugInPieces::served),
+                "still there: " + crickets.stream().filter(one -> !one.isRemoved()).map(one -> Integer.toBinaryString(one.parts()) + " at " + helper.relativeVec(one.position())).toList() + "; " + bodies(helper) + loads(helper, colony[0])))
+                .thenExecute(() -> end(helper, colony[0])).thenSucceed();
     }
 
     /** The game is saved and loaded with many of them out on the raid: they are still out on it, and everybody finds home, nobody is lost or counted twice. */

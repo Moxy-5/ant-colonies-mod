@@ -122,6 +122,11 @@ public class CatchGoal extends Goal {
             done = !ant.isActing();
             return;
         }
+        if (leg >= 0 && !quarry.hasLeg(leg, ant)) {
+            leg = -1;
+            thrown += holds ? 1 : 0;                    // it threw her off (before the next question: she flinches, also when it is over)
+            holds = false;
+        }
         if (quarry.over()) {
             if (holds && quarry.caught()) {
                 hang();                                 // (it dies in their jaws)
@@ -134,11 +139,6 @@ public class CatchGoal extends Goal {
             }
             letGo();
             return;
-        }
-        if (leg >= 0 && !quarry.hasLeg(leg, ant)) {
-            leg = -1;
-            thrown += holds ? 1 : 0;                    // it threw her off
-            holds = false;
         }
         if (holds) {
             hang();
