@@ -234,7 +234,7 @@ class CalfWrestleBack(CalfWrestle):
     SIDE, aim = -1, CalfWrestle.aim[:2] + WrestleBack.aim[2:]
 
 
-GAME = {'hello': Hello, 'hello_back': HelloBack, 'mom_touch': MomTouch, 'wrestle': Wrestle, 'wrestle_back': WrestleBack}
+GAME = {}                                                      # (none of these goes into the game: the user found them rigid; elephant_hello.py is the new start)
 APART = {'hello': 76.0, 'wrestle': 79.0}                       # half the way between the middles of two, a bull's share
 NEAR = {('wrestle', 'calf'): 75.0}                              # (a calf's trunk is shorter)
 TUSKER_ROOM = [12.0, 0.0]                                       # (the old one's tusks need room: they go either side of the other's trunk)

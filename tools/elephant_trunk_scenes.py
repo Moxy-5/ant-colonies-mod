@@ -14,6 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import clip_check as cc  # noqa: E402
+import ear_kit  # noqa: E402
 import hunt_film as hf  # noqa: E402
 from model_parts import cross, rot, transpose, unit, vadd, vsub  # noqa: E402
 from trunk_kit import BONES, Trunk, euler, mat_mul, mat_vec  # noqa: E402
@@ -69,7 +70,7 @@ class Elephant:
         self.parent = {b['name']: b.get('parent') for b in self.raw}
         self.form, self.animal = form, cc.Animal('african_elephant_calf' if form.endswith('calf') else 'african_elephant', model=form)
         self.idle = cc.Played(self.animal, 'idle')
-        self.trunk, self.known, self.bodies = Trunk(self.raw), {}, {}
+        self.trunk, self.known, self.bodies, self.ears = Trunk(self.raw), {}, {}, {}
         self.big = (self.piv['jaw'][2] - self.piv['trunk_1'][2]) / 8.8        # its head's size, and its trunk's height, of the bull's
         self.high = self.piv['trunk_1'][1] / 54.2
 
@@ -93,6 +94,19 @@ class Elephant:
         pose[bone] = (tuple(a + b for a, b in zip(r, turn)), tuple(a + b for a, b in zip(p, pos)), s)
 
     def body(self, scene, t):
+        """bare(), its ears alive (ear_kit: the scene says how far it holds them out, their weight does the rest)."""
+        pose = self.bare(scene, t)
+        if getattr(scene, 'length', 0) and 'ear_l_low' in self.piv and not getattr(scene, 'still', False):
+            if scene not in self.ears:
+                self.ears[scene] = ear_kit.track(self, scene, lambda x: self.bare(scene, x))
+            rows = self.ears[scene]
+            x = max(0.0, min(1.0, t / scene.length)) * (len(rows) - 1)
+            i = min(len(rows) - 2, int(x))
+            for bone, turn in rows[i].items():
+                pose[bone] = (tuple(a + (b - a) * (x - i) for a, b in zip(turn, rows[i + 1][bone])), (0, 0, 0), (1, 1, 1))
+        return pose
+
+    def bare(self, scene, t):
         """The whole body but the living trunk. head(t): what each bone does on top of the idle clip. feet(t), if the scene has it:
         its feet stay on the ground however the body leans, but for {leg: (back, up[, to its left])} (pixels) of the steps it takes."""
         t = round(t * 360) / 360

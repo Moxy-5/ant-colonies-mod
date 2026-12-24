@@ -16,6 +16,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ear_kit  # noqa: E402
 import elephant_scenes_family as fam  # noqa: E402
 import elephant_trunk_scenes as ets  # noqa: E402
 import hunt_film as hf  # noqa: E402
@@ -45,7 +46,7 @@ class Act(fam.OfPair):
                           then counted from that place on the OTHER one of the beat. None: it hangs at ease.
     swing                 degrees added to each trunk joint (pitch, yaw), for a loose trunk that lags behind; only without `trunk`
     """
-    length = 1.0
+    length, still = 1.0, True
 
     def __init__(self, forward=0, side=0, down=0, pitch=0, roll=0, yaw=0, chest=(0, 0, 0), hips=(0, 0, 0), neck=(0, 0, 0), head=(0, 0, 0),
                  ears=(0, 0, 0), shut=0, gaze=(0, 0), jaw=0, tail=(0, 0, 0), feet=None, trunk=None, on=None, swing=(0, 0)):
@@ -65,7 +66,7 @@ class Act(fam.OfPair):
         out = {'root': ((0, 0, 0), (v['side'] * s, -v['down'] * s, -v['forward'] * s)), 'body': ((v['pitch'], v['yaw'], v['roll']),),
                'chest': (v['chest'],), 'hips': (v['hips'],), 'neck': (v['neck'],), 'head': (v['head'],), 'jaw': ((v['jaw'], 0, 0),),
                'tongue': ((v['jaw'] * .3, 0, 0),),
-               'ear_l': ((0, la, lb),), 'ear_r': ((0, -ra, -rb),), 'ear_l_outer': ((0, lc, 0),), 'ear_r_outer': ((0, -rc, 0),),
+               **{b: (r,) for side, a in (('l', (la, lb, lc)), ('r', (ra, rb, rc))) for b, r in ear_kit.turns(side, a[0], a[1], a[2] * .6, a[2] * .6, 0).items()},
                'lid_l': ((0, 0, 0), (0, -lid * sl, 0)), 'lid_r': ((0, 0, 0), (0, -lid * sr, 0)),
                'pupil_l': ((0, 0, 0), (0, .7 * up * s, -.8 * ahead * s)), 'pupil_r': ((0, 0, 0), (0, .7 * up * s, -.8 * ahead * s)),
                'tail_1': ((v['tail'][0], v['tail'][1], 0),), 'tail_2': ((v['tail'][2], v['tail'][1] * .5, 0),), 'tail_3': ((v['tail'][2], 0, 0),)}
