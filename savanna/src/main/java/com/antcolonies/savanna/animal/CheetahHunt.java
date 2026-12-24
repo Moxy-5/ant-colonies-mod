@@ -132,7 +132,7 @@ final class CheetahHunt extends Goal {
         double nearest = SIGHT * SIGHT;
         for (ImpalaEntity i : c.level().getEntitiesOfClass(ImpalaEntity.class, c.getBoundingBox().inflate(SIGHT, 12.0, SIGHT))) {
             double d = c.distanceToSqr(i);
-            if (d < nearest && wants(c, i) && !noWay.has(i.getUUID(), c.tickCount)
+            if (d < nearest && wants(c, i) && !noWay.has(i.getUUID(), c.tickCount) && !LiveLand.tooNear(i)
                     && c.level() instanceof net.minecraft.server.level.ServerLevel level && level.isPositionEntityTicking(i.blockPosition())) {
                 nearest = d;
                 best = i;

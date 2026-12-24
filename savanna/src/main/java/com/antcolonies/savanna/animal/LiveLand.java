@@ -43,6 +43,11 @@ final class LiveLand {
         return mob.level() instanceof ServerLevel level && edgeNear(level, mob.blockPosition(), blocks) && inward(level, mob.blockPosition()) != null;
     }
 
+    /** Whether this prey stands so near the edge ({@link #NEAR}) that a chase would only end there, with land inside to hunt in. */
+    static boolean tooNear(net.minecraft.world.entity.LivingEntity prey) {
+        return prey.level() instanceof ServerLevel level && edgeNear(level, prey.blockPosition(), NEAR) && inward(level, prey.blockPosition()) != null;
+    }
+
     /** A place well inside, the way the running land reaches farthest from here; null where it reaches nowhere far enough. */
     @Nullable
     static BlockPos inward(ServerLevel level, BlockPos at) {

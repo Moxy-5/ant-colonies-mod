@@ -97,7 +97,7 @@ final class SpottedHyenaHunt {
         ImpalaEntity at = null;
         for (ImpalaEntity i : h.level().getEntitiesOfClass(ImpalaEntity.class, h.getBoundingBox().inflate(SIGHT, 12.0, SIGHT))) {
             // (the nearest is the one at the herd's edge; the box's corners reach past their sight, and past where a hunt is lost)
-            if (h.distanceToSqr(i) < SIGHT * SIGHT && (at == null || h.distanceToSqr(i) < h.distanceToSqr(at)) && mayTake(i)) {
+            if (h.distanceToSqr(i) < SIGHT * SIGHT && (at == null || h.distanceToSqr(i) < h.distanceToSqr(at)) && mayTake(i) && !LiveLand.tooNear(i)) {
                 at = i;
             }
         }
