@@ -148,7 +148,11 @@
    "cub_shy",
    "cub_doze",
    "cub_whoop",
-   "cub_stick"
+   "cub_stick",
+   "cub_climb_a",
+   "cub_climb_b",
+   "cub_tug_a",
+   "cub_tug_b"
   ],
   "tuck_ok": [
    "trot",
@@ -180,7 +184,11 @@
    "cub_shy",
    "cub_doze",
    "cub_whoop",
-   "cub_stick"
+   "cub_stick",
+   "cub_climb_a",
+   "cub_climb_b",
+   "cub_tug_a",
+   "cub_tug_b"
   ],
   "feet_up_ok": {
    "death": "*",
@@ -189,7 +197,13 @@
     "l2"
    ],
    "roll_back": "*",
-   "cub_doze": "*"
+   "cub_doze": "*",
+   "cub_whoop": [
+    "l1",
+    "r1"
+   ],
+   "cub_climb_b": "*",
+   "cub_tug_b": "*"
   },
   "body_bones": [
    "chest",
@@ -554,6 +568,81 @@
      "bone_a": "jaw",
      "bone_b": "body",
      "max_gap": 1.0
+    }
+   ]
+  },
+  "cub_climb": {
+   "about": "A cub (b, drawn at size_b) climbs onto a resting grown one's back and stands there, until she sighs and leans and it slides off onto its bottom.",
+   "clip_a": "cub_climb_a",
+   "clip_b": "cub_climb_b",
+   "size_a": 1.0,
+   "arena_radius": 38.0,
+   "partner": "spotted_hyena",
+   "size_b": 0.55,
+   "water_ok": false,
+   "entry_clip": "idle",
+   "exit_clip": "idle",
+   "entry_clip_a": "rest",
+   "exit_clip_a": "rest",
+   "soft_bones": [
+    "leg_fl_paw",
+    "leg_fr_paw",
+    "leg_bl_paw",
+    "leg_br_paw"
+   ],
+   "beats": [
+    {
+     "t": 1.4000000000000001,
+     "name": "paws_on_her",
+     "kind": "contact",
+     "bone_a": "chest",
+     "bone_b": "leg_fl_paw",
+     "max_gap": 1.0
+    },
+    {
+     "t": 4.6,
+     "name": "king",
+     "kind": "contact",
+     "bone_a": "body",
+     "bone_b": "leg_bl_paw",
+     "max_gap": 1.0
+    },
+    {
+     "t": 6.92,
+     "name": "leans",
+     "kind": "event"
+    },
+    {
+     "t": 7.4,
+     "name": "bump",
+     "kind": "event"
+    }
+   ]
+  },
+  "cub_tug": {
+   "about": "Two cubs (both drawn at the same small size) pull at one stick; a opens its mouth for a better grip, b sits down with it and hops off.",
+   "clip_a": "cub_tug_a",
+   "clip_b": "cub_tug_b",
+   "size_a": 0.55,
+   "arena_radius": 44.0,
+   "partner": "spotted_hyena",
+   "size_b": 0.55,
+   "water_ok": false,
+   "entry_clip": "idle",
+   "exit_clip": "idle",
+   "soft_bones": [
+    "head"
+   ],
+   "beats": [
+    {
+     "t": 1.22,
+     "name": "takes_the_other_end",
+     "kind": "event"
+    },
+    {
+     "t": 5.0,
+     "name": "lets_go",
+     "kind": "event"
     }
    ]
   }
