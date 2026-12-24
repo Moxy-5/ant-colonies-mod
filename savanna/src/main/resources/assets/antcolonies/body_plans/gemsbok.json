@@ -180,7 +180,10 @@
    "animation.gemsbok.held_down": "*",
    "animation.gemsbok.death_down": "*",
    "animation.gemsbok.mood_alert": "*",
-   "animation.gemsbok.snort_alarm": "*"
+   "animation.gemsbok.snort_alarm": "*",
+   "animation.gemsbok.flies": [
+    "l1"
+   ]
   },
   "body_bones": [
    "chest",
@@ -376,6 +379,30 @@
    ],
    [
     "animation.gemsbok.step_down_1000",
+    "animation.gemsbok.idle"
+   ],
+   [
+    "animation.gemsbok.idle",
+    "animation.gemsbok.scratch_horn"
+   ],
+   [
+    "animation.gemsbok.scratch_horn",
+    "animation.gemsbok.idle"
+   ],
+   [
+    "animation.gemsbok.idle",
+    "animation.gemsbok.flies"
+   ],
+   [
+    "animation.gemsbok.flies",
+    "animation.gemsbok.idle"
+   ],
+   [
+    "animation.gemsbok.idle",
+    "animation.gemsbok.shake"
+   ],
+   [
+    "animation.gemsbok.shake",
     "animation.gemsbok.idle"
    ]
   ]

@@ -137,7 +137,10 @@
    "step_down_1000",
    "run_bite",
    "feed_tug_a",
-   "feed_tug_b"
+   "feed_tug_b",
+   "scratch_ear",
+   "yawn_stretch",
+   "roll_back"
   ],
   "tuck_ok": [
    "trot",
@@ -158,11 +161,18 @@
    "step_down_1000",
    "run_bite",
    "feed_tug_a",
-   "feed_tug_b"
+   "feed_tug_b",
+   "scratch_ear",
+   "yawn_stretch",
+   "roll_back"
   ],
   "feet_up_ok": {
    "death": "*",
-   "rest*": "*"
+   "rest*": "*",
+   "scratch_ear": [
+    "l2"
+   ],
+   "roll_back": "*"
   },
   "body_bones": [
    "chest",
@@ -324,6 +334,30 @@
    [
     "run_bite",
     "sprint"
+   ],
+   [
+    "idle",
+    "scratch_ear"
+   ],
+   [
+    "scratch_ear",
+    "idle"
+   ],
+   [
+    "idle",
+    "yawn_stretch"
+   ],
+   [
+    "yawn_stretch",
+    "idle"
+   ],
+   [
+    "idle",
+    "roll_back"
+   ],
+   [
+    "roll_back",
+    "idle"
    ]
   ]
  },
