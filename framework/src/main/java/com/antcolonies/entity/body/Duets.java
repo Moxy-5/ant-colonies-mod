@@ -701,6 +701,8 @@ public final class Duets {
         private final MoveClock clock = new MoveClock();
         private double drawnPrev, drawnNow;
         private boolean drawn;
+        /** Drawing: how much bigger than itself it was last drawn ({@link #fit}). */
+        private float fitted;
         /**
          * Drawing: the show this screen eases in, and where it drew the animal when that show came (its place, heading and
          * the show's ticks then). A screen draws a turn in place slower than the server makes it (Minecraft's body follows
@@ -848,6 +850,7 @@ public final class Duets {
             Duet d = of(s);
             if (s == null || d == null) {
                 drawn = false;
+                fitted = Math.abs(fitted) < 0.002F ? 0.0F : fitted * 0.75F;
                 if (s != null && !mob.level().isClientSide) {
                     cut();                                  // (a duet the table no longer has: a film's watch mode read it again)
                 }
@@ -918,6 +921,24 @@ public final class Duets {
             mob.setYRot(yaw);
             mob.yBodyRot = yaw;
             mob.yHeadRot = yaw;
+        }
+
+        /**
+         * Drawing: how many times its own size it is drawn at, so that it is just as big as its part was made for and what the
+         * two do to each other fits (a cub that has grown a little still stands on her back, not over it): eased to as the
+         * two are eased on, and back in the ticks after it, played out or cut. 1 with no duet.
+         */
+        public float fit(float partialTick) {
+            Show s = show();
+            Duet d = of(s);
+            if (d == null || !drawn) {
+                return 1.0F + fitted;
+            }
+            double since = Mth.lerp(partialTick, drawnPrev, drawnNow);
+            double on = Mth.clamp(since / Math.max(1, d.lead()), 0.0, 1.0);
+            double made = s.stage().size() * (s.asB() ? d.sizeB : d.sizeA) / mob.getScale();
+            fitted = (float) (on * on * (3.0 - 2.0 * on) * (made - 1.0));
+            return 1.0F + fitted;
         }
 
         /**

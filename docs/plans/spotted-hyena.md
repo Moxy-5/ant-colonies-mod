@@ -71,3 +71,4 @@ carrying other bones off in its jaws (the model has the socket; only the tug's l
   `/summon antcolonies:spotted_hyena`: within ten seconds they set out for them together.
 - `/summon antcolonies:lioness` near one hyena, then near four.
 - `/time set 6000`: they lie down.
+- **Its idle moments**, and the cubs': `docs/plans/idle-moments.md`, "To see one at will".

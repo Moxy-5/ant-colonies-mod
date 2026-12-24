@@ -1,5 +1,6 @@
 # Handoff Card: African Spotted Hyena (`Crocuta crocuta`)
 
+- **Changed by Claude (2026-12-24; the user: the fur and the body "cut"):** one back line, the mane rooted in the back, soft joints. In `tools/spotted_hyena_models.py`; Neon, take that file before you export the hyena again. See `docs/plans/idle-moments.md`, "The model mended".
 - **Status:** Ready for Java (user approved!) | Branch: `neon/studio`
 - **Mod & ID:** `savanna` (`antcolonies:spotted_hyena`) | **Family:** `upright_four_legs`
 - **Biome Focus:** **Bleached Deadwood & Boulder Flats (`antcolonies:deadwood_flats`)** primary apex clan hunter & bone-crusher (also roams Golden Grass Plains & Red-Earth Thornveld near pans and kills!)

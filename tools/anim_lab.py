@@ -67,7 +67,7 @@ Z; an animation's X and Z turn the other way round from the right-hand rule (as 
 frames is the later key frame's (GeckoLib's rule); a looping clip holds its last key frame until its length.
 No libraries needed: the PNG reader and writer and the little renderer are plain Python.
 """
-import bisect, hashlib, json, math, os, re, struct, sys, time, zlib
+import bisect, glob, hashlib, json, math, os, re, struct, sys, time, zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -294,6 +294,8 @@ class Model:
             desc, self.bones = {}, bones
         self.by = {b['name']: b for b in self.bones}
         tex_path = model_file(name, 'textures', 'entity', f'{name}.png')
+        if not os.path.exists(tex_path):         # an animal whose looks lie in a folder of their own (the gemsbok's)
+            tex_path = next(iter(sorted(glob.glob(model_file(name, 'textures', 'entity', '*', f'{name}.png')))), tex_path)
         tex = read_png(tex_path) if os.path.exists(tex_path) else None
         tw, th = desc.get('texture_width', 64), desc.get('texture_height', 64)
         self.scale = RENDER_SCALE.get(name, 1.0)

@@ -30,8 +30,8 @@ import net.minecraft.world.phys.Vec3;
  * The spotted hyena's goals ({@code docs/plans/spotted-hyena.md}; every number my pick), the most pressing first: out of the
  * water, away from what it fears, snapping back at whoever hurt one of them, standing up to a lion (or to a cheetah at a
  * carcass), a tug of war over a leg bone ({@link SpottedHyenaTug}), its meal of a carcass and its bones, a hunt with
- * its clan ({@link SpottedHyenaHunt}), leading a hungry clan out to prey ({@link SpottedHyenaSearch}), keeping with its
- * clan, and its night and day.
+ * its clan ({@link SpottedHyenaHunt}), leading a hungry clan out to prey ({@link SpottedHyenaSearch}), an idle moment
+ * ({@link SpottedHyenaMoments}), keeping with its clan, and its night and day.
  */
 final class SpottedHyenaGoals {
     private SpottedHyenaGoals() {
@@ -48,8 +48,9 @@ final class SpottedHyenaGoals {
         goals.addGoal(7, new LiveLand.Back(h, () -> h.free() && !h.frightened() && h.leader() == h && h.rival == null && h.foe == null && h.tug == null,
                 h::onFeet, () -> h.speedFor(SpottedHyenaEntity.WALK_PACE)));
         goals.addGoal(8, new SpottedHyenaSearch(h));
-        goals.addGoal(9, new FollowGoal(h));
-        goals.addGoal(10, new DayGoal(h));
+        goals.addGoal(9, IdleMoments.goal(h));
+        goals.addGoal(10, new FollowGoal(h));
+        goals.addGoal(11, new DayGoal(h));
     }
 
     /** What its goals share: every one moves it, thinks every tick, and leaves it standing still where it stops. */
@@ -531,7 +532,7 @@ final class SpottedHyenaGoals {
     static final class DayGoal extends HyenaGoal {
         private static final int PAUSE = 0, GO = 1, TO_WATER = 2, SIP = 3, TO_BONES = 4, GNAW = 5, SITS = 6, NOSES = 7;
         private int step, timer, waited, bonesFrom;
-        private boolean shadeTried;
+        private boolean shadeTried, calm, slept;
         @Nullable
         private BlockPos goal;
 
@@ -554,6 +555,7 @@ final class SpottedHyenaGoals {
             step = PAUSE;
             timer = 40 + h.getRandom().nextInt(100);
             goal = null;
+            calm = true;
         }
 
         private void step(int next, int ticks) {
@@ -571,7 +573,20 @@ final class SpottedHyenaGoals {
             waited = 0;
             switch (step) {
                 case PAUSE -> {
-                    if (!busy(SpottedHyenaEntity.LAUGH) && !busy(SpottedHyenaEntity.BITE) && h.onFeet() && --timer <= 0) {
+                    if (busy(SpottedHyenaEntity.LAUGH) || busy(SpottedHyenaEntity.BITE) || !h.onFeet()) {
+                        break;
+                    }
+                    if (slept) {
+                        slept = false;                       // up at dusk: a long stretch
+                        if (!h.isCub() && h.getRandom().nextFloat() < SpottedHyenaMoments.ON_GETTING_UP && h.idles().begin("yawn_stretch")) {
+                            break;
+                        }
+                    }
+                    if (calm || h.idles().asked() != null && h.tickCount % 20 == 0) {
+                        calm = false;
+                        h.moments.pause();
+                    }
+                    if (--timer <= 0) {
                         next();
                     }
                 }
@@ -677,7 +692,9 @@ final class SpottedHyenaGoals {
             step = PAUSE;
             timer = 40;
             if (h.down()) {
+                slept = true;
                 h.want(SpottedHyenaEntity.REST);
+                h.moments.lies();
                 return;
             }
             waited++;

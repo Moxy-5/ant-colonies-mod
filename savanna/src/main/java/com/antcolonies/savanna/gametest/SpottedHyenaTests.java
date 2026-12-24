@@ -33,7 +33,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * runs from a lion and three stand; it is up by night and lies by day; two fight over a body's leg bone once, to the end, and
  * hurt in the middle both are free; a clan runs an impala down to a body, and one saved and loaded in the middle of a hunt
  * is free and joins it again; its stomach empties, is filled by bites and outlives a save; a hungry clan goes out together, by
- * day too, to prey out of its sight, and a full one lets prey beside it be. Each with a carcass, a lion or an hour of its own in a
+ * day too, to prey out of its sight, and a full one lets prey beside it be; its idle moments each come to an end, and one broken
+ * off leaves both of a pair free. Each with a carcass, a lion or an hour of its own in a
  * batch of its own: a hyena smells a carcass in the next test's arena.
  */
 @GameTestHolder(SavannaMod.MODID)
@@ -410,6 +411,78 @@ public class SpottedHyenaTests {
         bones.snapBone();
         bones.snapBone();
         return bones;
+    }
+
+    /** By night every idle moment it has alone, asked for by its tag, plays right through and lets go of its animals, the stick chewed up. */
+    @GameTest(template = "arena", timeoutTicks = 4000, skyAccess = true, batch = "hyenamoments")
+    public static void aHyenasIdleMomentsPlayToTheirEnd(GameTestHelper helper) {
+        TestClock.still(helper, 23.0);
+        LeopardTortoiseTests.field(helper, 0, 0, 44, 20);
+        for (int x = 4; x <= 40; x += 6) {
+            helper.setBlock(new BlockPos(x, FEET, 6), Blocks.SHORT_GRASS);
+            helper.setBlock(new BlockPos(x, FEET, 14), Blocks.SHORT_GRASS);
+        }
+        java.util.Map<String, SpottedHyenaEntity> left = new java.util.TreeMap<>();
+        java.util.Map<String, Integer> played = new java.util.HashMap<>();
+        String[] names = {"scratch_ear", "yawn_stretch", "roll_back", "cub_shy", "cub_doze", "cub_whoop", "cub_stick"};
+        for (int i = 0; i < names.length; i++) {
+            SpottedHyenaEntity h = helper.spawn(SavannaEntities.SPOTTED_HYENA.get(), new BlockPos(12 + i * 3, FEET, i % 2 == 0 ? 8 : 12));
+            if (i >= 3) {
+                h.becomeCub();
+            }
+            h.moodForTests(Hunger.Mood.FULL);
+            h.addTag("idle." + names[i]);
+            left.put(names[i], h);
+        }
+        helper.onEachTick(() -> left.entrySet().removeIf(e -> {
+            SpottedHyenaEntity h = e.getValue();
+            int ticks = played.merge(e.getKey(), h.doingClip().equals(e.getKey()) ? 1 : 0, Integer::sum);
+            if (h.inMomentForTests()) {
+                return false;
+            }
+            if (ticks < h.momentTicks(e.getKey())) {
+                played.put(e.getKey(), 0);                   // (broken off: it tries again)
+                return false;
+            }
+            h.removeTag("idle." + e.getKey());
+            helper.assertTrue(h.stick() == SpottedHyenaEntity.NO_STICK && h.doing() == SpottedHyenaEntity.CALM, e.getKey() + " left it " + h.about());
+            return true;
+        }));
+        helper.succeedWhen(() -> helper.assertTrue(left.isEmpty(), "never played out: " + left.entrySet().stream().map(e -> e.getKey() + " (" + e.getValue().about() + ")").toList()));
+    }
+
+    /** By day a cub gets up, climbs on a resting grown one and lies down again, she resting on. By night two pull at a stick to the end: the other has it and chews it up; and again, one of them hurt: both are free and no stick is left. */
+    @GameTest(template = "arena", timeoutTicks = 5000, skyAccess = true, batch = "hyenapairs")
+    public static void aCubClimbsOnARestingOneAndAHurtEndsAGameForBoth(GameTestHelper helper) {
+        TestClock clock = TestClock.still(helper, 12.0);
+        LeopardTortoiseTests.field(helper, 0, 0, 44, 20);
+        SpottedHyenaEntity she = clan(helper, 20, 10, 1).get(0);
+        List<SpottedHyenaEntity> cubs = clan(helper, 24, 10, 2);
+        cubs.forEach(SpottedHyenaEntity::becomeCub);
+        for (SpottedHyenaEntity h : List.of(she, cubs.get(0), cubs.get(1))) {
+            h.moodForTests(Hunger.Mood.FULL);
+        }
+        cubs.get(0).addTag("idle.cub_climb");
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue("cub_climb_a".equals(she.duet().clip()), "no cub climbs on her; she: " + she.about() + "; the cub: " + cubs.get(0).about()))
+                .thenExecute(() -> cubs.get(0).removeTag("idle.cub_climb"))
+                .thenWaitUntil(() -> helper.assertTrue(!she.duet().on() && !she.inMomentForTests() && she.doing() == SpottedHyenaEntity.REST
+                        && cubs.get(0).doing() == SpottedHyenaEntity.REST, "they do not rest again; she: " + she.about() + "; the cub: " + cubs.get(0).about()))
+                .thenExecute(() -> {
+                    clock.skipTo(23.0);
+                    cubs.get(0).addTag("idle.cub_tug");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(cubs.get(1).stick() == SpottedHyenaEntity.LONG_STICK && cubs.get(0).stick() == SpottedHyenaEntity.NO_STICK
+                        && cubs.get(1).doing() == SpottedHyenaEntity.CRUNCH, "no tug played out: " + cubs.get(0).about() + "; " + cubs.get(1).about()))
+                .thenWaitUntil(() -> helper.assertTrue(cubs.get(1).stick() == SpottedHyenaEntity.NO_STICK, "the stick is not chewed up: " + cubs.get(1).about()))
+                .thenWaitUntil(() -> helper.assertTrue(cubs.get(0).duet().on() && cubs.get(0).stick() == SpottedHyenaEntity.LONG_STICK, "no second tug: " + cubs.get(0).about() + "; " + cubs.get(1).about()))
+                .thenIdle(60)
+                .thenExecute(() -> {
+                    cubs.get(0).removeTag("idle.cub_tug");
+                    cubs.get(1).hurt(helper.getLevel().damageSources().cactus(), 1.0F);
+                })
+                .thenIdle(3)
+                .thenExecute(() -> cubs.forEach(c -> helper.assertTrue(!c.duet().on() && !c.inMomentForTests() && c.stick() == SpottedHyenaEntity.NO_STICK, "one is not free: " + c.about())))
+                .thenSucceed();
     }
 
     /** Grown hyenas side by side, 2 blocks apart. */

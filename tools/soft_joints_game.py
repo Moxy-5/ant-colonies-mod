@@ -42,7 +42,7 @@ def animals():
         plan = load(f)
         if plan.get("soft"):
             names = plan.get("bones", {})
-            yield plan["model"], {names.get(k, k): v for k, v in plan["soft"].items()}
+            yield plan["model"], {names.get(k, k): v for k, v in plan["soft"].items()}, {names.get(k, k): names.get(v, v) for k, v in plan.get("rides", {}).items()}
 
 
 def geo_of(animal):
@@ -149,18 +149,20 @@ def corners(sb, bone):
 
 def golden():
     GOLDEN.mkdir(parents=True, exist_ok=True)
-    for animal, soft in animals():
+    for animal, soft, rides in animals():
         geo = geo_of(animal)
         sb = SJ.SoftBody(geo["bones"], soft)
+        tufts = {b: list(sb.tufts(b, host)) for b, host in rides.items()}
         ps = poses(animal, geo, soft)
         bones = sorted(sb.soft)
-        rest = {b: corners(sb, b) for b in bones}
+        rest = {b: corners(sb, b) for b in bones} | {b: [p for eight, _ in t for p in eight] for b, t in tufts.items()}
         r4 = lambda p: [round(x, 4) for x in p]   # noqa: E731
         for pose in ps:
             world = world_of(geo, pose["bones"])
-            pose["placed"] = {b: [r4(sb.place(p, sb.weights(b, p), world)) for p in rest[b]] for b in bones}
+            pose["placed"] = {b: [r4(sb.place(p, sb.weights(b, p), world)) for p in rest[b]] for b in bones} | {
+                b: [r4(sb.place_riding(b, rides[b], p, w, world)) for eight, w in t for p in eight] for b, t in tufts.items()}
         f = GOLDEN / f"{animal}.json"
-        f.write_text(json.dumps({"animal": animal, "rest": {b: [r4(p) for p in rest[b]] for b in bones}, "poses": ps},
+        f.write_text(json.dumps({"animal": animal, "rest": {b: [r4(p) for p in rest[b]] for b in rest}, "poses": ps},
                                 separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
         print(f"{animal}: {len(ps)} poses, {sum(map(len, rest.values()))} corners, {f.stat().st_size // 1024} KB")
 
@@ -176,7 +178,7 @@ def notch(rest, bent, part, pivot, turn):
 def look():
     import viewer_page
     shows = []
-    for animal, soft in animals():
+    for animal, soft, _ in animals():
         geo = geo_of(animal)
         tex = "data:image/png;base64," + base64.b64encode((ASSETS / f"textures/entity/{animal}.png").read_bytes()).decode()
         pivots = {b["name"]: b["pivot"] for b in geo["bones"]}
