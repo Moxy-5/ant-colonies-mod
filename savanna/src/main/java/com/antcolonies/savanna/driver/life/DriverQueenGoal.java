@@ -27,6 +27,8 @@ public class DriverQueenGoal extends Goal {
     private static final double LAST = 1.1;
     /** No way there: she asks again after this long (ticks). */
     private static final int RETRY = 60;
+    /** Waiting, she stands wherever she stopped so near her waiting place's middle (blocks): she does not walk for the last bit. */
+    private static final double NEAR_ENOUGH = 0.9;
 
     private final DriverAntQueenEntity queen;
     private int askAgain, noWay;
@@ -72,7 +74,7 @@ public class DriverQueenGoal extends Goal {
         }
         DriverPlan plan = home.plan();
         if (!home.roomReady()) {
-            walk(plan.waitPlace());
+            await(plan.waitPlace());
             return;
         }
         Vec3 place = plan.queenPlace();
@@ -84,6 +86,20 @@ public class DriverQueenGoal extends Goal {
         } else {
             // (her place blocked: to the nearest finished floor, every other try)
             walk(BlockPos.containing((noWay % 2 == 0 ? place : home.nearestFloor(place)).add(0.0, 0.1, 0.0)));
+        }
+    }
+
+    /**
+     * To her waiting place, and there she stands still. The others make room for her, not she for them: she comes last, so by
+     * the crowd's rule she gave way to everyone who stood there already, was shuffled off her place, walked back and began
+     * again (14 whole turns before she stood, measured 2026-12-23).
+     */
+    private void await(BlockPos cell) {
+        if (queen.getNavigator().isDone()) {
+            queen.getNavigator().stepToward(queen.position(), 1.0); // (as one closed in: never shuffled aside)
+        }
+        if (Vec3.atBottomCenterOf(cell).distanceTo(queen.position()) > NEAR_ENOUGH) {
+            walk(cell);
         }
     }
 

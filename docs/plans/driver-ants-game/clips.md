@@ -130,7 +130,7 @@ A stranger's smell at the first touch leads to an alarm, never to one of these.
 
 **The watch round the waiting queen (23 December).** `DriverGuardGoal`, for soldiers only, from the moment the queen stands at her waiting place until the
 room is ready. Each takes a block 1.4 to 2.3 away from the queen's, as far as can be from the other guards, never on the queen's way to the hole, the slope, its
-mouth, the carriers' way out or beside the mouth toward the tree (the first soil is let go there), and faces outward (up to 20 degrees off). They stay when the queen is shuffled a step aside and walks back. No way there: she strolls on and asks again 10 seconds later. She stands 1 to 3 minutes, strolls a
+mouth, the carriers' way out or beside the mouth toward the tree (the first soil is let go there), and faces outward (up to 20 degrees off). They stay when the queen is moved a step aside and walks back. She herself stands still once she is there: the others make room for her, never she for them (`DriverQueenGoal.await`). No way there: she strolls on and asks again 10 seconds later. She stands 1 to 3 minutes, strolls a
 moment, and takes a place anew. **An ant who plays a clip is never called to dig or carry** (`isActing` in those goals), so she looks herself every 2 seconds: when every small and
 medium ant is at work and there is still something to do, she leaves her post and helps. Struck, she flinches and her watch is over. A quiet loop is held by asking for the same clip
 again a tick before it ends: its name does not change, so the players' games never start it anew. Film: `python tools/driver_ants_queen_guard.py film OUT.mp4`.
