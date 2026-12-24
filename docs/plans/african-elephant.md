@@ -61,9 +61,31 @@ Fun first: every number here is a pick. Code: `AfricanElephantEntity` (its body,
     washes off by itself. Its masks (from the back down) come from `python tools/mud_masks.py --steps --thrown --game <models>`.
   - A calf's are for calves, the bath for grown ones. An alarm or a hurt breaks them off at once. In the game: `tools/film/elephant_calf_mud.film`.
   - Mud flies as `WaterJet`'s second stuff (`Stuff.mud`), in the soil's own colour.
+- **Picking fruit** (`FruitGoal`): while the herd feeds, a grown one looks every 10 to 20 seconds for ripe figs or waterberries within
+  10 blocks that its trunk just reaches (a bull: 4.4 to 6.9 blocks up), stands so that it does, picks one bunch and eats it, then
+  leaves fruit alone for 2 minutes. The bunch bears again as after a player's hand. Not with `mobGriefing` off. Doum nuts hang 7 blocks
+  up and more, out of reach: next, it shoves the palm (`tree_shove`) and eats what falls.
+- **The sniff** (`SniffGoal`): a player who stood in one spot for ten seconds within 16 blocks of a calm herd is smelled by one of it:
+  face, hand, a huff. About every four minutes; walk off and it lets you be. In the running game, all of these:
+  `tools/film/elephant_pick_sniff.film`, `tools/film/elephant_fruit.film`.
+- **Filmed, not in the game yet**: `flinch` (you jump: a fright, it walks back, shakes its head, asks) and `pat` (you crouch: it pats your
+  head), `python tools/elephant_scenes_food.py flinch|pat <folder> cow`. Their legs are planted by `Moving`; the game must move it by `back(t)`.
 - **Agreed next** (the user, 2026-12-23). Family: hello (trunk to the other's mouth), mom's touch, trunk wrestling. You and food: the sniff, taking any fruit
   from a hand (only a calm one; it builds trust; filmed already, `apple`), picking figs, waterberries and doum nuts. Later:
   spraying other elephants, carrying branches.
+
+## Its ears and tusks
+
+The user, 2026-12-23: "the new ears are perfect".
+- **The ears are heavy sheets** of four pieces that bend (`ear_l`, `ear_l_outer`, `ear_l_edge`, `ear_l_low`; the same for r). A clip
+  or a scene only turns `ear_l` / `ear_r`: how far the elephant holds the ear out. `tools/ear_kit.py` adds the rest, for clips and
+  scenes alike: lag, whip, the hop of each step, falling forward with the head, the slap on the neck where it stops. Big quick
+  holds whip well (a fan: 54 to 58 degrees in 0.6 s). `still = True` on a scene leaves its ears alone.
+- **After a change** to a clip or the shape: `python tools/african_elephant_models.py game` (or `anims`), then `water_spray.py bake`,
+  then the mud pictures if there are any.
+- **The tusks**: one smooth sweep of short eight-sided pieces to a sharp point, old ivory whose marks run only lengthwise. The old
+  tusker's sweep ahead and up: turned down, they went into the ground whenever his head dipped.
+- Known: stepping up or down a block, the ear still sinks into the shoulder for a moment.
 
 ## How its size is handled
 

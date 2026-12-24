@@ -21,6 +21,12 @@ final class Wariness {
 
     private final Map<Integer, Seen> seen = new HashMap<>();
 
+    /** Whether a player it has gone on looking at has kept still so long. */
+    boolean still(Player p, int now) {
+        Seen s = seen.get(p.getId());
+        return s != null && now - s.last <= 40 && now - s.since >= STILL && s.at.distanceToSqr(p.position()) < SPOT * SPOT;
+    }
+
     /** Looks at a player (at each of its insect's watches, {@code now} its age): whether they are to be minded. */
     boolean minds(Player p, int now) {
         Seen s = seen.get(p.getId());

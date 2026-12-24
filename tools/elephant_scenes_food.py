@@ -1,8 +1,8 @@
-"""You, food and the elephant's trunk (2026-12-23): 'sniff' (it smells a player who stands still), 'flinch' (the player moves all
-at once), 'pick' (a fig from over its head). The hand-feeding is Apple in elephant_trunk_scenes.py. Look: an elephant that holds its
+"""You, food and the elephant's trunk (2026-12-23): 'sniff' (it smells a player who stands still), 'flinch' (the player jumps:
+it walks back), 'pat' (the player crouches: it pats their head), 'pick' (a fig from over its head). The hand-feeding is Apple in elephant_trunk_scenes.py. Look: an elephant that holds its
 open nostrils to a car window, and one that throws its head right back so its trunk stands straight up into a tree.
 
-    python tools/elephant_scenes_food.py sniff|flinch|pick <folder> [--stills] [cow|tusker]
+    python tools/elephant_scenes_food.py sniff|flinch|pat|pick <folder> [--stills] [cow|tusker]
     python tools/elephant_scenes_food.py check                 # the tip on its mark, the trunk clear of jaw, tusks and player
 """
 import json
@@ -71,10 +71,10 @@ class Sniff:
         keen = keyed([(.1, 0), (.8, 1), (6.9, 1), (7.4, 0)], t)
         puff = bump(t, 6.65, 7.05) - 1.3 * bump(t, 6.98, 7.35)
         nod = sum(bump(t, a, a + .24) for a in self.SNIFFS)
-        flap = bump(t, 7.3, 8.1) + bump(t, 8.1, 8.9) * .8
+        flap = bump(t, 7.35, 8.02) + bump(t, 8.02, 8.7) * .85
         shut = max(bump(t, 1.9, 2.15), bump(t, 4.3, 4.55), .75 * bump(t, 6.9, 7.5), bump(t, 8.3, 8.55))
         side = keyed([(4.0, 0), (5.0, 1), (5.65, 1), (6.5, 0)], t)
-        return face(shut, 14 * keen + 16 * flap, 5 * low - 2 * puff, 6 * low - 2.5 * puff + .7 * nod, 3 * bump(t, 6.95, 7.3),
+        return face(shut, 16 * keen + 40 * flap, 5 * low - 2 * puff, 6 * low - 2.5 * puff + .7 * nod, 3 * bump(t, 6.95, 7.3),
                     {'head': ((6 * low - 2.5 * puff + .7 * nod, 4 * side, 1.2 * side),)})
 
     def props(self, el):
@@ -93,31 +93,164 @@ class Sniff:
         return [hf.Actor(f'prop:{PLAYER}', lambda t: player()), hf.Actor('water:26:0.35', breath)]
 
 
-class Flinch:
-    """It is smelling a face; the player jumps. The trunk is out of reach before anything else moves, then the ears are out."""
-    length, zoom, look = 4.4, 1.08, Sniff.look
+def eye(z, low=0.0):
+    """The live place 'face' (a player's eyes, Minecraft's own heights) of a player standing at z; low: 1 crouched."""
+    return [0.0, 25.9 - 5.6 * low, z]
+
+
+def crouched(z, low):
+    """The player going down into Minecraft's crouch: bent forward from the hips, legs a little behind, head down."""
+    R = euler((-28.6 * low, 0, 0))                         # (he looks along +z, at the elephant)
+    top = [0, 21.6 - 3.0 * low, z]
+    out = []
+    for x in (-5.4, 5.4):
+        A = euler((-22.9 * low, 0, 0))
+        out.append(box(vadd([x, top[1] - 1.1, z], mat_vec(A, [0, -4.3, 0])), (1.8, 5.4, 1.8), A))
+    out += [box(vadd(top, mat_vec(R, [0, -5.4, 0])), (3.6, 5.4, 1.8), R), box([0, 25.2 - 3.9 * low, z], 3.6), box([0, 28.0 - 3.9 * low, z], (3.75, 1.0, 3.75))]
+    return out + [box([x, 5.4, z - 3.7 * low], (1.75, 5.4 - .2 * low, 1.8)) for x in (-1.8, 1.8)]
+
+
+class Moving:
+    """A scene where the body leaves its place: feet stay where they are set down (Elephant.plant). back(t): how far back the body has
+    gone (pixels of the bull); STEPS: each foot's (from, to, off, off), seconds and pixels."""
+    STEPS = {}
+
+    def back(self, t):
+        return 0.0
+
+    def feet(self, t):
+        out = {}
+        for tag in ('fl', 'fr', 'bl', 'br'):
+            z = up = 0.0
+            for t0, t1, a, b in self.STEPS.get(tag, ()):
+                f = (t - t0) / (t1 - t0)
+                if f >= 1:
+                    z = b
+                elif f > 0:
+                    z, up = a + (b - a) * smooth(f), 4.6 * math.sin(math.pi * f) ** 1.3
+            out[tag] = ((z - self.back(t)) * self.el.big, up * self.el.big)
+        return out
+
+
+class Flinch(Moving):
+    """It is smelling a face; the player jumps. It gets a real fright: trunk out of reach, eyes shut, up on its haunches, and it
+    walks backwards with its ears out. It stares. Then it shakes its head at the player, lets go a breath, and asks: are you all right?"""
+    length, zoom, look = 8.4, 1.0, ([0, 38, -20], [10, 40, 84])
     AT = 1.0
-    aim = [(0.00, [0, 25.5, -90.8, -106, 0, 0, -1, -.5, 1.05, .5, 1, 0]),
-           (1.10, [0, 25.5, -90.8, -106, 0, 0, -1, -.5, 1.05, .5, 1, 0]),
-           (1.45, [0, 21, -66, 40, 0, 0, -1, -1.0, .92, .5, 1, 0]),
-           (1.85, [0, 24, -63, 75, 0, 0, -1, -1.1, .9, .5, 1, 0]),
-           (2.70, [0, 23, -63, 70, 0, 0, -1, -1.1, .9, .5, 1, 0]),
-           (3.80, IDLE)]
+    STEPS = {'br': ((1.12, 1.40, 0, 12), (1.86, 2.24, 12, 30)), 'fl': ((1.18, 1.48, 0, 12), (1.94, 2.34, 12, 30)),
+             'bl': ((1.46, 1.80, 0, 22), (2.36, 2.80, 22, 30)), 'fr': ((1.54, 1.88, 0, 22), (2.48, 2.94, 22, 30))}
+    OUT = [0, -.4, 8.2, -106, 0, 0, -1, -.5, 1.05, .5, 1, 0, 'face']
+    aim = [(0.00, OUT),
+           (1.10, OUT),
+           (1.42, [0, 25, -66, 40, 0, 0, -1, -1.0, .92, .5, 1, 0]),
+           (1.85, [0, 28, -63, 75, 0, 0, -1, -1.1, .9, .5, 1, 0]),
+           (3.70, [0, 27, -63, 70, 0, 0, -1, -1.1, .9, .5, 1, 0]),
+           (4.75, [0, 13, -64, 0, 0, 0, -1, -.6, .98, .5, 1, 0]),
+           (5.55, [1, 21, -88, -98, 0, 0, -1, -.5, 1.02, .5, 1, 0]),
+           (6.05, [-1, 23, -89, -104, 0, 0, -1, -.5, 1.02, .5, 1, 0]),
+           (6.60, [0, 21, -88, -98, 0, 0, -1, -.5, 1.02, .5, 1, 0]),
+           (7.80, IDLE)]
+    ASKS = (5.65, 5.95, 6.25)
+
+    def mark(self, el, name, t):
+        return vsub(eye(el.fit([0, 0, -99], False)[2]), [0, 0, self.back(t) * el.big])
+
+    def back(self, t):
+        return ets.flowing([(1.06, [0]), (1.40, [8]), (1.85, [19]), (2.35, [27]), (2.95, [30])], t)[0]
+
+    def swell(self, t, i):
+        return -.07 * sum(bump(t, a, a + .24) for a in self.ASKS) if i > 3 else 0.0
 
     def head(self, t):
-        t -= self.AT
-        low = keyed([(0, .4), (.35, 0)], t)
-        back = keyed([(.05, 0), (.4, 1), (1.6, .8), (2.7, 0)], t)
-        wide = keyed([(.08, 0), (.42, 1), (1.7, .9), (2.7, 0)], t)
-        return face(max(bump(t, .05, .3), bump(t, 1.7, 1.95)), 14 + 26 * wide - 14 * smooth((t - 1.7) / 1.0), 5 * low - 6 * back, 6 * low - 6 * back, 0.0,
-                    {'chest': ((-1.2 * back, 0, 0),)})
+        fright = keyed([(1.04, 0), (1.30, 1), (1.9, .75), (3.0, .5), (3.6, .45), (4.6, 0)], t)      # thrown up and back
+        wide = keyed([(1.08, 0), (1.36, 1), (3.5, .92), (4.6, 0)], t)
+        rear = bump(t, 1.05, 1.75)
+        shake = math.sin((t - 3.55) * 2 * math.pi / .46) * keyed([(3.55, 0), (3.75, 1), (4.2, .8), (4.65, 0)], t)
+        sigh = keyed([(4.5, 0), (4.95, 1), (5.4, .6), (6.6, .5), (7.6, 0)], t)
+        ask = keyed([(4.9, 0), (5.6, 1), (6.6, 1), (7.4, 0)], t)
+        low = keyed([(0, .4), (1.05, .4), (1.3, 0)], t) + .3 * ask
+        sway = math.sin((t - 1.1) * math.pi / .37) * keyed([(1.1, 0), (1.4, 1), (2.4, .7), (3.0, 0)], t)
+        nod = sum(bump(t, a, a + .24) for a in self.ASKS)
+        shut = max(bump(t, 1.03, 1.42), bump(t, 2.95, 3.15), .9 * keyed([(3.55, 0), (3.7, 1), (4.35, 1), (4.6, 0)], t), .55 * sigh * (1 - ask), bump(t, 6.7, 6.95))
+        ear = 14 * keyed([(1.0, 1), (1.1, 0)], t) + 46 * wide + 12 * ask
+        flap = 24 * shake
+        pitch = -7 * fright + 4 * low + 1.5 * sigh
+        return face(shut, 0, 0, 0, 0, {
+            'neck': ((pitch, 5 * shake, 0), (0, 0, 2.2 * fright)),
+            'head': ((-8 * fright + 5 * low + 1.5 * sigh + .7 * nod, 13 * shake + 2.5 * sway, 7 * shake + 7 * ask * keyed([(5.4, 0), (5.9, 1)], t)),),
+            'jaw': ((9 * bump(t, 1.08, 1.9) + 4 * bump(t, 4.6, 5.2), 0, 0),),
+            'ear_l': ((0, ear + flap, 0),), 'ear_r': ((0, -ear + flap, 0),),       # (their weight, whip and slaps: ear_kit)
+            'body': ((-5.0 * rear - .8 * fright, 0, 1.4 * sway), (0, -2.8 * rear - .5 * fright - .5 * abs(sway) - .4 * sigh, 1.5 * rear)),
+            'chest': ((-1.2 * fright + 1.0 * sigh, 0, 0),), 'hips': ((2.5 * rear, 0, 0),),
+            'tail_1': ((34 * wide * (1 - .5 * smooth((t - 2.6) / 1.2)), 0, 0),), 'tail_2': ((12 * wide, 0, 0),)})
 
     def props(self, el):
+        z = el.fit([0, 0, -99], False)[2]
+
         def stage(t):
-            t -= self.AT
+            b, t = self.back(t) * el.big, t - self.AT
             hop = 9 * max(0.0, math.sin(math.pi * t / .5)) if 0 < t < .5 else 0.0
-            return player(hop=hop, arms=-150 * keyed([(0, 0), (.16, 1), (.6, 1), (1.0, 0)], t))
+            return player(z - b, hop=hop, arms=-150 * keyed([(0, 0), (.16, 1), (.6, 1), (1.0, 0)], t))
         return [hf.Actor(f'prop:{PLAYER}', stage)]
+
+
+class Pat(Moving):
+    """The player crouches. It tilts its head at so small a thing, leans down over it, and pats it on the head: three pats and a stroke."""
+    length, zoom, look = 8.4, 1.0, ([0, 36, -62], [10, 37, 54])
+    DOWN, UP, PATS = .8, 6.70, (3.24, 3.92, 4.60)
+    TOP = 6.4                                              # the tip's middle over the eyes when it lies on the hair
+    aim = [(0.00, Flinch.OUT),
+           (0.90, Flinch.OUT),
+           (1.30, [0, 23, -82, -88, 0, 0, -1, -.5, 1.0, .5, 1, 0]),
+           (1.95, [1, 25, -80, -84, 0, 0, -1, -.6, 1.0, .5, 1, 0]),
+           (2.62, [0, TOP + 9, 1.0, -42, 0, 0, .2, -1, 1.0, .5, 1, 0, 'face']),
+           (3.00, [0, TOP, 0, -34, 0, 0, .3, -1, 1.04, .5, 1, 0, 'face']),   # (each pat rests: the face's end of the trunk comes a quarter second after the tip)
+           (3.28, [0, TOP, 0, -34, 0, 0, .3, -1, 1.04, .5, 1, 0, 'face']),
+           (3.48, [0, TOP + 7, .8, -46, 0, 0, .3, -1, 1.04, .5, 1, 0, 'face']),
+           (3.68, [0, TOP, 0, -34, 0, 0, .3, -1, 1.04, .5, 1, 0, 'face']),
+           (3.96, [0, TOP, 0, -34, 0, 0, .3, -1, 1.04, .5, 1, 0, 'face']),
+           (4.16, [0, TOP + 7, .8, -46, 0, 0, .3, -1, 1.04, .5, 1, 0, 'face']),
+           (4.36, [0, TOP, 0, -34, 0, 0, .3, -1, 1.04, .5, 1, 0, 'face']),
+           (4.64, [0, TOP, 0, -34, 0, 0, .3, -1, 1.04, .5, 1, 0, 'face']),
+           (5.30, [0, TOP + .2, 3.0, -20, 0, 0, .3, -1, 1.02, .5, 1, 0, 'face']),
+           (5.80, [0, TOP + 4, 6, -28, 0, 0, .1, -1, .97, .5, 1, 0, 'face']),
+           (6.65, [0, 15, -68, -20, 0, 0, -1, -.5, 1.0, .5, 1, 0]),
+           (7.75, IDLE)]
+
+    # one step nearer, to be over the player, and that step back when it is done
+    STEPS = {'fl': ((1.75, 2.15, 0, -11), (6.05, 6.50, -11, 0)), 'br': ((1.90, 2.32, 0, -11), (5.85, 6.30, -11, 0)),
+             'fr': ((2.15, 2.55, 0, -11), (6.55, 7.00, -11, 0)), 'bl': ((2.30, 2.72, 0, -11), (6.35, 6.80, -11, 0))}
+
+    def back(self, t):
+        return keyed([(1.75, 0), (2.70, -11), (5.80, -11), (6.90, 0)], t)
+
+    def low(self, t):
+        return keyed([(self.DOWN, 0), (self.DOWN + .22, 1), (self.UP, 1), (self.UP + .22, 0)], t)
+
+    def mark(self, el, name, t):
+        return vsub(eye(el.fit([0, 0, -99], False)[2], self.low(t)), [0, 0, self.back(t) * el.big])
+
+    def head(self, t):
+        tilt = keyed([(1.05, 0), (1.45, 1), (2.0, 1), (2.6, .25), (4.6, .25), (5.95, 0)], t)
+        lean = keyed([(1.9, 0), (2.75, 1), (5.3, 1), (6.35, 0)], t)
+        pat = sum(bump(t, a - .3, a + .26) for a in self.PATS)
+        soft = keyed([(2.2, 0), (2.8, 1), (5.55, 1), (6.15, 0)], t)
+        glad = bump(t, 5.85, 6.5) + .85 * bump(t, 6.5, 7.15)
+        keen = keyed([(0, .6), (.9, .6), (1.35, 1.6), (2.0, 1.6), (2.8, .5), (5.35, .5), (5.95, 0)], t)
+        wag = math.sin((t - 2.6) * 5.2) * keyed([(2.6, 0), (3.1, 1), (6.95, 1), (7.75, 0)], t)
+        ear = 14 * keen + 5 * pat + 44 * glad
+        shut = max(bump(t, 1.12, 1.36), bump(t, 1.62, 1.82), .62 * soft, .9 * bump(t, 5.75, 6.65))
+        neck = 2 * keyed([(0, 1), (1.0, 1), (1.5, 0)], t) + 1.4 * lean + .9 * pat - 2.5 * glad
+        return face(shut, ear, 0, 0, 3.5 * soft + 4 * glad, {
+            'neck': ((neck, 0, 0), (0, 0, -1.2 * lean)),
+            'head': ((neck + .8 * pat, 3 * tilt, 11 * tilt + 2 * wag * soft),),
+            'body': ((.8 * lean + .3 * pat, 0, .8 * wag * soft), (0, -.5 * lean - .3 * pat, -1.5 * lean)),
+            'chest': ((.6 * lean + .4 * pat, 0, 0),),
+            'tail_1': ((4 * soft, 0, 9 * wag),), 'tail_2': ((0, 0, 10 * wag),), 'tail_3': ((0, 0, 9 * wag),)})
+
+    def props(self, el):
+        z = el.fit([0, 0, -99], False)[2]
+        return [hf.Actor(f'prop:{PLAYER}', lambda t: crouched(z - self.back(t) * el.big, self.low(t)))]
 
 
 def _figs():
@@ -171,7 +304,7 @@ class Pick:
         tug = bump(t, 3.5, 3.82) + 1.5 * bump(t, 3.84, 4.3)
         gape = keyed([(5.0, 0), (5.75, 1), (6.15, 1), (6.5, 0)], t)
         chew = sum(bump(t, a, a + .5) for a in self.CHEW)
-        ear = 8 * up + 16 * (bump(t, 6.9, 7.8) + bump(t, 7.8, 8.7))
+        ear = 10 * up + 38 * (bump(t, 7.0, 7.68) + .85 * bump(t, 7.75, 8.45))
         shut = max(.45 * up, bump(t, self.SNAP, self.SNAP + .3), .85 * smooth((t - 6.4) / .3) * (1 - smooth((t - 9.0) / .4)))
         return face(shut, ear, -11 * up - 4 * lift + 2 * tug, -17 * up - 8 * lift + 2.5 * tug + 2.5 * chew, 29 * gape + 15 * chew + 6 * up,
                     {'jaw': ((29 * gape + 15 * chew + 6 * up, 0, 5 * math.sin(t * 5.7) * min(1, chew)),), 'tongue': ((9 * gape, 0, 0),),
@@ -234,16 +367,51 @@ class TakeFruit(ets.Apple):
         out = super().head(t)                              # the film's bow would put the tusker's tusks in the ground: half of it
         low = keyed([(0, 0), (1.6, 1), (3.8, 1), (5.0, 0)], t)
         out['neck'], out['head'] = ((out['neck'][0][0] - 3 * low, 0, 0),), ((out['head'][0][0] - 3.5 * low, 0, 0),)
+        flap = 24 * (bump(t, 6.1, 6.78) + .85 * bump(t, 6.85, 7.55))
+        out['ear_l'], out['ear_r'] = ((0, out['ear_l'][0][1] + flap, 0),), ((0, out['ear_r'][0][1] - flap, 0),)
         return out
 
 
-ets.SCENES.update(sniff=Sniff, flinch=Flinch, pick=Pick, take=TakeFruit)
-GAME = {'take_fruit': TakeFruit}                           # (the others once the user has said yes to their films)
+class PickFruit(Pick):
+    """The pick as the game plays it: its reach counted from the real fruit (the mark 'point'), wherever that hangs."""
+    aim = [(t, [a - b for a, b in zip(k[:3], Pick.FRUIT)] + k[3:] + ['point']) if 2.0 < t < 4.5 else (t, k) for t, k in Pick.aim]
+
+    def mark(self, el, name, t):
+        return el.fit(self.FRUIT, False)
+
+
+class SniffPlayer(Sniff):
+    """The sniff as the game plays it: counted from the live player's eyes and hand."""
+    aim = [(t, k) if not 1.5 < t < 7.5 else (t, [a - b for a, b in zip(k[:3], Sniff.HAND)] + k[3:] + ['hand']) if 4.5 < t < 6 else
+           (t, [a - b for a, b in zip(k[:3], eye(-99.0))] + k[3:] + ['face']) for t, k in Sniff.aim]
+
+    def mark(self, el, name, t):
+        return el.fit(self.HAND if name == 'hand' else eye(-99.0), False)
+
+
+ets.SCENES.update(sniff=Sniff, flinch=Flinch, pat=Pat, pick=Pick, take=TakeFruit)
+GAME = {'take_fruit': TakeFruit, 'pick_fruit': PickFruit, 'sniff': SniffPlayer}  # (the others once the user has said yes to their films)
+
+
+def actors(name, form):
+    """The cast; where the scene walks the body back, everything is moved with it, so on the film the ground stands still."""
+    el = ets.Elephant(form)
+    ets.SCENES[name].el = el
+    scene = ets.SCENES[name]()
+    cast = [hf.Actor(form, lambda t: el.animal.model.posed(el.pose(scene, t)), form)] + scene.props(el)
+    if hasattr(scene, 'back'):
+        for a in cast:
+            def moved(t, was=a.boxes_at):
+                d = scene.back(t) * el.big
+                return [(n, [[p[0], p[1], p[2] + d] for p in cs], x) for n, cs, x in was(t)]
+            a.boxes_at = moved
+    return el, scene, cast
 
 
 def _check(job):
     name, form = job
-    el, scene, worst, fast, low, was = ets.Elephant(form), ets.SCENES[name](), (0, 0), (0, 0), (99, 0), None
+    el = ets.SCENES[name].el = ets.Elephant(form)
+    scene, worst, fast, low, was = ets.SCENES[name](), (0, 0), (0, 0), (99, 0), None
     for i in range(int(scene.length * 30)):
         t = i / 30
         pose = el.pose(scene, t)
@@ -266,11 +434,11 @@ def check(names):
 
 if __name__ == '__main__':
     if sys.argv[1] == 'check':
-        check(sys.argv[2:] or ['sniff', 'flinch', 'pick'])
+        check(sys.argv[2:] or ['sniff', 'flinch', 'pat', 'pick'])
         sys.exit()
     which, folder = sys.argv[1], sys.argv[2]
     form = next((f'african_elephant_{f}' for f in ('cow', 'tusker') if f in sys.argv), 'african_elephant')
-    el, scene, cast = ets.actors(which, form)
+    el, scene, cast = actors(which, form)
     out = which + form[16:]
     ets.LOOK_AT[:] = scene.look
     if '--stills' in sys.argv:
