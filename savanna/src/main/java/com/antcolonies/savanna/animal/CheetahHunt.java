@@ -267,6 +267,10 @@ final class CheetahHunt extends Goal {
             giveUp("its sprint ran out " + String.format("%.1f", dist) + " blocks short");
             return;
         }
+        if (run % 10 == 0 && LiveLand.leaving(c, LiveLand.BREAK_OFF)) {
+            giveUp("the edge of the running land");
+            return;
+        }
         if (dist < 7.0 && strike(prey, speed)) {
             return;
         }

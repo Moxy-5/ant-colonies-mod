@@ -163,6 +163,10 @@ final class SpottedHyenaHunt {
             end(false, "it ran them out, " + bites + " bites");
             return;
         }
+        if (run % 10 == 0 && biteFrom < 0 && LiveLand.leaving(nearest, LiveLand.BREAK_OFF)) {
+            end(false, "the edge of the running land");
+            return;
+        }
         prey.tire(1.0 - (1.0 - spent()) * Mth.clamp((run - TIRES_FROM) / (double) (TIRES_TO - TIRES_FROM), 0.0, 1.0) - BITE_TIRES * bites);
         if (biteFrom >= 0) {
             bite(now);

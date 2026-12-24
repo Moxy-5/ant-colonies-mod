@@ -45,9 +45,11 @@ final class SpottedHyenaGoals {
         goals.addGoal(4, new SpottedHyenaTug.TugGoal(h));
         goals.addGoal(5, new FeedGoal(h));
         goals.addGoal(6, new SpottedHyenaHunt.HuntGoal(h));
-        goals.addGoal(7, new SpottedHyenaSearch(h));
-        goals.addGoal(8, new FollowGoal(h));
-        goals.addGoal(9, new DayGoal(h));
+        goals.addGoal(7, new LiveLand.Back(h, () -> h.free() && !h.frightened() && h.leader() == h && h.rival == null && h.foe == null && h.tug == null,
+                h::onFeet, () -> h.speedFor(SpottedHyenaEntity.WALK_PACE)));
+        goals.addGoal(8, new SpottedHyenaSearch(h));
+        goals.addGoal(9, new FollowGoal(h));
+        goals.addGoal(10, new DayGoal(h));
     }
 
     /** What its goals share: every one moves it, thinks every tick, and leaves it standing still where it stops. */

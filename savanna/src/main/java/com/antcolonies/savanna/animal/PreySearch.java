@@ -59,6 +59,9 @@ final class PreySearch<T extends LivingEntity> {
         double best = Double.MAX_VALUE;
         for (T e : mob.level().getEntitiesOfClass(kind, mob.getBoundingBox().inflate(FAR, UP, FAR), this::good)) {
             double d = mob.distanceToSqr(e);
+            if (LiveLand.edgeNear((ServerLevel) mob.level(), e.blockPosition(), LiveLand.SHALLOW)) {
+                d += FAR * FAR * 3.0;                        // (by the edge of the running land: only if there is none farther in)
+            }
             if (d < best && !noWay.has(e.getUUID(), mob.tickCount)) {
                 best = d;
                 prey = e;

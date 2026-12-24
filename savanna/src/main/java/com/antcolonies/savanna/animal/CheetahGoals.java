@@ -39,8 +39,10 @@ final class CheetahGoals {
         goals.addGoal(1, new FleeGoal(c));
         goals.addGoal(2, new CheetahHunt(c));
         goals.addGoal(3, new FeedGoal(c));
-        goals.addGoal(4, new SearchGoal(c));
-        goals.addGoal(5, new DayGoal(c));
+        goals.addGoal(4, new LiveLand.Back(c, () -> c.free() && !c.frightened() && c.tickCount >= c.restUntil && !c.panting() && !c.duet().on(),
+                c::onFeet, () -> c.speedFor(CheetahEntity.TROT_PACE)));
+        goals.addGoal(5, new SearchGoal(c));
+        goals.addGoal(6, new DayGoal(c));
     }
 
     /**
