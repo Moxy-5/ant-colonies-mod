@@ -135,7 +135,7 @@ class Play(ea.Act):
         far = []
         for a, b in spans:
             way, turn = math.dist(a[1], b[1]) / self.size, abs(b[2] - a[2])
-            far.append(max(math.ceil(way / 46 - .15), math.ceil(turn / 38 - .15)) if way > 22 or turn > 16 else 0)
+            far.append(max(math.ceil(way / 38 - .15), math.ceil(turn / 38 - .15)) if way > 22 or turn > 16 else 0)
         if walk is None:                                   # neighbouring far spans are one walk
             walk, i = [], 0
             while i < len(spans):
@@ -158,7 +158,7 @@ class Play(ea.Act):
                     for k in range(n):
                         up = t0 + T * (k + GAIT[leg])
                         land = up + T * SWING
-                        to = self.spot(leg, t1 if k == n - 1 else min(t1, land + T * (1 - SWING) / 2))
+                        to = self.spot(leg, t1 if k == n - 1 else min(t1, land + T * (1 - SWING) * .57))      # (a little ahead of it)
                         if math.dist(at[leg], to) > 1:
                             self.moves[leg].append((up, land, at[leg], to))
                             at[leg] = to
@@ -471,6 +471,17 @@ def _kind(b):
     return next((k for k in ('trunk', 'tusk', 'ear', 'jaw', 'leg', 'tail') if b.startswith(k)), 'body')
 
 
+def _middle(thin, box_, ways):
+    """How deep the middle of a small box lies in another; 0 or less: outside."""
+    at = [sum(q[i] for q in thin) / 8 for i in range(3)]
+    deep = 1e9
+    for way in ways:
+        along = [sum(a * b for a, b in zip(q, way)) for q in box_]
+        here = sum(a * b for a, b in zip(at, way))
+        deep = min(deep, here - min(along), max(along) - here)
+    return max(-9, deep)
+
+
 def _look(job):
     cast, known, times, least = job
     pair, cuts, feet, knees = ready(cast, known), [], [], []
@@ -492,6 +503,9 @@ def _look(job):
                         x, y = ea._axes(c), ea._axes(d)
                         k = ea._depth(c, d, x + y + [cross(p, q) for p in x for q in y])
                         key = (who, _kind(n), _kind(m))
+                        for thin, box_, y_ in ((c, d, y), (d, c, x)):       # (a thin tusk right through something: how deep its middle is)
+                            if _kind(n if thin is c else m) == 'tusk':
+                                k = max(k, _middle(thin, box_, y_) + least)
                         if k > least and k > worst.get(key, 0):
                             worst[key] = k
             cuts += [(round(k, 1), *key, round(t, 2)) for key, k in worst.items()]
