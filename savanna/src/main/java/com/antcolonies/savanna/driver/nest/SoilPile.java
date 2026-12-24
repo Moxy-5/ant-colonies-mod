@@ -1,10 +1,12 @@
 package com.antcolonies.savanna.driver.nest;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
-import com.antcolonies.cubes.CubeMask;
 import com.antcolonies.savanna.registry.SavannaEntities;
+
+import it.unimi.dsi.fastutil.longs.LongArrayList;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -18,7 +20,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.ClipContext;
@@ -30,43 +31,45 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * A loose heap to look at: soil behind a digger, or a crumb of food. It is never saved, bumps into nothing and does nothing;
- * whoever put it there says how big it is. The one behind a digger also shows her work: the cracks in the cubes she is at,
- * the lumps that fall when they break, and the crumbs her front legs throw back under her onto the heap
- * ({@code docs/plans/driver-ants-ten/swipe.md}). All of that is worked out by each player's game from two short messages.
+ * Loose soil to look at, or a crumb of food. It is never saved, bumps into nothing and does nothing; whoever put it there says
+ * what of it there is. A crumb is a small mound of a size. A digger's soil lies about in little blocks, each at a place of its own
+ * ({@link LyingSoil}), and it shows her work too: the very soil that leaves the block she digs at, bit by bit, till it lies there
+ * ({@link SwipeBits}). Each player's game works out the ways from a few short messages.
  */
 public final class SoilPile extends Entity {
     private static final EntityDataAccessor<BlockState> DATA_LOOK = SynchedEntityData.defineId(SoilPile.class, EntityDataSerializers.BLOCK_STATE);
     private static final EntityDataAccessor<Float> DATA_SIZE = SynchedEntityData.defineId(SoilPile.class, EntityDataSerializers.FLOAT);
-    private static final EntityDataAccessor<CompoundTag> DATA_CRACKS = SynchedEntityData.defineId(SoilPile.class, EntityDataSerializers.COMPOUND_TAG);
+    private static final EntityDataAccessor<CompoundTag> DATA_BITE = SynchedEntityData.defineId(SoilPile.class, EntityDataSerializers.COMPOUND_TAG);
     private static final EntityDataAccessor<CompoundTag> DATA_BREAK = SynchedEntityData.defineId(SoilPile.class, EntityDataSerializers.COMPOUND_TAG);
+    /** The places where a digger's soil lies. */
+    private static final EntityDataAccessor<CompoundTag> DATA_LIES = SynchedEntityData.defineId(SoilPile.class, EntityDataSerializers.COMPOUND_TAG);
+    /** The number of the swipe she stopped in the middle of. */
+    private static final EntityDataAccessor<Integer> DATA_STOPPED = SynchedEntityData.defineId(SoilPile.class, EntityDataSerializers.INT);
     /** One nobody has spoken for in this long goes away by itself (ticks). */
     private static final int FORGOTTEN = 100;
-
-    /** Strokes of her front legs after the cubes broke, a throw of crumbs each, and the ticks between them ({@code swipe.md}). */
-    private static final int THROWS = 6, THROWS_EVERY = 3;
 
     /** The server: when it goes, 0: when whoever put it there says so. */
     private int left;
     private int untouched;
-    private int message, brokeAt = -100;
+    private int message, bite, brokeAt = -100;
+    /** The bite whose cubes have gone and that is still going on, 0: none; and when she was last seen at it. */
+    private int swipe, atWork;
 
     // --- what a player's game draws ---
-    /** A bit of soil on its way: from, to, how high its way bends, when it sets off and lands (this entity's ticks), how big (blocks), and until when it lies there. */
-    public record Flying(Vec3 from, Vec3 to, double arch, float starts, float lands, float size, float spin, boolean falls, int tile, float gone) {
-    }
-
-    /** Cubes that are cracking: each cube's lowest corner, when it began and when it breaks. */
-    public record Cracks(List<Vec3> cubes, BlockState soil, float starts, float ends) {
-    }
-
-    private final List<Flying> flying = new ArrayList<>();
     @Nullable
-    private Cracks cracks;
+    private SwipeBits bits;
+    /** The next swipe, told of while the last soil of this one is still on its way. */
+    @Nullable
+    private SwipeBits next;
+    private int[] lies = {};
+    private BlockPos liesFrom = BlockPos.ZERO;
+    /** All its soil is in there; null: none lies about. */
+    @Nullable
+    private AABB seenIn;
+    /** What it looks like; kept by who draws it. */
+    @Nullable
+    Object drawn;
     private float shownSize, shownSizeO;
-    @Nullable
-    private Vec3 shownAt, shownAtO;
-    private BlockState thrown = Blocks.DIRT.defaultBlockState();
 
     public SoilPile(EntityType<? extends SoilPile> type, Level level) {
         super(type, level);
@@ -100,53 +103,133 @@ public final class SoilPile extends Entity {
         return entityData.get(DATA_LOOK);
     }
 
+    /** So its soil lies now. */
+    void lies(LyingSoil soil) {
+        CompoundTag tag = new CompoundTag();
+        tag.putLong("From", soil.base().asLong());
+        tag.putIntArray("At", soil.all());
+        entityData.set(DATA_LIES, tag);
+        untouched = 0;
+    }
+
+    /** Somebody still knows of it. */
+    void stays() {
+        untouched = 0;
+    }
+
     void setLook(BlockState look) {
         entityData.set(DATA_LOOK, look);
     }
 
-    /** Cracks begin to show in these cubes in {@code first} ticks and grow until they break in {@code in} ticks. */
-    void cracks(List<DriverPlan.Part> cubes, int first, int in) {
+    /**
+     * She begins a swipe: what she strikes at, what will lose its hold with it, and every block that may lose something, so
+     * that its look can be taken before. Nothing is to be seen yet.
+     */
+    void bites(List<DriverPlan.Part> cubes, List<DriverPlan.Part> along, Iterable<BlockPos> blocks, DriverSwipe when, Vec3 stand, double floor, float yaw, boolean down) {
         CompoundTag tag = new CompoundTag();
-        tag.putInt("N", ++message);
-        tag.putInt("First", first);
-        tag.putInt("In", in);
-        tag.put("Cubes", corners(cubes));
-        entityData.set(DATA_CRACKS, tag);
+        tag.putInt("N", bite = ++message);
+        tag.putLong("Since", level().getGameTime());
+        tag.put("Cubes", parts(cubes));
+        tag.put("Along", parts(along));
+        LongArrayList all = new LongArrayList();
+        blocks.forEach(b -> all.add(b.asLong()));
+        tag.putLongArray("Blocks", all.toLongArray());
+        tag.putInt("Swap", when.swap());
+        tag.putInt("Gives", when.gives());
+        tag.put("Loosens", floats(when.loosens()));
+        tag.put("Sweeps", floats(when.sweeps()));
+        tag.putFloat("Back", when.back());
+        tag.putDouble("X", stand.x);
+        tag.putDouble("Y", floor);
+        tag.putDouble("Z", stand.z);
+        tag.putFloat("Yaw", yaw);
+        tag.putBoolean("Down", down);
+        entityData.set(DATA_BITE, tag);
         untouched = 0;
+        swipe = 0;
     }
 
-    /** They broke: lumps fall, and the crumbs are thrown back from under her. */
-    void breaks(List<DriverPlan.Part> cubes, BlockState soil, Vec3 hit, Vec3 stand, double floor) {
+    /**
+     * The cubes have left their blocks this very moment ({@code gone}: those that really did): their bits stand there now.
+     * {@code to}: the places where they are going to lie, of those last told by {@link #lies}.
+     */
+    void breaks(List<DriverPlan.Part> gone, LyingSoil soil, int[] to) {
+        tell(gone, soil, to, false);
+        swipe = bite;
+        atWork = brokeAt = tickCount;
+    }
+
+    /** These have gone too, and come down at once. */
+    void comesDown(List<DriverPlan.Part> gone, LyingSoil soil, int[] to) {
+        if (!gone.isEmpty()) {
+            tell(gone, soil, to, true);
+        }
+    }
+
+    private void tell(List<DriverPlan.Part> gone, LyingSoil soil, int[] to, boolean atOnce) {
         CompoundTag tag = new CompoundTag();
         tag.putInt("N", ++message);
-        tag.put("Cubes", corners(cubes));
-        tag.put("Stand", floats(stand.x - getX(), stand.z - getZ(), floor - getY()));
-        tag.putInt("Soil", net.minecraft.world.level.block.Block.getId(soil));
+        tag.putInt("Bite", bite);
+        tag.put("Cubes", parts(gone));
+        tag.putLong("From", soil.base().asLong());
+        tag.putIntArray("To", to);
+        tag.putBoolean("AtOnce", atOnce);
         entityData.set(DATA_BREAK, tag);
-        brokeAt = tickCount;
         untouched = 0;
     }
 
-    private ListTag corners(List<DriverPlan.Part> cubes) {
+    /** She is still at it (told every tick; if not, what is loose crumbles down). */
+    void atWork() {
+        atWork = tickCount;
+    }
+
+    /** The swipe has come to its end. */
+    void done() {
+        swipe = 0;
+    }
+
+    /** It is not needed any more: it goes, as soon as nothing is on its way to it. */
+    void goes() {
+        if (tickCount - brokeAt > 60) {
+            discard();
+        } else {
+            left = 60;
+        }
+    }
+
+    private static ListTag parts(List<DriverPlan.Part> cubes) {
         ListTag list = new ListTag();
         for (DriverPlan.Part part : cubes) {
-            for (long left = part.cubes(); left != 0; left &= left - 1) {
-                int c = Long.numberOfTrailingZeros(left);
-                BlockPos b = part.block();
-                list.add(FloatTag.valueOf((float) (b.getX() + CubeMask.x(c) / 4.0 - getX())));
-                list.add(FloatTag.valueOf((float) (b.getY() + CubeMask.y(c) / 4.0 - getY())));
-                list.add(FloatTag.valueOf((float) (b.getZ() + CubeMask.z(c) / 4.0 - getZ())));
-            }
+            CompoundTag t = new CompoundTag();
+            t.putLong("At", part.block().asLong());
+            t.putLong("Cubes", part.cubes());
+            list.add(t);
         }
         return list;
     }
 
-    private static ListTag floats(double... all) {
+    private static List<DriverPlan.Part> parts(ListTag list) {
+        List<DriverPlan.Part> cubes = new ArrayList<>();
+        for (Tag t : list) {
+            cubes.add(new DriverPlan.Part(BlockPos.of(((CompoundTag) t).getLong("At")), ((CompoundTag) t).getLong("Cubes")));
+        }
+        return cubes;
+    }
+
+    private static ListTag floats(float[] all) {
         ListTag list = new ListTag();
-        for (double v : all) {
-            list.add(FloatTag.valueOf((float) v));
+        for (float v : all) {
+            list.add(FloatTag.valueOf(v));
         }
         return list;
+    }
+
+    private static float[] floats(ListTag list) {
+        float[] all = new float[list.size()];
+        for (int i = 0; i < all.length; i++) {
+            all[i] = list.getFloat(i);
+        }
+        return all;
     }
 
     /** The server: crumbs fly onto it just now. */
@@ -162,106 +245,77 @@ public final class SoilPile extends Entity {
         if (!level().isClientSide) {
             return;
         }
-        if (DATA_CRACKS.equals(key)) {
-            CompoundTag tag = entityData.get(DATA_CRACKS);
-            List<Vec3> cubes = read(tag);
-            cracks = cubes.isEmpty() ? null : new Cracks(cubes, look(), tickCount + tag.getInt("First"), tickCount + tag.getInt("In"));
-            scratches();
-        } else if (DATA_BREAK.equals(key) && tickCount > 0) { // (not the last one, when a player only comes near)
-            cracks = null;
-            thrown = net.minecraft.world.level.block.Block.stateById(entityData.get(DATA_BREAK).getInt("Soil"));
-            throwCrumbs(read(entityData.get(DATA_BREAK)), entityData.get(DATA_BREAK).getList("Stand", Tag.TAG_FLOAT));
-        }
-    }
-
-    private List<Vec3> read(CompoundTag tag) {
-        ListTag list = tag.getList("Cubes", Tag.TAG_FLOAT);
-        List<Vec3> cubes = new ArrayList<>();
-        for (int i = 0; i + 2 < list.size(); i += 3) {
-            cubes.add(new Vec3(getX() + list.getFloat(i), getY() + list.getFloat(i + 1), getZ() + list.getFloat(i + 2)));
-        }
-        return cubes;
-    }
-
-    /**
-     * The cubes fall as lumps, the lowest first, and lie on the ground before the wall until her front legs throw them low
-     * under her belly onto the heap, smaller, with a handful of crumbs a stroke. No whole cube ever flies.
-     */
-    private void throwCrumbs(List<Vec3> cubes, ListTag stand) {
-        if (cubes.isEmpty() || stand.size() < 3) {
-            return;
-        }
-        RandomSource random = RandomSource.create(entityData.get(DATA_BREAK).getInt("N") * 31L + getId());
-        Vec3 her = new Vec3(getX() + stand.getFloat(0), getY() + stand.getFloat(2), getZ() + stand.getFloat(1));
-        Vec3 back = new Vec3(getX() - her.x, 0, getZ() - her.z).normalize(), across = new Vec3(-back.z, 0, back.x);
-        double floor = her.y;
-        Vec3 foot = her.subtract(back.scale(0.075));       // where her front feet meet the soil
-        for (int n = 0; n < cubes.size(); n++) {
-            Vec3 cube = cubes.get(n);
-            double up = cube.y - floor;
-            for (int i = 0; i < 9; i++) {
-                Vec3 from = cube.add((i % 3 + 0.5) / 12.0, 0.05 + 0.17 * random.nextDouble(), (i / 3 + 0.5) / 12.0);
-                float starts = tickCount + (float) Math.min(6.0, up * 5.0) + random.nextFloat() * 1.5F;
-                double fall = Math.max(0.02, from.y - floor);
-                float takes = (float) Math.sqrt(2.0 * fall / 0.045) + 0.5F;   // (a little slower than Minecraft's own falling, so the eye follows)
-                Vec3 to = new Vec3(from.x + back.x * (0.03 + 0.10 * random.nextDouble() * Math.min(1, up + 0.3)) + across.x * (random.nextDouble() - 0.5) * 0.08, floor,
-                        from.z + back.z * (0.03 + 0.10 * random.nextDouble() * Math.min(1, up + 0.3)) + across.z * (random.nextDouble() - 0.5) * 0.08);
-                float size = 0.04F + 0.03F * random.nextFloat(), spin = random.nextFloat() * 50 - 25;
-                int tile = random.nextInt(64);
-                float swept = Math.max(starts + takes + 1.0F, tickCount + 3 + random.nextInt(THROWS) * THROWS_EVERY + random.nextFloat() * 1.6F);
-                flying.add(new Flying(from, to, 0.0, starts, starts + takes, size, spin, true, tile, swept));
-                flying.add(new Flying(to, onHeap(random), 0.02 + 0.03 * random.nextDouble(), swept, swept + 5.0F + 3.5F * random.nextFloat(), size * 0.62F, spin, false, tile, 0));
+        if (DATA_LIES.equals(key)) {
+            CompoundTag tag = entityData.get(DATA_LIES);
+            liesFrom = BlockPos.of(tag.getLong("From"));
+            lies = tag.getIntArray("At");
+            seenIn = AABB.ofSize(position(), 1, 1, 1);
+            for (int at : lies) {
+                Vec3 there = LyingSoil.middle(liesFrom, at);
+                seenIn = seenIn.minmax(new AABB(there, there));
             }
-        }
-        int handful = Mth.clamp(3 + cubes.size(), 4, 8);
-        for (int t = 0; t < THROWS; t++) {
-            for (int i = 0; i < handful; i++) {
-                double side = random.nextDouble() - 0.5;
-                Vec3 from = foot.add(across.scale(side * 0.06)).add(0, 0.01 + 0.02 * random.nextDouble(), 0);
-                float starts = tickCount + 2 + t * THROWS_EVERY + random.nextFloat() * 1.6F;
-                flying.add(new Flying(from, onHeap(random), 0.035 + 0.035 * random.nextDouble(), starts, starts + 5.0F + 3.5F * random.nextFloat(),
-                        0.014F + 0.020F * random.nextFloat(), random.nextFloat() * 80 - 40, false, random.nextInt(64), 0));
+            if (bits != null) {
+                bits.lies(lies, clock());
             }
+        } else if (DATA_BITE.equals(key)) {
+            CompoundTag tag = entityData.get(DATA_BITE);
+            // (a new heap comes with its first swipe; a player who comes near when the cubes have gone already sees the next one)
+            long since = tickCount == 0 ? Math.max(0, level().getGameTime() - tag.getLong("Since")) : 0;
+            float[] loosens = floats(tag.getList("Loosens", Tag.TAG_FLOAT)), sweeps = floats(tag.getList("Sweeps", Tag.TAG_FLOAT));
+            List<BlockPos> blocks = Arrays.stream(tag.getLongArray("Blocks")).mapToObj(BlockPos::of).toList();
+            SwipeBits told = loosens.length == 0 || sweeps.length == 0 || since > tag.getInt("Swap") - 4 && since > 1 ? null : new SwipeBits(level(), parts(tag.getList("Cubes", Tag.TAG_COMPOUND)), parts(tag.getList("Along", Tag.TAG_COMPOUND)), blocks,
+                    new DriverSwipe(tag.getInt("Swap"), tag.getInt("Gives"), loosens, sweeps, tag.getFloat("Back")), tickCount - since, new Vec3(tag.getDouble("X"), tag.getDouble("Y"), tag.getDouble("Z")), tag.getDouble("Y"),
+                    tag.getFloat("Yaw"), tag.getBoolean("Down"), tag.getInt("N"), tag.getInt("N") * 31L + getId());
+            if (bits != null && bits.told() && !bits.isOver(clock())) {
+                next = told;
+            } else {
+                bits = told;
+                next = null;
+            }
+        } else if (DATA_BREAK.equals(key) && isOf(entityData.get(DATA_BREAK).getInt("Bite"))) {
+            CompoundTag tag = entityData.get(DATA_BREAK);
+            List<DriverPlan.Part> gone = parts(tag.getList("Cubes", Tag.TAG_COMPOUND));
+            BlockPos from = BlockPos.of(tag.getLong("From"));
+            if (tag.getBoolean("AtOnce")) {
+                bits.comesDown(level(), gone, from, tag.getIntArray("To"), clock());
+            } else {
+                bits.went(level(), gone, from, tag.getIntArray("To"), tickCount);
+            }
+        } else if (DATA_STOPPED.equals(key) && isOf(entityData.get(DATA_STOPPED))) {
+            bits.crumbles(level(), clock());
         }
     }
 
-    private Vec3 onHeap(RandomSource random) {
-        double r = Math.sqrt(random.nextDouble()) * (0.05 + 0.03 * shownSize), a = random.nextDouble() * Math.PI * 2;
-        return new Vec3(getX() + r * Math.cos(a), getY() + 0.03 * shownSize, getZ() + r * Math.sin(a));
-    }
-
-    /** While her front legs work at the wall little crumbs trickle down where she scratches. */
-    private void scratches() {
-        if (cracks == null) {
-            return;
+    /** Whether the swipe shown is that one; its turn has come now, if it still waits. */
+    private boolean isOf(int bite) {
+        if (next != null && next.number == bite) {
+            bits = next;
+            next = null;
         }
-        RandomSource random = RandomSource.create(entityData.get(DATA_CRACKS).getInt("N") * 17L + getId());
-        Vec3 cube = cracks.cubes().get(0).add(0.125, 0, 0.125), ahead = new Vec3(cube.x - getX(), 0, cube.z - getZ()).normalize();
-        Vec3 face = new Vec3(cube.x, getY(), cube.z).subtract(ahead.scale(0.16)), across = new Vec3(-ahead.z, 0, ahead.x);
-        for (int i = 0; i < 12; i++) {
-            Vec3 from = face.add(across.scale((random.nextDouble() - 0.5) * 0.16)).add(0, 0.05 + 0.08 * random.nextDouble(), 0);
-            Vec3 to = new Vec3(from.x, getY(), from.z).subtract(ahead.scale(0.02 + 0.05 * random.nextDouble()));
-            float starts = Mth.lerp(random.nextFloat(), cracks.starts(), cracks.ends()), takes = 3.0F + 1.5F * random.nextFloat();
-            flying.add(new Flying(from, to, 0.0, starts, starts + takes, 0.010F + 0.012F * random.nextFloat(), random.nextFloat() * 80 - 40, true, random.nextInt(64), cracks.ends() + 4));
-        }
+        return bits != null && bits.number == bite;
     }
 
-    public List<Flying> flying() {
-        return flying;
-    }
-
+    /** The soil on its way from the block to this heap, null: none. {@code part}: as for drawing. */
     @Nullable
-    public Cracks cracks() {
-        return cracks;
+    public SwipeBits bits(float part) {
+        if (bits != null) {
+            bits.look(level(), clock() + part);
+        }
+        return bits;
     }
 
-    public BlockState thrown() {
-        return thrown;
+    /** The time on the swipe's own clock (ticks). */
+    int clock() {
+        return tickCount - (bits == null ? 0 : bits.late());
     }
 
-    /** Where the heap itself is drawn. */
-    public Vec3 drawnAt(float part) {
-        return shownAt == null ? position() : shownAtO == null ? shownAt : shownAtO.lerp(shownAt, part);
+    /** Where its little blocks lie, counted from {@link #liesFrom}. Some may still be on their way there. */
+    int[] lies() {
+        return lies;
+    }
+
+    BlockPos liesFrom() {
+        return liesFrom;
     }
 
     /** How big it is drawn, 0 to 1: it grows and shrinks softly. */
@@ -274,18 +328,24 @@ public final class SoilPile extends Entity {
         super.tick();
         if (level().isClientSide) {
             shownSizeO = shownSize;
+            if (bits != null) {
+                bits.tick(level(), clock());
+                bits = bits.isOver(clock()) ? null : bits;
+            }
+            if (next != null && (bits == null || next.waits(tickCount + 1))) {
+                bits = next;
+                next = null;
+            }
             float to = entityData.get(DATA_SIZE);
             shownSize = tickCount <= 1 ? to : shownSize + Mth.clamp(to - shownSize, -0.12F, 0.02F);
-            flying.removeIf(f -> Math.max(f.lands() + 4, f.gone()) < tickCount);
-            shownAtO = shownAt;
-            Vec3 off = shownAt == null ? Vec3.ZERO : position().subtract(shownAt);
-            // (a small heap goes on with its digger: pushed, not set there)
-            shownAt = shownAt == null || off.length() < 0.015 || off.length() > 1.0 ? position() : shownAt.add(off.scale(0.015 / off.length()));
-            if (cracks != null && cracks.ends() + 6 < tickCount) {
-                cracks = null;                  // (she was called away)
+        } else {
+            if (swipe != 0 && tickCount - atWork > 2) { // (scared off, hurt, called away or dead)
+                entityData.set(DATA_STOPPED, swipe);
+                swipe = 0;
             }
-        } else if (left > 0 ? --left == 0 : ++untouched > FORGOTTEN) {
-            discard();
+            if (left > 0 ? --left == 0 : ++untouched > FORGOTTEN) {
+                discard();
+            }
         }
     }
 
@@ -295,8 +355,10 @@ public final class SoilPile extends Entity {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(DATA_LOOK, Blocks.DIRT.defaultBlockState());
         builder.define(DATA_SIZE, 0.0F);
-        builder.define(DATA_CRACKS, new CompoundTag());
+        builder.define(DATA_BITE, new CompoundTag());
         builder.define(DATA_BREAK, new CompoundTag());
+        builder.define(DATA_LIES, new CompoundTag());
+        builder.define(DATA_STOPPED, 0);
     }
 
     @Override
@@ -319,7 +381,7 @@ public final class SoilPile extends Entity {
 
     @Override
     public AABB getBoundingBoxForCulling() {
-        return getBoundingBox().inflate(1.5, 2.0, 1.5);
+        return (seenIn == null ? getBoundingBox() : seenIn.minmax(getBoundingBox())).inflate(1.0);
     }
 
     @Override

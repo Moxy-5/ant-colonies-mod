@@ -1,0 +1,26 @@
+# One medium driver ant swipes at a wall of red earth, close up from her left side and from behind her, a little above
+# (savanna's driver/nest/SwipeBench: the same every run, so two states of the game can be laid side by side):
+#   ./gradlew runFilm -PswipeBench -PfilmSize=1280x720 -PfilmScene=tools/film/swipe_close.film
+# Pictures: run-film/screenshots/swipe_close/
+cmd gamerule doDaylightCycle false
+cmd gamerule randomTickSpeed 0
+cmd weather clear
+cmd time set noon
+view 4
+lens 36
+camera 1.5 -60 0 100 20
+wait 20
+cmd tick freeze
+wait 5
+cmd execute positioned 0 -60 0 rotated 0 0 run antcolonies driverbench 1 medium wall antcolonies:red_earth
+# (the cameras look at a thing that never moves, not at her)
+cmd summon item_display 0.75 -59.86 0.92 {CustomName:'"SwipeSpot"'}
+step 2
+wait 10
+aim SwipeSpot
+cam side 0.52 0.24 -0.14
+cam back -0.28 0.34 -0.46
+burst swipe 200 1
+cam off
+cmd tick unfreeze
+quit

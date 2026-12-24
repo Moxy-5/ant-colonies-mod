@@ -1,0 +1,17 @@
+# What driver ants digging at a wall cost: 0, 1, 4 and 8 of them by turns (savanna's client/SwipeMeter does it by itself;
+# the whole wall in view from a little over 3 blocks). The numbers: run-film/screenshots/swipe_cost.txt
+#   ./gradlew runFilm -PswipeCost -PfilmSize=1920x1080 -PfilmScene=tools/film/swipe_cost.film
+cmd time set noon
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd gamerule doMobSpawning false
+cmd gamerule randomTickSpeed 0
+view 6
+lens 75
+camera 0 -60.8 -2.3 0 5
+wait 20
+cmd execute positioned 0 -60 0 rotated 0 0 run antcolonies driverbench 0 medium wall
+# (12 looks of 8.5 seconds)
+wait 2160
+shot end
+quit

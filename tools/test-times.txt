@@ -855,6 +855,7 @@ noflatspotonthewayhomemeanstodaysambush 0.27
 noraidsetsouttoaspotwherenotermiteisnowandthefindisforgotten 0.04
 noraidsetsouttotermitestheraidershavenowayinto 0.04
 noravinesorcavesstartinthesavannaoritswaters 0.00
+nosoilislostwhentheystopinthemiddleofaswipe 0.77
 notilapianestwhiletheriverisfull 0.00
 notreeisputoveraravine 0.00
 nymphsgrowintosoldierswhenthecolonyneedsthem 0.31

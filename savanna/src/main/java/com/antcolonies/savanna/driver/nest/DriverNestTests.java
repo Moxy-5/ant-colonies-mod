@@ -79,6 +79,22 @@ public class DriverNestTests {
         helper.assertTrue(home(colony).freed() == 0, home(colony).freed() + " ants were caught in the ground and had to be set free");
     }
 
+    /** Nobody down there stands in the soil three seconds in a row (the rescue's count does not see those who are buried in a slope). */
+    private static void nobodyBuried(GameTestHelper helper, Colony colony, java.util.Map<java.util.UUID, Integer> since) {
+        if (helper.getTick() % 20 != 0) {
+            return;
+        }
+        for (var member : colony.population().realMembers(helper.getLevel())) {
+            boolean in = member instanceof DriverAntEntity ant && !ant.isClimbing() && !ant.isPassenger() && ant.getNavigator().getTunnelPose() == null && ant.getY() < home(colony).highest() - 0.01
+                    && !helper.getLevel().noCollision(ant, ant.getBoundingBox().deflate(1.0E-3));
+            int seconds = in ? since.merge(member.getUUID(), 1, Integer::sum) : 0;
+            if (!in) {
+                since.remove(member.getUUID());
+            }
+            helper.assertTrue(seconds < 4, "an ant stands in the soil at " + member.position() + " and does not come out");
+        }
+    }
+
     private static void end(GameTestHelper helper, Colony colony) {
         ColonyManager.get(helper.getLevel()).kill(helper.getLevel(), colony);
         helper.succeed();
@@ -118,9 +134,12 @@ public class DriverNestTests {
     public static void theDiggingGoesOnAfterASaveInTheMiddleOfIt(GameTestHelper helper) {
         Colony colony = arrive(helper, 34L, 20);
         boolean[] saved = {false};
+        java.util.Map<java.util.UUID, Integer> buried = new java.util.HashMap<>();
         helper.onEachTick(() -> {
+            nobodyBuried(helper, colony, buried);
             int[] soil = home(colony).soilCount();
-            if (!saved[0] && soil[0] > 100 && soil[1] > 0) {
+            // (in the middle of a swipe: the cubes are out of the wall, their bits still seem to stand in it)
+            if (!saved[0] && soil[0] > 100 && soil[1] > 0 && !home(colony).halfway().isEmpty()) {
                 saved[0] = true;
                 CompoundTag tag = new CompoundTag();
                 home(colony).save(tag);
@@ -136,15 +155,46 @@ public class DriverNestTests {
         });
     }
 
+    /** Again and again one is called away in the middle of her swipe: no soil is lost, every piece is finished, no edge stays standing. */
+    @GameTest(template = "arena", timeoutTicks = MOST, skyAccess = true)
+    public static void noSoilIsLostWhenTheyStopInTheMiddleOfASwipe(GameTestHelper helper) {
+        Colony colony = arrive(helper, 21L, 20);
+        int[] stopped = {0};
+        java.util.Map<java.util.UUID, Integer> buried = new java.util.HashMap<>();
+        helper.onEachTick(() -> {
+            nobodyBuried(helper, colony, buried);
+            if (helper.getTick() % 7 == 0 && !liesHome(helper, colony)) {
+                for (DriverHome.Place place : home(colony).halfway()) {
+                    home(colony).leave(helper.getLevel(), place);
+                    stopped[0]++;
+                }
+            }
+        });
+        untilHome(helper, colony, c -> {
+            helper.assertTrue(stopped[0] > 20, "only " + stopped[0] + " were stopped");
+            nothingLost(helper, c);
+            int ragged = home(c).raggedLeft(helper.getLevel());
+            helper.assertTrue(ragged == 0, ragged + " cubes of ragged edge still stand at finished pieces");
+            end(helper, c);
+        });
+    }
+
     /** The player goes away before the room is done: when somebody is back it is dug, its soil lies outside, and she lies in it. */
     @GameTest(template = "arena", timeoutTicks = 4000, skyAccess = true)
     public static void theRoomIsDoneWhenThePlayerComesBack(GameTestHelper helper) {
         Colony colony = arrive(helper, 55L, 20);
-        helper.runAfterDelay(300, () -> home(colony).tickAway(helper.getLevel()));
+        boolean[] away = {false};
+        helper.onEachTick(() -> {
+            if (!away[0] && helper.getTick() >= 280 && (helper.getTick() == 380 || !home(colony).halfway().isEmpty())) { // (in the middle of a swipe)
+                away[0] = true;
+                home(colony).tickAway(helper.getLevel());
+            }
+        });
         helper.runAfterDelay(400, () -> helper.assertTrue(home(colony).roomReady(), "not dug: " + home(colony).describe(helper.getLevel())));
         helper.runAfterDelay(500, () -> helper.succeedWhen(() -> {
             helper.assertTrue(liesHome(helper, colony), "the queen does not lie in her room: " + home(colony).describe(helper.getLevel()));
             helper.assertTrue(colony.getCount(Caste.WORKER) == 20, colony.getCount(Caste.WORKER) + " workers left of 20");
+            helper.assertTrue(home(colony).raggedLeft(helper.getLevel()) == 0, home(colony).raggedLeft(helper.getLevel()) + " cubes of ragged edge still stand");
             ColonyManager.get(helper.getLevel()).kill(helper.getLevel(), colony);
         }));
     }

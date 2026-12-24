@@ -88,6 +88,11 @@ public final class DriverHome {
         /** What the players see of it. Never saved. */
         @Nullable
         SoilPile shown;
+        private int shownAs = -1;
+        /** How its soil lies about, and for whom it was laid so last. */
+        final LyingSoil dirt = new LyingSoil();
+        @Nullable
+        LyingSoil.Lane lane;
 
         Pile(int job, int half, Vec3 at, int cubes, BlockState soil) {
             this.job = job;
@@ -105,6 +110,8 @@ public final class DriverHome {
         long until;
         /** The side she struck last. */
         int side = -1;
+        /** Cubes of hers have gone, and what comes of it for the whole piece ({@link #settles}) is still to be done. */
+        boolean unsettled;
 
         Place(int job, int half, UUID digger, long until) {
             this.job = job;
@@ -229,6 +236,9 @@ public final class DriverHome {
         if (plan == null) {
             return;
         }
+        for (Place place : List.copyOf(places)) {
+            settles(level, place);                  // (they went away in the middle of a swipe)
+        }
         int stage = DriverPlan.stageFor(ants);
         cut = Math.max(cut, stage);
         Map<BlockState, Integer> soils = new java.util.LinkedHashMap<>();
@@ -295,8 +305,8 @@ public final class DriverHome {
         }
         long now = level.getGameTime();
         for (Place place : List.copyOf(places)) {
-            if (place.until < now) {
-                leave(place);
+            if (place.until < now || place.unsettled && !(level.getEntity(place.digger) instanceof DriverAntEntity ant && ant.isAlive())) {
+                leave(level, place);
             }
         }
         askAfterCarriers(level, false);
@@ -503,6 +513,25 @@ public final class DriverHome {
         return places.stream().filter(p -> level.getEntity(p.digger) instanceof DriverAntEntity a && a.build() == DriverAntEntity.Build.SOLDIER).count();
     }
 
+    /** The places where cubes have left the wall and their swipe is not over yet (a test's eye). */
+    List<Place> halfway() {
+        return places.stream().filter(p -> p.unsettled).toList();
+    }
+
+    /** Cubes of ragged edge that still stand at finished pieces (a test's eye: it should be 0). */
+    int raggedLeft(ServerLevel level) {
+        int left = 0;
+        for (int i = 0; i < jobs.size(); i++) {
+            int job = i;
+            if (states[i] == State.DONE && jobs.get(i).stage() <= cut && halfway().stream().noneMatch(p -> p.job == job)) {
+                for (Part edge : jobs.get(i).edges()) {
+                    left += DriverSite.isSoil(level.getBlockState(edge.block())) ? CubeMask.count(CutSoils.remaining(level, edge.block()) & edge.cubes()) : 0;
+                }
+            }
+        }
+        return left;
+    }
+
     boolean keeps(Place place) {
         return places.contains(place);
     }
@@ -512,7 +541,8 @@ public final class DriverHome {
         noWayTo.put(place.digger, level.getGameTime() + 200);
     }
 
-    void leave(Place place) {
+    void leave(ServerLevel level, Place place) {
+        settles(level, place);
         places.remove(place);
         Pile pile = pileAt(place.job, place.half);
         if (pile != null && pile.cubes <= 0) {
@@ -553,48 +583,98 @@ public final class DriverHome {
                 plan, jobs.get(job), half, cubesAStrike(ant.build()) * pace, reach(ant, false), reach(ant, true), side);
     }
 
-    /** The cubes break: they leave the wall and lie on her pile as crumbs. How many went. */
+    /**
+     * The cubes leave the wall, those that lose their hold with them too, and count as lying on her pile. To the eye they are all
+     * still there and come loose stroke by stroke ({@link SwipeBits}). How many went.
+     */
     int breaks(ServerLevel level, DriverAntEntity ant, Place place, DriverFace.Strike strike) {
         Job job = jobs.get(place.job);
-        int cubes = 0;
-        BlockState soil = null;
+        BlockState[] soil = {null};
+        List<Part> gone = new ArrayList<>(takes(level, ant, strike.cubes(), soil));
+        place.side = strike.side();
+        states[place.job] = DriverSoil.state(level, job);
+        if (gone.isEmpty()) {
+            return 0;
+        }
+        gone.addAll(takes(level, null, crumbles(level, job, gone), soil));
+        place.unsettled = true;
+        // (it stays where the soil was told to fly to, even if somebody has just taken a load off it)
+        Pile pile = pileAt(place.job, place.half);
+        pile = pile == null ? pileBehind(level, place, strike) : pile;
+        pile.lane = lane(place.job, place.half, strike.stand(), DriverSwipe.back(ant.build()) + (strike.down() ? 2 * Math.max(0, strike.front() - 1) : 0));
+        int[] to = lands(level, pile, gone, soil[0]);
+        if (pile.shown != null) {
+            pile.shown.breaks(gone, pile.dirt, to);
+        }
+        return count(gone);
+    }
+
+    /** Digs these cubes for the colony, or for nobody in particular ({@code ant} null). Those that really went; {@code soil}: of what, the first told. */
+    private List<Part> takes(ServerLevel level, @Nullable DriverAntEntity ant, List<Part> cubes, BlockState[] soil) {
         List<Part> gone = new ArrayList<>();
-        for (Part part : strike.cubes()) {
-            CubeDig.Result result = CubeDig.dig(level, colony, part.block(), part.cubes(), null, ant, CubeDig.NO_VERSION);
-            if (result.cubes() > 0) {
-                cubes += result.cubes();
-                soil = result.soil();
+        for (Part part : cubes) {
+            CubeDig.Result result = DriverSite.isSoil(level.getBlockState(part.block())) ? CubeDig.dig(level, ant == null ? null : colony, part.block(), part.cubes(), null, ant, CubeDig.NO_VERSION) : null;
+            if (result != null && result.cubes() > 0) {
+                soil[0] = soil[0] == null ? result.soil() : soil[0];
                 gone.add(new Part(part.block(), result.removed()));
             }
         }
-        place.side = strike.side();
-        if (cubes == 0) {
-            states[place.job] = DriverSoil.state(level, job);
-            return 0;
-        }
-        cubes += crumbles(level, job, gone);
-        if (job.high() != null && (CutSoils.remaining(level, job.parts().get(0).block()) & job.parts().get(0).cubes()) == 0
-                && (CutSoils.remaining(level, job.parts().get(1).block()) & job.parts().get(1).cubes()) == 0) {
-            cubes += DriverSoil.carve(level, job);
-        }
-        states[place.job] = DriverSoil.state(level, job);
-        if (states[place.job] == State.DONE) {
-            ready |= roomDone();
-            cubes += DriverSoil.crumble(level, job.edges());
-            tellNest(level);
-        }
+        return gone;
+    }
+
+    private static int count(List<Part> cubes) {
+        return cubes.stream().mapToInt(p -> CubeMask.count(p.cubes())).sum();
+    }
+
+    /** It is on the pile from now on. The places where it comes to lie. */
+    private int[] lands(ServerLevel level, Pile pile, List<Part> gone, BlockState soil) {
+        int cubes = count(gone);
         dug += cubes;
-        Pile pile = pileBehind(level, place, strike);
         if (pile.cubes == 0) {
             pile.soil = DriverSoil.loose(soil);
         }
         pile.cubes += cubes;
-        show(level, pile);
-        if (pile.shown != null) {
-            pile.shown.breaks(gone, soil, strike.hit(), strike.stand(), floorUnder(level, strike.stand()));
+        changed(level);
+        return show(level, pile);
+    }
+
+    /** The soil has given: if that was the last of the piece, its slope is trodden smooth and its ragged edges come down. Also when she is called away before. */
+    void settles(ServerLevel level, Place place) {
+        if (!place.unsettled) {
+            return;
+        }
+        place.unsettled = false;
+        if (places.stream().anyMatch(p -> p.job == place.job && p.unsettled)) {
+            return;                                 // (the bits of the one beside her still stand there: it is hers to finish)
+        }
+        Job job = jobs.get(place.job);
+        smooths(level, job);
+        states[place.job] = DriverSoil.state(level, job);
+        if (states[place.job] == State.DONE) {
+            ready |= roomDone();
+            BlockState[] soil = {null};
+            List<Part> gone = takes(level, null, job.edges(), soil);
+            Pile pile = pileAt(place.job, place.half);
+            if (!gone.isEmpty() && pile != null) {
+                int[] to = lands(level, pile, gone, soil[0]);
+                if (pile.shown != null) {
+                    pile.shown.comesDown(gone, pile.dirt, to);
+                }
+            } else if (!gone.isEmpty()) {
+                int cubes = count(gone);
+                dug += cubes;
+                leaves(level, soil[0], cubes);
+            }
+            tellNest(level);
         }
         changed(level);
-        return cubes;
+    }
+
+    /** All the steps of a slope are dug: it becomes a ramp. */
+    private static void smooths(ServerLevel level, Job job) {
+        if (job.high() != null && job.parts().stream().allMatch(p -> (CutSoils.remaining(level, p.block()) & p.cubes()) == 0)) {
+            DriverSoil.carve(level, job);
+        }
     }
 
     /** The pile that belongs to a digger's place, behind her. It moves on with the wall; a big one lies where it lies until it is carried off. */
@@ -605,7 +685,6 @@ public final class DriverHome {
             for (Pile there : piles) {
                 if (there.job == place.job && DriverFace.covers(there.at, strike)) {
                     there.at = behind;
-                    show(level, there);
                 }
             }
         }
@@ -622,12 +701,30 @@ public final class DriverHome {
         return pile;
     }
 
-    /** She begins a bite: cracks grow in the cubes that will go, until they break {@code in} so many ticks. */
-    void bites(ServerLevel level, Place place, DriverFace.Strike strike, int first, int in) {
+    /** She begins a swipe: the players' games are told what will go and when, so that they can take its look before. */
+    void bites(ServerLevel level, Place place, DriverFace.Strike strike, DriverSwipe swipe) {
         Pile pile = pileBehind(level, place, strike);
         show(level, pile);
         if (pile.shown != null) {
-            pile.shown.cracks(strike.cubes(), first, in);
+            Job job = jobs.get(place.job);
+            List<Part> along = crumbles(level, job, strike.cubes());
+            Set<BlockPos> blocks = new LinkedHashSet<>();
+            strike.cubes().forEach(p -> blocks.add(p.block()));
+            along.forEach(p -> blocks.add(p.block()));
+            job.edges().forEach(p -> blocks.add(p.block()));
+            pile.shown.bites(strike.cubes(), along, blocks, swipe, strike.stand(), floorUnder(level, strike.stand()), strike.yaw(), strike.down());
+        }
+    }
+
+    /** She is at it still; {@code over}: that swipe has come to its end. */
+    void strikes(Place place, boolean over) {
+        Pile pile = pileAt(place.job, place.half);
+        if (pile != null && pile.shown != null) {
+            if (over) {
+                pile.shown.done();
+            } else {
+                pile.shown.atWork();
+            }
         }
     }
 
@@ -635,9 +732,9 @@ public final class DriverHome {
         return SoilPile.groundUnder(level, at);
     }
 
-    /** What of the wall's ragged edge loses its hold with these cubes comes down with them. */
-    private int crumbles(ServerLevel level, Job job, List<Part> gone) {
-        int cubes = 0;
+    /** What of the wall's ragged edge loses its hold with these cubes and comes down with them. */
+    private static List<Part> crumbles(ServerLevel level, Job job, List<Part> gone) {
+        List<Part> all = new ArrayList<>();
         for (Part edge : job.edges()) {
             long now = 0;
             for (long left = edge.cubes(); left != 0; left &= left - 1) {
@@ -653,11 +750,11 @@ public final class DriverHome {
                     }
                 }
             }
-            if (now != 0 && DriverSite.isSoil(level.getBlockState(edge.block()))) {
-                cubes += DriverSoil.take(level, new Part(edge.block(), now));
+            if (now != 0 && DriverSite.isSoil(level.getBlockState(edge.block())) && (now &= CutSoils.remaining(level, edge.block())) != 0) {
+                all.add(new Part(edge.block(), now));
             }
         }
-        return cubes;
+        return all;
     }
 
     // ---------------------------------------------------------------- piles and loads
@@ -849,20 +946,34 @@ public final class DriverHome {
         changed(level);
     }
 
-    private void show(ServerLevel level, Pile pile) {
+    /** Its soil lies as much as it is, and the players see it so. The places of what came to lie just now. */
+    private int[] show(ServerLevel level, Pile pile) {
+        if (pile.lane == null) {                    // (loaded: as if she stood before it)
+            Vec3 stand = pile.at.add(Vec3.directionFromRotation(0, DriverFace.facing(jobs.get(pile.job)).toYRot()).scale(BEHIND));
+            pile.lane = lane(pile.job, pile.half, stand, DriverSwipe.back(DriverAntEntity.Build.MEDIUM));
+        }
+        int[] came = pile.dirt.fit(LyingSoil.Ground.of(level), pile.lane, piles.stream().map(p -> p.dirt).toList(), pile.cubes);
         if (pile.shown == null || pile.shown.isRemoved()) {
             pile.shown = SoilPile.put(level, pile.at, pile.soil, 0.0F, 0);
+            pile.shownAs = -1;
         }
-        if (pile.shown != null) {
-            pile.shown.setLook(pile.soil);
-            pile.shown.setPos(pile.at.x, SoilPile.groundUnder(level, pile.at), pile.at.z);
-            pile.shown.setSize(Math.min(1.0F, pile.cubes / (float) PILE_FULL));
+        pile.shown.setLook(pile.soil);
+        if (pile.shownAs != pile.dirt.version()) {
+            pile.shownAs = pile.dirt.version();
+            pile.shown.lies(pile.dirt);
         }
+        pile.shown.stays();
+        return came;
+    }
+
+    private LyingSoil.Lane lane(int job, int half, Vec3 stand, float back) {
+        Job of = jobs.get(job);
+        return new LyingSoil.Lane(of.parts().get(0).block(), DriverFace.facing(of), half & 1, stand, back, of.kind() == Kind.RAMP, plan::inQueen);
     }
 
     private static void hide(Pile pile) {
         if (pile.shown != null) {
-            pile.shown.discard();
+            pile.shown.goes();
             pile.shown = null;
         }
     }
@@ -1057,6 +1168,28 @@ public final class DriverHome {
         return null;
     }
 
+    /** The height of its higher mouth: on a hillside a slope begins over the ground at the tree. */
+    int highest() {
+        return Math.max(plan.ground().getY(), Math.max(plan.mouth(DriverPlan.LEFT).getY(), plan.mouth(DriverPlan.RIGHT).getY()));
+    }
+
+    /** The slope she can step out onto from the half dug piece she stands in with no work there; null if she is in none. */
+    @Nullable
+    BlockPos wayOutOf(ServerLevel level, DriverAntEntity ant) {
+        BlockPos at = ant.blockPosition();
+        if (plan == null || at.getY() > highest() || isAtWall(ant.getUUID())) {
+            return null;
+        }
+        for (int i = 0; i < jobs.size(); i++) {
+            Job job = jobs.get(i);
+            if (states[i] == State.OPEN && job.kind() != Kind.BITES && job.parts().stream().anyMatch(p -> p.block().equals(at))) {
+                BlockPos out = DriverFace.approach(plan, job);
+                return level.getBlockState(out).getBlock() instanceof com.antcolonies.nav.Slope ? out : null;
+            }
+        }
+        return null;
+    }
+
     private boolean isAtWall(UUID ant) {
         return places.stream().anyMatch(p -> p.digger.equals(ant)) || piles.stream().anyMatch(p -> ant.equals(p.carrier));
     }
@@ -1205,9 +1338,12 @@ public final class DriverHome {
             t.putDouble("Z", pile.at.z);
             t.putInt("Cubes", pile.cubes);
             t.put("Soil", NbtUtils.writeBlockState(pile.soil));
+            pile.dirt.save(t);
             list.add(t);
         }
         home.put("Piles", list);
+        // (saved in the middle of a swipe: once loaded it is brought to its end, {@link #settles})
+        home.putIntArray("Unsettled", places.stream().filter(p -> p.unsettled).mapToInt(p -> p.job * 2 + p.half).toArray());
         ListTag loads = new ListTag();
         carrying.forEach((ant, load) -> {
             CompoundTag t = new CompoundTag();
@@ -1255,6 +1391,15 @@ public final class DriverHome {
             if (p.getInt("Job") >= 0 && p.getInt("Job") < jobs.size() && p.getInt("Cubes") > 0) {
                 piles.add(new Pile(p.getInt("Job"), p.getInt("Half") & 3, new Vec3(p.getDouble("X"), p.getDouble("Y"), p.getDouble("Z")), p.getInt("Cubes"),
                         DriverSoil.loose(NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), p.getCompound("Soil")))));
+                piles.get(piles.size() - 1).dirt.load(p);
+            }
+        }
+        places.clear();
+        for (int at : home.getIntArray("Unsettled")) {
+            if (at >= 0 && at / 2 < jobs.size()) {
+                Place place = new Place(at / 2, at % 2, new UUID(0, 0), 0);
+                place.unsettled = true;
+                places.add(place);
             }
         }
         carrying.clear();

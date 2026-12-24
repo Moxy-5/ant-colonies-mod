@@ -19,6 +19,8 @@ import com.antcolonies.savanna.driver.life.DriverRules;
 import com.antcolonies.savanna.driver.life.DriverTrailGoal;
 import com.antcolonies.savanna.driver.nest.DriverDigGoal;
 import com.antcolonies.savanna.driver.nest.DriverHaulGoal;
+import com.antcolonies.savanna.driver.nest.DriverOutGoal;
+import com.antcolonies.savanna.driver.nest.DriverStep;
 import com.antcolonies.savanna.registry.SavannaEntities;
 
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -111,9 +113,20 @@ public class DriverAntEntity extends DriverAnt implements ColonyBorn {
         return build.roll(getRandom());
     }
 
+    /** Also out of a slope's soil: the shared legs' step out, and the rescue, may set her at the bottom of its block. */
+    @Override
+    public void liftIfSunk() {
+        super.liftIfSunk();
+        if (!isPassenger() && !isDeadOrDying() && curtain() == 0 && !isClimbing() && getNavigator().getTunnelPose() == null
+                && level().getBlockState(blockPosition()).getBlock() instanceof com.antcolonies.nav.Slope) {
+            DriverStep.lift(this);
+        }
+    }
+
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(2, new DriverTrailGoal(this));
+        goalSelector.addGoal(3, new DriverOutGoal(this));
         goalSelector.addGoal(3, new DriverHaulGoal(this));
         goalSelector.addGoal(4, new FeedQueenGoal(this));
         goalSelector.addGoal(4, new FeedLarvaGoal(this));
