@@ -137,6 +137,8 @@ public final class LionHunt {
      * of 2026-12-21: four lionesses in eight days went back in after every hit till they died; the shares are my picks).
      */
     static final float LEAVES_BELOW = 0.5F, HUNTS_FROM = 0.75F;
+    /** A herd that drove a lioness off badly hurt is let be this long by her pride (ticks: a day; my pick). */
+    static final int BEATEN_FOR = 24000;
     static final double BACK_OFF_FAR = 24.0;
     static final int BACK_OFF_FAR_TICKS = 200;
     /** A feeder takes a meat bite this often (ticks); full after this many (male, lioness, cub). */
@@ -256,7 +258,29 @@ public final class LionHunt {
             barred.add(new Barred(prey.position(), l.tickCount + NO_WAY_FOR));
         }
 
+        /** The herd that beat her pride, by its home, and until when they let it be (the world's time; not saved). */
+        @Nullable
+        private BlockPos beatenBy;
+        private long beatenUntil;
+
+        /** Driven off badly hurt: her whole pride lets that herd be for a day ({@link #BEATEN_FOR}), for other prey. */
+        private void beaten(LionEntity l) {
+            if (prey == null || prey.home() == null) {
+                return;
+            }
+            beatenBy = prey.home();
+            beatenUntil = l.level().getGameTime() + BEATEN_FOR;
+            for (LionEntity m : l.mates()) {
+                m.hunt.beatenBy = beatenBy;
+                m.hunt.beatenUntil = beatenUntil;
+            }
+        }
+
         boolean barred(LionEntity l, Entity prey) {
+            if (beatenBy != null && prey instanceof BuffaloEntity b && beatenBy.equals(b.home()) && l.level().getGameTime() < beatenUntil
+                    && mood(l) != Hunger.Mood.STARVING) {
+                return true;
+            }
             for (Barred b : barred) {
                 if (l.tickCount < b.until() && b.at().distanceToSqr(prey.position()) < NO_WAY_ROUND * NO_WAY_ROUND) {
                     return true;
@@ -862,6 +886,7 @@ public final class LionHunt {
                     endTry(now, "its prey gone");
                 } else if (!s.fit(l)) {
                     com.antcolonies.savanna.watch.WildTally.note(l, "leaves the hunt, badly hurt", how(now));
+                    s.beaten(l);
                     endTry(now, "badly hurt");                  // (the next lioness leads on, if any: LionHunt.leader)
                 }
             }

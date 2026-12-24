@@ -284,6 +284,7 @@ ahuntbegunatdawngoesonpastsevenattheherdwithacalf 0.05
 ahurtcubcutstheduetcleanly 0.74
 ahurtmajoratthedooriscarriedinbyabignestmateneverasmallone 0.12
 ahyenafrightenedoffitsmealruns 0.02
+ahyenasavedinahuntloadsfreeandjoinsitagain 0.00
 ahyenasstomachemptiesisfilledbybitesandissaved 0.00
 ahyenastayswhatitisoverasaveandload 0.00
 akeptcowscalfiskepttoo 0.00
