@@ -52,6 +52,12 @@ final class AfricanElephantGoals {
     private AfricanElephantGoals() {
     }
 
+    /** What counts as mud to throw (my pick): the savanna's own while it is soft, and Minecraft's. */
+    static boolean mud(BlockState s) {
+        return s.is(net.minecraft.world.level.block.Blocks.MUD) || s.getBlock() instanceof com.antcolonies.savanna.block.SavannaMudBlock
+                && com.antcolonies.savanna.block.SavannaMudBlock.soft(s);
+    }
+
     static void register(AfricanElephantEntity e, GoalSelector goals) {
         goals.addGoal(0, new FloatGoal(e) {
             /** It swims only where the water is over its back; shallower it walks (Minecraft's own hops from 0.4 blocks on). */
@@ -1292,16 +1298,20 @@ final class AfricanElephantGoals {
                 tries = 0;
                 wait = lead == e ? 0 : 20 + e.rank() * 25 + e.getRandom().nextInt(20);
                 there = false;
+                leaveMud();
                 trip.to(spot(lead));
             }
             if (!there) {
                 walk();
                 return;
             }
-            if (lead != e && e.tickCount % 200 == 0 && e.distanceTo(lead) > (e.life().isMale() ? 34.0F : 18.0F) && !e.down()) {
+            if (mudAt == null && lead != e && e.tickCount % 200 == 0 && e.distanceTo(lead) > (e.life().isMale() ? 34.0F : 18.0F) && !e.down()) {
                 there = false;                               // strayed: back to the herd
                 tries = 0;
                 trip.to(spot(lead));
+                return;
+            }
+            if (lead.does == Does.SHADE && muds(lead)) {
                 return;
             }
             act(lead.does, lead);
@@ -1485,6 +1495,196 @@ final class AfricanElephantGoals {
             }
         }
 
+        // --- the mud bath, the baby drink and the puzzling trunk (every number my pick) ---------------------------------
+
+        /** Mud is looked for this far round (blocks), once a day; the walk to it, or to the water's edge, is given up after so long (ticks). */
+        private static final int MUD_REACH = 16, MUD_WALK = 700, LAP_WALK = 600;
+        /** Where it stands for its mud or its drink, the mud or the water itself, since when it walks there, and the day it last bathed. */
+        @Nullable
+        private Vec3 mudStand, lapStand;
+        @Nullable
+        private BlockPos mudAt, lapAt;
+        private int walkSince, lapped = -1;
+        private long mudDay = Long.MIN_VALUE;
+        /** A calf's next bout with its own trunk (its own ticks; 0: not chosen yet). */
+        private int puzzleAt;
+
+        /** In the midday heat, in the dry, with mud near by and no fresh coat of it on: it goes and throws mud over itself, once a day. */
+        private boolean muds(AfricanElephantEntity lead) {
+            if (e.doing() == AfricanElephantEntity.MUD_BATH && e.busy()) {
+                return true;
+            }
+            if (mudAt == null) {
+                if (mudDay == e.day() || e.isCalf() || e.busy() || e.down() || e.level().isRaining() || com.antcolonies.coat.MudCoat.coverage(e) > 3) {
+                    return false;
+                }
+                mudDay = e.day();
+                findMud();
+                walkSince = e.tickCount;
+                return mudAt != null;
+            }
+            if (e.doing() == AfricanElephantEntity.MUD_BATH || e.tickCount - walkSince > MUD_WALK || !mud(e.level().getBlockState(mudAt))) {
+                leaveMud();                                  // done, or it cannot get there
+                return false;
+            }
+            if (steps(mudStand, 1.0) && facing(mudAt.getX() + 0.5, mudAt.getZ() + 0.5, 6.0F)) {
+                e.setDoing(AfricanElephantEntity.MUD_BATH);
+            }
+            return true;
+        }
+
+        private void leaveMud() {
+            mudAt = null;
+            e.bathes = null;
+        }
+
+        /** The nearest mud, a trunk's reach from level ground to stand on, that none of its herd has picked. */
+        private void findMud() {
+            BlockPos from = e.blockPosition();
+            double reach = e.look().trunk * e.drawnSize();
+            for (int r = 0; r <= MUD_REACH; r++) {
+                for (int dx = -r; dx <= r; dx++) {
+                    for (int dz = -r; dz <= r; dz++) {
+                        BlockPos column = from.offset(dx, 0, dz);
+                        if (Math.max(Math.abs(dx), Math.abs(dz)) != r || !LandReady.at(e.level(), column)) {
+                            continue;
+                        }
+                        BlockPos cell = GroundTop.cell(e.level(), column), at = cell.below();
+                        if (Math.abs(cell.getY() - from.getY()) > 4 || !mud(e.level().getBlockState(at)) || !e.level().getFluidState(cell).isEmpty()
+                                || e.herd().stream().anyMatch(m -> m.bathes != null && m.bathes.distSqr(at) < 25)) {
+                            continue;
+                        }
+                        double way = Math.atan2(e.getZ() - at.getZ() - 0.5, e.getX() - at.getX() - 0.5);
+                        for (int i = 0; i < 4; i++, way += Math.PI / 2) {
+                            Vec3 to = Vec3.atBottomCenterOf(cell).add(Math.cos(way) * reach, 0, Math.sin(way) * reach);
+                            BlockPos stand = BlockPos.containing(to);
+                            if (LandReady.at(e.level(), stand) && GroundTop.cell(e.level(), stand).getY() == cell.getY() && e.level().getFluidState(stand.below()).isEmpty()) {
+                                mudAt = at;
+                                mudStand = to;
+                                e.bathes = at;
+                                return;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        /** A calf with its herd at the water, its mother near: it cannot use its trunk for water yet, so it kneels at the edge and drinks with its mouth. */
+        private boolean laps(AfricanElephantEntity lead, AfricanElephantEntity by, double d) {
+            if (e.doing() == AfricanElephantEntity.KNEEL && e.busy()) {
+                return true;
+            }
+            if (lead.does != Does.WATER || lapped == lead.placeNumber || d > 14.0) {
+                lapAt = null;
+                return false;
+            }
+            if (lapAt == null) {
+                if (d > 6.0 || by.walking() || e.busy() || e.down() || !routeDue(40)) {
+                    return false;
+                }
+                findEdge();
+                walkSince = e.tickCount;
+                return lapAt != null;
+            }
+            if (e.doing() == AfricanElephantEntity.KNEEL || e.tickCount - walkSince > LAP_WALK) {
+                if (e.doing() == AfricanElephantEntity.KNEEL) {
+                    e.heal(1.0F);
+                }
+                lapped = lead.placeNumber;
+                lapAt = null;
+                return false;
+            }
+            if (steps(lapStand, 0.3) && facing(lapAt.getX() + 0.5, lapAt.getZ() + 0.5, 3.0F)) {
+                e.setDoing(AfricanElephantEntity.KNEEL);
+            }
+            return true;
+        }
+
+        /** The nearest straight edge whose water lies level with the bank: elsewhere its mouth would not meet it. */
+        private void findEdge() {
+            BlockPos from = e.blockPosition();
+            for (int r = 0; r <= 9; r++) {
+                for (int dx = -r; dx <= r; dx++) {
+                    for (int dz = -r; dz <= r; dz++) {
+                        BlockPos column = from.offset(dx, 0, dz);
+                        if (Math.max(Math.abs(dx), Math.abs(dz)) != r || !LandReady.at(e.level(), column) ) {
+                            continue;
+                        }
+                        int y = GroundTop.cell(e.level(), column).getY();
+                        if (Math.abs(y - from.getY()) > 3 || !wet(column, y)) {
+                            continue;
+                        }
+                        for (var side : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                            if (wet(column.relative(side.getOpposite()), y) && dry(column.relative(side), y) && dry(column.relative(side, 2), y)) {
+                                lapAt = new BlockPos(column.getX(), y - 1, column.getZ());
+                                double back = 0.5 + 0.78 * e.drawnSize();       // (the film's bank is so far ahead of its middle)
+                                lapStand = Vec3.atBottomCenterOf(lapAt.above()).add(side.getStepX() * back, 0, side.getStepZ() * back);
+                                return;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        /** Open water, its top block just under this height. */
+        private boolean wet(BlockPos column, int y) {
+            if (!LandReady.at(e.level(), column)) {
+                return false;
+            }
+            BlockPos cell = GroundTop.cell(e.level(), column);
+            return cell.getY() == y && e.level().getFluidState(cell.below()).is(FluidTags.WATER) && e.level().getFluidState(cell).isEmpty();
+        }
+
+        private boolean dry(BlockPos column, int y) {
+            if (!LandReady.at(e.level(), column)) {
+                return false;
+            }
+            BlockPos cell = GroundTop.cell(e.level(), column);
+            return cell.getY() == y && e.level().getFluidState(cell.below()).isEmpty() && e.level().getBlockState(cell).getCollisionShape(e.level(), cell).isEmpty();
+        }
+
+        /** A calf at ease beside its mother, who stands still: every few minutes it finds that thing on its face again. */
+        private boolean puzzled(AfricanElephantEntity by) {
+            if (puzzleAt == 0) {
+                puzzleAt = e.tickCount + 200 + e.getRandom().nextInt(1200);
+            }
+            if (e.tickCount < puzzleAt || e.busy() || e.down() || by.walking() || by.down() || !e.onGround() || e.isInWater()) {
+                return false;
+            }
+            puzzleAt = e.tickCount + 2400 + e.getRandom().nextInt(2400);
+            e.setDoing(AfricanElephantEntity.PUZZLE);
+            return true;
+        }
+
+        /** Walks to a place and stops within so far of it; the last steps go straight there (a route counts as walked before its end). */
+        private boolean steps(Vec3 to, double near) {
+            double d = HomeGroup.flat(e.position(), to.x, to.z);
+            if (d < near) {
+                e.getNavigation().stop();
+                return e.onFeet();
+            }
+            if (!e.onFeet()) {
+                return false;
+            }
+            if (d < 4.0 && e.getNavigation().isDone()) {
+                if (face(to.x, to.z)) {                      // (turning as it walks, it would circle a spot this small for ever)
+                    e.getMoveControl().setWantedPosition(to.x, to.y, to.z, e.speedFor(AfricanElephantEntity.WALK_PACE));
+                }
+            } else if (routeDue(20)) {
+                go(to, AfricanElephantEntity.WALK_PACE);
+                ifNoWay(60);
+            }
+            return false;
+        }
+
+        /** Turns on the spot till it faces a place to within so many degrees. */
+        private boolean facing(double x, double z, float within) {
+            face(x, z);
+            return Math.abs(Mth.wrapDegrees((float) (Mth.atan2(z - e.getZ(), x - e.getX()) * Mth.RAD_TO_DEG) - 90.0F - e.yBodyRot)) < within;
+        }
+
         /** Whether, a calf, it has fallen behind the one it goes to and not caught up yet. */
         private boolean behind;
 
@@ -1496,6 +1696,9 @@ final class AfricanElephantGoals {
                 return;
             }
             double d = e.distanceTo(by);
+            if (laps(lead, by, d)) {
+                return;
+            }
             behind |= d > 5.0;
             if (d > 5.0 || !e.getNavigation().isDone() && d > 3.2) {
                 if (e.onFeet() && routeDue(10)) {
@@ -1515,6 +1718,9 @@ final class AfricanElephantGoals {
                 sleep(lead);
             } else {
                 trip.to(e.blockPosition());
+                if (lead.does != Does.WATER && puzzled(by)) {
+                    return;
+                }
                 act(lead.does == Does.WATER ? Does.SHADE : lead.does, lead);
             }
         }

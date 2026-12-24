@@ -17,6 +17,7 @@ step (see "Step masks" below), which `MudCoatLayer` draws in place of the two ot
 Usage:
   python tools/mud_masks.py hippo crocodile bullfrog otter
   python tools/mud_masks.py --steps --game warthog warthog_sow warthog_piglet
+  python tools/mud_masks.py --steps --thrown --game african_elephant african_elephant_cow african_elephant_tusker african_elephant_calf
   python tools/mud_masks.py --all --game   # export directly into mod textures/entity/
 """
 from __future__ import annotations
@@ -470,7 +471,23 @@ def _plates(x: float, y: float, z: float, seed: int) -> tuple[float, float]:
     return shade, (d2 - d1) * PLATE
 
 
-def _step_ranks(model_name: str):
+def _thrown(part: str, bone: str, up: float, ny: float) -> float:
+    """The rank of a place on an animal that throws its mud (the elephant, 2026-12-23): its back and the top of its head
+    first, then down its sides, its feet from standing in it; its belly last. up: 0 to 1, how high on its part."""
+    if "trunk" in bone.lower():
+        return 0.62
+    if part == "body":
+        return 0.97 if ny < -0.5 else 0.10 if ny > 0.5 else 0.16 + 0.62 * (1.0 - up)
+    if part == "head":
+        return 0.24 + 0.55 * (1.0 - up)
+    if part == "ear":
+        return 0.42 + 0.40 * (1.0 - up)
+    if part == "leg":
+        return 0.40 + 0.55 * up if up < 0.6 else 0.74
+    return 0.70
+
+
+def _step_ranks(model_name: str, thrown: bool = False):
     """The step masks' rank and grey of each texel the mud can reach: ({(px, py): rank}, {(px, py): grey}, surface)."""
     s = _surface(model_name)
     base, (iw, ih), y_min, height, seed = s["base"], s["size"], s["y_min"], s["height"], s["seed"]
@@ -490,6 +507,8 @@ def _step_ranks(model_name: str):
     def frac(v, lo, hi):
         return max(0.0, min(1.0, (v - lo) / (hi - lo))) if hi > lo else 0.5
 
+    span_of = {"ear": span("ear", 1)}
+    big = max(1.0, height / 34.0) if thrown else 1.0      # blotches as big on a bull as he is
     rank: dict[tuple[int, int], float] = {}
     shade: dict[tuple[int, int], int] = {}
     for px, py, wx, wy, wz, ny, bone, _, eye_near in texels:
@@ -512,10 +531,13 @@ def _step_ranks(model_name: str):
             r = 0.62 + 0.22 * frac(wy, mane_lo, mane_hi)
         else:  # the tail: its tuft swished through the mud first
             r = 0.74 - 0.22 * frac(wz, tail_zlo, tail_zhi)
-        r += (_fbm3(wx / 3.4, wy / 3.0, wz / 3.4, seed + 301) - 0.5) * 0.9      # blotches
+        if thrown:
+            lo, hi = {"leg": (leg_lo, leg_hi), "head": (head_ylo, head_yhi), "ear": span_of["ear"]}.get(part, (body_lo, body_hi))
+            r = _thrown(part, bone, frac(wy, lo, hi), ny)
+        r += (_fbm3(wx / 3.4 / big, wy / 3.0 / big, wz / 3.4 / big, seed + 301) - 0.5) * 0.9      # blotches
         r += (_noise3(wx / 0.55, wy / 0.55, wz / 0.55, seed + 307) - 0.5) * 0.12  # a ragged edge
         if abs(ny) < 0.5 and part in ("body", "leg", "head"):
-            run = _noise3(wx / 1.1, wy / 7.0, wz / 1.1, seed + 311)             # runs down the sides
+            run = _noise3(wx / 1.1 / big, wy / 7.0 / big, wz / 1.1 / big, seed + 311)             # runs down the sides
             if run > 0.58:
                 r -= (run - 0.58) / 0.42 * 0.18
         key = (px, py)
@@ -535,9 +557,9 @@ def _step_ranks(model_name: str):
     return rank, shade, s
 
 
-def generate_steps(model_name: str, out_dir: Path | None = None, game: bool = False) -> list[Path]:
+def generate_steps(model_name: str, out_dir: Path | None = None, game: bool = False, thrown: bool = False) -> list[Path]:
     """Generate `<model>_mud_1.png` to `<model>_mud_7.png` (see the step masks' note above) and return their paths."""
-    rank, shade, s = _step_ranks(model_name)
+    rank, shade, s = _step_ranks(model_name, thrown)
     base, (iw, ih) = s["base"], s["size"]
     target_dir = (base / "textures/entity") if game else (out_dir or (mod_paths.PROJECT / "references/mud_preview"))
     target_dir.mkdir(parents=True, exist_ok=True)
@@ -562,6 +584,7 @@ def main():
     ap.add_argument("--all", action="store_true", help="Generate masks for all savanna animal models")
     ap.add_argument("--game", action="store_true", help="Write directly into mod textures/entity/ instead of references/mud_preview/")
     ap.add_argument("--steps", action="store_true", help="The step masks (<model>_mud_1 to _7) in place of the low and full ones")
+    ap.add_argument("--thrown", action="store_true", help="With --steps: mud thrown over the back, so from the top down (the elephants)")
     args = ap.parse_args()
     names = args.models
     if args.all and not names:
@@ -573,7 +596,7 @@ def main():
         names = ["hippo", "crocodile", "bullfrog", "otter"]
     for name in names:
         if args.steps:
-            for p in generate_steps(name, game=args.game):
+            for p in generate_steps(name, game=args.game, thrown=args.thrown):
                 print(f"generated {p.relative_to(mod_paths.PROJECT)}")
             continue
         low_p, full_p = generate_masks(name, game=args.game)

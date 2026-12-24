@@ -194,12 +194,12 @@ def stills(actors, times, path, cams=('side', 'three'), black=False, cols=None, 
     return path
 
 
-def film(actors, seconds, path, cams=('side', 'three'), slow=3, follow=False, w=640, h=480, title='', zoom=1.0, plays=1):
+def film(actors, seconds, path, cams=('side', 'three'), slow=3, follow=False, w=640, h=480, title='', zoom=1.0, plays=1, fps=60):
     from PIL import Image, ImageDraw
     import io
     path = Path(path).resolve()
     path.parent.mkdir(parents=True, exist_ok=True)
-    real = [k / 60 for k in range(round(seconds * 60))]
+    real = [k / fps for k in range(round(seconds * fps))]      # (30: half the pictures to draw)
     slowed = [k / (30 * slow) for k in range(round(seconds * 30 * slow))] if slow > 1 else []
     times = sorted(set(real + slowed))
     index = {t: k for k, t in enumerate(times)}
@@ -220,7 +220,7 @@ def film(actors, seconds, path, cams=('side', 'three'), slow=3, follow=False, w=
                     v.save(Path(work) / f'{name}_{k:05d}.jpg', quality=92)
                 del parts[k]
         _shots(actors, times, cams, w, h, False, follow, out, zoom)
-        order = [f'real_{index[t]:05d}.jpg' for _ in range(plays) for t in real]
+        order = [f'real_{index[t]:05d}.jpg' for _ in range(plays) for t in real for _ in range(60 // fps)]
         order += [order[-1]] * 20 + [f'slow_{index[t]:05d}.jpg' for t in slowed for _ in range(2)]
         for i, n in enumerate(order):
             (Path(work) / f'v{i:06d}.jpg').write_bytes((Path(work) / n).read_bytes())

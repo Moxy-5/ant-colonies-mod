@@ -1,5 +1,7 @@
 package com.antcolonies.savanna.client;
 
+import java.util.function.Supplier;
+
 import javax.annotation.Nullable;
 
 import com.antcolonies.savanna.registry.SavannaParticles;
@@ -23,7 +25,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * One bit of blown water ({@link WaterJet}): a little box lying along its flight. A rope tears into drops, a drop falls and
+ * One bit of blown water, or mud ({@link WaterJet}): a little box lying along its flight. A rope tears into drops, a drop falls and
  * splashes where it lands, mist hangs and fades. Its colours are the films', with a little of the biome's water in them.
  */
 final class WaterJetParticle extends TextureSheetParticle {
@@ -52,6 +54,11 @@ final class WaterJetParticle extends TextureSheetParticle {
 
     private Kind kind;
     private final int[] tone;
+    private final WaterJet.Stuff stuff;
+    /** Part of a lump that is carried: where the trunk's tip is in the frame drawn now (null: the lump is thrown), and its place on it. */
+    @Nullable
+    private Supplier<Vec3> tip;
+    private Vec3 onTip;
     private final int water;
     private float half;
     private final double size, tears;
@@ -62,11 +69,12 @@ final class WaterJetParticle extends TextureSheetParticle {
     /** Thrown up by another bit: it does not splash again. */
     private final boolean second;
 
-    WaterJetParticle(ClientLevel level, Vec3 at, Vec3 speed, float half, Kind kind, double size, @Nullable Vec3 mouth, @Nullable WaterJet.Back back, boolean second) {
+    WaterJetParticle(ClientLevel level, Vec3 at, Vec3 speed, float half, Kind kind, double size, WaterJet.Stuff stuff, @Nullable Vec3 mouth, @Nullable WaterJet.Back back, boolean second) {
         super(level, at.x, at.y, at.z);
         this.half = half;
         this.kind = kind;
         this.size = size;
+        this.stuff = stuff;
         this.mouth = mouth;
         this.back = back;
         this.second = second;
@@ -75,10 +83,16 @@ final class WaterJetParticle extends TextureSheetParticle {
         setParticleSpeed(speed.x, speed.y, speed.z);
         pickSprite(sprites);
         water = BiomeColors.getAverageWaterColor(level, BlockPos.containing(at));
-        tone = TONES[kind == Kind.MIST ? 0 : random.nextInt(TONES.length)];
-        alpha = kind == Kind.MIST ? 0.2F : 0.92F;
+        tone = stuff.mud() ? stuff.tones() : TONES[kind == Kind.MIST ? 0 : random.nextInt(TONES.length)];
+        alpha = kind == Kind.MIST ? 0.2F : stuff.mud() ? 1.0F : 0.92F;
         lifetime = kind == Kind.MIST ? 7 + random.nextInt(9) : 70;
         tears = 1.4 + random.nextDouble() * 3.4;
+    }
+
+    WaterJetParticle held(Supplier<Vec3> tip, Vec3 onTip) {
+        this.tip = tip;
+        this.onTip = onTip;
+        return this;
     }
 
     /** The pictures are loaded (they are signed up with the particle type before any world is). */
@@ -89,7 +103,7 @@ final class WaterJetParticle extends TextureSheetParticle {
     /** Signs up the picture; the {@code /particle} command gives a loose drop. */
     static ParticleProvider<SimpleParticleType> pictures(SpriteSet set) {
         sprites = set;
-        return (type, level, x, y, z, xd, yd, zd) -> new WaterJetParticle(level, new Vec3(x, y, z), new Vec3(xd, yd, zd), 0.045F, Kind.DROP, 1, null, null, false);
+        return (type, level, x, y, z, xd, yd, zd) -> new WaterJetParticle(level, new Vec3(x, y, z), new Vec3(xd, yd, zd), 0.045F, Kind.DROP, 1, WaterJet.Stuff.WATER, null, null, false);
     }
 
     @Override
@@ -104,6 +118,15 @@ final class WaterJetParticle extends TextureSheetParticle {
         zo = z;
         if (++age >= lifetime) {
             remove();
+            return;
+        }
+        if (tip != null) {
+            Vec3 now = tip.get();
+            if (now == null) {
+                remove();
+            } else {
+                setPos(now.x, now.y, now.z);
+            }
             return;
         }
         boolean mist = kind == Kind.MIST;
@@ -170,7 +193,7 @@ final class WaterJetParticle extends TextureSheetParticle {
 
     private void splash(Vec3 at) {
         remove();
-        if (!second && kind != Kind.MIST && half > 0.016 * size && random.nextFloat() < 0.45F) {
+        if (!second && kind != Kind.MIST && half > 0.016 * size && random.nextFloat() < (stuff.mud() ? 0.12F : 0.45F)) {     // (mud sticks)
             bits(at, 1 + random.nextInt(2), 0.6F, 0.045, new Vec3(xd * 0.22, (0.06 + random.nextDouble() * 0.09) * size, zd * 0.22), true);
         }
     }
@@ -179,13 +202,20 @@ final class WaterJetParticle extends TextureSheetParticle {
         double by = thrown * size;
         for (int i = 0; i < many; i++) {
             Vec3 v = way.add(random.nextGaussian() * by, random.nextGaussian() * by, random.nextGaussian() * by);
-            WaterJet.add(new WaterJetParticle(level, at, v, Math.max(0.012F, half * share * (0.7F + random.nextFloat() * 0.5F)), Kind.DROP, size, last ? null : mouth, last ? null : back, last));
+            WaterJet.add(new WaterJetParticle(level, at, v, Math.max(0.012F, half * share * (0.7F + random.nextFloat() * 0.5F)), Kind.DROP, size, stuff, last ? null : mouth, last ? null : back, last));
         }
     }
 
     @Override
     public void render(VertexConsumer buffer, Camera camera, float partialTicks) {
         Vec3 at = new Vec3(Mth.lerp(partialTicks, xo, x), Mth.lerp(partialTicks, yo, y), Mth.lerp(partialTicks, zo, z));
+        if (tip != null) {
+            at = tip.get();
+            if (at == null) {
+                return;
+            }
+            at = at.add(onTip);
+        }
         double thick = half, longer = 0;
         Vec3 way = UP;
         if (kind == Kind.MIST) {
@@ -235,7 +265,7 @@ final class WaterJetParticle extends TextureSheetParticle {
 
     /** A tone's red, green or blue with a little of the biome's water in it. */
     private float part(int c, int shift) {
-        return Mth.lerp(BIOME, (c >> shift & 255) / 255F, (water >> shift & 255) / 255F);
+        return stuff.mud() ? (c >> shift & 255) / 255F : Mth.lerp(BIOME, (c >> shift & 255) / 255F, (water >> shift & 255) / 255F);
     }
 
     private void corner(VertexConsumer buffer, Vec3 at, float u, float v, float r, float g, float b, int light) {

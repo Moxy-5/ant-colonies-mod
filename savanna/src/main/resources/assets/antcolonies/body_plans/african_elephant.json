@@ -148,6 +148,8 @@
    ["pat", "idle"],
    ["idle", "dust_bath"],
    ["dust_bath", "idle"],
+   ["idle", "mud_bath"],
+   ["mud_bath", "idle"],
    ["idle", "tusk_gore"],
    ["tusk_gore", "idle"],
    ["charge", "tusk_gore"],

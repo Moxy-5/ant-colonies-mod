@@ -24,6 +24,17 @@ final class TrunkScene {
     /** The live places its tip goes to, by name ({@link TrunkMarks}). */
     String[] marks;
     double[] hard;
+    /** What it blows: "mud", or none for water; and where the lip is on the head (none: this scene does not show it). */
+    String stuff;
+    double[] lip;
+    /** When its lip is at the water; from when to when its trunk floats on it, sucks at it, carries mud; when its chin drips: from, to, drops a second. */
+    double[][] laps, drips, carries;
+    double[] floats, sucks;
+
+    /** Whether a moment is in one of these spans. */
+    static boolean in(double[][] spans, double t) {
+        return spans != null && java.util.Arrays.stream(spans).anyMatch(s -> t > s[0] && t < s[1]);
+    }
 
     static final Map<String, TrunkScene> ALL = read();
 
@@ -55,6 +66,9 @@ final class TrunkScene {
 
     /** Whether the tip rests in the water (between its first and last key there that touch it). */
     boolean sucks(double t) {
+        if (sucks != null) {
+            return t > sucks[0] && t < sucks[1];
+        }
         double from = -1, to = -1;
         for (double[] k : keys) {
             if (k[AT_WATER] > 0 && k[PLACE + 1] < 1.5) {

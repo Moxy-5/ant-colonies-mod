@@ -61,7 +61,11 @@ public final class TrunkPlay {
     @Nullable
     private double[] water;
     @Nullable
-    private Vec3 lastTip;
+    private Vec3 lastTip, lastLip;
+    /** Where the lump of mud in its tip is in the frame drawn now (null: it carries none), and when that was drawn. */
+    @Nullable
+    private Vec3 lump;
+    private int lumpTick;
     /** The pose the scene took the trunk over in: one scene straight after another eases over from it. */
     @Nullable
     private double[] was;
@@ -91,6 +95,8 @@ public final class TrunkPlay {
             doingId = e.doingId();
             since = e.tickCount;
             lastTip = null;
+            lump = null;
+            lastLip = null;
             water = null;
             was = shown;
             if (scene != null) {
@@ -163,6 +169,12 @@ public final class TrunkPlay {
         }
         lay(bones, pose, scene, t);
         shown = pose;
+        boolean carried = lump != null;
+        lump = TrunkScene.in(scene.carries, t) ? world(e, at, yaw, along(shift, mul(turned, reach.tip(pose)[0]), 1)) : null;
+        lumpTick = e.tickCount;
+        if (lump != null && !carried && e.level() instanceof ClientLevel level) {
+            WaterJet.lump(level, lump, () -> e.isRemoved() || e.tickCount - lumpTick > 2 ? null : lump, e.drawnSize() * big, stuff(e));
+        }
         if (e.tickCount != lastTick && t > 0) {
             lastTick = e.tickCount;
             blow(e, at, yaw, t, pose, turned, shift);
@@ -396,6 +408,10 @@ public final class TrunkPlay {
         return Double.NaN;
     }
 
+    private WaterJet.Stuff stuff(AfricanElephantEntity e) {
+        return scene.stuff == null ? WaterJet.Stuff.WATER : WaterJet.Stuff.mud(com.antcolonies.client.MudCoatLook.tint.applyAsInt(e.mudTone(), 0));
+    }
+
     private void blow(AfricanElephantEntity e, Vec3 at, float yaw, double t, double[] pose, double[][] turned, double[] shift) {
         if (!(e.level() instanceof ClientLevel level)) {
             return;
@@ -407,6 +423,9 @@ public final class TrunkPlay {
         if (water != null && scene.sucks(t)) {
             WaterJet.suck(level, tip);
         }
+        if (scene.lip != null) {
+            wet(level, e, at, t, size, tip, world(e, at, yaw, along(shift, mul(turned, fit(scene.lip[0], scene.lip[1], scene.lip[2], true)), 1)));
+        }
         float hard = (float) scene.hard(t);
         if (hard > 0.02F) {
             Vec3 mouth = null;
@@ -417,9 +436,29 @@ public final class TrunkPlay {
                 }
             }
             double tall = e.drawnSize() * high;
-            WaterJet.blow(level, lastTip == null ? tip : lastTip, tip, way, hard, scene.speed / 320.0 * size, scene.tight, size, mouth,
+            WaterJet.blow(level, lastTip == null ? tip : lastTip, tip, way, hard, scene.speed / 320.0 * size, scene.tight, size, stuff(e), mouth,
                     new WaterJet.Back(at, yaw, 72.0 / 16 * tall, 19.0 / 16 * size, 32.0 / 16 * size, 38.0 / 16 * size));
         }
         lastTip = tip;
+    }
+
+    /** Rings where its lip and its floating trunk touch the water, and what runs and flies from its chin. */
+    private void wet(ClientLevel level, AfricanElephantEntity e, Vec3 at, double t, double size, Vec3 tip, Vec3 lip) {
+        if (water != null) {
+            double top = at.y + water[1] * e.drawnSize() / 16;
+            if (TrunkScene.in(scene.laps, t)) {
+                WaterJet.ring(level, new Vec3(lip.x, top, lip.z));
+            }
+            if (scene.floats != null && t > scene.floats[0] && t < scene.floats[1]) {
+                WaterJet.ring(level, new Vec3(tip.x, top, tip.z));
+            }
+        }
+        for (int i = 0; scene.drips != null && lastLip != null && i < scene.drips.length; i++) {
+            double[] d = scene.drips[i];
+            if (t > d[0] && t < d[1]) {
+                WaterJet.drip(level, lip, lip.subtract(lastLip), d[2] / 20, size);
+            }
+        }
+        lastLip = lip;
     }
 }
