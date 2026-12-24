@@ -9,34 +9,39 @@ duets are Neon's (`docs/handoff/cheetah.md`). Code: `animal/CheetahEntity` (body
 
 - **Where.** Alone, only on the gold grass plains (`antcolonies:dry_savanna`), one round a player. One in twenty is a king
   cheetah (the blotched coat).
-- **Day.** Hunts 5:00 to 11:00 and 14:30 to 19:00. Midday it lies in shade within 20 blocks, at night it sleeps where it
-  is. Else it wanders, sits on high ground looking out, and drinks once a day at water within 16 blocks.
-- **The hunt.** It sees impala 48 blocks off, trots up to 32, then creeps low, freezing while its prey stands head up and
-  facing it. Prey with its head down it takes from the stalk; else it bursts out from 8 blocks, or when noticed within 22.
-  The sprint builds from 4.5 to 8.8 blocks a second over 2 seconds and lasts 13.5; an impala gallops at 7.8 and twists
-  away. Measured on open flat ground: 52 of 98 hunts ended in a kill (with the first numbers, 3 and 12, 27 of 118). Spent, it brakes, lies panting 30 seconds, and tries again after 3 to 4 minutes.
+- **Its stomach decides** (23 December 2026, `docs/plans/real-hunger.md`). A full one lasts 36,000 ticks (a day and a half); only
+  its bites fill it, eight from hungry to full. *Full:* prey may walk past; it mostly lies or sits in the shade. *Peckish:* it
+  hunts what it sees within 48 blocks, 5:00 to 11:00 and 14:30 to 19:00. *Hungry:* at any hour, and with nothing in sight it
+  trots out to the nearest impala within 200 blocks. *Starving:* the same, and fawns too (never one lying hidden). Robbed of
+  its kill it is as hungry as before, and hunts again after its rest. One the world sends starts between peckish and full,
+  one from an egg or `/summon` hungry.
+- **Day.** Midday it lies in shade within 20 blocks, at night it sleeps where it is (unless hungry). Else it wanders, sits on
+  high ground looking out, and drinks once a day at water within 16 blocks.
+- **The hunt.** It sees impala 48 blocks off, trots up to 40, then creeps low, freezing while its prey stands head up and
+  facing it, or while a herd that has seen it from afar still looks. Prey with its head down it takes from the stalk; else it bursts out
+  from 8 blocks, or when noticed within 22. The sprint builds from 4.5 to 8.3 blocks a second over 3 seconds and lasts 10; an
+  impala gallops at 7.8 and twists away. Spent, it brakes, lies panting 30 seconds, and hunts again after about 3 minutes.
+- **One hunt in three works** (measured 23 December 2026 on real gold plains, two seeds, lions and all, a fresh hungry
+  cheetah put down 36 to 60 blocks from a herd each time): 78 of 231. Four in five of the lost ones are sprints run out.
+- **Why its wild hunts used to fail** (none of about 20 worked): it began to creep at 32 blocks, exactly where a herd notices
+  one walking upright, and gave up at once if seen beyond 22 ("seen too soon"); prey one step into a puddle counted as "off";
+  prey was seen in a square 48 out, so a corner of it was already past the 48 at which it gave up; and one failed bit of route was "no
+  way to the herd". With those four fixed one hunt in two worked (65 of 120), half of them in under five seconds, so the
+  sprint was made shorter and slower and the herd's eyes better (18 blocks, was 14).
 - **The catch.** One of Neon's three duets by the gait it is in (sprint, canter, stalk), set on the impala where it runs.
   A duet needs flat open ground 9 to 12 blocks across; on rougher ground it leaps (`pounce`) and the impala falls; never through a fence or a wall.
 - **The meal.** The impala's body stays as a carcass (16 bites; it rots in a day, its bones crumble in another). The
   cheetah lies panting beside it 15 seconds, then lies down at the rump and eats 8 bites, 40 to 50 seconds; the rest is left for others.
 - **Fears.** Grown lions within 16 blocks, a grown hyena within 6 (it leaves its carcass to one), a player walking within 7 (crouching 3; one who keeps still is minded no more),
   and whoever hurts it. It runs, never fights, and may come back to its meal.
-- **The impala's side.** It notices a cheetah in the open at 32 blocks and runs at 14; one creeping up, at 14 and 5 (2 with
+- **The impala's side.** It notices a cheetah in the open at 32 blocks and runs at 14; one creeping up, at 18 and 5 (2 with
   its own head down); one chasing, at 24. The whole herd explodes as for a lion.
 
-## Why the herds hold their numbers
+## The herds
 
-A herd is laid with 1 ram, 4 to 7 ewes and some fawns, never respawns, and each ewe bears one fawn in 10 days at most: a
-herd of 4 ewes about 0.4 fawns a day, up to 11 impala. Against that:
-
-- one cheetah round a player, full for three days after a kill: at most 0.33 impala a day, and only if every hunt works;
-- a new one the world sends has already "eaten" (its first hunt comes after 1 to 3 days), so leaving and coming back
-  brings no extra kills;
-- it takes only grown impala, never a herd's only ram, and **no herd with fewer than 6 grown ones**. This is the real
-  safety: whatever else happens, hunting stops well before a herd can no longer breed itself back.
-
-One from a spawn egg or `/summon` is hungry at once, and until its first kill it minds neither the hour nor the herd's
-size: for whoever wants to see a hunt.
+No herd is spared any more: any grown impala that is no player's own, not in water and in nobody's jaws. So a herd can be
+emptied, and nothing refills it yet (newcomers are for later: `docs/plans/real-hunger.md`). What holds it back: full for more than
+half a day after a meal, and most hunts failing.
 
 ## Not built (not for now)
 
