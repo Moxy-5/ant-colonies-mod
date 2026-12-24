@@ -799,8 +799,10 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
         grew();
         setCoat(dice.nextFloat() < ASH_SHARE ? COAT_ASH : COAT_OCHRE);
         if (spawnType == MobSpawnType.NATURAL || spawnType == MobSpawnType.CHUNK_GENERATION) {
-            hunger.set(level.getLevel().getGameTime(), Mth.lerp(dice.nextFloat(), 0.45F, 0.95F));   // (one from an egg is hungry at once)
+            hunger.set(level.getLevel().getGameTime(), Mth.lerp(dice.nextFloat(), 0.45F, 0.95F));
             bringClan(level, difficulty);
+        } else if (Hunger.byHand(spawnType)) {
+            hunger.set(level.getLevel().getGameTime(), Hunger.Mood.STARVING);
         }
         return out;
     }

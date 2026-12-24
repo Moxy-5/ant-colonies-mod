@@ -30,6 +30,9 @@ to restrictive I want a working lively world". And of the ecosystem: "we can alw
 | Hyena | 60,000 (at 30,000 a clan ate ten impala in six days) | 1.6 days | 10 bites |
 | Vulture | 16,000 | half a day | 4 bites |
 
+- **Put down by a player** (egg, `/summon`, dispenser) every hunter starts starving (`Hunger.byHand`; the user, for testing), the
+  river's too (crocodile, monitor, otter, bull shark, catfish, bullfrog: hungry at once). `/summon` with `{...}` after it skips
+  this: Minecraft then sets nothing up.
 - **The edge of the running land** (`LiveLand`): the game runs only the land about a player, and an animal past it stands still.
   Chases carried the cheetah and whole hyena clans over it, so the land emptied of hunters. They begin on no prey within 24 blocks
   of it, break off a chase 16 from it, and one near it walks back in.

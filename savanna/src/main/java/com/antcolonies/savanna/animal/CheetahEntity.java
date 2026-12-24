@@ -556,7 +556,7 @@ public class CheetahEntity extends PathfinderMob implements GeoEntity, Duets.Dan
             eager = false;
             hunger.set(now, Mth.lerp(level.getRandom().nextFloat(), Hunger.PECKISH_ABOVE + 0.01F, 1.0F));
         } else {
-            hunger.set(now, Hunger.Mood.HUNGRY);
+            hunger.set(now, Hunger.byHand(spawnType) ? Hunger.Mood.STARVING : Hunger.Mood.HUNGRY);
         }
         return out;
     }
