@@ -275,6 +275,18 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
     private int letBeId = -1, letBeUntil;
     private double letBeAt;
     final WarnMemory warned = new WarnMemory(600);
+    /** Whoever hurt it or one of its herd: no fruit from them for so long (a mere warning is made up for with fruit). */
+    private final WarnMemory hurtBy = new WarnMemory(600);
+    /** The player its herd last made room for, and when: whoever comes after them then is warned, not made room for again. */
+    @Nullable
+    private UUID roomFor;
+    private int roomAt;
+    /** Where the player it looks at was at its last look, and when that was. */
+    @Nullable
+    private Vec3 seenAt;
+    @Nullable
+    private UUID seenWho;
+    private int seenTick;
     private final Wariness players = new Wariness();
 
     /** A cow's calf on the way: ticks left, 0 due, -1 none. */
@@ -524,6 +536,7 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
             }
         }
         does = now;
+        makesRoom = false;
         doesSince = tickCount;
         drinkFrom = 0;
         BlockPos next = switch (now) {
@@ -820,10 +833,99 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
         return e instanceof Player p ? p.isCrouching() ? 8.0 : 16.0 : e instanceof LionEntity ? 18.0 : 10.0;
     }
 
-    double warnReach(LivingEntity e) {
-        double near = e instanceof Player p ? (p.isCrouching() ? 5.0 : 9.0) * wary(p) : e instanceof LionEntity ? 10.0 : 6.0;
+    /** (A player is not warned for being near, but for what they do: {@link #provokes}.) */
+    private double warnReach(LivingEntity e) {
+        double near = e instanceof LionEntity ? 10.0 : 6.0;
         return withCalves() ? near + 2.0 : near;
     }
+
+    /** Made room for a player, the herd takes it for so long as being followed if they come on (ticks), after the first of these. */
+    private static final int ROOM_FROM = 60, ROOM_TICKS = 1200;
+    /** Too near (blocks), room made or not: to a grown one, and to a calf. For its first ticks in the world ({@link #NEW_HERE}) nobody is. */
+    private static final double TOO_NEAR = 4.5, CALF_NEAR = 6.0;
+    private static final int NEW_HERE = 200;
+    /** How far its herd moves off (blocks), and how long it looks at who comes first (ticks). */
+    private static final double[] ROOM = {22.0, 14.0};
+    private static final int LOOK_FIRST = 20;
+
+    private boolean madeRoomFor(Player p, int sinceAtLeast) {
+        int since = tickCount - roomAt;
+        return p.getUUID().equals(roomFor) && since >= sinceAtLeast && since < ROOM_TICKS;
+    }
+
+    /** Whether this player has come nearer since its last look, by their own steps and not by its own. Asked once each look. */
+    private boolean comesOn(Player p) {
+        Vec3 before = p.getUUID().equals(seenWho) && tickCount - seenTick <= 20 ? seenAt : null;
+        seenWho = p.getUUID();
+        seenAt = p.position();
+        seenTick = tickCount;
+        return before != null && HomeGroup.flat(position(), p.getX(), p.getZ()) < HomeGroup.flat(position(), before.x, before.z) - 0.2;
+    }
+
+    /**
+     * Whether a player who comes on has earned a warning: right up to it or to a calf, running at it, or after a herd that has
+     * made room for them (or warned them) already. Whoever stands, digs or walks away never does.
+     */
+    private boolean provokes(Player p, double d) {
+        boolean again = warned.warnedLately(this, p);
+        if (tickCount < NEW_HERE && !again) {
+            return false;                                    // (one just summoned beside them)
+        }
+        double wary = wary(p);
+        return d < TOO_NEAR * wary
+                || d < (p.isCrouching() ? 5.0 : 9.0) * wary && (p.isSprinting() || again || madeRoomFor(p, ROOM_FROM))
+                || herd().stream().anyMatch(m -> m.isAlive() && m.isCalf() && m.distanceTo(p) < CALF_NEAR * wary);
+    }
+
+    /**
+     * Room made for a player who comes up: the leader takes the herd's place some 22 blocks farther from them, and all walk there
+     * as to any other place. Not at the water, nor asleep, nor out of the herd's own land: there it stays and holds its ground.
+     */
+    private void makeRoom(Player p) {
+        roomMade(p);
+        herd().forEach(m -> m.roomMade(p));                  // (the herd: the others, not itself)
+        leader().moveOff(p);
+    }
+
+    private void roomMade(Player p) {
+        roomFor = p.getUUID();
+        roomAt = tickCount;
+        if (alarm == p && !alarmHigh) {
+            alarmUntil = 0;
+        }
+    }
+
+    private void moveOff(Player p) {
+        if (does != Does.FEED && does != Does.SHADE || home == null) {
+            return;
+        }
+        Vec3 middle = position();
+        for (AfricanElephantEntity m : herd()) {
+            middle = middle.add(m.position());
+        }
+        middle = middle.scale(1.0 / (herd().size() + 1));
+        if (HomeGroup.flat(middle, p.getX(), p.getZ()) < 3.0) {
+            middle = position();                             // (they stand in the midst of them)
+        }
+        double way = Math.atan2(middle.z - p.getZ(), middle.x - p.getX());
+        for (double far : ROOM) {
+            for (int turn : new int[] {0, 35, -35, 70, -70}) {
+                double a = way + Math.toRadians(turn);
+                BlockPos to = Grazing.grassStand(level(), Mth.floor(getX() + Math.cos(a) * far), Mth.floor(getZ() + Math.sin(a) * far), getBlockY(), 10);
+                if (to != null && HomeGroup.flat(Vec3.atBottomCenterOf(to), home) < ROAM + 8.0 && !deepBetween(to)) {
+                    place = to;
+                    placeNumber++;
+                    makesRoom = true;
+                    doesSince = tickCount;
+                    feedUntil = tickCount + FEED_TICKS + random.nextInt(FEED_SPREAD);
+                    return;
+                }
+            }
+        }
+    }
+
+    /** As the leader: whether the herd's place is one it moved off to, so they all set off together. */
+    boolean makesRoom;
 
     double chargeReach(LivingEntity e) {
         double near = e instanceof Player p ? (p.isCrouching() ? 4.0 : 6.0) * wary(p) : e instanceof LionEntity ? 8.0 : 5.0;
@@ -849,8 +951,22 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
             return;
         }
         double d = distanceTo(worst);
-        boolean high = d < warnReach(worst);
-        if (!high && down() || worst.getId() == letBeId && tickCount < letBeUntil && d > letBeAt - 3.0) {
+        boolean high;
+        if (worst instanceof Player p) {
+            boolean comes = comesOn(p);
+            high = comes && provokes(p, d);
+            if (!high && !alarmHigh && madeRoomFor(p, 0)) {
+                return;                                      // on its way off, or let graze: no more staring
+            }
+            if (comes && !high && alarm == p && !alarmHigh && tickCount - alarmSince >= LOOK_FIRST && trust(p) < FULL_TRUST / 2) {
+                makeRoom(p);
+                return;
+            }
+        } else {
+            high = d < warnReach(worst);
+        }
+        double nearer = worst instanceof Player p && warned.warnedLately(this, p) ? 1.5 : 3.0;
+        if (!high && down() || worst.getId() == letBeId && tickCount < letBeUntil && d > letBeAt - nearer) {
             return;
         }
         Vec3 ring = high && calves ? ringPlace() : null;
@@ -976,6 +1092,7 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
     private void forget(Player p) {
         trust.remove(p.getUUID());
         warned.warn(this, p);
+        hurtBy.warn(this, p);
     }
 
     /** The share of its reaches (noticing, warning, charging) this player gets: 1, down to a half with full trust. */
@@ -988,9 +1105,14 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
         return p.getMainHandItem().is(SavannaTags.FRUIT) ? p.getMainHandItem() : p.getOffhandItem().is(SavannaTags.FRUIT) ? p.getOffhandItem() : ItemStack.EMPTY;
     }
 
-    /** Whether a player with fruit in the hand is let come: not one who runs at it, nor while it is angry with them. */
+    /** Whether a player holds fruit out to it as a friend would: not running, and they have not hurt it or its herd lately. */
+    boolean offers(Player p) {
+        return !fruitOf(p).isEmpty() && !p.isSprinting() && revengeOn != p && !hurtBy.warnedLately(this, p);
+    }
+
+    /** Whether a player with fruit in the hand is let come: not while it is warning anyone. */
     boolean welcomes(Player p) {
-        return !fruitOf(p).isEmpty() && !p.isSprinting() && !(alarmHigh && alarm == p) && revengeOn != p && !defending && !warned.warnedLately(this, p);
+        return offers(p) && !(alarmHigh && alarm == p) && !defending;
     }
 
     /** What its trunk's tip holds (both sides). */

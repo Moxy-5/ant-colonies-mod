@@ -52,8 +52,7 @@ the elephant family scenes (`claude/elephant-family-867d4c`). Black rhino: drawi
 
 ## Bugs first in line
 
-- R22-1: a torch or block on the floor of the termite queen's room starves the colony. R22-2: an elephant charges a player who
-  stands still. R22-10: big animals hit through walls. All round 22 findings: `docs/reviews/full/round-22-unseen.md`.
+- R22-1: a torch or block on the floor of the termite queen's room starves the colony. R22-10: big animals hit through walls. All round 22 findings: `docs/reviews/full/round-22-unseen.md`.
 - 306, the raids: waits for the user to watch one. Open calls: `docs/OPEN-BUGS.md`, "Waiting for your call".
 
 ## Later

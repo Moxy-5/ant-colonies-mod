@@ -9,7 +9,7 @@ for the number there).
 | Part | Left |
 |---|---|
 | In the game: A, it breaks play | 2 |
-| In the game: B, it looks or plays wrong | 35 |
+| In the game: B, it looks or plays wrong | 34 |
 | In the game: C, small or rare | 100 |
 | Waiting for your call | 29 |
 | Behind the scenes (code review) | 210 |
@@ -22,7 +22,7 @@ Something a player meets goes wrong in a way that matters: a crash, a freeze, a 
 - **306** The raids were rewritten from scratch (2026-11-24) and three long unattended runs are done: every raid ends, none hangs or crashes, and since the fix of the tail left behind (BUGS 450) the raiding colonies bring home enough to hold their size (151 termites in the last run, 23 and 57 before). Still to do: you watch raids in-game; the smaller raid bugs left are on this list.
 - **R22-1** Dig down into a grown mound to look at the queen, put a torch on the floor of her chamber to see her, and close it up or walk off. From that second no worker brings her food and no egg comes. After five game days without food she dies, and the colony dwindles and ends. The nest looks well all the while, and the workers may even close the ceiling over the torch, so nothing shows the cause. Any block that is not air on one of the room's nine floor blocks does it: a torch, a lantern, a carpet, a cobblestone. A queen still small enough to walk is less badly hit: she and the king leave for the little founding chamber and are fed there.
 
-## B: it looks or plays wrong (35)
+## B: it looks or plays wrong (34)
 
 A player will likely see it, and the game goes on.
 
@@ -49,7 +49,6 @@ A player will likely see it, and the game goes on.
 - **R12-96** On a gentle bend the lioness's tail swings round from its root far harder than when she walks a sharp turn clip (about 127 degrees off the trunk against the clips' 74 at the tightest).
 - **R20-12** A week or so after you find a new family, its sow sleeps out on the grass at night while one of her grown children lies in the burrow. If that one is a son, no boar comes to the family any more, though the sow is alive and well. *(half fixed)*
 - **R21-17** The player plants a camel thorn, umbrella thorn or baobab seedling and puts a ring of fence or a low wall right round it (the eight blocks beside it) to keep animals off, or plants it in a one-block hole in a paved yard. It grows well for days. Then one morning the camel thorn is simply gone, with a branch on the ground; an umbrella thorn comes down as a full log across whatever is beside it; a baobab slumps into a heap. Nobody touched it. *(half fixed)*
-- **R22-2** You walk up to about 9 blocks, the elephant slaps its ears and stomps, you do the right thing and stand still. It rushes, stops about 5 blocks off and trumpets. Under 4 seconds later it charges and throws you: 12 health points (6 hearts) on Normal, 18 on Hard. If you land within 6 blocks (7 with calves) it goes again, and the second blow kills a player without armour. The warning only helps someone who is already walking away. The same meets anyone busy digging, building or with a chest open.
 - **R22-3** Follow a herd to the water at 10:00. On a grassy bank they stop well back, lower their trunks onto dry grass and "drink" there, drops falling from the trunk, three times each.
 - **R22-7** Dig down through the middle of a mound, land at the bottom of the shaft and put a torch there. The colony never digs another block: no new garden rooms, no longer galleries, and no soil from digging for the mound. By day the termites resting in the rooms think they are outdoors, so they walk out of them into the galleries. Breaking into a room raises no alarm, and a hole in a room's wall is no longer closed. It lasts until the torch is taken away.
 - **R22-9** The player opens the queen's room and watches: the nurses stand round her and only turn their heads. The cleaning that was meant to be seen most there never comes.
@@ -584,7 +583,7 @@ Faults in the test and film tools, not in the game.
 
 ## The code review so far
 
-866 findings: 326 left (above), 540 done (below). The plan: `docs/plans/code-review.md`.
+866 findings: 325 left (above), 541 done (below). The plan: `docs/plans/code-review.md`.
 
 | Round | System | Found | Left | Done |
 |---|---|---|---|---|
@@ -609,7 +608,7 @@ Faults in the test and film tools, not in the game.
 | 19 | drawing and sounds | 8 | 2 | 6 |
 | 20 | the second, slower read | 87 | 4 | 83 |
 | 21 | the slow read of what round 20 left out | 74 | 2 | 72 |
-| 22 | what the last reads could not see | 43 | 34 | 9 |
+| 22 | what the last reads could not see | 43 | 33 | 10 |
 
 **Done:** fixed, or found to be no bug after all (the grade is the review's own: A a player can meet it, B it would cost us, C a tidy-up; the number after it is its entry in `docs/BUGS.md`).
 
@@ -1209,6 +1208,7 @@ Faults in the test and film tools, not in the game.
 
 *Round 22, what the last reads could not see*
 
+- **R22-2** (B) A player who stands still at the elephant's warning is charged and tossed all the same: its "rush that stops short" stops inside its own charging distance
 - **R22-5** (B) A shovel digs Deep Soil no faster than a bare hand, and Deep Soil lies 5 to 7 blocks thick under all the grass and dirt of the overworld
 - **R22-6** (B) By the river, fallen fig trunks, fallen palm stems and dead fronds hang in the air where the ground steps down
 - **R22-21** (C) A grown crocodile still eats a young crocodile the player has named or has on a lead
