@@ -798,7 +798,7 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, D
 
     /**
      * How near it lets this come before it notices it (blocks; 0: never): a lion 32 (one creeping crouched
-     * only as {@link LionAmbush#seenWithin} says), a cheetah the same (stalking 18), a crocodile out of the water or with its eyes up 10, a python 6, a player 16 (crouching 6, sprinting 24).
+     * only as {@link LionAmbush#seenWithin} says), a cheetah the same (creeping by {@link CheetahHunt#seenWithin}), a crocodile out of the water or with its eyes up 10, a python 6, a player 16 (crouching 6, sprinting 24).
      * Spectators and the invisible are never seen.
      */
     double noticeReach(Entity e) {
@@ -815,7 +815,7 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, D
             return lion.crouching() ? LionAmbush.seenWithin(this, lion) : 32.0;
         }
         if (e instanceof CheetahEntity cheetah) {
-            return cheetah.stalking() ? 18.0 : 32.0;
+            return cheetah.stalking() ? CheetahHunt.seenWithin(this, cheetah) : 32.0;
         }
         if (e instanceof CrocodileEntity) {
             return 10.0;

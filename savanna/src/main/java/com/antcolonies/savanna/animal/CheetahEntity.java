@@ -467,6 +467,7 @@ public class CheetahEntity extends PathfinderMob implements GeoEntity, Duets.Dan
             stride = tickCount - movedTick > WALK_HOLD ? moved : stride + (moved - stride) * 0.5;
             movedTick = tickCount;
         }
+        creptFor = stalking() && tickCount - movedTick < 3 ? creptFor + 1 : 0;
         if (level().isClientSide) {
             attention.tick(this);
             return;
@@ -500,6 +501,13 @@ public class CheetahEntity extends PathfinderMob implements GeoEntity, Duets.Dan
     /** How fast it moved lately (blocks a tick, eased). */
     public double stride() {
         return stride;
+    }
+
+    private int creptFor;
+
+    /** For how long it has crept on without a stop (ticks; 0: it lies still, or is not creeping). */
+    int creptFor() {
+        return creptFor;
     }
 
     /** Its drawn size (its size times its model's scale): its stride's yardstick, and the duets'. */

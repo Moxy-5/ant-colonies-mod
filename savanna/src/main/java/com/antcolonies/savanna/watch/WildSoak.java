@@ -391,6 +391,10 @@ public final class WildSoak {
                 return;
             }
         }
+        if (!e.level().getEntitiesOfClass(RockPythonEntity.class, e.getBoundingBox().inflate(6.0), y -> y.duet().on()).isEmpty()) {
+            gone(gone, null, "swallowed by a python");
+            return;
+        }
         Entity by = gone.getLastHurtByMob();
         gone(gone, null, "vanished" + (by == null ? "" : ", last hurt by " + WildTally.name(by)));
     }

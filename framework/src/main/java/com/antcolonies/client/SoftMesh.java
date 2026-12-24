@@ -11,6 +11,7 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 
+import com.antcolonies.entity.body.BodyPlans;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
@@ -35,6 +36,11 @@ import software.bernie.geckolib.cache.object.GeoVertex;
  * for every box, so neighbouring slices share their corners and only a few shares have to be worked out a frame: one matrix a
  * share, then each corner by its share's matrix. Faces buried in the bone's other boxes are left out slice by slice, and slices
  * turned away from the eye too, judged by where their bent corners really lie.
+ *
+ * <p><b>What rides on the back</b> (2026-12-24, {@link BodyPlans.Soft#rides}): a bone that hangs on one of the back's bones and
+ * whose boxes stand along it over a joint (a mane's tufts, a crest) would tear off the bent back, all of them being stiff on one
+ * bone. Each of its boxes keeps its shape and is carried whole by the share of the spot it is rooted in (the middle of its foot, the
+ * offline {@code SoftBody.riding}); all its faces are kept, as the boxes move against each other.
  */
 final class SoftMesh {
     /** How many slices a joint's blend is cut into: 0.4 model pixels each for the badger's 1.2 either side (the offline tool's). */
@@ -53,6 +59,9 @@ final class SoftMesh {
         }
     }
 
+    /** The bone itself when it only rides on the back ({@link BodyPlans.Soft#rides}), else null. */
+    @Nullable
+    private final GeoBone rider;
     private final List<Joint> joints;
     /** Each share's joint (an index into {@link #joints}) and how much of the child's turn it takes; share 0 is the bone's own place. */
     private final int[] joint;
@@ -64,7 +73,8 @@ final class SoftMesh {
     private final int[] faces;
     private final float[] paint;
 
-    private SoftMesh(List<Joint> joints, int[] joint, float[] part, float[] corners, int[] shares, int[] faces, float[] paint) {
+    private SoftMesh(@Nullable GeoBone rider, List<Joint> joints, int[] joint, float[] part, float[] corners, int[] shares, int[] faces, float[] paint) {
+        this.rider = rider;
         this.joints = joints;
         this.joint = joint;
         this.part = part;
@@ -110,12 +120,22 @@ final class SoftMesh {
 
     /** The bone made ready with its soft joints, or null when it has none ({@link BoneMesh} then draws it firm). */
     @Nullable
-    static SoftMesh of(GeoBone bone, Map<String, Float> soft) {
-        List<Joint> joints = soft.isEmpty() ? List.of() : jointsOf(bone, soft);
+    static SoftMesh of(GeoBone bone, BodyPlans.Soft soft) {
+        boolean rides = bone.getParent() != null && bone.getParent().getName().equals(soft.rides().get(bone.getName()));
+        List<Joint> joints = soft.isEmpty() ? List.of() : jointsOf(rides ? bone.getParent() : bone, soft.joints());
         if (joints.isEmpty()) {
             return null;
         }
-        List<float[]> cut = BoneMesh.faces(bone, face -> slices(face, joints));
+        List<float[]> cut = new ArrayList<>();
+        List<Float> roots = new ArrayList<>();              // (riding: where along the body each face's box is rooted)
+        if (rides) {
+            for (BoneMesh.Loose box : BoneMesh.looseBoxes(bone)) {
+                box.faces().forEach(f -> roots.add(box.root().z()));
+                cut.addAll(box.faces());
+            }
+        } else {
+            cut = BoneMesh.faces(bone, face -> slices(face, joints));
+        }
         List<Integer> joint = new ArrayList<>(List.of(0));
         List<Float> part = new ArrayList<>(List.of(1.0F));
         int[] faces = new int[cut.size() * FACE];
@@ -127,7 +147,8 @@ final class SoftMesh {
             System.arraycopy(face, 0, paint, i * PAINT, 3);
             for (int c = 0; c < 4; c++) {
                 int from = 4 + c * 5;
-                faces[i * FACE + 1 + c] = known.computeIfAbsent(List.of(face[from], face[from + 1], face[from + 2]), k -> known.size());
+                float share = share(rides ? roots.get(i) : face[from + 2], joints, joint, part);
+                faces[i * FACE + 1 + c] = known.computeIfAbsent(List.of(face[from], face[from + 1], face[from + 2], share), k -> known.size());
                 System.arraycopy(face, from + 3, paint, i * PAINT + 3 + c * 2, 2);
             }
         }
@@ -138,7 +159,7 @@ final class SoftMesh {
             for (int k = 0; k < 3; k++) {
                 corners[at * 3 + k] = corner.get(k);
             }
-            shares[at++] = share(corner.get(2), joints, joint, part);
+            shares[at++] = (int) (float) corner.get(3);
         }
         int[] js = new int[joint.size()];
         float[] ps = new float[js.length];
@@ -146,7 +167,7 @@ final class SoftMesh {
             js[i] = joint.get(i);
             ps[i] = part.get(i);
         }
-        return new SoftMesh(joints, js, ps, corners, shares, faces, paint);
+        return new SoftMesh(rides ? bone : null, joints, js, ps, corners, shares, faces, paint);
     }
 
     /** The share a corner this far along the body moves by (made if it is a new one). */
@@ -257,6 +278,10 @@ final class SoftMesh {
             places = new float[part.length * SHARE];
         }
         keep(0, pose.pose(), pose.normal());
+        if (rider != null) {
+            ride(pose);
+            return;
+        }
         for (int j = 0; j < joints.size(); j++) {
             Joint jt = joints.get(j);
             GeoBone c = jt.child();
@@ -283,6 +308,46 @@ final class SoftMesh {
                 }
             }
         }
+    }
+
+    private static final Matrix4f OF_RIDER = new Matrix4f(), OF_JOINT = new Matrix4f(), PLACE = new Matrix4f();
+    private static final Matrix3f TURN = new Matrix3f();
+    private static final Quaternionf RIDER_TURN = new Quaternionf(), RIDER_BACK = new Quaternionf(), PART = new Quaternionf();
+
+    /**
+     * Every share's matrices for a bone that rides on its parent, the host: its boxes are where it puts them on the host, and that is
+     * carried by the share of the joint's own turn ({@code pose} is the rider's: back to the host's, and past a joint that is the
+     * host's own back to the bone the host hangs from).
+     */
+    private void ride(PoseStack.Pose pose) {
+        RIDER_TURN.rotationZYX(rider.getRotZ(), rider.getRotY(), rider.getRotX()).conjugate(RIDER_BACK);
+        local(rider, 1.0F, RIDER_TURN, OF_RIDER);
+        for (int j = 0; j < joints.size(); j++) {
+            GeoBone c = joints.get(j).child();
+            boolean mine = joints.get(j).mine();
+            OWN.rotationZYX(c.getRotZ(), c.getRotY(), c.getRotX()).conjugate(BACK);
+            BASE.set(pose.pose()).mul(OF_RIDER.invert(PLACE));
+            TURN_BASE.set(pose.normal()).rotate(RIDER_BACK);
+            if (mine) {
+                BASE.mul(local(c, 1.0F, OWN, OF_JOINT).invert());
+                TURN_BASE.rotate(BACK);
+            }
+            for (int s = 1; s < part.length; s++) {
+                if (joint[s] == j) {
+                    PART.identity().slerp(OWN, part[s]);
+                    PLACE.set(BASE).mul(local(c, part[s], PART, OF_JOINT)).mul(OF_RIDER);
+                    keep(s, PLACE, TURN.set(TURN_BASE).rotate(PART).rotate(RIDER_TURN));
+                }
+            }
+        }
+    }
+
+    /** A bone's own move, turn (given) and scale about its pivot, this share of the move and the scale: GeckoLib's own steps for a bone. */
+    private static Matrix4f local(GeoBone b, float w, Quaternionf turn, Matrix4f to) {
+        float px = b.getPivotX() / 16.0F, py = b.getPivotY() / 16.0F, pz = b.getPivotZ() / 16.0F;
+        return to.translation(px - b.getPosX() / 16.0F * w, py + b.getPosY() / 16.0F * w, pz + b.getPosZ() / 16.0F * w).rotate(turn)
+                .scale(1.0F + (b.getScaleX() - 1.0F) * w, 1.0F + (b.getScaleY() - 1.0F) * w, 1.0F + (b.getScaleZ() - 1.0F) * w)
+                .translate(-px, -py, -pz);
     }
 
     /** A share's matrices: {@link #BASE}, moved by m, turned by the angle about the axis, scaled, and back from the pivot p. */

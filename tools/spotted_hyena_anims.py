@@ -29,6 +29,10 @@ from model_parts import (  # noqa: E402
 from motion_kit import ease, stride, two_bone  # noqa: E402
 import spotted_hyena_hunt  # noqa: E402
 import spotted_hyena_tug  # noqa: E402
+import spotted_hyena_idle  # noqa: E402
+import spotted_hyena_meet  # noqa: E402
+import spotted_hyena_cub  # noqa: E402
+import spotted_hyena_cub_pairs  # noqa: E402
 import spotted_hyena_models  # noqa: E402
 
 
@@ -577,7 +581,7 @@ def _sit_pose(rig, a, t=0.0, loop_scan=False):
     return pose
 
 
-def _rest_pose(rig, a, t=0.0, loop_breath=False):
+def _rest_pose(rig, a, t=0.0, loop_breath=False, add=None):
     """Midday Deadwood Flats shade sphinx rest (all 4 legs tucked smoothly on y = 0, calm breathing)."""
     a = ease(_clamp(a, 0.0, 1.0))
     br = math.sin(2.0 * math.pi * (t / 3.2)) if loop_breath else 0.0
@@ -592,6 +596,8 @@ def _rest_pose(rig, a, t=0.0, loop_breath=False):
     rig.set_face(pose, jaw=4.0 + max(0.0, br) * 4.5, ear_back=6.0 * a, ear_out=8.0 * a)
     rig.set_tail(pose, pitch0=24.0 * a, pitch1=20.0 * a, pitch2=14.0 * a, sway0=24.0 * a, sway1=18.0 * a)
 
+    if add:                                            # (what she does besides, before her legs are told: cub_climb)
+        add(pose)
     # Pure IK sphinx tuck: forepaws reach calmly forward on ground, hindpaws fold forward under flanks!
     targets = {}
     for tag in ("fl", "fr"):
@@ -839,6 +845,10 @@ def build_all_clips(raw_bones=None):
         "step_down_1000": _build_step_down(rig),
         **spotted_hyena_hunt.make(rig, GAIT_SPECS["sprint"], _bake_clip),
         **spotted_hyena_tug.make(rig, _bake_clip),
+        **spotted_hyena_idle.make(rig, _bake_clip),
+        **spotted_hyena_meet.make(rig, _bake_clip),
+        **spotted_hyena_cub.make(rig, _bake_clip),
+        **spotted_hyena_cub_pairs.make(rig, _bake_clip, lambda t, add=None: _rest_pose(rig, 1.0, t, loop_breath=True, add=add)),
     }
 
 
@@ -952,6 +962,11 @@ def export_all(draft=False):
     plan = build_body_plan(raw_bones)
     spotted_hyena_hunt.into_plan(plan, plan["checks"]["walks"])
     spotted_hyena_tug.into_plan(plan)
+    spotted_hyena_idle.into_plan(plan)
+    spotted_hyena_meet.into_plan(plan)
+    spotted_hyena_cub.into_plan(plan)
+    spotted_hyena_cub_pairs.into_plan(plan)
+    plan["soft"], plan["rides"] = dict(spotted_hyena_models.SOFT), dict(spotted_hyena_models.RIDES)
 
     bm = block_moves(
         clips, [1.0], lambda s: 16.0 / s,
@@ -970,6 +985,8 @@ def export_all(draft=False):
         "animations/entity/spotted_hyena_carcass.animation.json": carcass_data,
         "animations/entity/spotted_hyena_tug_leg.animation.json": animations(
             spotted_hyena_tug.make_leg(HyenaRig(raw_bones), _bake_clip)),
+        "animations/entity/spotted_hyena_stick.animation.json": animations(
+            spotted_hyena_cub_pairs.make_stick(HyenaRig(raw_bones), _bake_clip)),
         "body_plans/spotted_hyena.json": plan,
         "block_moves/spotted_hyena.json": bm,
     }, mod="savanna", faces=True, draft=draft)

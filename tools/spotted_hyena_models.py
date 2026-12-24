@@ -27,6 +27,12 @@ from model_parts import (  # noqa: E402
 
 MODEL_SCALE = 1.00
 S = 0.85          # Converts approved simulation units -> exact savanna block scale (1.46 H x 2.02 L blocks)
+BACK_TILT = 7.0   # degrees the back falls toward the tail
+BACK_FALL = math.tan(math.radians(BACK_TILT))
+# The back bends at these joints like a hose, and the mane bends with it (tools/soft_joints.py): the length each bend takes (px), and what rides on what
+SOFT = {"chest": 1.6, "hips": 2.4, "neck": 1.7}
+RIDES = {"mane_neck": "neck", "mane_chest": "chest", "mane_back": "hips"}
+BACK_Y = 17.16    # px, the back line over the model's middle (z = 0)
 TEXELS = 3.0      # Crisp 3 texels/px -> clean 512x256 / 512x512 solid RGB pixel-art atlas
 COAT_LOOKS = ("savuti", "ash", "cub")
 
@@ -37,6 +43,14 @@ WORKSHOP_PARTS = {
     "front_legs": ["leg_fl_1", "leg_fl_2", "leg_fl_paw", "leg_fr_1", "leg_fr_2", "leg_fr_paw"],
     "hind_legs":  ["leg_bl_1", "leg_bl_2", "leg_bl_paw", "leg_br_1", "leg_br_2", "leg_br_paw"],
 }
+
+
+ROOTED = 1.5      # px a tuft of the mane is rooted in the back
+
+
+def _WITHERS(z):
+    """How far the shoulders and the neck stand over the back line there (px)."""
+    return 0.75 * smooth((-2.0 - z) / 4.0)
 
 
 def _sbox(piv_world, local_center, size, part, rot_deg=(0.0, 0.0, 0.0)):
@@ -114,29 +128,34 @@ def build_bones():
         bones_map[name] = b
         return b
 
-    # 1. Root & Sloping Mid-Torso
+    # 1 to 3. The trunk: chest, waist and rump under one straight back line (24 December 2026: each box had a slope of its own, so the back and the
+    # belly went in steps, and sky showed under the mane). The back falls BACK_FALL px a px toward the tail; each box hangs from that line.
+    def trunk(owner, z, high, wide, long, part, drop=0.0, tilt=BACK_TILT):
+        """A box in px whose top lies on the back line (drop px under it) at its middle z."""
+        c = math.cos(math.radians(tilt))
+        y = BACK_Y - BACK_FALL * z - drop - high / 2 / c
+        q = piv[owner]
+        return _sbox(q, (0.0, (y - q[1]) / S, -(z - q[2]) / S), (wide / S, high / S, long / S), part, (-tilt, 0.0, 0.0))
+
     mk_bone("root", None, [])
     mk_bone("body", "root", [
-        _sbox(piv["body"], (0.0, 0.25, -0.4), (7.6, 7.2, 8.8), "flank", (-6.0, 0.0, 0.0)),
-        _sbox(piv["body"], (0.0, -2.80, -1.2), (6.16, 1.2, 6.96), "belly", (-3.0, 0.0, 0.0)),
+        trunk("body", 0.80, 6.05, 6.85, 7.60, "flank", drop=0.04),                # (each a hair under the one before it: two tops in one plane flicker)
+        trunk("body", 0.65, 1.50, 6.72, 7.90, "flank", drop=5.24, tilt=-2.0),     # the belly line, level where the boxes above it slant
     ])
-
-    # 2. High Athletic Chest & Shoulders
     mk_bone("chest", "body", [
-        _sbox(piv["chest"], (0.0, 0.4, 0.4), (8.4, 8.4, 8.4), "shoulder", (-6.0, 0.0, 0.0)),
-        _sbox(piv["chest"], (0.0, 4.3, 0.0), (6.56, 1.5, 7.56), "shoulder", (-10.0, 0.0, 0.0)),
-        _sbox(piv["chest"], (0.0, -3.3, 1.0), (6.56, 1.4, 5.96), "belly", (-3.0, 0.0, 0.0)),
+        trunk("chest", -4.35, 6.70, 6.92, 7.20, "shoulder"),
+        trunk("chest", -4.75, 1.20, 6.86, 6.30, "shoulder", drop=-0.42, tilt=14.0),   # the withers, run out into the back
+        trunk("chest", -4.25, 1.50, 6.80, 6.60, "shoulder", drop=5.92, tilt=0.5),     # the breast, level too
     ])
-
-    # 3. Compact Tapered Rump / Hips
     mk_bone("hips", "body", [
-        _sbox(piv["hips"], (0.0, 0.4, -0.8), (7.0, 6.8, 8.2), "flank", (-11.0, 0.0, 0.0)),
-        _sbox(piv["hips"], (0.0, -0.2, -4.3), (5.76, 5.2, 3.0), "flank", (-18.0, 0.0, 0.0)),
+        trunk("hips", 6.05, 5.50, 6.78, 7.10, "flank", drop=0.08),
+        trunk("hips", 9.20, 4.42, 5.10, 2.55, "flank", drop=0.55, tilt=16.0),
     ])
 
     # 4. Forward-Projecting Muscular Neck
     mk_bone("neck", "chest", [
         _sbox(piv["neck"], (0.0, 0.9, 2.2), (5.8, 6.0, 7.6), "neck", (-16.0, 0.0, 0.0)),
+        _sbox(piv["neck"], (0.0, 0.45, 0.9), (7.0, 6.6, 3.3), "neck", (-14.0, 0.0, 0.0)),      # its thick base, between the neck's width and the chest's
         _sbox(piv["neck"], (0.0, -1.8, 2.5), (4.86, 1.5, 5.36), "neck", (-8.0, 0.0, 0.0)),
     ])
 
@@ -150,7 +169,7 @@ def build_bones():
         _sbox(piv["head"], (0.0, 0.15, 7.34), (2.5, 1.55, 0.94), "nose"),
         # Deep crimson upper palate & inner throat cavity (zero gaps when roaring!)
         _sbox(piv["head"], (0.0, -1.45, 3.80), (2.88, 0.94, 3.36), "mouth"),
-        _sbox(piv["head"], (0.0, -1.65, 2.16), (2.98, 1.88, 2.34), "mouth"),
+        _sbox(piv["head"], (0.0, -1.65, 2.81), (2.98, 1.88, 1.06), "mouth"),     # (ends where the jaw does: behind it, it showed red under a shut mouth)
         # Crisp white upper canine fangs + incisors + premolars
         _sbox(piv["head"], (1.16, -2.25, 6.10), (0.50, 1.18, 0.50), "fang", (5.0, 0.0, 0.0)),
         _sbox(piv["head"], (-1.16, -2.25, 6.10), (0.50, 1.18, 0.50), "fang", (5.0, 0.0, 0.0)),
@@ -181,29 +200,41 @@ def build_bones():
             _sbox(piv[f"ear_{tag}"], (sx * 1.66, 1.65, 0.10), (0.54, 2.38, 0.82), "ear_rim", (6.0, sx * 14.0, -sx * 12.0)),
         ])
 
-    # 8. Continuous 11-Tuft Backward-Swept Spiky Dorsal Mane (each tuft slightly varied width for 0 clashes!)
+    # 8. The mane: 11 tufts swept back, each rooted in the back, slightly varied in width (0 clashes)
+    def tuft(owner, z, tip, wide, long, lean, under=0.0):
+        """A tuft whose root sits ROOTED px under the back line at z and whose blunt tip stands tip px over it (px along its own lean). It reaches
+        under px farther back, inside the next one: where the back bends down hard, there is fur behind the fur, not sky."""
+        k = math.radians(lean)
+        top = BACK_Y - BACK_FALL * z + _WITHERS(z)
+        high = tip + ROOTED
+        mid = (tip - ROOTED) / 2
+        q = piv[owner]
+        y, zz = top + mid * math.cos(k) - under / 2 * math.sin(k), z + mid * math.sin(k) + under / 2 * math.cos(k)
+        long += under
+        return _sbox(q, (0.0, (y - q[1]) / S, -(zz - q[2]) / S), (wide / S, high / S, long / S), "mane", (-lean, 0.0, 0.0))
+
     mk_bone("mane_neck", "neck", [
-        _sbox(piv["mane_neck"], (0.0, 1.4,  2.2), (2.00, 2.8, 2.3), "mane", (-26.0, 0.0, 0.0)),
-        _sbox(piv["mane_neck"], (0.0, 2.0,  0.1), (2.18, 3.4, 2.5), "mane", (-28.0, 0.0, 0.0)),
-        _sbox(piv["mane_neck"], (0.0, 2.3, -2.0), (2.30, 3.8, 2.7), "mane", (-30.0, 0.0, 0.0)),
+        tuft("mane_neck", -10.35, 1.85, 1.700, 1.955, 26.0, under=1.6),
+        tuft("mane_neck", -8.75, 2.35, 1.853, 2.125, 28.0, under=1.8),
+        tuft("mane_neck", -7.05, 2.75, 1.955, 2.295, 30.0, under=1.8),
     ])
     mk_bone("mane_chest", "chest", [
-        _sbox(piv["mane_chest"], (0.0, 1.8,  2.2), (2.38, 4.1, 2.7), "mane", (-30.0, 0.0, 0.0)),
-        _sbox(piv["mane_chest"], (0.0, 1.7, -0.1), (2.42, 4.1, 2.8), "mane", (-32.0, 0.0, 0.0)),
-        _sbox(piv["mane_chest"], (0.0, 1.3, -2.4), (2.32, 3.8, 2.8), "mane", (-34.0, 0.0, 0.0)),
-        _sbox(piv["mane_chest"], (0.0, 0.8, -4.7), (2.20, 3.5, 2.7), "mane", (-36.0, 0.0, 0.0)),
+        tuft("mane_chest", -5.45, 3.00, 2.023, 2.295, 30.0, under=1.2),
+        tuft("mane_chest", -3.75, 3.05, 2.057, 2.380, 32.0, under=0.8),
+        tuft("mane_chest", -1.95, 2.90, 1.972, 2.380, 34.0, under=0.6),
+        tuft("mane_chest", -0.10, 2.65, 1.870, 2.295, 36.0, under=1.0),
     ])
     mk_bone("mane_back", "hips", [
-        _sbox(piv["mane_back"], (0.0, 1.7,  2.6), (2.10, 3.3, 2.6), "mane", (-36.0, 0.0, 0.0)),
-        _sbox(piv["mane_back"], (0.0, 1.3,  0.3), (1.98, 3.0, 2.5), "mane", (-38.0, 0.0, 0.0)),
-        _sbox(piv["mane_back"], (0.0, 0.7, -1.9), (1.80, 2.6, 2.4), "mane", (-40.0, 0.0, 0.0)),
-        _sbox(piv["mane_back"], (0.0, 0.1, -4.0), (1.60, 2.1, 2.2), "mane", (-42.0, 0.0, 0.0)),
+        tuft("mane_back", 1.70, 2.35, 1.785, 2.210, 36.0, under=1.0),
+        tuft("mane_back", 3.55, 2.00, 1.683, 2.125, 38.0, under=0.8),
+        tuft("mane_back", 5.35, 1.60, 1.530, 2.040, 40.0, under=0.8),
+        tuft("mane_back", 7.05, 1.15, 1.360, 1.870, 42.0),
     ])
 
     # 9. Slender Bushy 3-Segment Drooping Tail (ginger base -> dark charcoal brush tip)
     mk_bone("tail_1", "hips", [
         _sbox(piv["tail_1"], (0.0, -1.8, -0.95), (2.50, 4.5, 2.50), "tail_base", (26.0, 0.0, 0.0)),
-        _sbox(piv["tail_1"], (0.0, -0.5, -0.40), (1.96, 2.5, 1.96), "mane",      (22.0, 0.0, 0.0)),
+        _sbox(piv["tail_1"], (0.0, -0.8, -0.12), (1.96, 1.9, 1.96), "mane",      (22.0, 0.0, 0.0)),
     ])
     mk_bone("tail_2", "tail_1", [
         _sbox(piv["tail_2"], (0.0, -1.8, -0.70), (2.60, 4.4, 2.60), "tail_mid", (18.0, 0.0, 0.0)),

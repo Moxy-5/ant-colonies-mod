@@ -76,15 +76,21 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * ({@link #DUETS}, {@link SpottedHyenaTug}). Its stomach ({@link Hunger}) empties by the hour, and with nothing dead to smell a
  * clan runs down an impala ({@link SpottedHyenaHunt}), or, hungry, goes out to find one ({@link SpottedHyenaSearch}). The rest of its nights and days: {@link SpottedHyenaGoals}.
  */
-public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasLife, Duets.Dancer, com.antcolonies.debug.FilmFacts {
+public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasLife, IdleMoments.Idler<SpottedHyenaEntity>, com.antcolonies.debug.FilmFacts {
     /** What it is doing (synced). Calm is standing, or on the move. */
     public static final byte CALM = 0, SIT_DOWN = 1, SIT = 2, SIT_UP = 3, REST_DOWN = 4, REST = 5, REST_UP = 6, DRINK = 7,
             BITE = 8, SNIFF = 9, LAUGH = 10, BRISTLE = 11, FEED = 12, CRUNCH = 13, HURT = 14, RUN_BITE = 15;
+    /** Its idle moments that it has alone ({@link SpottedHyenaMoments}). */
+    public static final byte SCRATCH_EAR = 16, YAWN_STRETCH = 17, ROLL_BACK = 18, CUB_SHY = 19, CUB_DOZE = 20, CUB_WHOOP = 21, CUB_STICK = 22;
     /** Each doing's clip, by its number (calm: standing, {@code idle}). */
     static final String[] DOING_CLIPS = {"idle", "sit_down", "sit", "sit_up", "rest_down", "rest", "rest_up", "drink", "bite",
-            "sniff", "laugh", "threat_bristle", "feed", "bone_crunch", "hurt", "run_bite"};
+            "sniff", "laugh", "threat_bristle", "feed", "bone_crunch", "hurt", "run_bite",
+            "scratch_ear", "yawn_stretch", "roll_back", "cub_shy", "cub_doze", "cub_whoop", "cub_stick"};
     /** The clips' beats (clip ticks, Neon's card): the voice, the jaws' snap, a bone's crack, the tear of meat; and two loops' lengths. */
     static final int LAUGH_AT = 1, GROWL_AT = 1, BARK_AT = 3, SNAP_AT = 6, CRACK_AT = 3, TEAR_AT = 18, FEED_LOOP = 48, CRUNCH_LOOP = 32;
+
+    /** The stick in a cub's mouth ({@link #stick}): none, one to play with, or the longer one two pull at. */
+    public static final byte NO_STICK = 0, STICK = 1, LONG_STICK = 2;
 
     /** Its two grown coats (synced, saved): sandy ochre, and about one in three pale ash. A cub wears the dark cub's. */
     public static final byte COAT_OCHRE = 0, COAT_ASH = 1;
@@ -133,7 +139,10 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
     /** Whether it holds a leg bone in its jaws, on its way to fight over it (synced, never saved). */
     private static final EntityDataAccessor<Boolean> DATA_LEG = SynchedEntityData.defineId(SpottedHyenaEntity.class, EntityDataSerializers.BOOLEAN);
 
-    /** Its duets: the tug of war over a leg of meat ({@code docs/plans/hyena-hunting-clips.md}). */
+    /** The stick a cub plays with, in its mouth (synced, never saved). */
+    private static final EntityDataAccessor<Byte> DATA_STICK = SynchedEntityData.defineId(SpottedHyenaEntity.class, EntityDataSerializers.BYTE);
+
+    /** Its duets: the tug of war over a leg of meat ({@code docs/plans/hyena-hunting-clips.md}), and its idle moments with another. */
     public static final Duets DUETS = Duets.of(SpottedHyenaEntity.class, SavannaMod.MODID, "spotted_hyena");
 
     /** Its block moves (Neon's {@code step_up} and {@code step_down}, at a walk). */
@@ -163,6 +172,8 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
     /** The tug of war it is in, from the walk to its place on (both hold the same one), or null. */
     @Nullable
     SpottedHyenaTug tug;
+    /** The small things it does by chance while nothing is the matter. */
+    final SpottedHyenaMoments moments = new SpottedHyenaMoments(this);
     /** The hunt it runs in with its clan, or null; and the world's time before which its clan starts no other. */
     @Nullable
     SpottedHyenaHunt hunt;
@@ -260,6 +271,7 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
         MoveRider.define(builder, DATA_MOVE);
         Duets.Player.define(builder, DATA_DUET);
         builder.define(DATA_LEG, false);
+        builder.define(DATA_STICK, NO_STICK);
     }
 
     @Override
@@ -274,6 +286,66 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
 
     void holdLeg(boolean holds) {
         entityData.set(DATA_LEG, holds);
+    }
+
+    /** The stick in its mouth (its renderer draws it), 0: none. */
+    public byte stick() {
+        return entityData.get(DATA_STICK);
+    }
+
+    void holdStick(byte stick) {
+        entityData.set(DATA_STICK, stick);
+    }
+
+    // --- its idle moments ({@link IdleMoments}) -------------------------------------------------------------------------
+
+    @Override
+    public IdleMoments<SpottedHyenaEntity> idles() {
+        return moments.idles;
+    }
+
+    @Override
+    public boolean atEase() {
+        return isAlive() && free() && !frightened() && rival == null && foe == null && food == null && hunt == null && tug == null && !leader().out
+                && hurtTime == 0 && !isInWater() && !isPassenger();
+    }
+
+    @Override
+    public boolean toFeet() {
+        return onFeet();
+    }
+
+    @Override
+    public void act(String clip) {
+        setDoing(doingOf(clip));
+    }
+
+    @Override
+    public boolean acts(String clip) {
+        return doing() == doingOf(clip) && !playedOut();
+    }
+
+    /** (Lying down, or yelping, it goes on with that.) */
+    @Override
+    public void stopActing() {
+        if (doing() >= SCRATCH_EAR || doing() == SNIFF || doing() == CRUNCH) {
+            setDoing(CALM);
+        }
+    }
+
+    @Override
+    public double stroll(boolean far) {
+        return speedFor(far ? TROT_PACE : WALK_PACE);
+    }
+
+    @Override
+    public IdleMoments.Before before(String moment, int ticks) {
+        return moments.before(moment, ticks);
+    }
+
+    @Override
+    public boolean after(String moment, int ticks) {
+        return moments.after(ticks);
     }
 
     /** What it was fighting over it lets go of (both do), if it was. */
@@ -705,11 +777,15 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
         }
         if (!isAlive()) {
             letGo();
+            moments.tick();                                  // (no stick stays in a dead one's mouth)
             return;
         }
         voice();
-        if (duet.on()) {
+        moments.tick();
+        if (tug != null) {
             SpottedHyenaTug.sounds(this);
+        } else if (duet.on()) {
+            SpottedHyenaMoments.sounds(this);
         }
         if (led) {
             return;
@@ -766,10 +842,10 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
         return distanceToClosestPlayer > KEEP_NEAR * KEEP_NEAR && !hasCustomName() && !led && hunt == null && food == null && !leader().out;
     }
 
-    /** Lying, sitting or in a duet, nothing pushes it about. */
+    /** Lying, sitting, in a duet or an idle moment, nothing pushes it about. */
     @Override
     public boolean isPushable() {
-        return !down() && !placement.placed() && super.isPushable();
+        return !down() && !placement.placed() && doing() < SCRATCH_EAR && super.isPushable();
     }
 
     @Override
@@ -899,6 +975,7 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
         out.put("food", food == null ? "" : String.format("%d bites at %.1f", food.bitesLeft(), distanceTo(food)));
         out.put("move", rider.clip());
         out.put("duet", duet.clip());
+        out.put("moment", moments.idles.name());
         out.put("hunt", hunt == null ? "" : String.format("an impala at %.1f", distanceTo(hunt.prey)));
         out.put("hunger", hunger.about(level().getGameTime()));
     }
@@ -906,6 +983,20 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
     /** For game tests: whether it is in a tug of war (from the walk to its place on). */
     public boolean inTugForTests() {
         return tug != null;
+    }
+
+    /** For game tests: the clip of what it does, and how long an idle moment's lasts (ticks). */
+    public String doingClip() {
+        return DOING_CLIPS[doing()];
+    }
+
+    public int momentTicks(String moment) {
+        return clips().ticks(moment);
+    }
+
+    /** For game tests: whether it is in an idle moment (from the walk to it to the end of its stick). */
+    public boolean inMomentForTests() {
+        return moments.idles.on();
     }
 
     /** For game tests: whether it runs in a hunt. */
@@ -938,7 +1029,7 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
         return "doing " + DOING_CLIPS[doing()] + (isCub() ? ", a cub" : "") + ", " + strength() + " together, fright "
                 + (frightened() ? fright.getName().getString() : "-") + ", rival " + (rival == null ? "-" : rival.getName().getString())
                 + ", food " + (food == null ? "-" : String.format("%.1f off", distanceTo(food))) + ", " + hunger.about(level().getGameTime()) + (out ? ", leads them out" : "")
-                + ", duet " + duet.clip() + (tug == null ? "" : ", in a tug of war")
+                + ", moment " + (moments.idles.on() ? moments.idles.name() : "-") + ", duet " + duet.clip() + (tug == null ? "" : ", in a tug of war")
                 + ", hunt " + (hunt == null ? "-" : String.format("%.1f off", distanceTo(hunt.prey)))
                 + ", rest time " + restTime() + ", at " + blockPosition();
     }

@@ -17,12 +17,17 @@ duets are Neon's (`docs/handoff/cheetah.md`). Code: `animal/CheetahEntity` (body
   one from an egg or `/summon` hungry.
 - **Day.** Midday it lies in shade within 20 blocks, at night it sleeps where it is (unless hungry). Else it wanders, sits on
   high ground looking out, and drinks once a day at water within 16 blocks.
-- **The hunt.** It sees impala 48 blocks off, trots up to 40, then creeps low, freezing while its prey stands head up and
-  facing it, or while a herd that has seen it from afar still looks. Prey with its head down it takes from the stalk; else it bursts out
-  from 8 blocks, or when noticed within 22. The sprint builds from 4.5 to 8.3 blocks a second over 3 seconds and lasts 10; an
-  impala gallops at 7.8 and twists away. Spent, it brakes, lies panting 30 seconds, and hunts again after about 3 minutes.
-- **One hunt in three works** (measured 23 December 2026 on real gold plains, two seeds, lions and all, a fresh hungry
-  cheetah put down 36 to 60 blocks from a herd each time): 78 of 231. Four in five of the lost ones are sprints run out.
+- **The hunt.** It sees impala 48 blocks off, trots up to 40, then creeps low. While any head near is up and turned to it, it
+  freezes, and inches on between looks as the lioness does (35 ticks flat, 17 of creeping). Prey with its head down it takes
+  from the stalk; else it bursts out from 10 blocks. Seen from further off it does not run: it lies flat till they have lost it.
+  A herd that runs already (from something else) it goes for within 13. The sprint builds from 4.5 to 8.3 blocks a second over
+  3 seconds and lasts 10; an impala gallops at 7.8 and twists away. Spent, it brakes, lies panting 30 seconds, and hunts
+  again after about 3 minutes.
+- **How many work.** The aim is about four in ten. Real ones: about one chase in four in Botswana, where they eat mostly impala
+  (Hubel and others 2016), about half on Thomson's gazelles in the Serengeti (Schaller 1968).
+  Before 24 December 2026 it ran the moment one head turned to it, 15 to 21 blocks off, and it gains only some 5 blocks in a sprint:
+  a third of the staged hunts worked, one in eight of the wild ones. Since: 22 of 66 wild ones (six worlds, four game days each), about
+  one kill a day for each cheetah; begun from 10 blocks with nobody looking, half of them work.
 - **Why its wild hunts used to fail** (none of about 20 worked): it began to creep at 32 blocks, exactly where a herd notices
   one walking upright, and gave up at once if seen beyond 22 ("seen too soon"); prey one step into a puddle counted as "off";
   prey was seen in a square 48 out, so a corner of it was already past the 48 at which it gave up; and one failed bit of route was "no
@@ -34,8 +39,8 @@ duets are Neon's (`docs/handoff/cheetah.md`). Code: `animal/CheetahEntity` (body
   cheetah lies panting beside it 15 seconds, then lies down at the rump and eats 8 bites, 40 to 50 seconds; the rest is left for others.
 - **Fears.** Grown lions within 16 blocks, a grown hyena within 6 (it leaves its carcass to one), a player walking within 7 (crouching 3; one who keeps still is minded no more),
   and whoever hurts it. It runs, never fights, and may come back to its meal.
-- **The impala's side.** It notices a cheetah in the open at 32 blocks and runs at 14; one creeping up, at 18 and 5 (2 with
-  its own head down); one chasing, at 24. The whole herd explodes as for a lion.
+- **The impala's side.** It notices a cheetah in the open at 32 blocks and runs at 14; one creeping up, at 16 (only with its
+  head up and turned to it, and only while the cheetah moves; else at 4), and runs at 5 (2 with its own head down); one chasing, at 24. The whole herd explodes as for a lion.
 
 ## The herds
 
