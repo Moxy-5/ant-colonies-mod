@@ -167,6 +167,7 @@ final class VultureGoals {
             v.playSound(SoundEvents.PARROT_EAT, 0.5F, 0.5F);
             if (++v.ate >= VultureEntity.MEAL) {
                 v.ate = 0;
+                com.antcolonies.savanna.watch.WildTally.note(v, "has eaten its fill");
                 v.hungryAt = v.level().getGameTime() + VultureEntity.FULL_TICKS;
             }
         }

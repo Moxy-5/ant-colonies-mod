@@ -302,6 +302,9 @@ final class VultureFlight {
             if (overSince >= 0 && v.level().getGameTime() >= overSince + WAIT + rank * WAIT_MORE && v.tickCount >= v.waryUntil
                     && flat(r.position()) < RING + 20.0 && v.threat(r.position()) == null) {
                 comeDown(beside(r), true);
+                if (phase == Phase.COMING_DOWN) {
+                    com.antcolonies.savanna.watch.WildTally.note(v, "comes down to a carcass");
+                }
             }
             return;                                          // (else it circles on over it, waiting its turn)
         }
