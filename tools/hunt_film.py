@@ -52,6 +52,32 @@ def of_clip(animal, clip, path=lambda t: (0.0, 0.0, 0.0), look=None, size=1.0, s
     return Actor(a.model_name, boxes_at, look)
 
 
+class Prop(Actor):
+    """Plain coloured boxes beside the animals (a stick, a tuft of grass): corners_at(t) -> [eight corners of a box, ...], the corner k at the low or
+    high x, y, z by its bits 4, 2, 1; colour (r, g, b), its faces shaded a little by place."""
+
+    def __init__(self, corners_at, colour, size=1.0):
+        self.corners_at, self.colour, self.size = corners_at, colour, size
+        self.count = len(corners_at(0.0))
+
+    def boxes_at(self, t):
+        return on_stage([('prop', cs, None) for cs in self.corners_at(t)], 0.0, 0.0, 0.0, self.size)
+
+    def shape(self):
+        import io
+        from PIL import Image
+        im = Image.new('RGB', (4, 4))
+        for x in range(4):
+            for y in range(4):
+                k = (1.0, .86, .94, .8)[(x + 2 * y) % 4]
+                im.putpixel((x, y), tuple(round(c * k) for c in self.colour))
+        f = io.BytesIO()
+        im.save(f, 'PNG')
+        quads = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+        faces = [[[k, u, v] for k, (u, v) in zip(q, ((0, 0), (1, 0), (1, 1), (0, 1)))] for q in quads]
+        return {'cubes': [faces] * self.count, 'tex': 'data:image/png;base64,' + base64.b64encode(f.getvalue()).decode()}
+
+
 def on_stage(boxes, x, z, yaw, size=1.0):
     return [(b, [mk.stage_to_world((x, z), yaw, p, size) for p in cs], c) for b, cs, c in boxes]
 
@@ -126,7 +152,7 @@ def _page(actors, times, w, h, black, follow, fov):
         c = [(min(p[i] for p in ps) + max(p[i] for p in ps)) / 2 for i in range(3)]
         at = [c] * len(mid)
     data = {'black': black, 'fov': fov, 'at': at,
-            'actors': [{**_shape(a.model, a.look), 'at': p} for a, p in zip(actors, packed)]}
+            'actors': [{**(a.shape() if isinstance(a, Prop) else _shape(a.model, a.look)), 'at': p} for a, p in zip(actors, packed)]}
     seen = [[max(abs(p[i] - at[k][i]) for rows in every for p in rows[k]) for i in range(3)] for k in range(len(times))]
     return (PAGE % {'three': (ROOT / 'tools/vendor/three.min.js').read_text(encoding='utf-8'), 'data': json.dumps(data), 'w': w, 'h': h},
             [max(s[i] for s in seen) for i in range(3)])

@@ -38,8 +38,24 @@ hooves shuffle half a pixel when it plays the grown one's `shake`; `scratch_horn
 
 ## Waits
 
-- The user's yes, film by film. Until then no game code and nothing on `master`.
+- Game code and `master`: the user has seen all ten films and loves them (23 December 2026); putting them in the game is the next step.
 - Then: by chance while the animal is calm, awake and unhurried, seldom enough to stay a small surprise, `flies` the most often, `roll_back`
   seldom; broken off at once by a fright, a hunt or food. A pair needs flat open ground and a free partner near by. Beside the hyenas' sniff,
   sit and laugh, never instead of them.
 - If liked: the same for the other animals.
+
+## The cub's own (asked for by the user after the ten films: "more animations with the baby hyena")
+
+Films first again. Played by the cub only (size 0.55); each starts and ends in the idle pose, the grown one of `cub_climb` in `rest`.
+
+| Clip | About | The story | What the real one does |
+|---|---|---|---|
+| `cub_shy` | 5 s | A tuft of grass waves in the wind. The cub takes it for somebody: ears flat, it shrinks and bobs its head at it, very politely; nothing; it stretches its neck to sniff, starts back with a hop, then stands tall, rather proud | Cubs bob their heads in respect to guinea fowl "and even to plants waving in the wind" (Holekamp and Smale 1998) |
+| `cub_doze` | 7 s | It sits down, its eyes close, the head sinks, jerks up; sinks again, the whole body leaning; it topples on its side, wakes, is up at once and looks about: nobody saw that | My pick: any very young animal |
+| `cub_whoop` | 5 s | It wants to call like the big ones: nose to the ground, a deep breath, the head comes up and a tiny call lifts its forefeet off the ground; it looks round to see who that was; listens | The whoop starts with the head low; cubs that reach a kill whoop in excitement (Holekamp) |
+| `cub_stick` | 6 s | With a stick in its mouth: it shakes it dead, hops with it, tosses it up, loses it, it lands on its nose; it stares at it, pounces, and has it again | Cubs wrestle with sticks and run about with them (MSU hyena project) |
+| `cub_climb_a`, `cub_climb_b` | 9 s | A grown one (a) rests. The cub (b) scrambles up on her back and stands there, king of the hill; she looks round at it, sighs, and leans; it slides off over her side, lands on its bottom, and shakes itself | Cubs run and tumble right over resting grown ones, which do not flinch |
+| `cub_tug_a`, `cub_tug_b` | 8 s | Two cubs. One (a) has a stick, the other (b) takes the other end; both pull, rumps low, this way and that; a lets go to get a better grip, b sits down hard with the stick in its mouth, looks at it, amazed, and hops off with it | Tug-of-war over sticks, bones and scraps of skin, the favourite game at the den |
+
+The stick is in the mouth when a clip starts, and in a mouth when it ends, so the game can simply let a cub carry one, and a clip broken off
+leaves it in the mouth. Its path is kept beside the clip (Neon's model is not touched).

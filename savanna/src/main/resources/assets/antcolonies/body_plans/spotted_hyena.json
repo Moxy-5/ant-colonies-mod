@@ -144,7 +144,11 @@
    "greet_a",
    "greet_b",
    "pester_a",
-   "pester_b"
+   "pester_b",
+   "cub_shy",
+   "cub_doze",
+   "cub_whoop",
+   "cub_stick"
   ],
   "tuck_ok": [
    "trot",
@@ -172,7 +176,11 @@
    "greet_a",
    "greet_b",
    "pester_a",
-   "pester_b"
+   "pester_b",
+   "cub_shy",
+   "cub_doze",
+   "cub_whoop",
+   "cub_stick"
   ],
   "feet_up_ok": {
    "death": "*",
@@ -180,7 +188,8 @@
    "scratch_ear": [
     "l2"
    ],
-   "roll_back": "*"
+   "roll_back": "*",
+   "cub_doze": "*"
   },
   "body_bones": [
    "chest",
@@ -365,6 +374,38 @@
    ],
    [
     "roll_back",
+    "idle"
+   ],
+   [
+    "idle",
+    "cub_shy"
+   ],
+   [
+    "cub_shy",
+    "idle"
+   ],
+   [
+    "idle",
+    "cub_doze"
+   ],
+   [
+    "cub_doze",
+    "idle"
+   ],
+   [
+    "idle",
+    "cub_whoop"
+   ],
+   [
+    "cub_whoop",
+    "idle"
+   ],
+   [
+    "idle",
+    "cub_stick"
+   ],
+   [
+    "cub_stick",
     "idle"
    ]
   ]
