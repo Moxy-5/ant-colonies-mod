@@ -104,10 +104,10 @@ def cast():
             (12.15, touch(SIDE, (0, -2, -9))), (12.4, round_it((3, 1, -7))),  # round behind it
             (14.25, round_it((3, 9, -5), 'rump')), (15.75, dict(trunk=ahead, on=None))]
     run = dict(forward=6, chest=(3, 0, 0), ears=(40, 10, 0), tail=(85, 0, 15))
-    free = dict(tail=(2, -80, 0))                                                      # (its tail lies behind its own rump, clear of her leg)
+    free = dict(down=-2, tail=(2, -80, 0))                                             # on straight legs, its tail behind its own rump, clear of her leg
     tight = dict(**free, side=-3, roll=-1, chest=(0, 0, -1))
     back = dict(**free, side=-1.5, roll=-1, chest=(0, -8, 0), gaze=(-.6, .3))
-    melt = dict(**free, side=-4, roll=-1, chest=(0, 0, -1))
+    melt = dict(**free, side=-2.5, roll=-1, chest=(0, 0, -1))
     here = (-11, -42.5)
     calf = [
         (0.0, (68, -124), 149, Act()),
@@ -124,7 +124,7 @@ def cast():
         (4.65, (27, -63), 140, Act(forward=5, chest=(3, -8, 0), neck=(4, -9, 0), head=(4, -12, 0), ears=(8, 0, 0), swing=(-3, 0))),
         (5.1, (12, -54), 120, Act(forward=3, chest=(3, -8, 0), hips=(0, -8, 0), neck=(6, -5, 0), head=(5, -6, 0), ears=(4, 0, 0), swing=(-3, 0))),
         (5.5, (-2, -46), 102, Act(side=-2, hips=(0, -7, 0), neck=(8, 0, 0), head=(6, 0, 0), ears=(8, 0, 0))),
-        (5.95, here, 88, Act(side=-2, roll=-2, neck=(10, 4, 0), head=(8, 6, 0), ears=(14, 0, 0), tail=(2, -80, 0))),
+        (5.95, here, 88, Act(**free, side=-2, roll=-2, neck=(10, 4, 0), head=(8, 6, 0), ears=(14, 0, 0))),
         (6.8, here, 88, Act(**tight, neck=(8, 0, -3), head=(6, 0, -4), ears=(18, 2, 0))),
         (7.4, here, 88, Act(**tight, neck=(2, -4, 0), head=(2, -4, 0), ears=(12, 0, 0))),
         (8.0, here, 88, Act(**back, neck=(-6, -22, 0), head=(-4, -28, 0), ears=(38, 10, 0))),  # is it gone?
