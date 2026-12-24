@@ -62,7 +62,14 @@ public class AntRenderer<T extends AbstractAntEntity> extends BoneMeshRenderer<T
      * magnifies). Call it before {@link #withScale}.
      */
     public AntRenderer<T> withFarLook(EntityRendererProvider.Context context, GeoModel<T> farModel, float blocks) {
-        far = new AntRenderer<>(context, farModel);
+        AntRenderer<T> near = this;
+        far = new AntRenderer<>(context, farModel) {
+            /** What its jaws hold sits where it does close by. */
+            @Override
+            protected CarriedLoadLayer<T> loadLayer(EntityRendererProvider.Context itsContext) {
+                return near.loadLayerOf(this, itsContext);
+            }
+        };
         farBlocks = blocks;
         return this;
     }
@@ -108,7 +115,12 @@ public class AntRenderer<T extends AbstractAntEntity> extends BoneMeshRenderer<T
 
     /** What draws the load in its jaws (asked once, while this renderer is made); a species may have its own. */
     protected CarriedLoadLayer<T> loadLayer(EntityRendererProvider.Context context) {
-        return new CarriedLoadLayer<>(this, context);
+        return loadLayerOf(this, context);
+    }
+
+    /** The same for the far look, which is a renderer of its own: a species that has its own layer gives it here. */
+    protected CarriedLoadLayer<T> loadLayerOf(AntRenderer<T> drawer, EntityRendererProvider.Context context) {
+        return new CarriedLoadLayer<>(drawer, context);
     }
 
     /** Insects are drawn at the camera's own time in every frozen take (their films were approved so). */

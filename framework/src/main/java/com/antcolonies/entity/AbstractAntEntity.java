@@ -984,6 +984,11 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
         return venomAt != NO_VENOM || paralysedAt != NOT_PARALYSED;
     }
 
+    /** Server: whether another insect takes it along just now (two carry one load): it is where that one is, so the legs neither make room for it nor move it. */
+    public boolean isTakenAlong() {
+        return false;
+    }
+
     /** Server: whether another insect holds it in its jaws now (the blow under way, M8 fight polish, round A). */
     public boolean isPinned() {
         return pinnedBy != null;

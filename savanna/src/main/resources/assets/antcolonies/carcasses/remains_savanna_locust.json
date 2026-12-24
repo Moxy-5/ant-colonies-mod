@@ -1,0 +1,293 @@
+{
+ "model": "remains_savanna_locust",
+ "pieces": [
+  {
+   "id": "piece_forewing_l",
+   "label": "Left Wing Cover",
+   "bit": 0,
+   "bones": [
+    "piece_forewing_l"
+   ],
+   "requires": [],
+   "centerPx": [
+    1.852,
+    7.046,
+    6.025
+   ],
+   "grip": [
+    1.939,
+    7.593,
+    -1.883
+   ],
+   "carriers": "small"
+  },
+  {
+   "id": "piece_forewing_r",
+   "label": "Right Wing Cover",
+   "bit": 1,
+   "bones": [
+    "piece_forewing_r"
+   ],
+   "requires": [],
+   "centerPx": [
+    -1.324,
+    7.38,
+    6.025
+   ],
+   "grip": [
+    -1.295,
+    7.933,
+    -1.883
+   ],
+   "carriers": "small"
+  },
+  {
+   "id": "piece_hindwing_l",
+   "label": "Left Yellow Wing",
+   "bit": 2,
+   "bones": [
+    "piece_hindwing_l"
+   ],
+   "requires": [
+    "piece_forewing_l"
+   ],
+   "centerPx": [
+    1.564,
+    7.481,
+    5.115
+   ],
+   "grip": [
+    1.819,
+    7.177,
+    -1.362
+   ],
+   "carriers": "small"
+  },
+  {
+   "id": "piece_hindwing_r",
+   "label": "Right Yellow Wing",
+   "bit": 3,
+   "bones": [
+    "piece_hindwing_r"
+   ],
+   "requires": [
+    "piece_forewing_r"
+   ],
+   "centerPx": [
+    -0.951,
+    7.746,
+    5.115
+   ],
+   "grip": [
+    -1.264,
+    7.501,
+    -1.362
+   ],
+   "carriers": "small"
+  },
+  {
+   "id": "piece_leg_front_l",
+   "label": "Left Front Leg",
+   "bit": 4,
+   "bones": [
+    "piece_leg_front_l"
+   ],
+   "requires": [],
+   "centerPx": [
+    2.201,
+    2.682,
+    -9.492
+   ],
+   "grip": [
+    2.552,
+    2.856,
+    -9.735
+   ],
+   "carriers": "small"
+  },
+  {
+   "id": "piece_leg_front_r",
+   "label": "Right Front Leg",
+   "bit": 5,
+   "bones": [
+    "piece_leg_front_r"
+   ],
+   "requires": [],
+   "centerPx": [
+    -2.573,
+    3.183,
+    -9.492
+   ],
+   "grip": [
+    -2.879,
+    3.426,
+    -9.735
+   ],
+   "carriers": "small"
+  },
+  {
+   "id": "piece_leg_mid_l",
+   "label": "Left Middle Leg",
+   "bit": 6,
+   "bones": [
+    "piece_leg_mid_l"
+   ],
+   "requires": [],
+   "centerPx": [
+    2.357,
+    2.809,
+    -5.509
+   ],
+   "grip": [
+    2.908,
+    2.964,
+    -5.393
+   ],
+   "carriers": "small"
+  },
+  {
+   "id": "piece_leg_mid_r",
+   "label": "Right Middle Leg",
+   "bit": 7,
+   "bones": [
+    "piece_leg_mid_r"
+   ],
+   "requires": [],
+   "centerPx": [
+    -2.699,
+    3.34,
+    -5.509
+   ],
+   "grip": [
+    -3.206,
+    3.606,
+    -5.393
+   ],
+   "carriers": "small"
+  },
+  {
+   "id": "piece_leg_hind_l",
+   "label": "Left Jumping Leg",
+   "bit": 8,
+   "bones": [
+    "piece_leg_hind_l"
+   ],
+   "requires": [],
+   "centerPx": [
+    2.875,
+    6.23,
+    3.382
+   ],
+   "grip": [
+    2.629,
+    5.59,
+    1.415
+   ],
+   "carriers": "medium"
+  },
+  {
+   "id": "piece_leg_hind_r",
+   "label": "Right Jumping Leg",
+   "bit": 9,
+   "bones": [
+    "piece_leg_hind_r"
+   ],
+   "requires": [],
+   "centerPx": [
+    -2.494,
+    6.794,
+    3.382
+   ],
+   "grip": [
+    -2.386,
+    6.117,
+    1.415
+   ],
+   "carriers": "medium"
+  },
+  {
+   "id": "piece_head",
+   "label": "Head",
+   "bit": 10,
+   "bones": [
+    "piece_head"
+   ],
+   "requires": [],
+   "centerPx": [
+    0.407,
+    5.266,
+    -12.982
+   ],
+   "grip": [
+    0.015,
+    4.527,
+    -11.156
+   ],
+   "carriers": "medium"
+  },
+  {
+   "id": "piece_belly",
+   "label": "Belly",
+   "bit": 11,
+   "bones": [
+    "piece_belly"
+   ],
+   "requires": [
+    "piece_forewing_l",
+    "piece_forewing_r",
+    "piece_hindwing_l",
+    "piece_hindwing_r",
+    "piece_leg_front_l",
+    "piece_leg_front_r",
+    "piece_leg_mid_l",
+    "piece_leg_mid_r",
+    "piece_leg_hind_l",
+    "piece_leg_hind_r",
+    "piece_head"
+   ],
+   "centerPx": [
+    0.498,
+    4.596,
+    4.309
+   ],
+   "grip": [
+    0.087,
+    4.727,
+    -0.301
+   ],
+   "carriers": "team"
+  },
+  {
+   "id": "piece_chest",
+   "label": "Chest",
+   "bit": 12,
+   "bones": [
+    "piece_chest"
+   ],
+   "requires": [
+    "piece_forewing_l",
+    "piece_forewing_r",
+    "piece_hindwing_l",
+    "piece_hindwing_r",
+    "piece_leg_front_l",
+    "piece_leg_front_r",
+    "piece_leg_mid_l",
+    "piece_leg_mid_r",
+    "piece_leg_hind_l",
+    "piece_leg_hind_r",
+    "piece_head"
+   ],
+   "centerPx": [
+    0.042,
+    5.099,
+    -6.53
+   ],
+   "grip": [
+    -0.011,
+    4.592,
+    -8.498
+   ],
+   "carriers": "team"
+  }
+ ]
+}

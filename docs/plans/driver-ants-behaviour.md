@@ -73,3 +73,38 @@ Later, a piece of its own: moving house. Beside this: soldiers round the waiting
   death pose, so the dead cricket can turn into it without being seen to.
 - The cricket is small beside them: 0.21 blocks, a soldier 0.37 (a real one is two to three times as long as a real soldier). The user's call.
 - `/antcolonies driver cricket`: a cricket before the plain ant nearest to the player. All numbers are Claude's picks.
+
+## Steps 3 to 5, the design (24 December 2026)
+
+**Step 3, every part goes home. (Built, 24 December 2026.)** In `driver/hunt`:
+- `BugInPieces`: a small saved thing on the ground: which bug, coat, size, and a bit for every part still there (Neon's lists,
+  `carcasses/remains_<bug>.json`). When the death clip has played in their jaws the dead bug becomes one, and the held legs stay in the same jaws
+  (`Catch.handOver`). A part that was dropped or laid down is one too, with one bit. Not a `RemainsEntity`: those rot, and vultures, crabs and
+  armored crickets eat them. Which bug has which legs and parts, and what each is worth, is `PreyBug`.
+- `BugLoads`: a load row of its own, so nurses never take it for bread. Which part it is stands in the item's data, the number of items is what
+  it is worth: a small part 2, a medium one 4, one for two ants 8 (a cricket is 36).
+- `CarryPartGoal`: whoever holds a leg tugs till it comes off, 3 to 8 seconds, each for herself. What lies free smells, and others come for it:
+  legs and head first, then the chest, then the belly. The way home is the trail's (`SmellTrailGoal`: with a part in her jaws she only goes home).
+- `LayPartGoal`: at home she lays it down; there it lies half a minute and is eaten. One who cannot get home lays it down where she is after two minutes.
+- **By two** (`HelpCarryGoal`): the first has the load, always. A second with empty jaws takes the far side of it and goes along, set beside it by
+  the first; up a wall or in a hole each is by herself again. Alone a small ant with a heavy part is half as fast.
+- If a carrier dies it lies where she died, and the next one who smells it takes it.
+- Drawn by `client/PartLook` (in the jaws, and alone on the ground) and `client/BugInPiecesRenderer` (a body with several parts).
+
+**Step 4, the dusk raid.** `driver/life/DriverRaid` for `DriverHunt`; `DriverTrailGoal` goes.
+- At dusk a new trail of smell begins at one open hole, the next night at the next. Nobody plans it: they walk step 1's trail, and what
+  they find is caught as in step 2 and carried as in step 3. No crumbs.
+- **Limit on the catch** (my picks): 3 bugs a night, 4 from 60 ants, 5 from 110; at once at most 1, and 1 more for every 25 that are out. It only stops new
+  bites: nobody is sent home for it, and what is caught is carried home.
+- At first light nobody sets out any more, who is out goes home, who carries finishes, and a while later the smell is gone.
+- 8 or 12 stay at home as before, four small ones among them for the young. Not nearer than 24 blocks to another colony.
+- A part counts as food when it is laid down in a room of the nest.
+- Saved: the trail, the catch and when it began. Whoever has the raid's trail is out on the raid, so a load changes nothing.
+
+**Step 5, the other bugs.** What the cricket got in step 2 moves into one part any small animal may have (`animal/JawGrip`), with its legs in a table.
+- **Locust:** one that has not moved is mostly missed. Bitten, it kicks one ant away and leaps off, unless they have it by a hind leg; so they take those first.
+- **Armored cricket:** squirts (three times, then it is dry). Whoever holds one of its four front legs lets go and wipes herself; at the hind legs it cannot reach.
+  It takes more ants than the field cricket.
+- **King baboon spider:** only in the open, never in its burrow. It rears and strikes at one ant after the other. Too few, and it shakes them off and goes home.
+- **Rhinoceros beetle:** sits down, legs in, and the jaws slip off. They try, give up one by one and leave that beetle alone; it gets up and
+  walks on. No food, nobody dead.

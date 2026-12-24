@@ -37,7 +37,7 @@ public final class PlainAnts {
 
     /** Takes away every such ant this near, and their trails. How many went. */
     public static int clear(ServerLevel level, Vec3 at, double reach) {
-        List<DriverAntEntity> ants = level.getEntitiesOfClass(DriverAntEntity.class, AABB.ofSize(at, reach * 2, reach * 2, reach * 2), ant -> ant.trail() != null);
+        List<DriverAntEntity> ants = level.getEntitiesOfClass(DriverAntEntity.class, AABB.ofSize(at, reach * 2, reach * 2, reach * 2), ant -> ant.trail() != null && ant.getColonyId() == null);
         for (DriverAntEntity ant : ants) {
             SmellTrails.get(level).end(ant.trail());
             ant.discard();

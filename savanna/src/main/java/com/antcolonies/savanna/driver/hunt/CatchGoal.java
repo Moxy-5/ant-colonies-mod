@@ -24,7 +24,7 @@ public class CatchGoal extends Goal {
     /** From this near she knows where it is, else she runs to where the alarm smells. */
     private static final double KNOWS = 4.0;
     /** From this near she goes straight for a leg, so fast (blocks a tick). */
-    private static final double CLOSE = 0.85, RUSH = 0.07;
+    private static final double CLOSE = 0.85;
     private static final double RUNS = 1.6;
     /** She plans her way to it anew at most this often (ticks). */
     private static final int PLANS = 10;
@@ -35,19 +35,15 @@ public class CatchGoal extends Goal {
     /** Something in her way to that leg for so long: she lets another try (ticks). And this far from it she no longer has hold of it (blocks). */
     private static final int BLOCKED = 15;
     private static final double TORN_OFF = 0.3;
-    /** To the far side she goes round it: at most so many degrees on at a time, this far from its middle (blocks). */
-    private static final double ROUND = 40.0, ROUND_IT = 0.3;
     /** Her jaws closed, she backs off for so long till the leg is straight (ticks). */
     private static final int PULLS = 14;
-    /** When it is dead she hangs on so much longer (ticks, from and to): they do not all open their jaws at once. */
-    private static final int HANGS_FROM = 20, HANGS_TO = 70;
 
     private final DriverAntEntity ant;
     @Nullable
     private Catch quarry;
     private int nextLook, leg = -1, clip, tries, plannedAt, fails, thrown, blocked;
-    /** Ticks since she bit, till she lets go of the dead one, and till her jaws are open (0: they are). */
-    private int bitten, hangs, opens;
+    /** Ticks since she bit, and till her jaws are open (0: they are). */
+    private int bitten, opens;
     private boolean holds, leaves, done;
 
     public CatchGoal(DriverAntEntity ant) {
@@ -81,7 +77,6 @@ public class CatchGoal extends Goal {
         thrown = 0;
         blocked = 0;
         opens = 0;
-        hangs = Mth.nextInt(ant.getRandom(), HANGS_FROM, HANGS_TO);
         plannedAt = -PLANS;
         holds = false;
         leaves = false;
@@ -121,8 +116,13 @@ public class CatchGoal extends Goal {
             return;
         }
         if (quarry.over()) {
-            if (holds && quarry.caught() && --hangs > 0) {
-                hang();
+            if (holds && quarry.caught()) {
+                hang();                                 // (it dies in their jaws)
+                return;
+            }
+            if (holds && quarry.goesOnWith(ant)) {
+                holds = false;                          // (nothing changes for her: now she tugs at its body)
+                done = true;
                 return;
             }
             letGo();
@@ -171,11 +171,7 @@ public class CatchGoal extends Goal {
         done = !ant.isActing();
     }
 
-    /** So long after the start of her {@code bite} her jaws are shut, and after the start of her {@code let_go} they open (ticks, the blend into the clip too). */
-    private int closesAfter() {
-        return ant.build() == DriverAntEntity.Build.SOLDIER ? 19 : 12;
-    }
-
+    /** So long after the start of her {@code let_go} her jaws open (ticks, the blend into the clip too). */
     private int opensAfter() {
         return ant.build() == DriverAntEntity.Build.SOLDIER ? 22 : 12;
     }
@@ -212,25 +208,12 @@ public class CatchGoal extends Goal {
                 return;
             }
         }
-        if (!ant.getNavigator().isDone()) {
-            ant.getNavigator().stop();
-        }
-        Vec3 stand = quarry.stand(leg, ant, 0.0), middle = quarry.cricket.position();
-        double far = Math.hypot(stand.x - ant.getX(), stand.z - ant.getZ());
-        double is = Math.atan2(ant.getZ() - middle.z, ant.getX() - middle.x), be = Math.atan2(stand.z - middle.z, stand.x - middle.x);
-        double round = Mth.wrapDegrees(Math.toDegrees(be - is));
-        Vec3 to = stand;
-        if (Math.abs(round) > ROUND) {
-            double on = is + Math.toRadians(Math.copySign(ROUND, round));
-            to = new Vec3(middle.x + Math.cos(on) * ROUND_IT, stand.y, middle.z + Math.sin(on) * ROUND_IT);
-        }
-        if (!DriverStep.toward(ant, to, RUSH) && ++blocked > BLOCKED) {
+        Vec3 stand = quarry.stand(leg, ant, 0.0), foot = quarry.leg(leg, 0.0);
+        if (!JawReach.goTo(ant, stand, quarry.cricket.position(), foot) && ++blocked > BLOCKED) {
             giveUp(false);
             return;
         }
-        Vec3 looks = far < 0.12 ? quarry.leg(leg, 0.0) : to;
-        boolean faces = turn(looks);
-        if (far < 0.025 && faces) {
+        if (JawReach.far(ant, stand) < 0.025 && JawReach.faces(ant, foot)) {
             holds = true;
             tries = 0;
             bitten = 0;
@@ -241,10 +224,10 @@ public class CatchGoal extends Goal {
 
     /** Her jaws close on its foot, she backs off till the leg is straight, and hangs on. */
     private void hang() {
-        if (++bitten == closesAfter()) {
+        if (++bitten == JawReach.closesAfter(ant)) {
             quarry.close(leg);
         }
-        double pulled = Mth.clamp((bitten - closesAfter()) / (double) PULLS, 0.0, 1.0);
+        double pulled = Mth.clamp((bitten - JawReach.closesAfter(ant)) / (double) PULLS, 0.0, 1.0);
         Vec3 stand = quarry.stand(leg, ant, pulled);
         if (stand.distanceToSqr(ant.position()) > TORN_OFF * TORN_OFF) {
             holds = false;                              // (the ground went from under one of them)
@@ -254,19 +237,10 @@ public class CatchGoal extends Goal {
             ant.stopActing();
             return;
         }
-        DriverStep.toward(ant, stand, RUSH);
-        turn(quarry.leg(leg, pulled));
+        DriverStep.toward(ant, stand, JawReach.RUSH);
+        JawReach.turn(ant, quarry.leg(leg, pulled));
         if (--clip <= 1) {
             clip = ant.act("clamp_hold");               // (again before it ends, so it runs on without a break)
         }
-    }
-
-    private boolean turn(Vec3 to) {
-        double x = to.x - ant.getX(), z = to.z - ant.getZ();
-        float yaw = (float) (Mth.atan2(z, x) * Mth.RAD_TO_DEG) - 90.0F, now = Mth.approachDegrees(ant.yBodyRot, yaw, 25.0F);
-        ant.setYRot(now);
-        ant.setYBodyRot(now);
-        ant.setYHeadRot(now);
-        return Mth.degreesDifferenceAbs(now, yaw) < 5.0F;
     }
 }

@@ -22,8 +22,11 @@ import net.minecraft.world.phys.Vec3;
  * where it lies. Read from {@code assets/antcolonies/carcasses/<model>.json} on both sides (the jar holds it on a server too).
  */
 public final class CarcassPieces {
-    /** One piece: its bit, whether it is a bare bone (left when the meat is gone), the bits that go before it, its middle (model px), its bones. */
-    public record Piece(String id, int bit, boolean bone, int before, Vec3 middle, List<String> bones) {
+    /**
+     * One piece: its bit, whether it is a bare bone (left when the meat is gone), the bits that go before it, its middle (model px), its bones;
+     * of a bug, also where jaws take it (model px) and who can carry it off ({@code small}, {@code medium}, {@code team}).
+     */
+    public record Piece(String id, int bit, boolean bone, int before, Vec3 middle, List<String> bones, Vec3 grip, String carriers) {
     }
 
     private static final Map<String, CarcassPieces> LOADED = new ConcurrentHashMap<>();
@@ -55,9 +58,9 @@ public final class CarcassPieces {
                 }
                 List<String> bones = new ArrayList<>();
                 o.getAsJsonArray("bones").forEach(b -> bones.add(b.getAsString()));
-                var c = o.getAsJsonArray("centerPx");
-                Piece p = new Piece(o.get("id").getAsString(), o.get("bit").getAsInt(), "bone".equals(o.get("layer").getAsString()), before,
-                        new Vec3(c.get(0).getAsDouble(), c.get(1).getAsDouble(), c.get(2).getAsDouble()), List.copyOf(bones));
+                Vec3 middle = point(o, "centerPx");
+                Piece p = new Piece(o.get("id").getAsString(), o.get("bit").getAsInt(), o.has("layer") && "bone".equals(o.get("layer").getAsString()), before,
+                        middle, List.copyOf(bones), o.has("grip") ? point(o, "grip") : middle, o.has("carriers") ? o.get("carriers").getAsString() : "");
                 pieces.add(p);
                 if (!p.bone()) {
                     meat |= 1 << p.bit();
@@ -66,6 +69,11 @@ public final class CarcassPieces {
         } catch (IOException e) {
             throw new java.io.UncheckedIOException(path, e);
         }
+    }
+
+    private static Vec3 point(JsonObject o, String name) {
+        var c = o.getAsJsonArray(name);
+        return new Vec3(c.get(0).getAsDouble(), c.get(1).getAsDouble(), c.get(2).getAsDouble());
     }
 
     public List<Piece> pieces() {

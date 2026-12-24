@@ -57,7 +57,7 @@ public class SmellTrailGoal extends Goal {
     @Nullable
     private SmellTrail trail;
     private Leg leg = Leg.OUT;
-    private int restsUntil, feltAt = -FEELS_AGAIN, lost, replans, spoils;
+    private int restsUntil, gaveUpUntil, feltAt = -FEELS_AGAIN, lost, replans, spoils;
     private boolean done, wentRound, setsOut;
     @Nullable
     private BlockPos last;
@@ -77,7 +77,7 @@ public class SmellTrailGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (ant.trail() == null || ant.tickCount < restsUntil || ant.isActing() || !ant.onGround() && !ant.isClimbing() && !ant.isInWater()) {
+        if (ant.trail() == null || ant.tickCount < gaveUpUntil || ant.tickCount < restsUntil && !ant.hasFullMandibles() || ant.isActing() || !ant.onGround() && !ant.isClimbing() && !ant.isInWater()) {
             return false;
         }
         trail = trail();
@@ -100,8 +100,8 @@ public class SmellTrailGoal extends Goal {
         boolean atHome = ant.blockPosition().closerThan(trail.home(), NEAR_HOME);
         lost = atHome ? 1 : 0; // (pushed off the smell by the others who rest there, she need not feel for it)
         // (broken off far out, by a blow or a save: she goes home first)
-        leg = atHome || far <= AHEAD ? Leg.OUT : Leg.HOME;
-        setsOut = atHome;
+        leg = !ant.hasFullMandibles() && (atHome || far <= AHEAD) ? Leg.OUT : Leg.HOME;
+        setsOut = atHome && leg == Leg.OUT;
         ant.getNavigator().stop();
     }
 
@@ -144,6 +144,10 @@ public class SmellTrailGoal extends Goal {
             return;
         }
         var legs = ant.getNavigator();
+        if (ant.hasFullMandibles()) {
+            leg = Leg.HOME;
+            legs.setPace(ant.loadPace());
+        }
         // something new in her way: the legs plan round it, but first she stops and feels what it is
         boolean changed = legs.getReplans() > replans;
         replans = legs.getReplans();
@@ -233,7 +237,8 @@ public class SmellTrailGoal extends Goal {
         near.remove(here);
         if (++lost > LOOKS || !(near.isEmpty() ? towardHome(here) : ant.getNavigator().moveTo(near, 1.0))) {
             ant.setStrays(true); // (she strolls a while, and may come upon it again)
-            rest(GIVES_UP);
+            gaveUpUntil = ant.tickCount + GIVES_UP; // (also with a part in her jaws: looking for the way home costs much)
+            done = true;
         }
     }
 

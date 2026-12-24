@@ -1,6 +1,10 @@
 package com.antcolonies.savanna.entity;
 
+import com.antcolonies.savanna.driver.hunt.BugLoads;
+import com.antcolonies.savanna.driver.hunt.CarryPartGoal;
 import com.antcolonies.savanna.driver.hunt.CatchGoal;
+import com.antcolonies.savanna.driver.hunt.HelpCarryGoal;
+import com.antcolonies.savanna.driver.hunt.LayPartGoal;
 import com.antcolonies.colony.Caste;
 import com.antcolonies.colony.Colony;
 import com.antcolonies.colony.ColonyManager;
@@ -36,6 +40,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 
 import org.jetbrains.annotations.Nullable;
 import java.util.UUID;
@@ -79,6 +84,8 @@ public class DriverAntEntity extends DriverAnt implements ColonyBorn {
     /** The living curtain she hangs in (its number in the game, 0: none) and her place there ({@code curtain/LivingCurtain}). */
     private static final EntityDataAccessor<Integer> DATA_CURTAIN = SynchedEntityData.defineId(DriverAntEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_PLACE = SynchedEntityData.defineId(DriverAntEntity.class, EntityDataSerializers.INT);
+    /** The ant whose load she carries with her (her number in the game, 0: none). */
+    private static final EntityDataAccessor<Integer> DATA_WITH = SynchedEntityData.defineId(DriverAntEntity.class, EntityDataSerializers.INT);
 
     /** A driver ant put down within this many blocks of a colony joins it. */
     private static final double JOIN_RADIUS = 32.0;
@@ -89,6 +96,8 @@ public class DriverAntEntity extends DriverAnt implements ColonyBorn {
     @Nullable
     private UUID trail;
     private boolean strays;
+    /** Till then (her ticks) she takes no part of a bug; till then another carries hers with her, and how strong that one is. */
+    private int noPartUntil, helpedUntil, helper;
 
     private DriverAntEntity(EntityType<? extends DriverAntEntity> type, Level level, Build build) {
         super(type, level);
@@ -137,7 +146,10 @@ public class DriverAntEntity extends DriverAnt implements ColonyBorn {
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(2, new DriverTrailGoal(this));
+        goalSelector.addGoal(2, new LayPartGoal(this));
+        goalSelector.addGoal(2, new CarryPartGoal(this));
         goalSelector.addGoal(2, new CatchGoal(this));
+        goalSelector.addGoal(3, new HelpCarryGoal(this));
         goalSelector.addGoal(3, new DriverOutGoal(this));
         goalSelector.addGoal(3, new DriverHaulGoal(this));
         goalSelector.addGoal(4, new FeedQueenGoal(this));
@@ -163,6 +175,7 @@ public class DriverAntEntity extends DriverAnt implements ColonyBorn {
         super.defineSynchedData(builder);
         builder.define(DATA_CURTAIN, 0);
         builder.define(DATA_PLACE, 0);
+        builder.define(DATA_WITH, 0);
     }
 
     // ---------------------------------------------------------------- her colony
@@ -210,6 +223,13 @@ public class DriverAntEntity extends DriverAnt implements ColonyBorn {
     @Override
     public void die(DamageSource source) {
         super.die(source);
+        if (!level().isClientSide) {
+            goesWith(null);
+        }
+        if (isCarrying(BugLoads.PART) && level() instanceof ServerLevel server) {
+            BugLoads.PART.drop(server, getColony(), this, getLoad()); // (also with no colony: another finds it there)
+            letGoOf(BugLoads.PART);
+        }
         if (getColonyId() != null && level() instanceof ServerLevel server) {
             ColonyManager manager = ColonyManager.get(server);
             Colony colony = manager.getColony(getColonyId());
@@ -289,6 +309,104 @@ public class DriverAntEntity extends DriverAnt implements ColonyBorn {
         trail = tag.hasUUID("SmellTrail") ? tag.getUUID("SmellTrail") : null;
     }
 
+    // ---------------------------------------------------------------- what she carries home of a bug (driver/hunt)
+
+    /** How much weight she is on a bug, and how heavy a part she carries at her full pace. My picks. */
+    public int strength() {
+        return switch (build) {
+            case SMALL -> 1;
+            case MEDIUM -> 2;
+            case SOLDIER -> 4;
+        };
+    }
+
+    /** Whether she would take a part of a dead bug home now: she has a trail that leads there. */
+    public boolean carriesParts() {
+        return trail != null && tickCount >= noPartUntil && getColonyId() == null;
+    }
+
+    public void takesNoPartFor(int ticks) {
+        noPartUntil = tickCount + ticks;
+    }
+
+    /**
+     * With a part too heavy for her she is slower, at the worst half as fast; hardly when another helps her. For the legs: a mob goes with the square
+     * of what they are told, and the root of so little is still over the speed at which the game stands a small one still ({@link DriverAnt#speedFor}).
+     */
+    public double loadPace() {
+        BugLoads.Held held = BugLoads.heldBy(this);
+        return held == null ? 1.0 : Math.sqrt(Mth.clamp((strength() + (isHelped() ? helper : 0)) / (double) held.part().weight(), isHelped() ? 0.85 : 0.5, 1.0));
+    }
+
+    /** Said every tick by the one who carries with her. */
+    public void helpComes(int strength) {
+        helpedUntil = tickCount + 3;
+        helper = strength;
+    }
+
+    public boolean isHelped() {
+        return tickCount < helpedUntil;
+    }
+
+    /** Whether another can go beside her with her load: on the open ground, not up a wall nor in a hole. */
+    public boolean takesAlong() {
+        return onGround() && !isClimbing() && getNavigator().getTunnelPose() == null && !getNavigator().isInChannel();
+    }
+
+    /** How far round the other one stands to the load (degrees), and how far from the load's middle her jaws have it (blocks). My picks. */
+    private static final float BESIDE_TURNED = 50.0F;
+    private static final double BESIDE_WIDTH = 0.02;
+
+    /** Where the other one stands who has the far side of her load; to her left or right by that one's number. */
+    public Vec3 beside(DriverAntEntity other, float partialTick) {
+        BugLoads.Held held = BugLoads.heldBy(this);
+        int side = besideTurn(other) > 0.0F ? 1 : -1;
+        double ahead = 0.45 * bodyLength() + (held == null ? 0.0 : held.part().reach() * held.bug().modelScale * held.size() / 16.0);
+        double yaw = Math.toRadians(Mth.rotLerp(partialTick, yBodyRotO, yBodyRot)), turned = yaw + Math.toRadians(besideTurn(other)), jaws = 0.45 * other.bodyLength();
+        return getPosition(partialTick).add(-Math.sin(yaw) * ahead + Math.cos(yaw) * side * BESIDE_WIDTH + Math.sin(turned) * jaws, 0.0,
+                Math.cos(yaw) * ahead + Math.sin(yaw) * side * BESIDE_WIDTH - Math.cos(turned) * jaws);
+    }
+
+    private static float besideTurn(DriverAntEntity other) {
+        return other.getId() % 2 == 0 ? BESIDE_TURNED : -BESIDE_TURNED;
+    }
+
+    /** Server, every tick: she has the far side of that one's load and is where that one takes her; null: she is by herself again. */
+    public void goesWith(@Nullable DriverAntEntity first) {
+        entityData.set(DATA_WITH, first == null ? 0 : first.getId());
+        if (first != null) {
+            getNavigator().stop();
+            Vec3 at = first.beside(this, 1.0F);
+            setPos(at.x, at.y, at.z);
+            setDeltaMovement(Vec3.ZERO);
+            float yaw = first.yBodyRot + besideTurn(this);
+            setYRot(yaw);
+            setYBodyRot(yaw);
+            setYHeadRot(yaw);
+        }
+    }
+
+    public boolean goesWith() {
+        return entityData.get(DATA_WITH) != 0;
+    }
+
+    @Override
+    public boolean isTakenAlong() {
+        return goesWith();
+    }
+
+    /** The players' side: she is where the first one is drawn, not where her own last message had her, or the two would swim against each other. */
+    private void goAlong() {
+        if (goesWith() && level().getEntity(entityData.get(DATA_WITH)) instanceof DriverAntEntity first) {
+            Vec3 at = first.beside(this, 1.0F);
+            lerpX = at.x;
+            lerpY = at.y;
+            lerpZ = at.z;
+            lerpYRot = first.yBodyRot + besideTurn(this);
+            lerpSteps = 1;
+        }
+    }
+
     // ---------------------------------------------------------------- hanging in a living curtain
 
     /**
@@ -329,6 +447,9 @@ public class DriverAntEntity extends DriverAnt implements ColonyBorn {
     @Override
     public void tick() {
         if (curtain() == 0) {
+            if (level().isClientSide) {
+                goAlong();
+            }
             super.tick();
             if (!colonyChecked && trail == null && !isRemoved() && level() instanceof ServerLevel server) {
                 lookForColony(server);

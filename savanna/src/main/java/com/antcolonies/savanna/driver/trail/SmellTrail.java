@@ -52,7 +52,7 @@ public final class SmellTrail {
         }
     }
 
-    final UUID id;
+    public final UUID id;
     private final BlockPos home;
     private final Long2ObjectOpenHashMap<Mark> marks = new Long2ObjectOpenHashMap<>();
     private long lookedAt = Long.MIN_VALUE / 2;

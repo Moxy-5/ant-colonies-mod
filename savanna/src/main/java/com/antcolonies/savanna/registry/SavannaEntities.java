@@ -665,6 +665,15 @@ public class SavannaEntities {
                     .clientTrackingRange(6)
                     .build("remains"));
 
+    /** A bug driver ants killed, coming apart, or one part of it (docs/plans/driver-ants-behaviour.md, step 3); no living thing. */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.driver.hunt.BugInPieces>> BUG_IN_PIECES =
+            ENTITY_TYPES.register("bug_in_pieces", () -> EntityType.Builder
+                    .<com.antcolonies.savanna.driver.hunt.BugInPieces>of(com.antcolonies.savanna.driver.hunt.BugInPieces::new, MobCategory.MISC)
+                    .sized(0.1F, 0.06F)
+                    .clientTrackingRange(4)
+                    .updateInterval(10)
+                    .build("bug_in_pieces"));
+
     // M8 step 1c: the Matabele young and dead, for the shared brood and refuse code (no nest to raise young in yet, step
     // 1d; the dead are carried home in step 5). Drawn MATABELE_DRAW_SIZE times a small ant's grub and body.
     public static final float MATABELE_DRAW_SIZE = 2.0F * InsectSizes.MATABELE_MAJOR.factor();

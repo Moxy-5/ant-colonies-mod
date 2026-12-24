@@ -373,6 +373,8 @@ public class SavannaEvents {
     public static void onServerStopped(net.neoforged.neoforge.event.server.ServerStoppedEvent event) {
         com.antcolonies.savanna.driver.nest.DriverNestCommands.clear();
         com.antcolonies.savanna.driver.hunt.Catch.clear();
+        com.antcolonies.savanna.driver.hunt.BugInPieces.clear();
+        com.antcolonies.savanna.driver.hunt.HelpCarryGoal.clear();
         com.antcolonies.savanna.colony.NewLandMounds.forgetAll();
         com.antcolonies.savanna.tree.Forest.forgetAll();
         com.antcolonies.savanna.worldgen.RiverSites.forgetAll();

@@ -2,10 +2,13 @@ package com.antcolonies.savanna.client;
 
 import com.antcolonies.entity.AbstractAntEntity;
 import com.antcolonies.entity.body.AntAnimationController;
-import com.antcolonies.savanna.animal.FieldCricketEntity;
 import com.antcolonies.savanna.animal.PulledLegs;
+import com.antcolonies.savanna.driver.hunt.JawHeld;
+import com.antcolonies.savanna.driver.hunt.PreyBug;
 import com.antcolonies.savanna.entity.DriverAntEntity;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix3d;
 import org.joml.Matrix4d;
 import org.joml.Quaterniond;
@@ -13,19 +16,17 @@ import org.joml.Vector3d;
 import software.bernie.geckolib.cache.object.GeoBone;
 
 import javax.annotation.Nullable;
+import java.util.List;
 import java.util.function.Function;
 
 /**
- * A cricket's legs in driver ants' jaws (docs/plans/driver-ants-behaviour.md, step 2): whatever its clip does, a held foot stays in
- * the jaws of the ant who has it, so the leg goes straight as she backs off and gives as the cricket heaves. When she lets go, or it
+ * A bug's legs in driver ants' jaws, alive or dead (docs/plans/driver-ants-behaviour.md, step 2): whatever its clip does, a held foot stays in
+ * the jaws of the ant who has it, so the leg goes straight as she backs off and gives as the bug heaves. When she lets go, or it
  * tears loose, the leg goes back to its clip. A leg too short to reach points at the jaws, straight.
  */
 public final class HeldLegs {
     /** From its clip to the jaws, and back (ticks). My picks. */
     private static final double TAKEN = 3.0, FREED = 7.0;
-    private static final String[] LEGS = {"leg_l1", "leg_r1", "leg_l2", "leg_r2", "leg_l3", "leg_r3"};
-    /** From the last joint to the tip of the foot: front, middle, hind (model px, tools/field_cricket_models.py). */
-    private static final double[] FEET = {1.874, 1.752, 2.766};
 
     /**
      * Where the jaws' tips are in her clips {@code bite}, {@code clamp_hold} and {@code let_go}, every 2 ticks: ahead of her middle, and
@@ -47,43 +48,44 @@ public final class HeldLegs {
     private HeldLegs() {
     }
 
-    static void draw(FieldCricketEntity cricket, Function<String, GeoBone> bones, float pt) {
-        PulledLegs legs = cricket.pulledLegs;
-        double now = cricket.tickCount + pt, went = Mth.clamp(now - legs.drawn, 0.0, 20.0);
+    static void draw(JawHeld bug, Function<String, GeoBone> bones, float pt) {
+        PulledLegs legs = bug.pulledLegs();
+        double now = bug.ticks() + pt, went = Mth.clamp(now - legs.drawn, 0.0, 20.0);
+        boolean first = legs.drawn < 0.0;
         legs.drawn = now;
         Matrix4d body = null;
-        for (int leg = 0; leg < LEGS.length; leg++) {
-            int by = cricket.pulledBy(leg);
-            DriverAntEntity ant = by != 0 && cricket.level().getEntity(by) instanceof DriverAntEntity one ? one : null;
+        List<PreyBug.Leg> all = bug.preyBug().legs;
+        for (int leg = 0; leg < all.size(); leg++) {
+            int by = bug.pulledBy(leg);
+            DriverAntEntity ant = by != 0 && ((Entity) bug).level().getEntity(by) instanceof DriverAntEntity one ? one : null;
             if (ant == null && legs.share[leg] <= 0.0) {
                 continue;
             }
-            legs.share[leg] = Mth.clamp(legs.share[leg] + (ant == null ? -went / FREED : went / TAKEN), 0.0, 1.0);
+            legs.share[leg] = ant != null && first ? 1.0 : Mth.clamp(legs.share[leg] + (ant == null ? -went / FREED : went / TAKEN), 0.0, 1.0);
             if (ant != null) {
-                jaws(cricket, ant, pt, legs.at[leg]);
+                jaws(bug, ant, pt, legs.at[leg]);
             }
-            GeoBone femur = bones.apply(LEGS[leg] + "_femur"), tibia = bones.apply(LEGS[leg] + "_tibia"), foot = bones.apply(LEGS[leg] + "_tarsus");
+            String name = all.get(leg).bones();
+            GeoBone femur = bones.apply(name + "_femur"), tibia = bones.apply(name + "_tibia"), foot = bones.apply(name + "_tarsus");
             if (femur == null || tibia == null || foot == null) {
                 continue;
             }
             if (body == null) {
                 body = placed(femur.getParent());
             }
-            reach(femur, tibia, foot, FEET[leg / 2], body, legs.at[leg], legs.share[leg]);
+            reach(femur, tibia, foot, all.get(leg).foot(), body, legs.at[leg], legs.share[leg]);
         }
     }
 
-    /** Where her jaws' tips are drawn, in the cricket's model (its own space as GeckoLib has it, model px). */
-    private static void jaws(FieldCricketEntity cricket, DriverAntEntity ant, float pt, Vector3d out) {
+    /** Where her jaws' tips are drawn, in the bug's model (its own space as GeckoLib has it, model px). */
+    private static void jaws(JawHeld bug, DriverAntEntity ant, float pt, Vector3d out) {
         double length = ant.bodyLength(), yaw = Math.toRadians(Mth.rotLerp(pt, ant.yBodyRotO, ant.yBodyRot));
         int[][] tips = tips(ant);
         double at = clipAt(ant) / 2.0;
         double ahead = sample(tips[0], at) * length, up = sample(tips[1], at) * length;
-        out.set(Mth.lerp(pt, ant.xo, ant.getX()) - Math.sin(yaw) * ahead - Mth.lerp(pt, cricket.xo, cricket.getX()),
-                Mth.lerp(pt, ant.yo, ant.getY()) + up - Mth.lerp(pt, cricket.yo, cricket.getY()),
-                Mth.lerp(pt, ant.zo, ant.getZ()) + Math.cos(yaw) * ahead - Mth.lerp(pt, cricket.zo, cricket.getZ()));
-        double turned = 180.0 - Mth.rotLerp(pt, cricket.yBodyRotO, cricket.yBodyRot);
-        out.rotateY(-Math.toRadians(turned)).mul(16.0 / (cricket.modelScale() * Math.max(0.05, cricket.getScale())));
+        Vec3 from = bug.drawnAt(pt), she = ant.getPosition(pt);
+        out.set(she.x - Math.sin(yaw) * ahead - from.x, she.y + up - from.y, she.z + Math.cos(yaw) * ahead - from.z);
+        out.rotateY(-Math.toRadians(180.0 - bug.drawnYaw(pt))).mul(16.0 / (bug.preyBug().modelScale * bug.drawnSize()));
     }
 
     private static int[][] tips(DriverAntEntity ant) {

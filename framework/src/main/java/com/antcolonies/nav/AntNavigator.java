@@ -1702,7 +1702,7 @@ public class AntNavigator {
     /** Writes the insect into its world's crowd for this tick, if it keeps its space and stands on a floor. */
     private void noteInCrowd() {
         if (!Crowd.keepsSpace(ant) || surface != Direction.DOWN || inChannel || attached || ant.isPassenger()
-                || ant.isDowned() || ant.isPinned()) {
+                || ant.isDowned() || ant.isPinned() || ant.isTakenAlong()) {
             return; // (on a wall, a ceiling or in a channel it moves exactly; felled or held, the others step over it)
         }
         Vec3 v = ant.getDeltaMovement();
@@ -1926,7 +1926,7 @@ public class AntNavigator {
      * moves it this tick.
      */
     private void keepApart() {
-        if (!Crowd.keepsSpace(ant) || closedIn || ant.holdsStill() || !ant.onGround() || ant.getMoveControl().hasWanted()) {
+        if (!Crowd.keepsSpace(ant) || closedIn || ant.holdsStill() || ant.isTakenAlong() || !ant.onGround() || ant.getMoveControl().hasWanted()) {
             apartWhy = closedIn ? "closed in" : ant.holdsStill() ? "holds still" : !ant.onGround() ? "off the ground"
                     : ant.getMoveControl().hasWanted() ? "a move wanted" : "no size";
             return;

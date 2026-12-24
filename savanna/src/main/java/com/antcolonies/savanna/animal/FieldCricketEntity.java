@@ -7,6 +7,9 @@ import java.util.List;
 import javax.annotation.Nullable;
 
 import com.antcolonies.entity.body.BlockMoves;
+import com.antcolonies.savanna.driver.hunt.BugInPieces;
+import com.antcolonies.savanna.driver.hunt.JawHeld;
+import com.antcolonies.savanna.driver.hunt.PreyBug;
 import com.antcolonies.savanna.registry.SavannaSounds;
 
 import net.minecraft.core.BlockPos;
@@ -48,7 +51,7 @@ import net.minecraft.world.phys.Vec3;
  * ({@link Wariness}) it looks out ({@code peek}) and goes on. Touched or hit it hops away, one to three hops of a block
  * ({@code hop}); it has no block moves, and hops over a step too. It never nips.
  */
-public class FieldCricketEntity extends PreyInsect implements SingingInsect {
+public class FieldCricketEntity extends PreyInsect implements SingingInsect, JawHeld {
     public static final byte EAT = 1, HOP = 2, CALL_IN = 3, CALL = 4, CALL_OUT = 5, HUSH = 6, SLIP_IN = 7, PEEK = 8, GROOM = 9,
             GROOM_RIGHT = 10, GROOM_ANTENNA = 11, GROOM_ANTENNA_RIGHT = 12, STRUGGLE = 13;
     static final String[] CLIPS = {"idle", "eat", "hop", "call_in", "call", "call_out", "hush", "slip_in", "peek", "groom", "groom_right",
@@ -110,7 +113,7 @@ public class FieldCricketEntity extends PreyInsect implements SingingInsect {
     /** How long it has struggled in their jaws (ticks, both sides). */
     private int struggles;
     /** Drawing only: how its held legs are drawn now ({@code client/HeldLegs}). */
-    public final PulledLegs pulledLegs = new PulledLegs();
+    private final PulledLegs pulledLegs = new PulledLegs(6, false);
 
     public FieldCricketEntity(EntityType<? extends FieldCricketEntity> type, Level level) {
         super(type, level);
@@ -406,7 +409,7 @@ public class FieldCricketEntity extends PreyInsect implements SingingInsect {
 
     // --- caught by driver ants (driver/hunt/Catch) ---------------------------------------------------------------------
 
-    /** Their dead cricket lies this long before it goes (ticks; my pick: till they cut it up, step 3 of their plan). */
+    /** Their dead cricket lies this long before it goes (ticks; my pick: it is a body in pieces long before, {@link #tickDeath}). */
     private static final int CAUGHT_LIES = 1200;
 
     /** Said every tick, also when it is dead: who has it by which leg (null: nobody). Nobody has to take it back. */
@@ -417,9 +420,48 @@ public class FieldCricketEntity extends PreyInsect implements SingingInsect {
         }
     }
 
-    /** Whose jaws have that leg (her number in the game, 0: nobody's). */
+    @Override
     public int pulledBy(int leg) {
         return entityData.get(DATA_PULLED_BY.get(leg));
+    }
+
+    @Override
+    public PreyBug preyBug() {
+        return PreyBug.FIELD_CRICKET;
+    }
+
+    @Override
+    public PulledLegs pulledLegs() {
+        return pulledLegs;
+    }
+
+    @Override
+    public double drawnSize() {
+        return Math.max(0.05, getScale());
+    }
+
+    @Override
+    public Vec3 drawnAt(float partialTick) {
+        return getPosition(partialTick);
+    }
+
+    @Override
+    public float drawnYaw(float partialTick) {
+        return Mth.rotLerp(partialTick, yBodyRotO, yBodyRot);
+    }
+
+    @Override
+    public int ticks() {
+        return tickCount;
+    }
+
+    /** Its death played out in their jaws, it becomes a body in pieces, and whoever holds a leg goes on holding that. */
+    @Override
+    protected void tickDeath() {
+        super.tickDeath();
+        if (!level().isClientSide && liesCaught() && !isRemoved() && deathTime == clips().ticks("death") + blend()) {
+            BugInPieces.open(this, preyBug(), coat());
+        }
     }
 
     /** In their jaws it tires: it struggles slower and slower. */

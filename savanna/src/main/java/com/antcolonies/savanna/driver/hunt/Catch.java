@@ -2,7 +2,7 @@ package com.antcolonies.savanna.driver.hunt;
 
 import com.antcolonies.savanna.animal.FieldCricketEntity;
 import com.antcolonies.savanna.entity.DriverAntEntity;
-import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
@@ -30,23 +30,20 @@ public final class Catch {
     private static final int TEARS_AFTER = 30, TIRES = 15;
     /** Held down, it is dead after so long (ticks). */
     private static final int DIES_AFTER = 200;
-    /**
-     * Its legs, front to hind: where the foot is taken as it stands, and where it is when she has pulled the leg straight (each ahead of its
-     * middle and out to the side, blocks), and which way she stands from there (degrees from its nose). From the model's own legs, a
-     * little short of their whole reach (tools/field_cricket_models.py).
-     */
-    private static final double[][] LEGS = {{0.100, 0.055, 0.113, 0.055, 30.0}, {0.026, 0.066, 0.031, 0.085, 90.0}, {-0.112, 0.065, -0.140, 0.114, 150.0}};
-
     private static final List<Catch> ALL = new ArrayList<>();
 
     final FieldCricketEntity cricket;
-    private final DriverAntEntity[] at = new DriverAntEntity[2 * LEGS.length];
+    private final PreyBug bug = PreyBug.FIELD_CRICKET;
+    private final DriverAntEntity[] at = new DriverAntEntity[bug.legs.size()];
     /** Whether she bites at it or has it, and whether her jaws have closed on it. */
     private final boolean[] holds = new boolean[at.length], closed = new boolean[at.length];
     private final Set<DriverAntEntity> comers = new HashSet<>();
     private Vec3 smell;
     private long smellAt, ticked;
     private int heldFor, looseFor, tears;
+    /** What it is since it died: from now on that is what they hold. */
+    @Nullable
+    private BugInPieces body;
 
     private Catch(FieldCricketEntity cricket) {
         this.cricket = cricket;
@@ -69,13 +66,13 @@ public final class Catch {
     /** The nearest one whose alarm she smells and where another is wanted. */
     @Nullable
     static Catch smelt(DriverAntEntity ant) {
-        ALL.removeIf(Catch::over);
+        ALL.removeIf(one -> one.over() && !one.caught()); // (one that dies in their jaws is still to be handed over)
         Catch nearest = null;
         double least = SMELLS * SMELLS;
         for (Catch one : ALL) {
             one.forgetTheDead();
             double far = one.smell.distanceToSqr(ant.position());
-            if (one.cricket.level() == ant.level() && one.tears + one.heldFor + one.looseFor > 0 && one.comers.size() < COME && far < least) {
+            if (!one.over() && one.cricket.level() == ant.level() && one.tears + one.heldFor + one.looseFor > 0 && one.comers.size() < COME && far < least) {
                 least = far;
                 nearest = one;
             }
@@ -92,6 +89,26 @@ public final class Catch {
     boolean over() {
         Level level = cricket.level();
         return !fair(cricket) || level.getGameTime() - smellAt > SMELL_LASTS || level.getServer() == null || !level.getServer().isRunning();
+    }
+
+    /** This one has become a body in pieces: whoever has a leg in her jaws has that body's now. */
+    static void handOver(LivingEntity dead, BugInPieces body) {
+        for (Catch one : ALL) {
+            if (one.cricket != dead) {
+                continue;
+            }
+            one.body = body;
+            for (int leg = 0; leg < one.at.length; leg++) {
+                if (one.at[leg] != null && one.closed[leg] && one.at[leg].isAlive() && !one.at[leg].isRemoved() && one.at[leg].carriesParts()) {
+                    body.handOver(leg, one.at[leg]);
+                }
+            }
+        }
+    }
+
+    /** Whether she holds on to the body it has become: then it is hers to take a part of ({@link CarryPartGoal}). */
+    boolean goesOnWith(DriverAntEntity ant) {
+        return body != null && body.takenPart(ant) != null;
     }
 
     /** It died in their jaws and lies there. */
@@ -170,33 +187,16 @@ public final class Catch {
 
     /** Where that foot is, pulled out so far (0: as it stands, 1: the leg straight). */
     Vec3 leg(int leg, double pulled) {
-        double size = cricket.getScale();
-        double[] of = LEGS[leg / 2];
-        return from(cricket.position(), 0.0, Mth.lerp(pulled, of[0], of[2]) * size, side(leg) * Mth.lerp(pulled, of[1], of[3]) * size);
-    }
-
-    /** From an ant's middle to where her jaws close as she hangs on ({@code clamp_hold}: she leans back), in her own lengths. */
-    private static double jaws(DriverAntEntity ant) {
-        return switch (ant.build()) {
-            case SMALL -> 0.43;
-            case MEDIUM -> 0.38;
-            case SOLDIER -> 0.49;
-        };
+        return bug.foot(leg, cricket.position(), cricket.yBodyRot, cricket.getScale(), pulled);
     }
 
     /** Where she stands with that foot in her jaws, pulled out so far. */
     Vec3 stand(int leg, DriverAntEntity ant, double pulled) {
-        return from(leg(leg, pulled), side(leg) * LEGS[leg / 2][4], jaws(ant) * ant.bodyLength(), 0.0);
+        return PreyBug.from(leg(leg, pulled), cricket.yBodyRot, bug.legs.get(leg).side() * bug.legs.get(leg).from(), JawReach.jaws(ant), 0.0);
     }
 
-    private static int side(int leg) {
-        return leg % 2 == 0 ? 1 : -1;
-    }
-
-    /** So far ahead and to the left from there, for one who looks as the cricket does, turned so many degrees to its left. */
-    private Vec3 from(Vec3 point, double left, double ahead, double aside) {
-        double yaw = Math.toRadians(cricket.yBodyRot - left), sin = Math.sin(yaw), cos = Math.cos(yaw);
-        return point.add(-sin * ahead + cos * aside, 0.0, cos * ahead + sin * aside);
+    private int side(int leg) {
+        return bug.legs.get(leg).side();
     }
 
     /** Once a tick, whoever of them asks first. */
@@ -221,11 +221,7 @@ public final class Catch {
                 pull[i] = one;
                 have++;
                 middle = middle.add(one.position());
-                weight += switch (one.build()) {
-                    case SMALL -> 1;
-                    case MEDIUM -> 2;
-                    case SOLDIER -> 4;
-                };
+                weight += one.strength();
             }
         }
         if (hold == 0) {

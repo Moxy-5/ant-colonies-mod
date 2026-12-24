@@ -1,0 +1,267 @@
+{
+ "model": "remains_king_baboon_spider",
+ "pieces": [
+  {
+   "id": "piece_leg_l1",
+   "label": "Front Left Leg",
+   "bit": 0,
+   "bones": [
+    "piece_leg_l1"
+   ],
+   "requires": [],
+   "centerPx": [
+    2.88,
+    4.038,
+    -5.423
+   ],
+   "grip": [
+    3.143,
+    3.224,
+    -5.686
+   ],
+   "carriers": "team"
+  },
+  {
+   "id": "piece_leg_r1",
+   "label": "Front Right Leg",
+   "bit": 1,
+   "bones": [
+    "piece_leg_r1"
+   ],
+   "requires": [],
+   "centerPx": [
+    -2.707,
+    4.282,
+    -5.422
+   ],
+   "grip": [
+    -3.04,
+    3.494,
+    -5.686
+   ],
+   "carriers": "team"
+  },
+  {
+   "id": "piece_leg_l2",
+   "label": "Mid-Front Left Leg",
+   "bit": 2,
+   "bones": [
+    "piece_leg_l2"
+   ],
+   "requires": [],
+   "centerPx": [
+    3.047,
+    4.226,
+    -3.409
+   ],
+   "grip": [
+    3.624,
+    3.369,
+    -3.495
+   ],
+   "carriers": "team"
+  },
+  {
+   "id": "piece_leg_r2",
+   "label": "Mid-Front Right Leg",
+   "bit": 3,
+   "bones": [
+    "piece_leg_r2"
+   ],
+   "requires": [],
+   "centerPx": [
+    -2.857,
+    4.483,
+    -3.409
+   ],
+   "grip": [
+    -3.506,
+    3.68,
+    -3.495
+   ],
+   "carriers": "team"
+  },
+  {
+   "id": "piece_leg_l3",
+   "label": "Mid-Rear Left Leg",
+   "bit": 4,
+   "bones": [
+    "piece_leg_l3"
+   ],
+   "requires": [],
+   "centerPx": [
+    3.135,
+    4.202,
+    -0.837
+   ],
+   "grip": [
+    3.684,
+    3.406,
+    -0.745
+   ],
+   "carriers": "team"
+  },
+  {
+   "id": "piece_leg_r3",
+   "label": "Mid-Rear Right Leg",
+   "bit": 5,
+   "bones": [
+    "piece_leg_r3"
+   ],
+   "requires": [],
+   "centerPx": [
+    -2.946,
+    4.468,
+    -0.837
+   ],
+   "grip": [
+    -3.563,
+    3.722,
+    -0.745
+   ],
+   "carriers": "team"
+  },
+  {
+   "id": "piece_leg_l4",
+   "label": "Hind Left Leg",
+   "bit": 6,
+   "bones": [
+    "piece_leg_l4"
+   ],
+   "requires": [],
+   "centerPx": [
+    3.148,
+    5.585,
+    1.563
+   ],
+   "grip": [
+    3.258,
+    3.976,
+    1.797
+   ],
+   "carriers": "team"
+  },
+  {
+   "id": "piece_leg_r4",
+   "label": "Hind Right Leg",
+   "bit": 7,
+   "bones": [
+    "piece_leg_r4"
+   ],
+   "requires": [],
+   "centerPx": [
+    -2.839,
+    5.847,
+    1.563
+   ],
+   "grip": [
+    -3.089,
+    4.253,
+    1.797
+   ],
+   "carriers": "team"
+  },
+  {
+   "id": "piece_pedipalp_l",
+   "label": "Left Feeler (Pedipalp)",
+   "bit": 8,
+   "bones": [
+    "piece_pedipalp_l"
+   ],
+   "requires": [],
+   "centerPx": [
+    2.462,
+    2.958,
+    -7.719
+   ],
+   "grip": [
+    2.398,
+    2.246,
+    -6.628
+   ],
+   "carriers": "small"
+  },
+  {
+   "id": "piece_pedipalp_r",
+   "label": "Right Feeler (Pedipalp)",
+   "bit": 9,
+   "bones": [
+    "piece_pedipalp_r"
+   ],
+   "requires": [],
+   "centerPx": [
+    -2.385,
+    3.17,
+    -7.719
+   ],
+   "grip": [
+    -2.383,
+    2.455,
+    -6.628
+   ],
+   "carriers": "small"
+  },
+  {
+   "id": "piece_front_body",
+   "label": "Front Body & Fangs",
+   "bit": 10,
+   "bones": [
+    "piece_front_body"
+   ],
+   "requires": [
+    "piece_leg_l1",
+    "piece_leg_r1",
+    "piece_leg_l2",
+    "piece_leg_r2",
+    "piece_leg_l3",
+    "piece_leg_r3",
+    "piece_leg_l4",
+    "piece_leg_r4",
+    "piece_pedipalp_l",
+    "piece_pedipalp_r"
+   ],
+   "centerPx": [
+    0.014,
+    2.5,
+    -2.679
+   ],
+   "grip": [
+    0.02,
+    2.629,
+    2.082
+   ],
+   "carriers": "team"
+  },
+  {
+   "id": "piece_belly",
+   "label": "Belly (Abdomen)",
+   "bit": 11,
+   "bones": [
+    "piece_belly"
+   ],
+   "requires": [
+    "piece_leg_l1",
+    "piece_leg_r1",
+    "piece_leg_l2",
+    "piece_leg_r2",
+    "piece_leg_l3",
+    "piece_leg_r3",
+    "piece_leg_l4",
+    "piece_leg_r4",
+    "piece_pedipalp_l",
+    "piece_pedipalp_r"
+   ],
+   "centerPx": [
+    0.053,
+    4.435,
+    7.528
+   ],
+   "grip": [
+    0.017,
+    2.617,
+    1.837
+   ],
+   "carriers": "team"
+  }
+ ]
+}
