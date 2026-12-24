@@ -98,3 +98,20 @@ moves near it), 8 blocks off for the hyenas, 20 for the gemsbok.
   `idle.nudge` (a second grown one beside it), and `idle.calf_play` with `young:true`.
 
 If liked: the same for the other animals.
+
+## Lions (24 December 2026, the user: "the licking there paw", "feel alive with idle animations", "the cubs playing together so its more smooth and natural")
+
+Lying moments for lion, lioness and cub, each from `rest` to `rest`. Maker: `tools/lion_idle.py`.
+
+| Clip | About | The story |
+|---|---|---|
+| `groom` (replaces the old one) | 9.6 s | It looks at its paw, lifts it, licks it, wipes it over the closed eye twice, licks again, then something catches its eye: it looks up, the paw forgotten in the air, the tip of the tongue still out |
+| `rest_flies` | 6.2 s | Ears flick, the tail whips, a fly on the nose: cross-eyed, a shake of the head, a sigh |
+| `rest_yawn` | 10.4 s | A huge yawn, a smack of the lips, the head sinks onto a paw; one eye and one ear check |
+| `rest_roll` | 12.0 s | Over onto its back, a wriggle, a look at the world upside down, one paw stretched up that flops |
+
+The cubs' games, same names in the game as before. Maker: `tools/lion_cub_play.py`. `cub_pounce_tumble` 9.0 s, `cub_box_flip` 9.0 s, `cub_tail_stalk` 10.6 s
+(were 3.5 s each); `play_wrestle` 5.0 s is now one cub's "come and play!" before another (a bow, a hop, a bow, a hop, a look).
+
+**Films shown; waiting for the user.** Then: `rest_flies`, `rest_yawn`, `rest_roll` as doings in `LionEntity`, drawn in `LionGoals.atBed`, and the resting events
+closer together (now one in 90 to 200 s for each grown lion).
