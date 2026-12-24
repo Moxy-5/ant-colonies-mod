@@ -26,10 +26,16 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSource;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.PlayLevelSoundEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -290,6 +296,28 @@ public class ElephantTests {
                 helper.assertTrue(wet[i] && !e.isInWater() && e.onGround(), "number " + i + (wet[i] ? " is in the pool still, " : " was never wet, ") + e.getFluidHeight(net.minecraft.tags.FluidTags.WATER) + " deep; " + e.about());
             }
         });
+    }
+
+    /** A calm cow takes one apple of two from a player's hand and trusts them, through a save; hurt by them, she takes no more. */
+    @GameTest(template = "arena", timeoutTicks = 1400, skyAccess = true, batch = "elephantfruit")
+    public static void aCalmElephantTakesFruitAndAnAngryOneDoesNot(GameTestHelper helper) {
+        TestClock.still(helper, 9.0);
+        LeopardTortoiseTests.field(helper, 0, 0, 40, 40);
+        AfricanElephantEntity cow = one(helper, 14, 20, false, Sex.FEMALE);
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        p.setInvulnerable(true);
+        p.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(25, FEET, 20))));
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.APPLE, 2));
+        cow.setHealth(50.0F);
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(p.getMainHandItem().getCount() == 1 && cow.getHealth() > 50.0F && cow.carried().isEmpty(),
+                "not taken and eaten: " + p.getMainHandItem() + ", " + cow.about() + ", " + cow.distanceTo(p) + " off")).thenExecute(() -> {
+            helper.assertTrue(cow.trust(p) == 1 && again(helper, cow).trust(p) == 1, "trust " + cow.trust(p) + ", after a save " + again(helper, cow).trust(p));
+            cow.hurt(helper.getLevel().damageSources().playerAttack(p), 1.0F);
+        }).thenIdle(300).thenExecute(() -> {
+            helper.assertTrue(p.getMainHandItem().getCount() == 1 && cow.trust(p) == 0, "an angry one took it: " + p.getMainHandItem() + ", trust " + cow.trust(p));
+            p.discard();
+        }).thenSucceed();
     }
 
     private static List<AfricanElephantEntity> near(GameTestHelper helper) {
