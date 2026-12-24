@@ -70,7 +70,7 @@ WORKSHOP_PARTS = {
     "jaw":        ["jaw", "tongue"],
     "trunk":      ["trunk_1", "trunk_2", "trunk_3", "trunk_4", "trunk_5", "trunk_6", "trunk_7"],
     "tusks":      ["tusk_l", "tusk_r"],
-    "ears":       ["ear_l", "ear_l_outer", "ear_r", "ear_r_outer"],
+    "ears":       ["ear_l", "ear_l_outer", "ear_l_edge", "ear_l_low", "ear_r", "ear_r_outer", "ear_r_edge", "ear_r_low"],
     "torso":      ["body", "chest", "hips", "tail_1", "tail_2", "tail_3"],
     "front_legs": ["leg_fl_1", "leg_fl_2", "leg_fl_foot", "leg_fr_1", "leg_fr_2", "leg_fr_foot"],
     "hind_legs":  ["leg_bl_1", "leg_bl_2", "leg_bl_foot", "leg_br_1", "leg_br_2", "leg_br_foot"],
@@ -575,7 +575,7 @@ def build_elephant(variant=None):
                           Hz(eye_z_rel - 1.75), Hz(eye_z_rel - 0.85), "eye_gleam",
                           rot_deg=[0.0, sx * 12.0, 0.0], piv=eye_piv))
         l_target = lid_l_cubes if sx > 0 else lid_r_cubes
-        _add(l_target, _c(Hx(sx * 10.6), Hx(sx * 12.40), Hy(eye_y_rel + 1.10), Hy(eye_y_rel + 6.10),   # tall: shut, it covers the whole eye; open, it is up behind the brow
+        _add(l_target, _c(Hx(sx * 10.6), Hx(sx * 12.40), Hy(eye_y_rel + 1.10), Hy(eye_y_rel + 5.80),   # tall: shut, it covers the whole eye; open, it is up behind the brow
                           Hz(eye_z_rel - 2.50), Hz(eye_z_rel + 1.85), "eye_lid",
                           rot_deg=[0.0, sx * 12.0, 0.0], piv=eye_piv))
 
@@ -629,6 +629,7 @@ def build_elephant(variant=None):
     #      down, forward, gently outward, and upward to a clean tapered ivory tip!
     # =========================================================================
     tusk_l_cubes, tusk_r_cubes = [], []
+    tusk_path, tusk_run = {}, 1.0                              # where the middle of each tusk runs, for the painter
     tusk_l_piv = [Hx(8.9),  Hy(-20.2), Hz(-16.0)]
     tusk_r_piv = [Hx(-8.9), Hy(-20.2), Hz(-16.0)]
 
@@ -642,20 +643,15 @@ def build_elephant(variant=None):
             p_exit = [Hx(sx * 8.9), Hy(-20.2), Hz(-16.0)]
             sh_dir = unit(vsub(p_exit, p_root))
 
-            # True C1 cubic Bezier control points (B1 - B0 strictly along sh_dir -> zero socket kink!)
+            # One long sweep: straight on out of the lip, down and out to the side, forward, and up into a point turned a little in
+            # (2026-12-23, the user: "sharper, more beautiful"). The numbers: out, up, back from the lip.
             B0 = p_exit
-            if vname == "tusker":
-                B1 = [B0[k] + sh_dir[k] * (13.0 * L_scale) for k in range(3)]
-                B2 = [B0[0] + sx * (5.2 * L_scale), B0[1] - 25.5 * L_scale, B0[2] - 18.5 * L_scale]
-                B3 = [B0[0] + sx * (3.2 * L_scale), B0[1] - 11.5 * L_scale, B0[2] - 34.0 * L_scale]
-            elif vname == "cow":
-                B1 = [B0[k] + sh_dir[k] * (10.5 * L_scale) for k in range(3)]
-                B2 = [B0[0] + sx * (2.6 * L_scale), B0[1] - 20.5 * L_scale, B0[2] - 12.5 * L_scale]
-                B3 = [B0[0] + sx * (1.8 * L_scale), B0[1] - 15.0 * L_scale, B0[2] - 22.0 * L_scale]
-            else:  # bull
-                B1 = [B0[k] + sh_dir[k] * (12.0 * L_scale) for k in range(3)]
-                B2 = [B0[0] + sx * (3.8 * L_scale), B0[1] - 24.5 * L_scale, B0[2] - 15.5 * L_scale]
-                B3 = [B0[0] + sx * (2.6 * L_scale), B0[1] - 14.5 * L_scale, B0[2] - 27.5 * L_scale]
+            first, second, end = {
+                "tusker": (6.5, (9.5, -14.0, -20.0), (5.5, 5.0, -29.0)),       # (ahead and up, not down: his points stay off the ground in every clip)
+                "cow":    (9.0,  (4.6, -20.5, -11.5), (3.8, -14.6, -22.5)),
+            }.get(vname, (11.0, (6.2, -24.5, -14.0), (4.6, -13.2, -28.0)))
+            B1 = [B0[k] + sh_dir[k] * (first * L_scale) for k in range(3)]
+            B2, B3 = ([B0[0] + sx * (o * L_scale), B0[1] + u * L_scale, B0[2] + f * L_scale] for o, u, f in (second, end))
 
             def _bez(t):
                 u = 1.0 - t
@@ -664,27 +660,40 @@ def build_elephant(variant=None):
                     for k in range(3)
                 ]
 
-            n_seg = 8
-            pts = [p_root, p_exit] + [_bez(i / n_seg) for i in range(1, n_seg + 1)]
+            # pieces of even length, shorter toward the point; full and round for half the way, then thinner and thinner to nothing
+            # (short pieces, eight-sided while they are thick: it looks like one polished curve; the user, 2026-12-23: "smooth out the whole tusk")
+            n_seg = {"tusker": 40, "cow": 24}.get(vname, 32)
+            fine = [_bez(i / 1000) for i in range(1001)]
+            run = [0.0]
+            for q0, q1 in zip(fine, fine[1:]):
+                run.append(run[-1] + vlen(vsub(q1, q0)))
+            spots = [1.0 - (1.0 - i / n_seg) ** 1.25 for i in range(n_seg + 1)]
+            pts = [fine[min(range(1001), key=lambda j: abs(run[j] - f * run[-1]))] for f in spots]
             tgt = tusk_l_cubes if sx > 0 else tusk_r_cubes
-            total_s = len(pts) - 1
-            for i in range(total_s):
-                if i == 0:
-                    # Deep coaxial root plug seated 100% inside the leather tusk sheath!
-                    r = 2.18 * tg
-                    part_name = "tusk_base"
-                    pad0, pad1 = 0.2 * tg, 0.85 * tg
-                else:
-                    tm = (i - 0.5) / n_seg
-                    r = (2.18 * (1.0 - 0.68 * (tm ** 1.25))) * tg
-                    part_name = "tusk_base" if i == 1 else ("tusk_tip" if i >= total_s - 2 else "tusk_ivory")
-                    pad0 = 0.85 * tg if i > 1 else 0.75 * tg
-                    pad1 = 0.65 * tg if i < total_s - 1 else 0.20 * tg
-                _add(tgt, _seg_box(pts[i], pts[i + 1], r, r * 1.02, part_name,
-                                   side_hint=(1.0, 0.0, 0.0), pad_start=pad0, pad_end=pad1))
+            tusk_path[sx], tusk_run = [(-vlen(vsub(p_exit, p_root)) / run[-1], p_root), *zip(spots, pts)], run[-1]
+            # Deep coaxial root plug seated 100% inside the leather tusk sheath!
+            _add(tgt, _seg_box(p_root, p_exit, 2.18 * tg, 2.22 * tg, "tusk_base", side_hint=(1.0, 0.0, 0.0), pad_start=0.2 * tg, pad_end=0.6 * tg))
+            for i in range(n_seg):
+                r = 2.16 * (1.0 - (0.5 * (spots[i] + spots[i + 1])) ** 1.8) ** 0.85 * tg
+                part_name = "tusk_base" if spots[i] < 0.12 else ("tusk_tip" if spots[i] > 0.72 else "tusk_ivory")
+                along = unit(vsub(pts[i + 1], pts[i]))
+                side_a = unit(cross(along, (1.0, 0.0, 0.0)))
+                side_b = cross(along, side_a)
+                pad = 0.12 * r + 0.04
+                if r < 0.28:
+                    _add(tgt, _seg_box(pts[i], pts[i + 1], r, r, part_name, side_hint=(1.0, 0.0, 0.0), pad_start=pad, pad_end=pad if i < n_seg - 1 else 0.0))
+                    continue
+                for turn in range(4):                          # four flat slabs through the middle make the eight sides
+                    q = math.radians(45 * turn)
+                    way = [side_a[k] * math.cos(q) + side_b[k] * math.sin(q) for k in range(3)]
+                    _add(tgt, _seg_box(pts[i], pts[i + 1], r, r * 0.4142, part_name, side_hint=way, pad_start=pad + 0.004 * turn, pad_end=pad + 0.004 * turn))
+
+    for c in tusk_l_cubes + tusk_r_cubes:
+        c["_texels"] = 2.0 * TEXELS                               # (fine enough for hairline cracks)
 
     # =========================================================================
-    # 7. THIN FOLDED-RIM "AFRICA-SHAPED" EARS (`ear_l/ear_l_outer`, `ear_r/ear_r_outer`)
+    # 7. THIN "AFRICA-SHAPED" EARS, each a sheet of four pieces that bend at their seams (2026-12-23; tools/ear_kit.py moves them):
+    #    `ear_l` at the head, `ear_l_low` its hanging lobe, `ear_l_outer` the wide half, `ear_l_edge` the thin hind edge
     # =========================================================================
     ear_l_piv = [Hx(12.0), Hy(5.5 * ch), Hz(-1.2)]
     ear_r_piv = [Hx(-12.0), Hy(5.5 * ch), Hz(-1.2)]
@@ -693,12 +702,18 @@ def build_elephant(variant=None):
     ear_lo_piv = [ear_l_piv[0] + 15.0 * math.cos(erad_m) * ear_s, ear_l_piv[1] + 1.0 * ear_s, ear_l_piv[2] + 15.0 * math.sin(erad_m) * ear_s]
     ear_ro_piv = [ear_r_piv[0] - 15.0 * math.cos(erad_m) * ear_s, ear_r_piv[1] + 1.0 * ear_s, ear_r_piv[2] + 15.0 * math.sin(erad_m) * ear_s]
 
-    ear_l_cubes, ear_lo_cubes = [], []
-    ear_r_cubes, ear_ro_cubes = [], []
+    ear_l_cubes, ear_lo_cubes, ear_ll_cubes, ear_le_cubes = [], [], [], []
+    ear_r_cubes, ear_ro_cubes, ear_rl_cubes, ear_re_cubes = [], [], [], []
+
+    def _ear_at(sx, u, v):
+        ep = ear_l_piv if sx > 0 else ear_r_piv
+        return [ep[0] + sx * u * math.cos(erad_m) * ear_s, ep[1] + v * ear_s, ep[2] + u * math.sin(erad_m) * ear_s]
 
     for sx in (+1, -1):
         in_tgt  = ear_l_cubes  if sx > 0 else ear_r_cubes
         out_tgt = ear_lo_cubes if sx > 0 else ear_ro_cubes
+        low_tgt = ear_ll_cubes if sx > 0 else ear_rl_cubes
+        edge_tgt = ear_le_cubes if sx > 0 else ear_re_cubes
         ep = ear_l_piv if sx > 0 else ear_r_piv
         eyaw = -sx * eyaw_mag
         rad = math.radians(eyaw)
@@ -718,28 +733,32 @@ def build_elephant(variant=None):
             hi = [wx + du, wy + dv, wz + dw]
             _add(target, rot_cube(lo, hi, part, rotation=[extra_rx, eyaw, 0.0], pivot=[wx, wy, wz]))
 
-        _ear_slab(in_tgt, -2.0, 5.8, -11.5, 13.8, -1.45, 1.75, "ear_root")
-        _ear_slab(in_tgt,  0.6, 16.5,  4.5, 17.0, -1.05, 1.25, "ear_mid")
-        _ear_slab(in_tgt,  0.2, 16.2, 15.0, 18.2,  0.0,  2.2,  "ear_rim", extra_rx=-26.0)
-        _ear_slab(in_tgt,  2.8, 16.6, -12.0,  5.5, -1.05, 1.25, "ear_mid")
-        _ear_slab(in_tgt,  3.2, 16.0, -21.8, -11.2, -0.95, 1.15, "ear_mid")
-        _ear_slab(in_tgt,  4.8, 13.6, -27.4, -20.8, -0.88, 1.02, "ear_rim")
-        _ear_slab(in_tgt,  6.4, 11.4, -30.8, -26.4, -0.78, 0.90, "ear_rim")
-        _ear_slab(in_tgt,  4.2, 16.2,  3.0,  4.8, -1.36, -0.75, "ear_vein")
-        _ear_slab(in_tgt,  4.2, 16.0, -5.2, -3.5, -1.34, -0.74, "ear_vein")
-        _ear_slab(in_tgt,  4.6, 14.8, -13.6, -12.0, -1.28, -0.70, "ear_vein")
+        _ear_slab(in_tgt, -2.0,  5.8, -11.5, 13.8, -1.25, 1.35, "ear_root")
+        _ear_slab(in_tgt,  0.6, 16.0,  4.5, 17.0, -0.78, 0.86, "ear_mid")
+        _ear_slab(in_tgt,  0.2, 15.6, 15.0, 18.2,  0.0,  1.7,  "ear_rim", extra_rx=-26.0)
+        _ear_slab(in_tgt,  2.8, 16.2, -12.0,  5.5, -0.74, 0.82, "ear_mid")
+        _ear_slab(in_tgt,  4.2, 15.6,  3.0,  4.8, -1.08, -0.50, "ear_vein")
+        _ear_slab(in_tgt,  4.2, 15.4, -5.2, -3.5, -1.06, -0.49, "ear_vein")
 
-        _ear_slab(out_tgt, 14.8, 24.4,  2.5, 15.2, -1.02, 1.02, "ear_outer")
-        _ear_slab(out_tgt, 14.6, 23.6, 13.4, 16.4,  0.0,  2.0,  "ear_rim", extra_rx=-24.0)
-        _ear_slab(out_tgt, 23.2, 29.8,  1.2, 12.2, -0.90, 0.90, "ear_outer")
+        _ear_slab(low_tgt, 3.2, 15.8, -21.8, -10.6, -0.68, 0.76, "ear_mid")
+        _ear_slab(low_tgt, 4.8, 13.6, -27.4, -20.8, -0.60, 0.68, "ear_rim")
+        _ear_slab(low_tgt, 6.4, 11.4, -30.8, -26.4, -0.52, 0.60, "ear_rim")
+        _ear_slab(low_tgt, 4.6, 14.6, -13.9, -12.3, -1.00, -0.46, "ear_vein")
+
+        _ear_slab(out_tgt, 14.6, 24.4,  2.5, 15.2, -0.70, 0.70, "ear_outer")
+        _ear_slab(out_tgt, 14.4, 23.6, 13.4, 16.4,  0.0,  1.5,  "ear_rim", extra_rx=-24.0)
+        _ear_slab(out_tgt, 14.8, 24.2, -9.2,  3.2, -0.64, 0.64, "ear_outer")
+        _ear_slab(out_tgt, 14.4, 23.2, -16.8, -8.4, -0.58, 0.58, "ear_rim")
+        _ear_slab(out_tgt, 13.4, 19.8, -22.8, -15.8, -0.52, 0.52, "ear_rim")
+
+        _ear_slab(edge_tgt, 23.4, 29.8,  1.2, 12.2, -0.54, 0.54, "ear_outer")
+        _ear_slab(edge_tgt, 23.2, 29.2, -9.4,  2.0, -0.50, 0.50, "ear_outer")
+        _ear_slab(edge_tgt, 22.4, 25.6, -14.6, -8.6, -0.44, 0.44, "ear_rim")
         if cfg["ear_notch"]:
-            _ear_slab(out_tgt, 28.6, 33.4,  3.2,  9.2, -0.80, 0.80, "ear_rim")
-            _ear_slab(out_tgt, 28.6, 33.6, -6.4, -0.4, -0.80, 0.80, "ear_rim")
+            _ear_slab(edge_tgt, 28.6, 33.4,  3.2,  9.2, -0.42, 0.42, "ear_rim")
+            _ear_slab(edge_tgt, 28.6, 33.6, -6.4, -0.4, -0.42, 0.42, "ear_rim")
         else:
-            _ear_slab(out_tgt, 28.6, 33.6, -5.2,  9.2, -0.80, 0.80, "ear_rim")
-        _ear_slab(out_tgt, 15.0, 29.2, -9.2,  3.2, -0.94, 0.94, "ear_outer")
-        _ear_slab(out_tgt, 14.6, 25.0, -16.8, -8.4, -0.86, 0.86, "ear_rim")
-        _ear_slab(out_tgt, 12.4, 19.8, -22.8, -15.8, -0.80, 0.80, "ear_rim")
+            _ear_slab(edge_tgt, 28.6, 33.6, -5.2,  9.2, -0.42, 0.42, "ear_rim")
 
     # =========================================================================
     # 8. 7-SEGMENT FLEXIBLE RINGED TRUNK + 3D HOLLOW NOSTRIL TIP (`trunk_1..7`)
@@ -847,8 +866,12 @@ def build_elephant(variant=None):
 
         _bone("ear_l",       "head",  ear_l_piv,  ear_l_cubes),
         _bone("ear_l_outer", "ear_l", ear_lo_piv, ear_lo_cubes),
+        _bone("ear_l_edge",  "ear_l_outer", _ear_at(+1, 23.6, 1.0), ear_le_cubes),
+        _bone("ear_l_low",   "ear_l", _ear_at(+1, 9.0, -11.0), ear_ll_cubes),
         _bone("ear_r",       "head",  ear_r_piv,  ear_r_cubes),
         _bone("ear_r_outer", "ear_r", ear_ro_piv, ear_ro_cubes),
+        _bone("ear_r_edge",  "ear_r_outer", _ear_at(-1, 23.6, 1.0), ear_re_cubes),
+        _bone("ear_r_low",   "ear_r", _ear_at(-1, 9.0, -11.0), ear_rl_cubes),
     ]
     for bname, bpar, bpiv, bcubes in trunk_bones_data:
         bones.append(_bone(bname, bpar, bpiv, bcubes))
@@ -875,6 +898,8 @@ def build_elephant(variant=None):
         "variant": vname,
         "title": cfg["title"],
         "head_pivot": hp,
+        "tusk_path": tusk_path,
+        "tusk_run": tusk_run,
         "shoulder_y": shoulder_y,
         "belly_y": belly_y,
         "box_count": sum(len(b["cubes"]) for b in bones),
@@ -883,7 +908,7 @@ def build_elephant(variant=None):
             len(b["cubes"]) for b in bones
             if b["name"] in (
                 "neck", "head", "jaw", "tongue", "lid_l", "lid_r", "pupil_l", "pupil_r",
-                "tusk_l", "tusk_r", "ear_l", "ear_l_outer", "ear_r", "ear_r_outer",
+                "tusk_l", "tusk_r", "ear_l", "ear_l_outer", "ear_l_edge", "ear_l_low", "ear_r", "ear_r_outer", "ear_r_edge", "ear_r_low",
                 "trunk_1", "trunk_2", "trunk_3", "trunk_4", "trunk_5", "trunk_6", "trunk_7",
             )
         ),
@@ -985,6 +1010,11 @@ def _h3(ix, iy, iz, seed=0):
     return ((n ^ (n >> 16)) & 0xFFFF) / 65535.0
 
 
+def _sm01(x):
+    x = max(0.0, min(1.0, x))
+    return x * x * (3.0 - 2.0 * x)
+
+
 def _vnoise(x, y, z, cell=2.5, seed=0):
     """Smooth 3D value noise for organic savanna hide mottling without noisy static."""
     fx, fy, fz = x / cell, y / cell, z / cell
@@ -1019,9 +1049,10 @@ COAT_PALETTES = {
         "dust":      (124, 103,  89),   # subtle earthy red-ochre savanna dust patches
         "ear_in":    ( 95,  79,  71),   # softer warm inner ear concavity
         "ear_vein":  (129, 110,  97),   # pale radiating cartilage/vein ridges
-        "tusk_root": (176, 158, 124),   # warm amber-stained ivory base
-        "tusk_mid":  (228, 217, 194),   # clean warm ivory shaft
-        "tusk_tip":  (245, 240, 226),   # bright worn tip
+        "tusk_root": (132, 104, 68),
+        "tusk_mid":  (203, 184, 146),
+        "tusk_tip":  (216, 200, 166),
+        "tusk_stain": (104, 78, 50),
         "wrinkle":   1.00,
         "fuzz":      0.00,
         "elder":     0.00,
@@ -1034,9 +1065,10 @@ COAT_PALETTES = {
         "dust":      (132, 109,  92),
         "ear_in":    (102,  84,  75),
         "ear_vein":  (134, 114, 100),
-        "tusk_root": (182, 165, 134),
-        "tusk_mid":  (232, 222, 200),
-        "tusk_tip":  (247, 242, 230),
+        "tusk_root": (140, 113, 78),
+        "tusk_mid":  (208, 190, 154),
+        "tusk_tip":  (220, 205, 173),
+        "tusk_stain": (112, 86, 57),
         "wrinkle":   0.86,              # slightly finer/smoother hide creases
         "fuzz":      0.00,
         "elder":     0.00,
@@ -1049,9 +1081,10 @@ COAT_PALETTES = {
         "dust":      (118,  92,  76),   # subtle warm rust-brown baby down fuzz along crown & spine!
         "ear_in":    (112,  88,  80),   # subtle warm rosy inner baby ear tint
         "ear_vein":  (128, 109,  98),
-        "tusk_root": (180, 165, 138),
-        "tusk_mid":  (228, 218, 198),
-        "tusk_tip":  (242, 236, 222),
+        "tusk_root": (140, 113, 78),
+        "tusk_mid":  (208, 190, 154),
+        "tusk_tip":  (220, 205, 173),
+        "tusk_stain": (112, 86, 57),
         "wrinkle":   0.62,              # softer, plumper baby skin
         "fuzz":      1.00,
         "elder":     0.00,
@@ -1064,9 +1097,10 @@ COAT_PALETTES = {
         "dust":      (130,  96,  78),   # richer Kenyan red-earth savanna dust patina
         "ear_in":    ( 92,  77,  71),
         "ear_vein":  (132, 117, 108),
-        "tusk_root": (158, 138, 102),   # darker aged earthy-ochre basal tusk stain
-        "tusk_mid":  (222, 209, 182),   # rich aged ivory
-        "tusk_tip":  (242, 234, 214),
+        "tusk_root": (112, 86, 54),
+        "tusk_mid":  (190, 168, 126),
+        "tusk_tip":  (208, 189, 150),
+        "tusk_stain": (86, 63, 40),
         "wrinkle":   1.28,              # bold deep elder hide cracks & folds
         "fuzz":      0.00,
         "elder":     1.00,              # pale pink-grey elder depigmentation spots on ear rims & trunk base!
@@ -1124,17 +1158,32 @@ def make_elephant_painter(variant, meta):
             return (28, 23, 21, 255)
 
         if part in ("tusk_base", "tusk_ivory", "tusk_tip"):
-            # Smooth organic ivory gradient with faint longitudinal growth grain!
-            t_along = max(0.0, min(1.0, ((hp[2] - 14.0 * hs) - z) / max(32.0 * hs * VARIANTS[variant]["tusk_len"], 1.0)))
-            if part == "tusk_base":
-                base = mix(pal["tusk_root"], pal["tusk_mid"], min(1.0, t_along * 2.2))
-            elif part == "tusk_tip":
-                base = mix(pal["tusk_mid"], pal["tusk_tip"], 0.65)
-            else:
-                base = mix(pal["tusk_root"], pal["tusk_mid"], 0.35 + 0.65 * t_along)
-            grain = _vnoise(nx * 2.2, ny * 2.2, nz * 0.45, 1.8, sd + 3)
-            ring = 0.95 + 0.05 * math.sin(t_along * 24.0)
-            return _clamp(shade(base, (0.93 + 0.12 * grain) * ring))
+            # Old ivory, not white (the user, 2026-12-23). Everything runs along the tusk, never round it: rings would break its smooth line.
+            path = meta["tusk_path"][1 if x > 0 else -1]
+            at, middle = min(path, key=lambda k: vlen(vsub(k[1], (x, y, z))))
+            i = [k[0] for k in path].index(at)
+            along = unit(vsub(path[min(len(path) - 1, i + 1)][1], path[max(0, i - 1)][1]))
+            off = vsub((x, y, z), middle)
+            at = max(0.0, min(1.0, at + sum(p * q for p, q in zip(off, along)) / meta["tusk_run"]))
+            across = unit(cross(along, (1.0, 0.0, 0.0)))
+            turn = math.atan2(off[0], sum(p * q for p, q in zip(off, across)))
+            rx, ry = 2.6 * math.cos(turn) + (20.0 if x > 0 else 0.0), 2.6 * math.sin(turn)      # (round the tusk without a seam)
+            run = at * meta["tusk_run"] / max(hs, 0.2)
+
+            col = mix(mix(pal["tusk_root"], pal["tusk_mid"], _sm01(at / 0.42)), pal["tusk_tip"], _sm01((at - 0.5) / 0.5))
+            grain = _vnoise(rx * 2.4, ry * 2.4, run * 0.16, 1.5, sd + 3)                       # long pale and dark streaks
+            col = shade(col, 0.90 + 0.17 * grain)
+            stain = _vnoise(rx, ry, run * 0.42, 2.2, sd + 31)                                  # sap and earth: most at the lip, some all along
+            col = mix(col, pal["tusk_stain"], max(0.0, min(0.62, (stain - 0.60 + 0.42 * (1.0 - at) ** 2.2) * 1.5)))
+            for k in range(7):                                 # a few long hairline cracks, each at its own side and stretch of the tusk
+                h = [_h3(k, 5 if x > 0 else 9, j, sd + 47) for j in range(3)]
+                start, far = 0.08 + 0.52 * h[1], 0.10 + 0.20 * h[2]
+                if start < at < start + far:
+                    away = (turn - 2.0 * math.pi * h[0] - 0.5 * (at - start) + math.pi) % (2.0 * math.pi) - math.pi
+                    if abs(away) * vlen(off) < 0.27:
+                        col = mix(col, pal["tusk_stain"], 0.45 * min(1.0, min(at - start, start + far - at) / 0.03))
+            rub = _sm01((at - 0.70) / 0.22) * _vnoise(rx * 1.4, ry * 1.4, run * 0.35, 1.6, sd + 59)   # the point: scuffed by bark and soil
+            return _clamp(mix(col, pal["tusk_stain"], 0.38 * rub))
 
         if part == "toenail":
             # Pale warm bone/ivory toenails with darker cuticle shadow at upper rim!
@@ -1418,6 +1467,7 @@ def export_anims_only():
     """Fast re-export of Adult & Calf animations, carcass, body plans & BlockMoves (skips repainting 4 PNG atlases)."""
     import african_elephant_anims
     import body_plan
+    import ear_kit
 
     for vname, stem, sc, lsc in (
         ("bull", "african_elephant",      1.00, 1.00),
@@ -1425,6 +1475,7 @@ def export_anims_only():
     ):
         raw, _ = build_elephant(vname)
         all_clips, anim_meta = african_elephant_anims.build_clips(raw, scale=sc, lid_scale=lsc)
+        ear_kit.clips(stem if vname == "calf" else "all", all_clips)               # the ears' own weight, slaps and lag
         write_assets({
             f"animations/entity/{stem}.animation.json": animations(all_clips),
             f"animations/entity/{stem}_carcass.animation.json": animations(
@@ -1454,15 +1505,15 @@ def export_game():
     files = {}
     summary = []
     for vname, stem, bounds in (
-        ("bull",   "african_elephant",        (90, 96, 130)),
-        ("cow",    "african_elephant_cow",    (80, 86, 112)),
-        ("calf",   "african_elephant_calf",   (44, 48,  56)),
-        ("tusker", "african_elephant_tusker", (98, 102, 156)),
+        ("bull",   "african_elephant",        (10.4, 5.6, [0.0, 2.8, 0.0])),
+        ("cow",    "african_elephant_cow",    (8.0, 5.0, [0.0, 2.5, 0.0])),
+        ("calf",   "african_elephant_calf",   (3.6, 2.6, [0.0, 1.3, 0.0])),
+        ("tusker", "african_elephant_tusker", (15.4, 5.9, [0.0, 2.95, 0.0])),
     ):
         raw, meta_v = build_elephant(vname)
         assert len(face_clashes(raw)) == 0, f"Face clashes on {vname}!"
         pbones, rows, tw, th = paint_faces(raw, TEXELS, make_elephant_painter(vname, meta_v), world_coords=True)
-        files[f"geo/entity/{stem}.geo.json"] = geo(f"geometry.{stem}", pbones, tw, th, bounds)
+        files[f"geo/entity/{stem}.geo.json"] = geo(stem, pbones, tw, th, bounds)
         files[f"textures/entity/{stem}.png"] = png(rows)
         summary.append(f"{stem}: {meta_v['box_count']} boxes ({tw}x{th})")
 

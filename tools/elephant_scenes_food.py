@@ -16,7 +16,6 @@ import elephant_trunk_scenes as ets  # noqa: E402
 import hunt_film as hf  # noqa: E402
 import water_spray  # noqa: E402,F401  (its see-through boxes, for the breath)
 from elephant_trunk_scenes import AWAY, box, bump, keyed, smooth  # noqa: E402
-from african_elephant_anims import ElephantRig  # noqa: E402
 from model_parts import euler, mat_mul, mat_vec, transpose, vadd, vsub  # noqa: E402
 
 IDLE = [0, 14, -50, 17, 0, 0, -1, -.45, 1.0, .5, 0, 0]
@@ -72,10 +71,10 @@ class Sniff:
         keen = keyed([(.1, 0), (.8, 1), (6.9, 1), (7.4, 0)], t)
         puff = bump(t, 6.65, 7.05) - 1.3 * bump(t, 6.98, 7.35)
         nod = sum(bump(t, a, a + .24) for a in self.SNIFFS)
-        flap = bump(t, 7.3, 8.1) + bump(t, 8.1, 8.9) * .8
+        flap = bump(t, 7.35, 8.02) + bump(t, 8.02, 8.7) * .85
         shut = max(bump(t, 1.9, 2.15), bump(t, 4.3, 4.55), .75 * bump(t, 6.9, 7.5), bump(t, 8.3, 8.55))
         side = keyed([(4.0, 0), (5.0, 1), (5.65, 1), (6.5, 0)], t)
-        return face(shut, 14 * keen + 16 * flap, 5 * low - 2 * puff, 6 * low - 2.5 * puff + .7 * nod, 3 * bump(t, 6.95, 7.3),
+        return face(shut, 16 * keen + 40 * flap, 5 * low - 2 * puff, 6 * low - 2.5 * puff + .7 * nod, 3 * bump(t, 6.95, 7.3),
                     {'head': ((6 * low - 2.5 * puff + .7 * nod, 4 * side, 1.2 * side),)})
 
     def props(self, el):
@@ -111,48 +110,26 @@ def crouched(z, low):
     return out + [box([x, 5.4, z - 3.7 * low], (1.75, 5.4 - .2 * low, 1.8)) for x in (-1.8, 1.8)]
 
 
-def stand(el, pose, base, feet):
-    """The scene's own turns for the legs, so that each foot is exactly at its place whatever the body does (over the idle's)."""
-    if not hasattr(el, 'rig'):
-        el.rig = ElephantRig(el.raw)
-    full = {b: {'rotation': list(v[0]), 'position': list(v[1])} for b, v in pose.items()}
-    mats, out = el.rig.body_world(full), {}
-    for tag, (dz, up, toe) in feet.items():
-        at = vadd(el.rig.legs[tag]['p2'], [0, up, dz])
-        el.rig.solve_leg(full, tag, at, toe, mats)
-        for b in el.rig.legs[tag]['names']:
-            was = base.get(b, ((0, 0, 0), (0, 0, 0), (1, 1, 1)))
-            out[b] = ([p - q for p, q in zip(full[b]['rotation'], was[0])], [-q for q in was[1]])
-    return out
-
-
 class Moving:
-    """A scene where the body leaves its place: feet stay where they are set down. back(t): how far back it has gone (pixels of the bull)."""
+    """A scene where the body leaves its place: feet stay where they are set down (Elephant.plant). back(t): how far back the body has
+    gone (pixels of the bull); STEPS: each foot's (from, to, off, off), seconds and pixels."""
     STEPS = {}
 
     def back(self, t):
         return 0.0
 
-    def feet(self, el, t):
+    def feet(self, t):
         out = {}
         for tag in ('fl', 'fr', 'bl', 'br'):
-            z = up = toe = 0.0
+            z = up = 0.0
             for t0, t1, a, b in self.STEPS.get(tag, ()):
                 f = (t - t0) / (t1 - t0)
                 if f >= 1:
                     z = b
                 elif f > 0:
-                    z, up, toe = a + (b - a) * smooth(f), 4.6 * math.sin(math.pi * f) ** 1.3, 9 * math.sin(math.pi * f)
-            out[tag] = ((z - self.back(t)) * el.big, up * el.big, toe)
+                    z, up = a + (b - a) * smooth(f), 4.6 * math.sin(math.pi * f) ** 1.3
+            out[tag] = ((z - self.back(t)) * self.el.big, up * self.el.big)
         return out
-
-    def head(self, t):
-        el, pose = self.el, dict(self.el.idle.pose(t % self.el.idle.length))
-        base, mine = dict(pose), self.mood(t)
-        for bone, chans in mine.items():
-            el.add(pose, bone, *chans)
-        mine.update(stand(el, pose, base, self.feet(el, t)))
-        return mine
 
 
 class Flinch(Moving):
@@ -184,7 +161,7 @@ class Flinch(Moving):
     def swell(self, t, i):
         return -.07 * sum(bump(t, a, a + .24) for a in self.ASKS) if i > 3 else 0.0
 
-    def mood(self, t):
+    def head(self, t):
         fright = keyed([(1.04, 0), (1.30, 1), (1.9, .75), (3.0, .5), (3.6, .45), (4.6, 0)], t)      # thrown up and back
         wide = keyed([(1.08, 0), (1.36, 1), (3.5, .92), (4.6, 0)], t)
         rear = bump(t, 1.05, 1.75)
@@ -196,14 +173,13 @@ class Flinch(Moving):
         nod = sum(bump(t, a, a + .24) for a in self.ASKS)
         shut = max(bump(t, 1.03, 1.42), bump(t, 2.95, 3.15), .9 * keyed([(3.55, 0), (3.7, 1), (4.35, 1), (4.6, 0)], t), .55 * sigh * (1 - ask), bump(t, 6.7, 6.95))
         ear = 14 * keyed([(1.0, 1), (1.1, 0)], t) + 46 * wide + 12 * ask
-        slap = 15 * shake
+        flap = 24 * shake
         pitch = -7 * fright + 4 * low + 1.5 * sigh
         return face(shut, 0, 0, 0, 0, {
             'neck': ((pitch, 5 * shake, 0), (0, 0, 2.2 * fright)),
             'head': ((-8 * fright + 5 * low + 1.5 * sigh + .7 * nod, 13 * shake + 2.5 * sway, 7 * shake + 7 * ask * keyed([(5.4, 0), (5.9, 1)], t)),),
             'jaw': ((9 * bump(t, 1.08, 1.9) + 4 * bump(t, 4.6, 5.2), 0, 0),),
-            'ear_l': ((0, ear + slap, 0),), 'ear_r': ((0, -ear + slap, 0),),
-            'ear_l_outer': ((0, 14 * wide + 9 * shake, 0),), 'ear_r_outer': ((0, -14 * wide + 9 * shake, 0),),
+            'ear_l': ((0, ear + flap, 0),), 'ear_r': ((0, -ear + flap, 0),),       # (their weight, whip and slaps: ear_kit)
             'body': ((-5.0 * rear - .8 * fright, 0, 1.4 * sway), (0, -2.8 * rear - .5 * fright - .5 * abs(sway) - .4 * sigh, 1.5 * rear)),
             'chest': ((-1.2 * fright + 1.0 * sigh, 0, 0),), 'hips': ((2.5 * rear, 0, 0),),
             'tail_1': ((34 * wide * (1 - .5 * smooth((t - 2.6) / 1.2)), 0, 0),), 'tail_2': ((12 * wide, 0, 0),)})
@@ -254,15 +230,15 @@ class Pat(Moving):
     def mark(self, el, name, t):
         return vsub(eye(el.fit([0, 0, -99], False)[2], self.low(t)), [0, 0, self.back(t) * el.big])
 
-    def mood(self, t):
+    def head(self, t):
         tilt = keyed([(1.05, 0), (1.45, 1), (2.0, 1), (2.6, .25), (4.6, .25), (5.95, 0)], t)
         lean = keyed([(1.9, 0), (2.75, 1), (5.3, 1), (6.35, 0)], t)
         pat = sum(bump(t, a - .3, a + .26) for a in self.PATS)
         soft = keyed([(2.2, 0), (2.8, 1), (5.55, 1), (6.15, 0)], t)
-        glad = bump(t, 5.85, 6.6) + .85 * bump(t, 6.55, 7.3)
+        glad = bump(t, 5.85, 6.5) + .85 * bump(t, 6.5, 7.15)
         keen = keyed([(0, .6), (.9, .6), (1.35, 1.6), (2.0, 1.6), (2.8, .5), (5.35, .5), (5.95, 0)], t)
         wag = math.sin((t - 2.6) * 5.2) * keyed([(2.6, 0), (3.1, 1), (6.95, 1), (7.75, 0)], t)
-        ear = 14 * keen + 5 * pat + 22 * glad
+        ear = 14 * keen + 5 * pat + 44 * glad
         shut = max(bump(t, 1.12, 1.36), bump(t, 1.62, 1.82), .62 * soft, .9 * bump(t, 5.75, 6.65))
         neck = 2 * keyed([(0, 1), (1.0, 1), (1.5, 0)], t) + 1.4 * lean + .9 * pat - 2.5 * glad
         return face(shut, ear, 0, 0, 3.5 * soft + 4 * glad, {
@@ -328,7 +304,7 @@ class Pick:
         tug = bump(t, 3.5, 3.82) + 1.5 * bump(t, 3.84, 4.3)
         gape = keyed([(5.0, 0), (5.75, 1), (6.15, 1), (6.5, 0)], t)
         chew = sum(bump(t, a, a + .5) for a in self.CHEW)
-        ear = 8 * up + 16 * (bump(t, 6.9, 7.8) + bump(t, 7.8, 8.7))
+        ear = 10 * up + 38 * (bump(t, 7.0, 7.68) + .85 * bump(t, 7.75, 8.45))
         shut = max(.45 * up, bump(t, self.SNAP, self.SNAP + .3), .85 * smooth((t - 6.4) / .3) * (1 - smooth((t - 9.0) / .4)))
         return face(shut, ear, -11 * up - 4 * lift + 2 * tug, -17 * up - 8 * lift + 2.5 * tug + 2.5 * chew, 29 * gape + 15 * chew + 6 * up,
                     {'jaw': ((29 * gape + 15 * chew + 6 * up, 0, 5 * math.sin(t * 5.7) * min(1, chew)),), 'tongue': ((9 * gape, 0, 0),),
@@ -391,6 +367,8 @@ class TakeFruit(ets.Apple):
         out = super().head(t)                              # the film's bow would put the tusker's tusks in the ground: half of it
         low = keyed([(0, 0), (1.6, 1), (3.8, 1), (5.0, 0)], t)
         out['neck'], out['head'] = ((out['neck'][0][0] - 3 * low, 0, 0),), ((out['head'][0][0] - 3.5 * low, 0, 0),)
+        flap = 24 * (bump(t, 6.1, 6.78) + .85 * bump(t, 6.85, 7.55))
+        out['ear_l'], out['ear_r'] = ((0, out['ear_l'][0][1] + flap, 0),), ((0, out['ear_r'][0][1] - flap, 0),)
         return out
 
 

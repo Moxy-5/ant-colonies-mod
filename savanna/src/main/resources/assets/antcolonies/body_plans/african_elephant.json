@@ -58,8 +58,12 @@
   "tusk_r": "tusk_r",
   "ear_l": "ear_l",
   "ear_l_outer": "ear_l_outer",
+  "ear_l_edge": "ear_l_edge",
+  "ear_l_low": "ear_l_low",
   "ear_r": "ear_r",
   "ear_r_outer": "ear_r_outer",
+  "ear_r_edge": "ear_r_edge",
+  "ear_r_low": "ear_r_low",
   "trunk_1": "trunk_1",
   "trunk_2": "trunk_2",
   "trunk_3": "trunk_3",
@@ -158,7 +162,9 @@
    ["walk", "step_down_1000"],
    ["step_down_1000", "walk"],
    ["idle", "step_down_1000"],
-   ["step_down_1000", "idle"]
+   ["step_down_1000", "idle"],
+   ["idle", "shower"],
+   ["shower", "idle"]
   ]
  },
  "verify": {
