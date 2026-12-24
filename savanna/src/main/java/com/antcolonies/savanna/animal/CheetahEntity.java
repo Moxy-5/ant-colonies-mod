@@ -647,6 +647,7 @@ public class CheetahEntity extends PathfinderMob implements GeoEntity, Duets.Dan
     public void wildForTests(Hunger.Mood mood) {
         eager = false;
         nextTry = 0;
+        restUntil = 0;
         hunger.set(level().getGameTime(), mood);
     }
 
