@@ -32,7 +32,7 @@ final class SpottedHyenaHunt {
     /** They look for prey this far off (blocks), start running from here, and have lost it past this. */
     static final double SIGHT = 40.0, FLUSH = 18.0, LOST = 44.0;
     /** How long they may take to come up to the herd, and to run after it (ticks). */
-    static final int NEAR_TICKS = 1200, CHASE_TICKS = 460;
+    static final int NEAR_TICKS = 1200, CHASE_TICKS = 800;
     /** The clan's rest after a hunt, whichever way it went (ticks: 3 minutes); after a kill whoever got little of it is still hungry. */
     static final int TRY_AGAIN = 3600;
     /** Their run (blocks a second), and a little more to draw level; their sprint clip's paws keep to the ground up to about 6.3. */
@@ -96,8 +96,8 @@ final class SpottedHyenaHunt {
         }
         ImpalaEntity at = null;
         for (ImpalaEntity i : h.level().getEntitiesOfClass(ImpalaEntity.class, h.getBoundingBox().inflate(SIGHT, 12.0, SIGHT))) {
-            // (the nearest is the one at the herd's edge)
-            if ((at == null || h.distanceToSqr(i) < h.distanceToSqr(at)) && mayTake(i)) {
+            // (the nearest is the one at the herd's edge; the box's corners reach past their sight, and past where a hunt is lost)
+            if (h.distanceToSqr(i) < SIGHT * SIGHT && (at == null || h.distanceToSqr(i) < h.distanceToSqr(at)) && mayTake(i)) {
                 at = i;
             }
         }
