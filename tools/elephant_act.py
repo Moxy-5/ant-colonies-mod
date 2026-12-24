@@ -8,7 +8,7 @@ pose starts with the body (weight, feet, chest, hips), then the face (head, ears
     sheet(beats, 'x.png')                        # each beat from the side and three quarters; black=True: only the shapes
 
 One on the stage: (form '', 'cow', 'tusker', 'calf'; where it stands (x, z) in pixels; how far it is turned; its Act).
-16 pixels are a block. Each one's own frame: -z ahead, +x its left. Turned 0 looks to -z, 180 to +z, 90 to -x.
+16 pixels are a block. Each one's own frame: -z ahead, +x its left. The pictures are mirrored as in the game: a camera at +x sees the -x side. Turned 0 looks to -z, 180 to +z, 90 to -x.
 All lengths are the bull's pixels and are fitted to the smaller ones. Angles are degrees.
 """
 import math
@@ -31,7 +31,7 @@ class Act(fam.OfPair):
     """One moment of one elephant. Everything is on top of how it stands at ease.
 
     forward, side, down   where its weight is: the whole body shifted over its feet (pixels; forward to -z, side to its left)
-    pitch, roll, yaw      the whole body: + nose down, + leaning to its left... look at the picture; yaw: + turned to its left
+    pitch, roll, yaw      the whole body: + nose down, + leaning to its left... look at the picture; yaw: + turned towards its -x, as a cast's `turned` is
     chest, hips           (pitch, yaw, roll) of its front and of its hindquarters: what makes the back bend
     neck, head            (pitch, yaw, roll): + pitch is down, + yaw to its left
     ears                  (spread, lift, tips): degrees out from the neck, raised, and the outer half's own turn;
