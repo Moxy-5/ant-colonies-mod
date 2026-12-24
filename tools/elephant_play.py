@@ -193,7 +193,7 @@ class Play(ea.Act):
                     p = b
                 elif t > up:
                     f = (t - up) / (land - up)
-                    g = smooth(f)
+                    g = smooth(min(1.0, f * 1.22))                     # (it is out in front before it comes down: a reach, not a shuffle)
                     p = (a[0] + (b[0] - a[0]) * g, a[1] + (b[1] - a[1]) * g)
                     high = max(high, (2.5 + 4 * min(1, math.dist(a, b) / 30 / self.size)) * self.size * math.sin(math.pi * f ** .85))
                     roll += 16 * math.sin(math.pi * f) * (1 - f)       # (the toes leave the ground last)
@@ -209,7 +209,8 @@ class Play(ea.Act):
             if t0 < t < t1:
                 e = smooth((t - t0) / .4) * smooth((t1 - t) / .4) * min(1, .9 / T + .25)
                 q = 2 * math.pi * (t - t0) / T
-                return {'roll': 1.7 * e * math.sin(q - .6), 'side': 1.4 * e * math.sin(q - .6), 'down': .3 * e * math.cos(2 * q), 'pitch': .7 * e * math.sin(2 * q),
+                rock = .7 + 2.6 * max(0.0, min(1.0, (.62 - T) / .3))           # (a runner rocks, fore and aft)
+                return {'roll': 1.7 * e * math.sin(q - .6), 'side': 1.4 * e * math.sin(q - .6), 'down': .3 * e * math.cos(2 * q), 'pitch': rock * e * math.sin(2 * q),
                         'hips': (0, 2.6 * e * math.sin(q), 1.5 * e * math.sin(q - .6)), 'chest': (0, -2.2 * e * math.sin(q), 0),
                         'head': (2.4 * e * math.sin(2 * q - 1.2), 0, 0), 'neck': (1.4 * e * math.sin(2 * q - .8), 0, 0), 'tail': (0, 9 * e * math.sin(q - 1), 0),
                         'swing': (1.6 * e * math.sin(2 * q - 2), 1.5 * e * math.sin(q - 1))}
