@@ -204,7 +204,7 @@ def cast_tusker():
 
 
 SIDE, LOW, FRONT = (1, .2, -.2), (1, .1, -.13), (.62, .24, -.78)     # (the sunny side; low, her back hides his tusks and both faces show)
-STORY = [(0, 5.0, FRONT, (0, 40, -100), (106, 94)), (5.0, 8.1, SIDE, 'both', (98, 64)), (8.1, 9.3, SIDE, 'both', 64), (9.3, 11.2, SIDE, 'both', (64, 70)),
+STORY = [(0, 5.0, FRONT, (0, 40, -112), (112, 108)), (5.0, 8.1, SIDE, 'both', (98, 64)), (8.1, 9.3, SIDE, 'both', 64), (9.3, 11.2, SIDE, 'both', (64, 70)),
          (11.2, 14, LOW, 'both', (68, 58)), (14, 17.5, LOW, 'both', (58, 62))]
 CLOSE = [(0, 2.05, SIDE, 'head1', 48), (2.05, 3.8, FRONT, 'head2', (66, 56)), (3.8, 5.0, SIDE, 'head1', 52), (5.0, 8.1, SIDE, 'heads', (74, 40)),
          (8.1, 9.3, SIDE, 'heads', 40), (9.3, 11.2, SIDE, 'heads', (40, 56)), (11.2, 14, LOW, 'heads', (52, 44)), (14, 17.5, LOW, 'heads', (44, 48))]
