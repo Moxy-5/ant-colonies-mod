@@ -1,55 +1,225 @@
 """Hello, "It's you!" (2026-12-23): the key poses of two grown elephants that meet again, body first (tools/elephant_act.py).
 
     python tools/elephant_hello.py <folder>                    # the sheet of key poses, the black shapes, and a report of cuts and feet
+    python tools/elephant_hello.py <folder> --film [tusker]    # the scene in time (cast): hello.mp4 and hello_close.mp4
+    python tools/elephant_hello.py <folder> --check [tusker]   # what goes through what, the feet, the knees
 
 She waits with her back to him; he calls; she cannot believe it; he hurries in and brakes; it bursts out of her; his trunk goes to her
 mouth; they press in shoulder to shoulder, swaying; one long breath out, each trunk over the other's back. (Real ones: ElephantVoices; Poole and Granli 2011; Moss;
 Eleuteri 2024. They meet face to face, then turn side by side, rub and rest on each other. Pushing foreheads is sparring.)
 """
+import math
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from elephant_act import Act, report, sheet  # noqa: E402
+from elephant_play import Play, check, film, smooth  # noqa: E402
 
 BULL, COW = '', 'cow'
 BEATS = [
     ('"Hey!"  A voice behind her', [
-        (BULL, (0, 0), 0, Act(forward=8, pitch=-3, neck=(-14, 0, 0), head=(-12, 0, 0), jaw=24, ears=(30, 14, 0), gaze=(1, 0), tail=(40, 0, 10),
-                              feet={'fl': (14, 0, 0), 'br': (-8, 0, 0)}, trunk=[0, 62, -100, -100, 0, 0, -.2, -1, 1.1, .4])),
+        (BULL, (0, 0), 0, Act(forward=5, pitch=-2, chest=(-3, 0, 0), neck=(-13, 0, 0), head=(-12, 0, 0), jaw=24, ears=(30, 14, 0), gaze=(1, 0), tail=(40, 0, 10),
+                              feet={'fl': (7, 0, 0), 'br': (-3, 0, 0)}, trunk=[0, 62, -100, -100, 0, 0, -.2, -1, 1.1, .4])),
         (COW, (0, -225), 14, Act(forward=2, side=3, roll=3, neck=(5, 14, 0), head=(3, 18, 8), ears=((6, 0, 0), (45, 16, 0)), gaze=(-1, 0), tail=(6, 0, 0),
                                  feet={'bl': (-10, 0, 0), 'fr': (8, 0, 0)}))]),
     ('"Is it really you?"', [
-        (BULL, (0, 0), 0, Act(forward=13, down=3, pitch=2, roll=4, chest=(0, 6, 4), hips=(0, -6, -4), neck=(-18, 0, 0), head=(-9, 0, 0), jaw=16,
+        (BULL, (0, 0), 0, Act(forward=5, pitch=2, roll=3, chest=(0, 6, 4), hips=(0, -6, -4), neck=(-18, 0, 0), head=(-9, 0, 0), jaw=16,
                               ears=(25, 14, 0), gaze=(1, 0), tail=(78, 0, 20), swing=(-9, 0),
-                              feet={'fl': (26, 0, 8), 'fr': (-6, 0, 0), 'bl': (-10, 0, 5), 'br': (16, 0, 0)})),
-        (COW, (0, -240), 165, Act(forward=-10, pitch=-5, chest=(-4, 0, 0), neck=(-20, 6, 0), head=(-5, 6, 0), ears=(45, 14, 6), gaze=(1, .5), tail=(14, 0, 0),
-                                  feet={'fl': (14, 0, 10), 'br': (-4, 0, 0)}))]),
+                              feet={'fl': (9, 0, 5), 'fr': (-2, 0, 0), 'bl': (-3, 0, 0), 'br': (6, 0, 0)})),
+        (COW, (0, -240), 165, Act(forward=-5, pitch=-2, chest=(-5, 0, 0), neck=(-20, 6, 0), head=(-5, 6, 0), ears=(45, 14, 6), gaze=(1, .5), tail=(14, 0, 0),
+                                  feet={'fl': (5, 0, 5), 'br': (-3, 0, 0)}))]),
     ('"It\'s YOU!"', [
-        (BULL, (0, 0), 0, Act(forward=-17, down=7, pitch=-9, chest=(8, 0, 0), neck=(-4, 0, 0), head=(-4, 0, 0), jaw=16, ears=(38, 12, -10), gaze=(1, 0),
-                              tail=(60, 0, 30), swing=(-15, 0), feet={'fl': (7, 0, 0), 'fr': (2, 0, 0), 'bl': (4, 0, 0), 'br': (-6, 0, 0)})),
-        (COW, (0, -205), 180, Act(forward=13, pitch=-6, chest=(-5, 0, 0), neck=(-18, 0, 0), head=(-12, 0, 0), jaw=28, ears=(26, 22, 0), gaze=(1, 0),
-                                  tail=(80, 0, 20), feet={'fl': (20, 0, 15), 'fr': (4, 0, 0), 'br': (10, 0, 0)}, trunk=[0, 88, -84, -160, 0, 0, -.1, -1, 1.05, .5]))]),
+        (BULL, (0, 0), 0, Act(forward=-6, pitch=-3, chest=(6, 0, 0), hips=(-5, 0, 0), neck=(-4, 0, 0), head=(-4, 0, 0), jaw=16, ears=(38, 12, -10), gaze=(1, 0),
+                              tail=(60, 0, 30), swing=(-15, 0), feet={'fl': (4, 0, 0), 'br': (-5, 0, 0)})),
+        (COW, (0, -205), 180, Act(chest=(-4, 0, 0), neck=(-22, 0, 0), head=(-16, 0, 0), jaw=28, ears=(26, 22, 0), gaze=(1, 0),
+                                  tail=(80, 0, 20), feet={'fl': (3, 0, 0)}, trunk=[0, 88, -84, -160, 0, 0, -.1, -1, 1.05, .5]))]),
     ('His weight rolls into the touch', [
-        (BULL, (0, 0), 0, Act(forward=13, pitch=6, roll=3, neck=(-9, 0, 0), head=(-6, 0, 0), ears=(20, 14, 0), shut=.55, tail=(55, 0, 15),
-                              feet={'fl': (18, 0, 0), 'fr': (4, 0, 0), 'br': (-6, 0, 0)}, trunk=[0, -4, 4, -118, 0, 0, -.6, -1, 1.1, .4], on='mouth')),
-        (COW, (-4, -146), 180, Act(forward=-7, side=4, pitch=-6, roll=-5, neck=(-14, 0, 0), head=(-10, 0, 6), jaw=24, ears=(34, 20, 0), shut=.5, tail=(75, 15, 15),
-                                   feet={'fr': (10, 0, 9), 'bl': (-6, 0, 0)}, trunk=[18, 92, -70, -150, .3, .5, 0, -1, 1.05, .5]))]),
+        (BULL, (0, 0), 0, Act(forward=6, pitch=2, roll=3, chest=(5, 0, 0), neck=(-9, 0, 0), head=(-6, 0, 0), ears=(20, 14, 0), shut=.55, tail=(55, 0, 15),
+                              feet={'fl': (8, 0, 0), 'fr': (3, 0, 0)}, trunk=[0, -4, 4, -118, 0, 0, -.6, -1, 1.1, .4], on='mouth')),
+        (COW, (-4, -141), 180, Act(forward=-4, side=4, pitch=-2, roll=-4, chest=(-4, 0, 0), neck=(-14, 0, 0), head=(-10, 0, 6), jaw=24, ears=(34, 20, 0), shut=.5, tail=(75, 15, 15),
+                                   feet={'fr': (5, 0, 0), 'bl': (-4, 0, 0)}, trunk=[18, 92, -70, -150, .3, .5, 0, -1, 1.05, .5]))]),
     ('Shoulder to shoulder, swaying', [
-        (BULL, (0, 0), 6, Act(forward=4, side=-4, roll=-6, chest=(0, 5, 0), hips=(0, -7, 0), neck=(-15, -8, 0), head=(-12, -10, -6), jaw=22,
-                              ears=((36, 20, 0), (-6, 14, 0)), shut=.35, tail=(78, 25, 15), swing=(-7, 4), feet={'fl': (12, 0, 10), 'br': (8, 0, 0)})),
-        (COW, (-56, -70), 186, Act(forward=2, side=-3, roll=-6, chest=(0, 5, 0), hips=(0, -7, 0), neck=(-17, -6, 0), head=(-14, -8, -6), jaw=26,
-                                   ears=((34, 22, 0), (-6, 14, 0)), shut=.35, tail=(80, -25, 15), feet={'bl': (12, 0, 8), 'br': (-6, 0, 0)},
-                                   trunk=[14, 94, -74, -150, .3, .4, 0, -1, 1.05, .5]))]),
+        (BULL, (0, 0), 4, Act(side=-3, roll=0, chest=(0, 4, -3), hips=(0, -5, 0), neck=(-17, -4, 0), head=(-12, -5, -4), jaw=22,
+                              ears=((36, 20, 0), (-6, 14, 0)), shut=.35, tail=(78, 25, 15), feet={'fl': (3, 0, 0)},
+                              trunk=[0, 88, -84, -130, 0, 0, -.1, -1, 1.05, .5])),
+        (COW, (-56, -56), 184, Act(side=-3, roll=0, chest=(0, 4, -3), hips=(0, -5, 0), neck=(-9, -6, 0), head=(-7, -6, -4), jaw=16,
+                                   ears=((34, 22, 0), (-6, 14, 0)), shut=.35, tail=(80, -25, 15), feet={'bl': (3, 0, 0)},
+                                   trunk=[-22, 44, -78, -40, -.2, -.2, -.5, -1, 1.05, .5]))]),
     ('One long breath out', [
-        (BULL, (0, 0), 0, Act(down=1, side=-6, roll=-5, neck=(6, -10, 0), head=(4, -12, -8), ears=((-10, -8, 0), (-14, -6, 0)), shut=1, feet={'bl': (8, 0, 0)},
-                              trunk=[4, 9, -6, -14, -.5, -.6, .1, -1, 1.1, .5], on='back')),
-        (COW, (-55, -66), 180, Act(down=1, side=-6, roll=-5, neck=(8, -10, 0), head=(5, -12, -8), ears=((-10, -8, 0), (-14, -6, 0)), shut=1, feet={'bl': (8, 0, 0)},
-                                   trunk=[4, 9, -6, -14, -.5, -.6, .1, -1, 1.1, .5], on='back'))]),
+        (BULL, (0, 0), 0, Act(side=-7, roll=0, chest=(0, 0, -3), neck=(-13, -6, 0), head=(-2, -8, -6), ears=((-10, -8, 0), (-14, -6, 0)), shut=1, feet={'bl': (3, 0, 0)},
+                              trunk=[13, 3, -16, 10, .3, -.6, .3, -1, 1.2, .5], on='back')),
+        (COW, (-52, -56), 180, Act(side=-7, roll=0, chest=(0, 0, -3), neck=(4, -10, 0), head=(4, -12, -8), ears=((34, -6, 0), (-14, -6, 0)), shut=1, feet={'bl': (3, 0, 0)},
+                                   trunk=[9, 4, -16, 10, .2, -.6, .3, -1, 1.2, .5], on='back'))]),
 ]
+
+
+def like(beat, who, **new):
+    """The key pose of one of them, some of it changed."""
+    act = BEATS[beat][1][who][3]
+    on = act.aim[0][1][12:]
+    was = {**act.v, 'feet': act.steps, 'trunk': act.aim[0][1][:10] if act.aim[0][1][10] else None, 'on': on[0] if on else None}
+    return Act(**{**was, **new})
+
+
+def on(t, *spans):
+    """0 to 1 to 0: (rises from, is there, leaves, is gone)."""
+    return max(smooth((t - a) / (b - a)) * (1 - smooth((t - c) / (d - c))) for a, b, c, d in spans)
+
+
+def breath(t, late=0.0):
+    """In and out; one held before the joy; and at 14 seconds the long one: a deep breath in, and all of it out."""
+    x = math.sin(2 * math.pi * (t - late) / 3.4) * on(t, (.1, .8, 4.6, 4.9), (6.3, 6.8, 13.0, 13.5), (15.8, 16.3, 16.6, 17.1))
+    deep = max(on(t - late * .25, (13.6, 14.2, 14.3, 15.0)), .7 * on(t, (5.1, 5.6, 5.65, 5.85)))
+    out = on(t - late * .25, (14.3, 15.0, 15.3, 16.0))
+    return {'down': -.4 * x - .4 * deep + .5 * out, 'chest': (-.7 * x - 3 * deep, 0, 0), 'neck': (.6 * x - 4 * deep + 3 * out, 0, 0), 'ears': (5 * deep, 0, 0) * 2}
+
+
+def add(*parts):
+    out = {}
+    for part in parts:
+        for n, v in part.items():
+            v = v if isinstance(v, tuple) else (v,)
+            old = out.get(n, (0,) * len(v))
+            out[n] = tuple(a + b for a, b in zip(old, v))
+    return out
+
+
+SWAY = 1.5                                                     # seconds, there and back
+
+
+def together(t, way):
+    """The two lean on each other and sway as one weight (way: 1 him, -1 her: they look opposite ways), rubbing along each other as they go."""
+    x, much = 2 * math.pi * (t - 11.0) / SWAY, on(t, (10.8, 11.5, 13.0, 13.7))
+    side, along = much * math.sin(x), much * math.cos(x)
+    return {'side': 6.5 * way * side, 'roll': 1.5 * way * side, 'forward': 3 * along, 'chest': (0, 0, 3 * way * side), 'neck': (2 * side, 3 * way * along, 0), 'head': (0, 0, 3 * way * side)}
+
+
+def touch(t, late=0.0):
+    """The mouth touch: slow nods and chews of the one whose trunk feels, or whose mouth is felt."""
+    much = on(t, (7.6, 7.9, 9.0, 9.4))
+    return much * math.sin(2 * math.pi * 1.25 * (t - late)), much * math.sin(2 * math.pi * .7 * (t - late))
+
+
+def his_life(t):
+    call = on(t, (1.3, 1.5, 1.9, 2.1)) * math.sin(2 * math.pi * 6 * t)
+    glad = on(t, (6.2, 6.5, 7.0, 7.5))
+    flap = max(glad, on(t, (10.9, 11.1, 11.7, 11.9), (12.3, 12.5, 13.0, 13.2), (16.2, 16.3, 16.6, 16.8))) * math.sin(2 * math.pi * 2.1 * t)
+    wag = math.sin(2 * math.pi * .9 * t) * on(t, (6.0, 6.6, 12.9, 13.6))
+    nod, slow = touch(t)
+    return add(breath(t), {'ears': (13 * flap, 0, 0, 3 * flap, 0, 0), 'jaw': 2.5 * call + 3 * nod, 'tail': (0, 14 * wag, 0),
+                           'head': (.8 * call + 2.5 * glad * math.sin(2 * math.pi * 1.6 * t) + 1.8 * nod, 0, 2.5 * slow)}, together(t, 1))
+
+
+def her_life(t):
+    glad = on(t, (5.95, 6.15, 7.1, 7.5))
+    flap = max(glad, on(t, (11.0, 11.2, 11.8, 12.0), (12.4, 12.6, 13.0, 13.2), (16.4, 16.5, 16.8, 17.0))) * math.sin(2 * math.pi * 2.3 * t)
+    wag = math.sin(2 * math.pi * 1.1 * t + 1) * on(t, (6.0, 6.3, 12.9, 13.6))
+    nod, slow = touch(t, .3)
+    return add(breath(t, late=.9), {'ears': (13 * flap, 0, 0, 3 * flap, 0, 0), 'jaw': 8 * nod, 'tail': (0, 14 * wag, 0),
+                                     'head': (2.5 * glad * math.sin(2 * math.pi * 1.8 * t) + 2.8 * nod, 0, 3.5 * slow)}, together(t, -1))
+
+
+def cast(his=BULL, hers=COW):
+    ease, big = Act(), his == 'tusker'
+    w, d, o = (5, 18, 14) if big else (0, 0, 0)                 # his great tusks: they stop further apart, pass a little wider, overlap less, his head lower beside her
+    by_her = ((30, 14, 0), (-10, 4, 0))                        # their ears side by side: the outer one lively, the one between them laid flat
+    held = dict(pitch=0, roll=0, chest=(-3, 0, 0), hips=(0, 0, 0), tail=(60, 0, 10), swing=(0, 0))
+    beside = dict(neck=(-7, -6, 0), head=(-3, -8, -3)) if big else {}
+    feel = lambda x, y, z, curl=-118: [x, y - 4, z + 4, curl, 0, 0, -.6, -1, 1.25 if big else 1.1, .4]      # noqa: E731  his trunk's tip about her mouth
+    stroke = lambda x, y, z, curl: [x, y, z, curl, 0, 0, .1, -1, 1.05, .4]                                  # noqa: E731  and hers on his cheek
+    cheek, flank = ('head', (-16, 51, -45)), like(4, 1).aim[0][1][:10]
+    him = Play(his, [
+        (0.0, (0, 95), 0, ease),
+        (0.6, (0, 95), 0, Act(forward=3, neck=(-6, 0, 0), head=(-5, 0, 0), ears=(20, 6, 0), gaze=(1, .3), tail=(12, 0, 0))),
+        (1.0, (0, 95), 0, Act(forward=-4, chest=(3, 0, 0), neck=(4, 0, 0), head=(6, 0, 0), ears=(8, 0, 0), gaze=(1, .3), tail=(5, 0, 0))),
+        (1.4, (0, 95), 0, like(0, 0)),
+        (1.95, (0, 95), 0, like(0, 0, forward=6, head=(-14, 0, 0))),
+        (2.5, (0, 84), 0, like(1, 0, feet=None, forward=1, tail=(45, 0, 10), jaw=8)),
+        (3.3, (0, 44), 0, like(1, 0, feet=None, forward=0)),
+        (4.1, (0, 2), 0, like(1, 0, feet=None, forward=0, roll=0)),
+        (4.7, (0, -10), 0, like(2, 0, forward=-7, ears=(12, 4, 0), feet={'fr': (6, 0, 9), 'fl': (3, 0, 0)})),                      # he stops with a foot in the air ...
+        (5.0, (0, -10), 0, like(1, 0, **held, forward=-3, jaw=4, ears=(48, 18, 0), feet={'fr': (4, 0, 9), 'fl': (2, 0, 0)})),       # ... his ears snap out ...
+        (5.75, (0, -10), 0, like(1, 0, **held, forward=-3, jaw=4, ears=(48, 18, 0), feet={'fr': (4, 0, 9), 'fl': (2, 0, 0)})),
+        (6.4, (0, -10), 0, Act(forward=-2, chest=(-5, 0, 0), neck=(-20, 0, 0), head=(-15, 0, 0), jaw=24, ears=(30, 24, 0), gaze=(1, .5), tail=(80, 0, 20),
+                               trunk=[0, 72, -98, -120, 0, 0, -.2, -1, 1.1, .4])),
+        (7.05, (0, -19), 0, Act(forward=3, neck=(-14, 0, 0), head=(-9, 0, 0), jaw=12, ears=(26, 14, 0), gaze=(1, .2), tail=(70, 0, 15),
+                                trunk=[0, 40, -98, -90, 0, 0, -.5, -1, 1.1, .4])),
+        (7.7, (0, -43 + d), 0, like(3, 0, forward=0, pitch=0, chest=(0, 0, 0), shut=.2, trunk=feel(0, 0, 0))),
+        (8.15, (0, -43 + d), 0, like(3, 0, forward=7, trunk=feel(0, 0, 0))),                                                       # his weight goes into it ...
+        (8.6, (0, -43 + d), 0, like(3, 0, forward=0, side=-2, roll=-2, chest=(1, 0, 0), trunk=feel(0, 0, 1))),                     # ... and she gives it back
+        (9.3, (0, -43 + d), 0, like(3, 0, forward=4, roll=1, trunk=[0, 27, -82, -50, 0, 0, -.6, -1, 1.05, .5], on=None)),
+        (9.9, (3 + w, -47 + d), -12, Act(neck=(-14, 6, 0), head=(-8, 4, 0), ears=by_her, shut=.2, tail=(60, 0, 15), jaw=6)),
+        (10.45, (9 + w, -70), -7, like(4, 0, **{'chest': (0, 0, 0), 'side': 0, 'roll': 0, 'feet': None, 'ears': by_her, 'trunk': [0, 58, -92, -90, 0, 0, -.4, -1, 1.05, .5], **beside})),
+        (11.1, (8, -87), 4, like(4, 0, **beside)),
+        (11.75, (8, -87), 4, like(4, 0, feet={'fl': (3, 0, 0), 'br': (3, -1, 0)}, trunk=[8, 82, -86, -110, 0, 0, -.2, -1, 1.05, .5], **beside)),    # small steps under the sway
+        (12.5, (8, -87), 4, like(4, 0, feet={'fr': (3, -1, 0), 'bl': (2, 0, 0)}, trunk=[-4, 90, -78, -140, 0, 0, -.1, -1, 1.05, .5], **beside)),
+        (13.2, (8, -87), 3, like(4, 0, **beside)),
+        (14.0, (8, -87), 0, like(5, 0)),
+        (14.5, (8, -87), 0, like(5, 0, side=-9, roll=-1, chest=(2, 4, -4), hips=(0, -4, 0))),              # his weight comes over her ...
+        (15.3, (8, -87), 0, like(5, 0, side=-7)),
+        (16.2, (8, -87), 0, Act(side=-5, roll=-1, chest=(0, 0, -2), neck=(-7, 0, 0), head=(-2, 0, -4), ears=(8, 4, 0), shut=.45, gaze=(.5, 0), trunk=[-10, 72, -78, -40, -.2, -.2, 0, -1, 1.0, .5])),
+        (17.1, (8, -87), 0, ease),
+        (17.5, (8, -87), 0, ease)], more=his_life, walk=[(1.95, 4.7, 3), (6.4, 7.7, 2), (9.3, 11.1, 2)],
+        trunks=[(7.95, feel(1.5, -2, 1, -112), 'mouth'), (8.38, feel(-2, 1, -1, -125), 'mouth'), (8.85, feel(2, -2, 1, -110), 'mouth'),
+                (9.0, feel(0, 0, 0), 'mouth'), (13.6, [-6, 80, -72, -60, -.3, -.2, 0, -1, 1.1, .5], None),
+                (15.8, [2, 9, -14, -14, -.5, -.6, .1, -1, 1.05, .5], 'back'), (16.65, [-3, 34, -72, -20, -.1, -.1, -.5, -1, 1.0, .5], None)])
+    her = Play(hers, [
+        (0.0, (0, -225), 14, ease),
+        (1.6, (0, -225), 14, Act(forward=1, neck=(6, 0, 0), head=(4, 0, 0), shut=.35)),
+        (1.85, (0, -225), 14, Act(forward=1, neck=(6, 0, 0), head=(4, 0, 0), ears=((0, 0, 0), (45, 16, 0)))),
+        (2.3, (0, -225), 14, like(0, 1)),
+        (2.7, (0, -225), 14, like(0, 1, head=(0, 21, 8), ears=(45, 16, 0))),
+        (3.2, (0, -225), 46, Act(forward=-2, neck=(-8, 16, 0), head=(-3, 18, 6), ears=(40, 14, 0), gaze=(1, .3), tail=(15, 0, 5))),
+        (4.5, (0, -224), 150, Act(forward=-3, neck=(-14, 12, 0), head=(-4, 12, 3), ears=(30, 10, 0), gaze=(1, .3), tail=(20, 0, 10))),
+        (5.0, (0, -222), 177, like(1, 1, ears=(50, 18, 6), feet={'fl': (4, 0, 9)})),                                                # she too: a foot forgotten in the air
+        (5.7, (0, -222), 177, like(1, 1, ears=(50, 18, 6), feet={'fl': (4, 0, 9)}, neck=(-22, 4, 0))),
+        (5.95, (0, -222), 178, like(1, 1, forward=-3, pitch=0, chest=(1, 0, 0), feet=None, neck=(-2, 0, 0), head=(7, 0, 0), ears=(20, 0, 0))),
+        (6.25, (0, -222), 180, like(2, 1)),
+        (6.6, (0, -221), 180, like(2, 1, forward=1)),
+        (7.05, (1, -210), 180, like(2, 1, forward=1, feet=None)),
+        (7.7, (5, -184 - d), 180, like(3, 1, forward=1, pitch=0)),
+        (8.15, (5, -184 - d), 180, like(3, 1, forward=-5, pitch=0, trunk=stroke(0, 2, 4, -70), on=cheek)),
+        (8.6, (5, -184 - d), 180, like(3, 1, forward=2, pitch=0, side=2, roll=1, head=(-12, 0, -3), trunk=stroke(2, 7, 0, -85), on=cheek)),
+        (9.3, (5, -184 - d), 180, like(3, 1, forward=-3, pitch=0, trunk=stroke(0, 6, 10, -90), on=cheek)),
+        (9.9, (-12 - w, -181 - d), 166, Act(neck=(-14, 6, 0), head=(-10, 4, 0), ears=by_her, jaw=14, shut=.2, tail=(75, 0, 15), trunk=[-2, 74, -84, -90, 0, 0, -.2, -1, 1.0, .5])),
+        (10.45, (-36 - w, -157), 172, Act(neck=(-12, 0, 0), head=(-9, 0, 0), ears=by_her, jaw=16, shut=.2, tail=(78, 0, 15), trunk=[-6, 52, -80, -70, 0, 0, -.4, -1, 1.05, .5])),
+        (11.1, (-48 - w, -134 - o), 184, like(4, 1)),
+        (11.75, (-48 - w, -134 - o), 184, like(4, 1, feet={'fr': (3, -1, 0), 'bl': (3, 0, 0)}, trunk=[flank[0], 50, -86, *flank[3:]])),       # her trunk strokes his flank
+        (12.5, (-48 - w, -134 - o), 184, like(4, 1, feet={'fl': (3, 0, 0), 'br': (2, -1, 0)}, trunk=[flank[0], 40, -70, *flank[3:]])),
+        (13.2, (-48 - w, -134 - o), 183, like(4, 1)),
+        (14.0, (-44 - w, -134 - o), 180, like(5, 1)),
+        (14.55, (-44 - w, -134 - o), 180, like(5, 1, side=-2, roll=-1, hips=(2, 0, 0), feet={'fl': (0, 2, 0), 'bl': (3, 2, 0)})),    # ... she gives, shifts her outer feet
+        (15.3, (-44 - w, -134 - o), 180, like(5, 1, side=-8, feet={'fl': (0, 2, 0), 'bl': (3, 2, 0)})),                      # and leans back into him
+        (16.2, (-46 - w, -134 - o), 180, Act(side=-5, roll=-1, chest=(0, 0, -2), neck=(-5, 0, 0), head=(-3, 0, -4), ears=(8, 4, 0), shut=.45, gaze=(.5, 0),
+                                         trunk=[-10, 72, -78, -40, -.2, -.2, 0, -1, 1.0, .5])),
+        (17.1, (-52 - w, -134 - o), 180, ease),
+        (17.5, (-52 - w, -134 - o), 180, ease)], more=her_life, walk=[(2.7, 5.0, 3), (6.6, 7.7, 2), (9.3, 11.1, 3)],
+        trunks=[(8.9, stroke(0, -3, 3, -65), cheek), (9.6, [4, 80, -82, -110, .1, 0, 0, -1, 1.0, .5], None), (13.6, [-8, 78, -72, -70, -.3, -.2, 0, -1, 1.1, .5], None), (15.8, [2, 9, -14, -14, -.5, -.6, .1, -1, 1.05, .5], 'back'), (16.65, [-3, 34, -72, -20, -.1, -.1, -.5, -1, 1.0, .5], None)])
+    return [him, her]
+
+
+def cast_tusker():
+    return cast('tusker')
+
+
+SIDE, LOW, FRONT = (1, .2, -.2), (1, .1, -.13), (.62, .24, -.78)     # (the sunny side; low, her back hides his tusks and both faces show)
+STORY = [(0, 5.0, FRONT, (0, 40, -100), (106, 94)), (5.0, 8.1, SIDE, 'both', (98, 64)), (8.1, 9.3, SIDE, 'both', 64), (9.3, 11.2, SIDE, 'both', (64, 70)),
+         (11.2, 14, LOW, 'both', (68, 58)), (14, 17.5, LOW, 'both', (58, 62))]
+CLOSE = [(0, 2.05, SIDE, 'head1', 48), (2.05, 3.8, FRONT, 'head2', (66, 56)), (3.8, 5.0, SIDE, 'head1', 52), (5.0, 8.1, SIDE, 'heads', (74, 40)),
+         (8.1, 9.3, SIDE, 'heads', 40), (9.3, 11.2, SIDE, 'heads', (40, 56)), (11.2, 14, LOW, 'heads', (52, 44)), (14, 17.5, LOW, 'heads', (44, 48))]
+
 
 if __name__ == '__main__':
     folder = sys.argv[1]
+    part, name = (cast_tusker, 'hello_tusker') if 'tusker' in sys.argv else (cast, 'hello')
+    if '--check' in sys.argv:
+        check(part, quick=False)
+        sys.exit()
+    if '--film' in sys.argv:                                   # the scene as a film, and close on heads and touch (tusker: him in the bull's place)
+        film(part, f'{folder}/{name}.mp4', STORY)
+        film(part, f'{folder}/{name}_close.mp4', CLOSE)
+        sys.exit()
     if '--show' in sys.argv:                                   # the sheet for the user: each moment from its best side
         from PIL import Image
         sheet(BEATS, f'{folder}/a.png', cams=((1, .16, -.12),), cols=2, w=960, h=560)
