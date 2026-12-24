@@ -5,19 +5,26 @@
 
 ## The impala's in the game (22 December; `LionAmbush.java`, all numbers there, all Claude's picks)
 
-- **Who and when:** the pride's leading lioness, hungry (2 game days), in the pride's hunting hours (dusk once they have drunk, dawn to
-  7:00), when no buffalo in reach may be taken. An impala within 48 blocks, by the cheetah's rule: a herd of 6 grown or more, never its only
-  ram. One from an egg or `/summon` minds neither the hour nor the herd's size till her first kill.
+- **Who and when** (real hunger, 23 December): the pride's leading lioness: peckish in the pride's hunting hours (dusk once they have drunk,
+  dawn to 7:00), hungry at any hour, when no calf or weak buffalo is in reach. Any grown impala within 48 blocks, of any herd; never a
+  player's own, one in water or one caught.
 - **The creep:** a trot to 34 blocks, then crouched. An impala sees her creep only with its head up and turned to her (within 60 degrees, 12
   blocks, 7 at night: `LionAmbush.seenWithin`, asked by `ImpalaEntity.noticeReach` and `fleeReach`). Watched, she lies flat 3 s, inches on
-  0.7 s, and so on. Noticed once she waits; noticed twice, or the herd off, she has lost it: 200 s till the next try (a fresh one 45 s).
+  0.7 s, and so on. Noticed once she waits; noticed twice, or the herd off, she rushes from 14 blocks or nearer, else she has lost it: 175 s
+  till the next try (a fresh one 45 s).
+- **The rush** (23 December): also where the scene has no room (none standing where it fits for 12 s, within 12 blocks), right by one (4 blocks) short of the scene's place, or after 70 s by them. A gallop of
+  6 s at most at the nearest, cutting its corners; a swat on the run (`gallop_swat`) leaves it stumbling for 2 s, a `bite`, or a `pounce` on
+  one that stands, kills. It falls by its own death clip, then lies as a carcass of her pride, who feed at once. With nothing caught she lies
+  down panting where she is. No clip was made for it. Measured with a free herd of six on flat ground (8 hunts): 4 caught, 4 got away.
+- **Seen while measuring:** with a free, grazing herd the scene hardly plays (0 of 24 hunts; 0 of 8 with the old, longer waits too): the one
+  it fits mostly stands with its back to her, so its place, in front of it, lies beyond the herd. A way round the herd would bring it back.
 - **The place:** the scene's own start is 5 blocks in front of the impala. Each second she takes the one of the herd, standing where the scene
   fits, whose start she is nearest. There she lies frozen till its head comes up.
 - **The end:** the impala becomes its body in `dead_limp` (`RemainsEntity.LIMP`), her pride's own; she pants 10 s, then all feed on it by the
   buffalo feast's code. Its feeding spots: `spots` in `body_plans/impala.json` (4; checked offline, bodies 1.2 px into each other at most for a
   lioness). The first bite changes it to Neon's opened body, made for `dead`: the neck straightens a little at that moment.
 - **The warthog, when its scene is made:** "whom", `CATCH` and `over` in `LionAmbush`.
-- Game tests: `LionAmbushTests` (category `lion`), three.
+- Game tests: `LionAmbushTests` (category `lion`), four.
 
 ## What the footage shows (watched muted, never downloaded)
 

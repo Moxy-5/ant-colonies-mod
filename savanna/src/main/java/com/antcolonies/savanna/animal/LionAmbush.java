@@ -27,7 +27,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * A lioness ambushes an impala ({@code docs/plans/lioness-hunts.md}): her own small hunt beside the pride's buffalo hunt
- * ({@link LionHunt}), for the hours the pride hunts and has no buffalo it may take.
+ * ({@link LionHunt}, whose leader's stomach and rests it goes by), when the pride has no easy buffalo near.
  *
  * <ul>
  * <li>She trots up to {@link #CREEP_FROM} blocks, then creeps in crouched, freezing flat while a head near is up and turned
@@ -36,7 +36,11 @@ import net.minecraft.world.phys.Vec3;
  * frozen, and springs as its head comes up.</li>
  * <li>The scene ({@link #CATCH}) is a duet both play; at its end the impala is its own body, lying as it lay, and the pride
  * feeds on it as on a buffalo's. Cut in the middle, both are free and alive.</li>
- * <li>Seen twice, or the herd off: she has lost it, stands up and tries again later.</li>
+ * <li><b>The rush</b> (2026-12-23, {@code docs/plans/real-hunger.md}): where the scene has no room, the wait by them grows
+ * long, or they see her or run with her near ({@link #RUSH_FROM}), she is up and after the nearest: a sprint of
+ * {@link #RUSH_TICKS} at most, a swat on the run that trips it ({@code gallop_swat}), a {@code bite} or a {@code pounce}
+ * that kills. An impala runs as fast as she does, so she must catch it in its first bounds; most get away.</li>
+ * <li>Seen twice or the herd off with her still far: she has lost it, stands up and tries again later.</li>
  * </ul>
  *
  * <p>A second prey (the warthog) would come in at "whom" (what she may take), at {@link #CATCH} (its scene) and at
@@ -64,8 +68,18 @@ final class LionAmbush {
     static final double HERD_NEAR = 16.0;
     /** With no prey standing where the scene fits she waits, frozen, this far from it (blocks). */
     static final double WAITS_AT = 9.0;
-    /** The next try after a lost one, a fresh one's sooner; cut short in the middle; and her panting after the kill (ticks). */
-    static final int TRY_AGAIN = 4000, TRY_AGAIN_EAGER = 900, TRY_AGAIN_CUT = 1200, PANT_TICKS = 200;
+    /** The next try after a lost one is the pride's rest ({@link LionHunt#REST_BETWEEN}), a fresh one's sooner; cut short in the middle; and her panting after the kill (ticks). */
+    static final int TRY_AGAIN_EAGER = 900, TRY_AGAIN_CUT = 1200, PANT_TICKS = 200;
+    /** This near them she waits so long with none standing where the scene has room (they graze on, walk by), and so long in all, then rushes (blocks; ticks). */
+    static final double BY_THEM = 12.0;
+    static final int WAIT_NO_ROOM = 240, WAIT_MOST = 1400;
+    /** This near one of them (blocks), and not all but on the scene's starting place (this near it), she waits no longer. */
+    static final double RIGHT_BY = 4.0, NEARLY_ON = 1.5;
+    /** Found out, she rushes from this near, else has lost it; past this in the rush it has got away (blocks). */
+    static final double RUSH_FROM = 14.0, AWAY = 22.0;
+    /** Her sprint (ticks), and how long a swat leaves an impala stumbling, at this share of its speed. */
+    static final int RUSH_TICKS = 120, STUMBLES = 45;
+    static final double STUMBLE = 0.2;
     /** Her panting is that of a gallop this long (ticks). */
     private static final int HOT = 60;
 
@@ -74,21 +88,23 @@ final class LionAmbush {
 
     /** Where she is in it. */
     enum Step {
-        NONE, NEAR, CREEP, CATCH, PANT
+        NONE, NEAR, CREEP, CATCH, PANT, RUSH, DOWN
     }
 
-    /** Her ambush (on the lion; that she is out on one, her next try and whether she is fresh are saved). */
+    /** Her ambush (on the lion; that she is creeping up on one and whether she is fresh are saved; out of a rush she loads calm). */
     static final class State {
-        /** One from a spawn egg or a summon, till her first kill: she minds neither the hour nor the herd's size. */
+        /** One from a spawn egg or a summon, till her first kill: she tries again sooner. */
         boolean eager;
-        /** No try before this game time. */
-        long nextTry;
+        /** Her hunt has found impala for her: she looks at them now, not in a second or two. */
+        boolean due;
         Step step = Step.NONE;
         @Nullable
         ImpalaEntity prey;
         /** The scene has room for her prey as it stands (looked at every second). */
         private boolean fits, noticed;
-        private int since, scares, frozenSince = -1, setSince = -1, repath;
+        private int since, scares, frozenSince = -1, setSince = -1, repath, byThemSince = -1, noRoomSince, stumblesUntil;
+        /** The gap to her prey the tick before in a rush, and how fast it closes (blocks a tick, eased). */
+        private double gap, closing;
 
         /** Whether she is out on an ambush now, till she has panted after the kill. */
         boolean on() {
@@ -108,6 +124,7 @@ final class LionAmbush {
             since = now;
             frozenSince = -1;
             setSince = -1;
+            byThemSince = -1;
             repath = 0;
         }
 
@@ -121,14 +138,12 @@ final class LionAmbush {
 
         void save(CompoundTag tag) {
             tag.putBoolean("Eager", eager);
-            tag.putLong("NextAmbush", nextTry);
             tag.putBoolean("Ambush", stalks());
         }
 
         /** Out on an ambush when saved, she lies frozen where she was, and goes on from there. */
         void load(CompoundTag tag, LionEntity l) {
             eager = tag.getBoolean("Eager");
-            nextTry = tag.getLong("NextAmbush");
             end();
             if (tag.getBoolean("Ambush")) {
                 to(Step.CREEP, l.tickCount);
@@ -144,16 +159,28 @@ final class LionAmbush {
 
     // --- whom ---------------------------------------------------------------------------------------------------------
 
-    /** The nearest impala she may take within {@link #SIGHT} whose herd is not running, or null (the cheetah's own rule: never a small herd's, never its only ram). */
+    /** Whether a lion may take this impala: grown, on dry ground, in no other's jaws, no player's own; no herd is spared. */
+    static boolean mayTake(ImpalaEntity i) {
+        return i.isAlive() && i.grownUp() && !i.caught() && !i.isInWater() && !com.antcolonies.animal.PlayersOwn.is(i);
+    }
+
+    /** The impala she could begin on now, or null: she is a lioness on her feet's ground, calm and well, with no duet on. */
+    @Nullable
+    static ImpalaEntity chance(LionEntity l) {
+        return l.form() == LionEntity.Form.LIONESS && !l.ambush.on() && l.hunt.fit(l) && l.temper() == LionGoals.Temper.NONE
+                && l.onGround() && !l.isInWater() && !l.duet().on() ? choose(l) : null;
+    }
+
+    /** The nearest impala she may take within {@link #SIGHT} whose herd is not running, or null. */
     @Nullable
     private static ImpalaEntity choose(LionEntity l) {
-        return near(l, l.position(), SIGHT).stream().filter(i -> !runs(i)).min(Comparator.comparingDouble(l::distanceToSqr)).orElse(null);
+        return near(l, l.position(), SIGHT).stream().filter(i -> l.distanceTo(i) <= SIGHT && !runs(i) && !l.hunt.barred(l, i)).min(Comparator.comparingDouble(l::distanceToSqr)).orElse(null);
     }
 
     private static List<ImpalaEntity> near(LionEntity l, Vec3 at, double reach) {
         ServerLevel level = (ServerLevel) l.level();
         return level.getEntitiesOfClass(ImpalaEntity.class, new net.minecraft.world.phys.AABB(at, at).inflate(reach, 12.0, reach),
-                i -> CheetahHunt.mayTake(i, l.ambush.eager) && level.isPositionEntityTicking(i.blockPosition()));
+                i -> mayTake(i) && level.isPositionEntityTicking(i.blockPosition()));
     }
 
     /**
@@ -252,11 +279,11 @@ final class LionAmbush {
                 if (played == Duets.Step.ON) {
                     beat(l);
                 } else if (played == Duets.Step.DONE && s.prey != null && s.prey.isAlive() && !s.prey.isRemoved()) {
-                    over(l, s.prey);
+                    over(l, s.prey, true);
                 } else {
                     SavannaMod.LOGGER.info("[lioness] {} loses her hold at {}", l.getId(), l.blockPosition().toShortString());
                     WildTally.note(l, "ambush cut short");
-                    s.nextTry = l.level().getGameTime() + TRY_AGAIN_CUT;
+                    l.hunt.rest(l, TRY_AGAIN_CUT);
                     if (l.doing() == LionEntity.REST) {
                         l.setDoing(LionEntity.CALM);         // (she had it already: the end was a moment off)
                     }
@@ -268,7 +295,15 @@ final class LionAmbush {
                     s.end();
                 }
             }
-            case NEAR, CREEP -> {
+            case DOWN -> {
+                ImpalaEntity prey = s.prey;
+                if (prey == null || prey.isRemoved()) {
+                    s.end();
+                } else if (prey.deathTime >= ImpalaEntity.clips().ticks("death") + ImpalaEntity.BLEND - 2) {
+                    over(l, prey, false);                    // (its fall played out, just before it leaves its body by itself: this one is her pride's)
+                }
+            }
+            case NEAR, CREEP, RUSH -> {
                 if (l.hunt.stage != LionHunt.Stage.NONE) {
                     s.end();                                 // (the pride's hunt or a feast has her: that goes first)
                 }
@@ -278,21 +313,27 @@ final class LionAmbush {
         }
     }
 
-    /** The scene has played its end: the impala is its own body, her pride's to eat; she lies by it, panting. */
-    private static void over(LionEntity l, ImpalaEntity prey) {
+    /**
+     * The impala is dead, and now its own body, her pride's to eat: after the scene as the scene left it, and she lies by it,
+     * panting; after a rush as its fall left it, and they feed at once.
+     */
+    private static void over(LionEntity l, ImpalaEntity prey, boolean scene) {
         State s = l.ambush;
-        RemainsEntity body = prey.toCarcass(true);
+        RemainsEntity body = prey.toCarcass(scene);
         if (body != null) {
             body.setKilledBy(l.den());
         }
         SavannaMod.LOGGER.info("[lioness] {} has killed an impala at {}", l.getId(), l.blockPosition().toShortString());
-        WildTally.note(l, "ambush: an impala killed");
+        WildTally.note(l, scene ? "ambush: an impala killed" : "ambush: an impala killed after a rush");
         s.end();
         s.eager = false;
-        s.to(Step.PANT, l.tickCount);
+        if (scene) {
+            s.to(Step.PANT, l.tickCount);
+        }
         l.hunt.killAt = body == null ? l.position() : body.position();   // her pride finds it by this, and she after her rest
         l.hunt.to(LionHunt.Stage.WAIT, l.tickCount);
-        l.hunt.waitUntil = l.tickCount + PANT_TICKS + LionHunt.KILL_WAIT;
+        l.hunt.waitUntil = l.tickCount + (scene ? PANT_TICKS : 0) + LionHunt.KILL_WAIT;
+        l.hunt.rest(l, LionHunt.REST_BETWEEN);
     }
 
     /** The scene's touches: the spring, the catch, both on the ground in dust, the throat (the game's own sounds, re-pitched). */
@@ -362,23 +403,29 @@ final class LionAmbush {
             if (s.on()) {
                 return true;                                 // out on it already: a reload in the creep, or the scene goes on
             }
-            if ((l.tickCount + l.getId()) % (s.eager ? 10 : 40) != 0 || !hungry()) {
+            boolean due = s.due;
+            s.due = false;
+            if (!due && (l.tickCount + l.getId()) % (s.eager ? 10 : 40) != 0 || !herTurn()) {
                 return false;
             }
             // (an impala first: the look for buffalo reaches much farther, and costs more)
-            ImpalaEntity prey = !s.eager && !itsHour() ? null : choose(l);
-            if (prey == null || buffaloFirst()) {
+            ImpalaEntity prey = chance(l);
+            if (prey == null || !due && easyBuffalo()) {
                 return false;
             }
             s.prey = prey;
             return true;
         }
 
-        /** Hungry, well, calm, on dry ground, in no other hunt, and none of her pride out hunting. */
-        private boolean hungry() {
+        /**
+         * Whether it is hers to hunt now: she leads the pride's hunts, is hungry (peckish: in the pride's hunting hours),
+         * has rested from her last try, is in no other hunt, and none of her pride is out hunting.
+         */
+        private boolean herTurn() {
             LionHunt.State hunt = l.hunt;
-            if (hunt.stage != LionHunt.Stage.NONE || hunt.sinceMeal < LionHunt.HUNGRY || !hunt.fit(l) || l.temper() != LionGoals.Temper.NONE
-                    || !l.onGround() || l.isInWater() || l.duet().on() || l.level().getGameTime() < l.ambush.nextTry) {
+            Hunger.Mood mood = hunt.mood(l);
+            if (hunt.stage != LionHunt.Stage.NONE || mood == Hunger.Mood.FULL || l.level().getGameTime() < hunt.nextTry
+                    || !mood.searches() && !itsHour() || LionHunt.leader(l) != l) {
                 return false;
             }
             for (LionEntity m : l.mates()) {
@@ -389,21 +436,16 @@ final class LionAmbush {
             return true;
         }
 
-        /** The pride's hunting hour now (its try's number), or null: the buffalo hunt's own hours. */
-        @Nullable
-        private Long hour() {
-            long time = Colony.dayTimeAt(l.level(), l.den());
-            return LionHunt.tryAt(time, l.act() == LionGoals.Act.NIGHT && l.drankEvening() == LionGoals.eveningAt(time));
-        }
-
-        /** Whether it is hers to hunt now: she leads the pride's hunts, in their hours. */
+        /** Whether it is the pride's hunting hours: the peckish pride's buffalo hunt's own. */
         private boolean itsHour() {
-            return LionHunt.leader(l) == l && hour() != null;
+            long time = Colony.dayTimeAt(l.level(), l.den());
+            return LionHunt.tryAt(time, l.act() == LionGoals.Act.NIGHT && l.drankEvening() == LionGoals.eveningAt(time)) != null;
         }
 
-        /** Whether the pride has a buffalo it may take, in the hours it would. */
-        private boolean buffaloFirst() {
-            return hour() != null && LionHunt.pickPrey(l) != null;
+        /** Whether the pride has a calf or a weak buffalo to take: that goes before an impala, which goes before a healthy grown one. */
+        private boolean easyBuffalo() {
+            BuffaloEntity b = LionHunt.pickPrey(l);
+            return b != null && LionHunt.easy(b);
         }
 
         @Override
@@ -429,14 +471,14 @@ final class LionAmbush {
         @Override
         public void stop() {
             State s = l.ambush;
-            if (s.catching() || s.step == Step.PANT) {
-                return;                                      // the scene plays on: LionAmbush.tick sees it to its end
+            if (s.catching() || s.step == Step.PANT || s.step == Step.DOWN) {
+                return;                                      // the scene, or its fall, plays on: LionAmbush.tick sees it to its end
             }
             l.getNavigation().stop();
             up();
             if (s.on()) {
                 s.end();                                     // called off in the middle: a breath before the next
-                s.nextTry = Math.max(s.nextTry, l.level().getGameTime() + 400);
+                l.hunt.rest(l, 400);
             }
         }
 
@@ -446,7 +488,14 @@ final class LionAmbush {
             switch (s.step) {
                 case NEAR -> near(s);
                 case CREEP -> creep(s);
+                case RUSH -> rush(s);
                 case PANT -> l.getNavigation().stop();
+                case DOWN -> {
+                    halt();
+                    if (s.prey != null) {
+                        l.face(s.prey.getX(), s.prey.getZ(), 10.0F);
+                    }
+                }
                 default -> {
                 }
             }
@@ -457,9 +506,125 @@ final class LionAmbush {
             SavannaMod.LOGGER.info("[lioness] {} gives her ambush up at {}: {}", l.getId(), l.blockPosition().toShortString(), why);
             WildTally.note(l, "ambush given up: " + why);
             s.end();
-            s.nextTry = l.level().getGameTime() + (s.eager ? TRY_AGAIN_EAGER : TRY_AGAIN);
+            l.hunt.rest(l, s.eager ? TRY_AGAIN_EAGER : LionHunt.REST_BETWEEN);
             l.getNavigation().stop();
             up();
+        }
+
+        /** Out of a sprint with nothing: she lies down where she is, panting. */
+        private void spent(State s, String why) {
+            lost(s, why);
+            l.hunt.killAt = null;
+            l.hunt.to(LionHunt.Stage.WAIT, l.tickCount);
+            l.hunt.waitUntil = l.tickCount + LionHunt.LIE_UP;
+        }
+
+        /** Found out: up and after them if she is near enough, else she has lost it. */
+        private void foundOut(State s, String why) {
+            ImpalaEntity near = s.prey == null ? null : nearest(s.prey);
+            if (near == null || l.distanceTo(near) > RUSH_FROM) {
+                lost(s, why);
+                return;
+            }
+            SavannaMod.LOGGER.info("[lioness] {} rushes an impala {} blocks off at {}: {}", l.getId(), String.format("%.1f", l.distanceTo(near)),
+                    l.blockPosition().toShortString(), why);
+            WildTally.note(l, "ambush: she rushes, " + why);
+            s.prey = near;
+            s.to(Step.RUSH, l.tickCount);
+            s.gap = l.headGap(near);
+            s.closing = 0.0;
+            s.stumblesUntil = 0;
+            up();
+        }
+
+        /** The nearest to her of this one and those of the herd she may take. */
+        private ImpalaEntity nearest(ImpalaEntity of) {
+            return LionAmbush.near(l, of.position(), HERD_NEAR).stream().min(Comparator.comparingDouble(l::distanceToSqr)).orElse(of);
+        }
+
+        /** The rush: at a gallop, cutting its corners; a swat once she closes, then the bite; a leap at one that stands. */
+        private void rush(State s) {
+            int now = l.tickCount;
+            ImpalaEntity prey = s.prey;
+            if (prey == null || !mayTake(prey) || prey.isRemoved()) {
+                spent(s, "her prey gone");
+                return;
+            }
+            if (now < s.stumblesUntil) {
+                prey.tire(STUMBLE);
+            }
+            double gap = l.headGap(prey);
+            s.closing = Mth.lerp(0.3, s.closing, s.gap - gap);
+            s.gap = gap;
+            byte d = l.doing();
+            if (d == LionEntity.GALLOP_SWAT || d == LionEntity.POUNCE || d == LionEntity.BITE) {
+                int hit = LionGoals.TemperGoal.hitTick(d);
+                if (l.clipTick() < hit) {
+                    after(prey);                             // running on into it
+                } else if (l.clipTick() == hit && touches(prey, LionGoals.HIT_SLACK)) {
+                    lands(s, prey, d);
+                }
+                return;
+            }
+            if (now - s.since > RUSH_TICKS) {
+                spent(s, "her sprint spent");
+                return;
+            }
+            if (l.distanceTo(prey) > AWAY) {
+                spent(s, "it got away");
+                return;
+            }
+            if (!l.upright()) {
+                return;
+            }
+            if (d != LionEntity.CALM) {
+                l.setDoing(LionEntity.CALM);
+            }
+            boolean slow = now < s.stumblesUntil || prey.getDeltaMovement().horizontalDistance() < LionGoals.FLEEING;
+            if (slow && touches(prey, LionGoals.STRIKE_REACH)) {
+                l.setDoing(LionEntity.BITE);
+            } else if (l.galloping() && gap <= LionGoals.SWAT_FROM
+                    && gap - Math.max(0.0, s.closing) * (LionGoals.TemperGoal.hitTick(LionEntity.GALLOP_SWAT) + LionEntity.BLEND) <= LionGoals.HIT_SLACK) {
+                l.setDoing(LionEntity.GALLOP_SWAT);
+            } else if (l.galloping() && slow && gap <= LionGoals.POUNCE_FROM && gap > LionGoals.SWAT_FROM) {
+                l.setDoing(LionEntity.POUNCE);
+            }
+            if (gap < 3.0) {
+                l.getNavigation().stop();
+                after(prey);
+            } else if (--s.repath <= 0 || l.getNavigation().isDone()) {
+                s.repath = 4;
+                Vec3 on = new Vec3(prey.getX() - prey.xo, 0.0, prey.getZ() - prey.zo).scale(Math.min(8.0, gap));   // where it will be
+                l.getNavigation().moveTo(prey.getX() + on.x, prey.getY(), prey.getZ() + on.z, LionEntity.GALLOP);
+            }
+        }
+
+        private void after(ImpalaEntity prey) {
+            l.getMoveControl().setWantedPosition(prey.getX(), prey.getY(), prey.getZ(), LionEntity.GALLOP);
+        }
+
+        private boolean touches(ImpalaEntity prey, double slack) {
+            return l.headBox().inflate(slack).intersects(prey.getBoundingBox());
+        }
+
+        /** Her strike lands: a swat on the run hurts it and has it stumbling; a bite, or a leap onto it, is its end. */
+        private void lands(State s, ImpalaEntity prey, byte strike) {
+            prey.invulnerableTime = 0;
+            if (strike == LionEntity.GALLOP_SWAT) {
+                float hit = (float) l.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+                prey.hurt(l.damageSources().mobAttack(l), Math.max(0.0F, Math.min(hit, prey.getHealth() - 1.0F)));   // (never dead of it: the bite is)
+                l.playSound(SoundEvents.RAVAGER_ATTACK, 0.8F, 1.3F);
+                dust(prey, 10);
+                s.stumblesUntil = l.tickCount + STUMBLES;
+                return;
+            }
+            prey.preyOf();
+            prey.hurt(l.damageSources().mobAttack(l), 1000.0F);
+            l.playSound(SoundEvents.FOX_BITE, 0.9F, 0.6F);
+            if (!prey.isAlive()) {
+                dust(prey, 14);
+                s.to(Step.DOWN, l.tickCount);
+            }
         }
 
         /** Out of her crouch, onto her feet. */
@@ -478,6 +643,7 @@ final class LionAmbush {
             } else if (l.distanceTo(s.prey) < CREEP_FROM) {
                 s.to(Step.CREEP, l.tickCount);
             } else if (l.tickCount - s.since > NEAR_TICKS) {
+                l.hunt.bar(l, s.prey);
                 lost(s, "no way to the herd");
             } else {
                 go(s, s.prey.position(), LionEntity.TROT);
@@ -505,16 +671,30 @@ final class LionAmbush {
                 return;
             }
             if (runs(prey)) {
-                lost(s, "the herd ran");
+                foundOut(s, "the herd ran");
                 return;
             }
             if (now - s.since > CREEP_TICKS || l.distanceTo(prey) > SIGHT) {
-                lost(s, "no way near unseen");
+                foundOut(s, "no way near unseen");
                 return;
+            }
+            if (l.distanceTo(prey) > BY_THEM) {
+                s.byThemSince = -1;
+            } else if (s.byThemSince < 0) {
+                s.byThemSince = now;
+                s.noRoomSince = now;
+            } else {
+                if (s.fits) {
+                    s.noRoomSince = now;
+                }
+                if (now - s.noRoomSince > WAIT_NO_ROOM || now - s.byThemSince > WAIT_MOST) {
+                    foundOut(s, s.fits ? "she has waited long enough" : "no room for the scene");
+                    return;
+                }
             }
             boolean noticed = noticed(prey);
             if (noticed && !s.noticed && ++s.scares > 1) {
-                lost(s, "seen again");                       // once she lies flat till they settle; not twice
+                foundOut(s, "seen again");                   // once she lies flat till they settle; not twice
                 return;
             }
             s.noticed = noticed;
@@ -525,6 +705,10 @@ final class LionAmbush {
             double off = HomeGroup.flat(l.position(), to.x, to.z);
             if (stands && off <= (s.setSince < 0 ? ON_SPOT : STAYS_ON)) {
                 set(s, d, st, prey, now);
+                return;
+            }
+            if (s.byThemSince >= 0 && (now + l.getId()) % 5 == 0 && off > NEARLY_ON && l.distanceTo(nearest(prey)) < RIGHT_BY) {
+                foundOut(s, "right by them");                // (the one the scene fits stands beyond this one: never through the herd)
                 return;
             }
             s.setSince = -1;
