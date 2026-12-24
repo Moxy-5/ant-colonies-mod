@@ -629,6 +629,7 @@ def build_elephant(variant=None):
     #      down, forward, gently outward, and upward to a clean tapered ivory tip!
     # =========================================================================
     tusk_l_cubes, tusk_r_cubes = [], []
+    tusk_path, tusk_run = {}, 1.0                              # where the middle of each tusk runs, for the painter
     tusk_l_piv = [Hx(8.9),  Hy(-20.2), Hz(-16.0)]
     tusk_r_piv = [Hx(-8.9), Hy(-20.2), Hz(-16.0)]
 
@@ -669,6 +670,7 @@ def build_elephant(variant=None):
             spots = [1.0 - (1.0 - i / n_seg) ** 1.25 for i in range(n_seg + 1)]
             pts = [fine[min(range(1001), key=lambda j: abs(run[j] - f * run[-1]))] for f in spots]
             tgt = tusk_l_cubes if sx > 0 else tusk_r_cubes
+            tusk_path[sx], tusk_run = [(-vlen(vsub(p_exit, p_root)) / run[-1], p_root), *zip(spots, pts)], run[-1]
             # Deep coaxial root plug seated 100% inside the leather tusk sheath!
             _add(tgt, _seg_box(p_root, p_exit, 2.18 * tg, 2.22 * tg, "tusk_base", side_hint=(1.0, 0.0, 0.0), pad_start=0.2 * tg, pad_end=0.6 * tg))
             for i in range(n_seg):
@@ -685,6 +687,9 @@ def build_elephant(variant=None):
                     q = math.radians(45 * turn)
                     way = [side_a[k] * math.cos(q) + side_b[k] * math.sin(q) for k in range(3)]
                     _add(tgt, _seg_box(pts[i], pts[i + 1], r, r * 0.4142, part_name, side_hint=way, pad_start=pad + 0.004 * turn, pad_end=pad + 0.004 * turn))
+
+    for c in tusk_l_cubes + tusk_r_cubes:
+        c["_texels"] = 2.0 * TEXELS                               # (fine enough for hairline cracks)
 
     # =========================================================================
     # 7. THIN "AFRICA-SHAPED" EARS, each a sheet of four pieces that bend at their seams (2026-12-23; tools/ear_kit.py moves them):
@@ -893,6 +898,8 @@ def build_elephant(variant=None):
         "variant": vname,
         "title": cfg["title"],
         "head_pivot": hp,
+        "tusk_path": tusk_path,
+        "tusk_run": tusk_run,
         "shoulder_y": shoulder_y,
         "belly_y": belly_y,
         "box_count": sum(len(b["cubes"]) for b in bones),
@@ -1003,6 +1010,11 @@ def _h3(ix, iy, iz, seed=0):
     return ((n ^ (n >> 16)) & 0xFFFF) / 65535.0
 
 
+def _sm01(x):
+    x = max(0.0, min(1.0, x))
+    return x * x * (3.0 - 2.0 * x)
+
+
 def _vnoise(x, y, z, cell=2.5, seed=0):
     """Smooth 3D value noise for organic savanna hide mottling without noisy static."""
     fx, fy, fz = x / cell, y / cell, z / cell
@@ -1037,9 +1049,10 @@ COAT_PALETTES = {
         "dust":      (124, 103,  89),   # subtle earthy red-ochre savanna dust patches
         "ear_in":    ( 95,  79,  71),   # softer warm inner ear concavity
         "ear_vein":  (129, 110,  97),   # pale radiating cartilage/vein ridges
-        "tusk_root": (176, 158, 124),   # warm amber-stained ivory base
-        "tusk_mid":  (228, 217, 194),   # clean warm ivory shaft
-        "tusk_tip":  (245, 240, 226),   # bright worn tip
+        "tusk_root": (132, 104, 68),
+        "tusk_mid":  (203, 184, 146),
+        "tusk_tip":  (216, 200, 166),
+        "tusk_stain": (104, 78, 50),
         "wrinkle":   1.00,
         "fuzz":      0.00,
         "elder":     0.00,
@@ -1052,9 +1065,10 @@ COAT_PALETTES = {
         "dust":      (132, 109,  92),
         "ear_in":    (102,  84,  75),
         "ear_vein":  (134, 114, 100),
-        "tusk_root": (182, 165, 134),
-        "tusk_mid":  (232, 222, 200),
-        "tusk_tip":  (247, 242, 230),
+        "tusk_root": (140, 113, 78),
+        "tusk_mid":  (208, 190, 154),
+        "tusk_tip":  (220, 205, 173),
+        "tusk_stain": (112, 86, 57),
         "wrinkle":   0.86,              # slightly finer/smoother hide creases
         "fuzz":      0.00,
         "elder":     0.00,
@@ -1067,9 +1081,10 @@ COAT_PALETTES = {
         "dust":      (118,  92,  76),   # subtle warm rust-brown baby down fuzz along crown & spine!
         "ear_in":    (112,  88,  80),   # subtle warm rosy inner baby ear tint
         "ear_vein":  (128, 109,  98),
-        "tusk_root": (180, 165, 138),
-        "tusk_mid":  (228, 218, 198),
-        "tusk_tip":  (242, 236, 222),
+        "tusk_root": (140, 113, 78),
+        "tusk_mid":  (208, 190, 154),
+        "tusk_tip":  (220, 205, 173),
+        "tusk_stain": (112, 86, 57),
         "wrinkle":   0.62,              # softer, plumper baby skin
         "fuzz":      1.00,
         "elder":     0.00,
@@ -1082,9 +1097,10 @@ COAT_PALETTES = {
         "dust":      (130,  96,  78),   # richer Kenyan red-earth savanna dust patina
         "ear_in":    ( 92,  77,  71),
         "ear_vein":  (132, 117, 108),
-        "tusk_root": (158, 138, 102),   # darker aged earthy-ochre basal tusk stain
-        "tusk_mid":  (222, 209, 182),   # rich aged ivory
-        "tusk_tip":  (242, 234, 214),
+        "tusk_root": (112, 86, 54),
+        "tusk_mid":  (190, 168, 126),
+        "tusk_tip":  (208, 189, 150),
+        "tusk_stain": (86, 63, 40),
         "wrinkle":   1.28,              # bold deep elder hide cracks & folds
         "fuzz":      0.00,
         "elder":     1.00,              # pale pink-grey elder depigmentation spots on ear rims & trunk base!
@@ -1142,10 +1158,32 @@ def make_elephant_painter(variant, meta):
             return (28, 23, 21, 255)
 
         if part in ("tusk_base", "tusk_ivory", "tusk_tip"):
-            # one even fade along the whole tusk, no rings: stained at the lip, warm ivory, pale at the point
-            t_along = max(0.0, min(1.0, ((hp[2] - 14.0 * hs) - z) / max(32.0 * hs * VARIANTS[variant]["tusk_len"], 1.0)))
-            base = mix(mix(pal["tusk_root"], pal["tusk_mid"], min(1.0, t_along * 2.4)), pal["tusk_tip"], max(0.0, t_along - 0.35) / 0.65)
-            return _clamp(shade(base, 0.98 + 0.03 * _vnoise(nx * 0.8, ny * 0.8, nz * 0.3, 1.8, sd + 3)))
+            # Old ivory, not white (the user, 2026-12-23). Everything runs along the tusk, never round it: rings would break its smooth line.
+            path = meta["tusk_path"][1 if x > 0 else -1]
+            at, middle = min(path, key=lambda k: vlen(vsub(k[1], (x, y, z))))
+            i = [k[0] for k in path].index(at)
+            along = unit(vsub(path[min(len(path) - 1, i + 1)][1], path[max(0, i - 1)][1]))
+            off = vsub((x, y, z), middle)
+            at = max(0.0, min(1.0, at + sum(p * q for p, q in zip(off, along)) / meta["tusk_run"]))
+            across = unit(cross(along, (1.0, 0.0, 0.0)))
+            turn = math.atan2(off[0], sum(p * q for p, q in zip(off, across)))
+            rx, ry = 2.6 * math.cos(turn) + (20.0 if x > 0 else 0.0), 2.6 * math.sin(turn)      # (round the tusk without a seam)
+            run = at * meta["tusk_run"] / max(hs, 0.2)
+
+            col = mix(mix(pal["tusk_root"], pal["tusk_mid"], _sm01(at / 0.42)), pal["tusk_tip"], _sm01((at - 0.5) / 0.5))
+            grain = _vnoise(rx * 2.4, ry * 2.4, run * 0.16, 1.5, sd + 3)                       # long pale and dark streaks
+            col = shade(col, 0.90 + 0.17 * grain)
+            stain = _vnoise(rx, ry, run * 0.42, 2.2, sd + 31)                                  # sap and earth: most at the lip, some all along
+            col = mix(col, pal["tusk_stain"], max(0.0, min(0.62, (stain - 0.60 + 0.42 * (1.0 - at) ** 2.2) * 1.5)))
+            for k in range(7):                                 # a few long hairline cracks, each at its own side and stretch of the tusk
+                h = [_h3(k, 5 if x > 0 else 9, j, sd + 47) for j in range(3)]
+                start, far = 0.08 + 0.52 * h[1], 0.10 + 0.20 * h[2]
+                if start < at < start + far:
+                    away = (turn - 2.0 * math.pi * h[0] - 0.5 * (at - start) + math.pi) % (2.0 * math.pi) - math.pi
+                    if abs(away) * vlen(off) < 0.27:
+                        col = mix(col, pal["tusk_stain"], 0.45 * min(1.0, min(at - start, start + far - at) / 0.03))
+            rub = _sm01((at - 0.70) / 0.22) * _vnoise(rx * 1.4, ry * 1.4, run * 0.35, 1.6, sd + 59)   # the point: scuffed by bark and soil
+            return _clamp(mix(col, pal["tusk_stain"], 0.38 * rub))
 
         if part == "toenail":
             # Pale warm bone/ivory toenails with darker cuticle shadow at upper rim!
