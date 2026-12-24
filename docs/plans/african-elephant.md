@@ -50,7 +50,7 @@ Fun first: every number here is a pick. Code: `AfricanElephantEntity` (its body,
   **Trust**: each gift counts, up to 10, saved with that elephant: it comes from farther (to 20 blocks) and from 5 gifts on faster,
   and notices, warns and charges you from nearer, down to half as far. Hurt one and its whole herd forgets your gifts.
   To look at it: `/summon antcolonies:african_elephant ~ ~ ~ {Led:1b,Doing:25b}` reaches for you over and over.
-- **The calf and the mud** (`tools/elephant_scenes_calf_mud.py`; puzzle and mud bath films approved by the user, the drink's trunk redone on their word and not yet confirmed; every number and trigger a pick):
+- **The calf and the mud** (`tools/elephant_scenes_calf_mud.py`; films approved by the user; every number and trigger a pick):
   - *The puzzle* (`Doing:20b`): a calf at ease by its mother, who stands still, every 2 to 4 minutes. Its trunk swings as a rope, worked
     out in Python and baked whole into the clip (`whole` in the scene), so no trunk scene is laid over it.
   - *The baby drink* (`Doing:21b`): with the herd at the water a calf goes to the nearest straight edge whose water is level with the
