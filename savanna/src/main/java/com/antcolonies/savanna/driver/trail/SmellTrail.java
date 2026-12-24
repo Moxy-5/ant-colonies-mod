@@ -100,6 +100,13 @@ public final class SmellTrail {
         }
     }
 
+    /** Nothing smells here any more (home itself always does). */
+    void clear(BlockPos cell) {
+        if (!cell.equals(home) && marks.remove(cell.asLong()) != null) {
+            changed = true;
+        }
+    }
+
     public boolean smellsAt(BlockPos cell) {
         return marks.containsKey(cell.asLong());
     }

@@ -16,6 +16,7 @@ import com.antcolonies.savanna.driver.trail.SmellTrail;
 import com.antcolonies.savanna.driver.trail.SmellTrails;
 import com.antcolonies.savanna.entity.DriverAntEntity;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 
@@ -259,6 +260,14 @@ public final class DriverRaid {
     BlockPos begins(ServerLevel level) {
         SmellTrail smells = trail == null ? null : SmellTrails.get(level).trail(level, trail);
         return smells == null ? null : smells.home();
+    }
+
+    /** The way out of that hole, away from the nest; null: no raid. */
+    @Nullable
+    public Direction outward(ServerLevel level) {
+        BlockPos mouth = begins(level);
+        DriverPlan plan = DriverHome.of(colony).map(DriverHome::plan).orElse(null);
+        return mouth == null || plan == null ? null : plan.outward(mouth.equals(plan.mouth(DriverPlan.RIGHT)) ? DriverPlan.RIGHT : DriverPlan.LEFT);
     }
 
     public void colonyEnded(ServerLevel level) {

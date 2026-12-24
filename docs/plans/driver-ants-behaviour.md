@@ -98,6 +98,8 @@ Later, a piece of its own: moving house. Beside this: soldiers round the waiting
 - **Limit on the catch** (my picks): 3 bugs a night, 4 from 60 ants, 5 from 110; at once at most 1, and 1 more for every 25 that are out. It only stops new
   bites: nobody is sent home for it, and what is caught is carried home. For the last 2200 ticks before first light they bite nothing new.
 - An ant on her way out turns off the trail into new land now and then, so the raid spreads. `DriverSetOutGoal` brings her up to the hole's mouth.
+  From there the first way is straight out of the hole, away from the nest, and nothing is laid on the slope (the user's first raid, 24 December 2026: they aimed back
+  into the nest from the top step, and queued there).
 - If somebody sleeps through the raid, what it would still have caught is put into the food.
 - At first light (also when the player slept) they bite nothing new. While a part of a bug still lies within 32 blocks of the hole they fetch it, for 2400 ticks at most. Then nobody sets out any more, who is out goes home, who carries finishes, and a while later the smell is gone.
 - 8 or 12 stay at home as before, four small ones among them for the young. Not nearer than 24 blocks to another colony.

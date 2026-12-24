@@ -121,7 +121,7 @@ public class DriverLifeTests {
         }).thenWaitUntil(() -> helper.assertTrue(farOut(helper, colony[0], ants) != null, "nobody is out at dusk; " + raid(colony[0]).describe() + where(helper, colony[0], ants)))
                 .thenExecute(() -> crickets.add(cricketBy(helper, farOut(helper, colony[0], ants))))
                 .thenWaitUntil(() -> {
-                    helper.assertTrue(crickets.getFirst().isRemoved(), "it is not caught; " + raid(colony[0]).describe() + "; " + crickets.getFirst().about());
+                    helper.assertTrue(crickets.getFirst().isRemoved(), "it is not caught; " + raid(colony[0]).describe() + "; at " + helper.relativeVec(crickets.getFirst().position()) + "; " + crickets.getFirst().about() + where(helper, colony[0], ants));
                     int now = DriverFood.of(colony[0]).orElseThrow().count();
                     most[0] = Math.max(most[0], now);
                     laid[0] |= helper.getEntities(SavannaEntities.BUG_IN_PIECES.get()).stream().anyMatch(BugInPieces::served);
@@ -193,6 +193,34 @@ public class DriverLifeTests {
     private static List<String> bodies(GameTestHelper helper) {
         return helper.getEntities(SavannaEntities.BUG_IN_PIECES.get()).stream().map(body -> Integer.toBinaryString(body.parts()) + (body.served() ? " laid" : " free") + " at "
                 + helper.relativePos(body.blockPosition()).toShortString()).toList();
+    }
+
+    /** The tree stands over their nest, as in the wild, so that only one side of the hole is open: the raid goes out there, and nobody queues on its steps. */
+    @GameTest(template = "arena", timeoutTicks = 3000, skyAccess = true)
+    public static void driverAntsGoStraightOutOfTheirHole(GameTestHelper helper) {
+        helper.getLevel().getServer().tickRateManager().setTickRate(2000.0F);
+        TestClock.still(helper, DUSK);
+        Colony[] colony = new Colony[1];
+        List<UUID> ants = new ArrayList<>();
+        helper.startSequence().thenIdle(20).thenExecute(() -> {
+            colony[0] = livingInItsNest(helper);
+            DriverPlan plan = DriverHome.of(colony[0]).orElseThrow().plan();
+            BlockPos mouth = plan.mouth(DriverPlan.LEFT); // (in the world's own numbers: GameTestHelper.relativePos turns them round, BUGS 642)
+            Direction inward = plan.outward(DriverPlan.LEFT).getOpposite();
+            for (int deep = 2; deep <= 8; deep++) {
+                for (int side = -4; side <= 4; side++) {
+                    for (int up = 0; up < 4; up++) {
+                        if (deep >= 5 || side != 0) { // (not over the slope)
+                            helper.getLevel().setBlock(mouth.relative(inward, deep).relative(inward.getClockWise(), side).above(up), Blocks.OAK_LOG.defaultBlockState(), 3);
+                        }
+                    }
+                }
+            }
+            ants.addAll(antsOf(helper, colony[0]));
+        }).thenIdle(1200).thenExecute(() -> {
+            helper.assertTrue(outside(helper, colony[0], ants) >= 6, "a minute after dusk only " + outside(helper, colony[0], ants) + " are outside; " + raid(colony[0]).describe() + where(helper, colony[0], ants));
+            end(helper, colony[0]);
+        }).thenSucceed();
     }
 
     /** Dead crickets lie on the slope of their own hole, where nobody finds flat ground to stand on: every part of them comes into the room all the same. */

@@ -5,6 +5,7 @@ import com.antcolonies.savanna.driver.DriverGround;
 import com.antcolonies.savanna.driver.life.DriverRaid;
 import com.antcolonies.savanna.entity.DriverAntEntity;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -154,8 +155,11 @@ public class SmellTrailGoal extends Goal {
             return;
         }
         BlockPos here = ant.blockPosition();
+        boolean inside = inNest(here);
         if (!here.equals(last) && (ant.onGround() || ant.isClimbing())) {
-            if (spoils > 0) {
+            if (inside && !here.equals(trail.home())) {
+                trail.clear(here); // (the trail begins at the mouth: a smell on the slope would lead them back in)
+            } else if (spoils > 0) {
                 spoils--;
                 trail.spoil(here, ant.level().getGameTime());
             } else {
@@ -199,6 +203,9 @@ public class SmellTrailGoal extends Goal {
         // she plans on from where she is walking to, not from where she is on the way there
         boolean walks = !legs.isDone() && trail.far(legs.getGoal()) != SmellTrail.CUT_OFF;
         BlockPos from = walks ? legs.getGoal() : here;
+        if (inside && !walks) {
+            from = trail.home(); // (on the top steps she is as good as at the mouth)
+        }
         int far = trail.far(from);
         if (far == SmellTrail.CUT_OFF) {
             if (legs.isDone()) {
@@ -311,6 +318,11 @@ public class SmellTrailGoal extends Goal {
         return true;
     }
 
+    /** Whether that is in her nest, the hole's mouth too. */
+    private boolean inNest(BlockPos at) {
+        return raid != null && ant.getColony() != null && ant.getColony().nest().isInside(ant.level(), at);
+    }
+
     /** Ground all the way between the two, with no water and no cliff in it. */
     private boolean groundBetween(BlockPos a, BlockPos b) {
         int steps = Math.max(Math.abs(b.getX() - a.getX()), Math.abs(b.getZ() - a.getZ()));
@@ -332,11 +344,13 @@ public class SmellTrailGoal extends Goal {
         return (from, to, kind) -> OFF_THE_LINE * Math.abs((to.cell().getX() - a.getX()) * z - (to.cell().getZ() - a.getZ()) * x) / long_;
     }
 
-    /** A little way on, more or less the way the trail brought her here. False if she finds no ground to go to. */
-    private boolean onIntoNewLand(BlockPos here) {
+    /** A little way on, more or less the way the trail brought her here, or straight out of the nest's hole. False if she finds no ground to go to. */
+    private boolean onIntoNewLand(BlockPos stands) {
+        Direction out = inNest(stands) ? raid.outward((ServerLevel) ant.level()) : null;
+        BlockPos here = out == null ? stands : trail.home();
         List<BlockPos> back = trail.along(here, false, AHEAD, ant.level().getGameTime(), ant.getRandom());
         BlockPos from = back.isEmpty() ? here : back.getLast();
-        double way = from.getX() == here.getX() && from.getZ() == here.getZ() ? ant.getRandom().nextDouble() * Math.PI * 2.0
+        double way = out != null ? Math.atan2(out.getStepZ(), out.getStepX()) : from.getX() == here.getX() && from.getZ() == here.getZ() ? ant.getRandom().nextDouble() * Math.PI * 2.0
                 : Math.atan2(here.getZ() - from.getZ(), here.getX() - from.getX());
         for (int i = 0; i < 4; i++) {
             double angle = way + Math.toRadians(Mth.nextDouble(ant.getRandom(), -TURNS_OFF, TURNS_OFF) * (1.0 + 0.5 * i));
