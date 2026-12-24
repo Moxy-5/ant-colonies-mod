@@ -32,8 +32,10 @@ import net.minecraft.world.phys.Vec3;
  * <ul>
  * <li>She trots up to {@link #CREEP_FROM} blocks, then creeps in crouched, freezing flat while a head near is up and turned
  * to her ({@link #seenWithin}); watched for long she inches on, a step at a time, between freezes.</li>
- * <li>She goes for the scene's own starting place, in front of an impala standing where the scene has room, lies there
- * frozen, and springs as its head comes up.</li>
+ * <li>She picks one at the herd's edge and a side of it ({@link #pick}), steals round the herd out of its sight to that side
+ * ({@link #round}), and in to where the scene has her begin.</li>
+ * <li>Lying so far from one, she makes the grass rustle: its head comes up, it turns to look, a little past her, and she
+ * springs.</li>
  * <li>The scene ({@link #CATCH}) is a duet both play; at its end the impala is its own body, lying as it lay, and the pride
  * feeds on it as on a buffalo's. Cut in the middle, both are free and alive.</li>
  * <li><b>The rush</b> (2026-12-23, {@code docs/plans/real-hunger.md}): where the scene has no room, the wait by them grows
@@ -58,7 +60,7 @@ final class LionAmbush {
     /** It sees her creep from this far (blocks), and from this far at night; with its eyes elsewhere only right beside it. */
     static final double SEEN_BY_DAY = 12.0, SEEN_BY_NIGHT = 7.0, UNSEEN = 1.5;
     /** Under their eyes she lies flat this long, then inches on this long (ticks: a step this short is never seen). */
-    static final int FROZEN_FOR = 60, INCH = 14, INCH_SEEN = 20;
+    static final int FROZEN_FOR = 35, INCH = 17, INCH_SEEN = 20;
     /** On her spot she lies frozen this long at least, and waits this long for its head to come up (ticks). */
     static final int SET = 12, HEAD_UP_WAIT = 60;
     /** This near the scene's starting place (blocks) she is on it (the scene's first ticks ease her the rest of the way), and once
@@ -66,6 +68,20 @@ final class LionAmbush {
     static final double ON_SPOT = 0.4, STAYS_ON = 0.7;
     /** Others of the herd this near her prey are as good to her: she takes the one whose starting place she is nearest. */
     static final double HERD_NEAR = 16.0;
+    /**
+     * The way round (2026-12-23): she keeps this much farther from every one of the herd than it can see her (blocks), a step
+     * of so many degrees round its middle at a time; from this near its side (degrees), or after so long (ticks), straight in.
+     */
+    static final double ROUND_BY = 1.5;
+    static final float ROUND_STEP = 25.0F, STRAIGHT_IN = 30.0F;
+    static final int ROUND_TICKS = 2200;
+    /** Her crouched pace while no eye is on her (about 1.2 blocks a second, her stalk clip at 1.7 times its own), but for the last blocks. */
+    static final double HURRY = 0.84, SLOW_FROM = 2.0;
+    /** What else weighs beside blocks of way: each impala whose face her last blocks would cross, a degree her prey must turn, and leaving the one she had. */
+    static final double EYES_COST = 4.0, TURN_COST = 0.02, KEEPS_TO = 20.0;
+    /** The rustle: lying at the scene's gap from an impala (or this near it, blocks), it hears her and turns; so long she waits for that (ticks). */
+    static final int RUSTLE = 80;
+    static final double RUSTLE_GAP = 0.55;
     /** With no prey standing where the scene fits she waits, frozen, this far from it (blocks). */
     static final double WAITS_AT = 9.0;
     /** The next try after a lost one is the pride's rest ({@link LionHunt#REST_BETWEEN}), a fresh one's sooner; cut short in the middle; and her panting after the kill (ticks). */
@@ -73,8 +89,8 @@ final class LionAmbush {
     /** This near them she waits so long with none standing where the scene has room (they graze on, walk by), and so long in all, then rushes (blocks; ticks). */
     static final double BY_THEM = 12.0;
     static final int WAIT_NO_ROOM = 240, WAIT_MOST = 1400;
-    /** This near one of them (blocks), and not all but on the scene's starting place (this near it), she waits no longer. */
-    static final double RIGHT_BY = 4.0, NEARLY_ON = 1.5;
+    /** This near one of them (blocks) she waits no longer. */
+    static final double RIGHT_BY = 4.0;
     /** Found out, she rushes from this near, else has lost it; past this in the rush it has got away (blocks). */
     static final double RUSH_FROM = 14.0, AWAY = 22.0;
     /** Her sprint (ticks), and how long a swat leaves an impala stumbling, at this share of its speed. */
@@ -103,6 +119,11 @@ final class LionAmbush {
         /** The scene has room for her prey as it stands (looked at every second). */
         private boolean fits, noticed;
         private int since, scares, frozenSince = -1, setSince = -1, repath, byThemSince = -1, noRoomSince, stumblesUntil;
+        /** The herd she goes round, its middle, the side of her prey she comes from (degrees), which way round, and when it heard her. */
+        private final List<ImpalaEntity> herd = new ArrayList<>();
+        private Vec3 middle = Vec3.ZERO;
+        private float from;
+        private int side, heardAt = -1000;
         /** The gap to her prey the tick before in a rush, and how fast it closes (blocks a tick, eased). */
         private double gap, closing;
 
@@ -126,11 +147,14 @@ final class LionAmbush {
             setSince = -1;
             byThemSince = -1;
             repath = 0;
+            side = 0;
+            heardAt = -1000;
         }
 
         private void end() {
             step = Step.NONE;
             prey = null;
+            herd.clear();
             fits = false;
             noticed = false;
             scares = 0;
@@ -184,36 +208,127 @@ final class LionAmbush {
     }
 
     /**
-     * The one she goes for now: of the herd round the one she had, that whose starting place she is nearest, standing where
-     * the scene has room (she keeps to the one she had unless another's is 2 blocks nearer); none such: the nearest.
+     * The one she goes for now, and the side she comes at it from: one at the herd's edge, a spot the scene's gap from it with
+     * nobody else near nor between it and the open, that costs her the least way round the herd and the fewest eyes on her
+     * last blocks, and the impala the least turn to face her. She keeps to the one she had unless another is much better.
+     * None such: the nearest.
      */
     private static void pick(LionEntity l) {
         State s = l.ambush;
         Duets.Duet d = LionEntity.HUNT_DUETS.duet(CATCH);
         List<ImpalaEntity> herd = s.prey == null ? near(l, l.position(), SIGHT) : near(l, s.prey.position(), HERD_NEAR);
-        ImpalaEntity best = null, nearest = null;
-        double least = Double.MAX_VALUE;
+        ImpalaEntity nearest = herd.stream().min(Comparator.comparingDouble(l::distanceToSqr)).orElse(null);
+        s.fits = false;
+        s.herd.clear();
+        if (nearest == null) {
+            s.prey = null;
+            return;
+        }
+        s.herd.addAll(l.level().getEntitiesOfClass(ImpalaEntity.class, nearest.getBoundingBox().inflate(HERD_NEAR, 8.0, HERD_NEAR), ImpalaEntity::isAlive));
+        double x = 0.0, z = 0.0;
+        for (ImpalaEntity i : s.herd) {
+            x += i.getX() / s.herd.size();
+            z += i.getZ() / s.herd.size();
+        }
+        s.middle = new Vec3(x, l.getY(), z);
+        record Way(ImpalaEntity to, float from, double cost) {
+        }
+        List<Way> ways = new ArrayList<>();
         for (ImpalaEntity i : herd) {
-            if (nearest == null || l.distanceToSqr(i) < l.distanceToSqr(nearest)) {
-                nearest = i;
-            }
-            if (d == null || !stands(i) || !room(l, i, d)) {
+            if (d == null || i.isInWater() || i.down() && !i.headDown() || i.fleeing() || i.duet().on()) {
                 continue;
             }
-            Vec3 spot = stage(l, i, d).spot(d, false);
-            double way = HomeGroup.flat(l.position(), spot.x, spot.z) - (i == s.prey ? 2.0 : 0.0);
-            if (way < least) {
-                least = way;
-                best = i;
+            float out = yaw(s.middle, i.position());
+            for (int k = -3; k <= 3; k++) {
+                float from = Mth.wrapDegrees(out + 20.0F * k);
+                double cost = cost(l, i, from, gap(l, i, d));
+                if (cost < Double.MAX_VALUE) {
+                    ways.add(new Way(i, from, cost - (i == s.prey ? KEEPS_TO : 0.0)));
+                }
             }
         }
-        s.fits = best != null;
-        s.prey = best != null ? best : nearest;
+        ways.sort(Comparator.comparingDouble(Way::cost));
+        for (Way w : ways) {
+            if (room(l, w.to, d, facing(l, w.to, d, w.from))) {
+                s.fits = true;
+                s.prey = w.to;
+                s.from = w.from;
+                return;
+            }
+        }
+        if (s.prey == null || !s.prey.isAlive() || l.distanceTo(nearest) < WAITS_AT) {
+            s.prey = nearest;                                // (else she keeps the one she had: there is room by it again in a moment)
+        }
     }
 
-    /** Whether it stands on its feet, going nowhere. */
+    /** What it costs her to come at this one from that side of it (blocks of way, and what counts as much), or none at all. */
+    private static double cost(LionEntity l, ImpalaEntity prey, float from, double gap) {
+        State s = l.ambush;
+        Vec3 spot = off(prey.position(), from, gap), last = off(prey.position(), from, gap + 4.0);
+        double cost = HomeGroup.flat(l.position(), spot.x, spot.z);
+        float round = Math.abs(Mth.wrapDegrees(yaw(s.middle, spot) - yaw(s.middle, l.position())));
+        if (round > STRAIGHT_IN) {
+            cost = Math.max(cost, round * Mth.DEG_TO_RAD * outside(l, yaw(s.middle, spot)));
+        }
+        for (ImpalaEntity i : s.herd) {
+            if (i != prey && (HomeGroup.flat(i.position(), spot.x, spot.z) < RIGHT_BY + 0.5 || HomeGroup.flat(i.position(), last.x, last.z) < RIGHT_BY)) {
+                return Double.MAX_VALUE;
+            }
+            float to = Math.abs(Mth.wrapDegrees(yaw(i.position(), last) - i.yBodyRot));
+            if (to < EYES + 10.0F && HomeGroup.flat(i.position(), last.x, last.z) < SEEN_BY_DAY) {
+                cost += EYES_COST;
+            }
+        }
+        return cost + Math.abs(Mth.wrapDegrees(from - prey.yBodyRot)) * TURN_COST;
+    }
+
+    /** The heading (Minecraft's degrees) from one place to another, and the place this far from one along a heading. */
+    private static float yaw(Vec3 a, Vec3 b) {
+        return (float) (Mth.atan2(b.z - a.z, b.x - a.x) * Mth.RAD_TO_DEG) - 90.0F;
+    }
+
+    private static Vec3 off(Vec3 at, float yaw, double far) {
+        return at.add(-Mth.sin(yaw * Mth.DEG_TO_RAD) * far, 0.0, Mth.cos(yaw * Mth.DEG_TO_RAD) * far);
+    }
+
+    /** How far from the herd's middle, along that heading, she is out of the eyes of every one of it (blocks). */
+    private static double outside(LionEntity l, float yaw) {
+        State s = l.ambush;
+        double keep = (l.level().isNight() ? SEEN_BY_NIGHT : SEEN_BY_DAY) + ROUND_BY, far = keep;
+        Vec3 way = off(Vec3.ZERO, yaw, 1.0);
+        for (ImpalaEntity i : s.herd) {
+            double x = i.getX() - s.middle.x, z = i.getZ() - s.middle.z, along = x * way.x + z * way.z;
+            double in = keep * keep - x * x - z * z + along * along;
+            if (in > 0.0) {
+                far = Math.max(far, along + Math.sqrt(in));
+            }
+        }
+        return far;
+    }
+
+    /** Where she goes next toward that place: straight there from its own side of the herd, else on round the herd out of its eyes. */
+    private static Vec3 round(LionEntity l, Vec3 to) {
+        State s = l.ambush;
+        float at = yaw(s.middle, l.position()), turn = Mth.wrapDegrees(yaw(s.middle, to) - at);
+        if (Math.abs(turn) <= STRAIGHT_IN || l.tickCount - s.since > ROUND_TICKS) {
+            return to;
+        }
+        if (s.side != 0 && Math.abs(turn) > 120.0F) {
+            turn = s.side * Math.abs(turn);                  // (nearly opposite: on the way she began, not to and fro)
+        }
+        s.side = turn > 0.0F ? 1 : -1;
+        float next = at + s.side * Math.min(Math.abs(turn), ROUND_STEP);
+        return off(s.middle, next, outside(l, next));
+    }
+
+    /** Whether it stands on its feet, its head up, going nowhere. */
     private static boolean stands(ImpalaEntity i) {
-        return i.isAlive() && i.onGround() && !i.isInWater() && !i.walking() && !i.down() && !i.fleeing() && !i.duet().on();
+        return still(i) && !i.down();
+    }
+
+    /** Whether it stands so, or grazes where it stands. */
+    private static boolean still(ImpalaEntity i) {
+        return i.isAlive() && i.onGround() && !i.isInWater() && !i.walking() && (!i.down() || i.headDown()) && !i.fleeing() && !i.duet().on();
     }
 
     /** Whether its herd, or it, runs from something now. */
@@ -228,15 +343,26 @@ final class LionAmbush {
 
     // --- the stage ----------------------------------------------------------------------------------------------------
 
-    /** The scene's stage, set where this impala stands. */
-    private static Duets.Stage stage(LionEntity l, ImpalaEntity prey, Duets.Duet d) {
-        return Duets.Stage.onB(d, prey.position(), prey.yBodyRot, d.stageSize(l.getScale(), prey.getScale() * ImpalaEntity.MODEL_SCALE));
+    /** The scene's stage, set where this impala stands, turned that way. */
+    private static Duets.Stage stage(LionEntity l, ImpalaEntity prey, Duets.Duet d, float facing) {
+        return Duets.Stage.onB(d, prey.position(), facing, d.stageSize(l.getScale(), prey.getScale() * ImpalaEntity.MODEL_SCALE));
     }
 
-    /** Whether the scene has room there: flat open ground, nobody on it but impala, who scatter. */
-    private static boolean room(LionEntity l, ImpalaEntity prey, Duets.Duet d) {
+    /** Whether the scene has room there, with the impala turned that way: flat open ground, nobody on it but impala, who scatter. */
+    private static boolean room(LionEntity l, ImpalaEntity prey, Duets.Duet d, float facing) {
         return d.fitsSizes(l.getScale(), prey.getScale() * ImpalaEntity.MODEL_SCALE)
-                && Duets.fits(d, stage(l, prey, d), l, prey, e -> e instanceof ImpalaEntity);
+                && Duets.fits(d, stage(l, prey, d, facing), l, prey, e -> e instanceof ImpalaEntity);
+    }
+
+    /** How far from this impala the scene has her begin (blocks). */
+    private static double gap(LionEntity l, ImpalaEntity prey, Duets.Duet d) {
+        Vec3 spot = stage(l, prey, d, prey.yBodyRot).spot(d, false);
+        return HomeGroup.flat(prey.position(), spot.x, spot.z);
+    }
+
+    /** How the impala must be turned for the scene to begin with her on that side of it: it looks past her, the wrong way (degrees). */
+    private static float facing(LionEntity l, ImpalaEntity prey, Duets.Duet d, float from) {
+        return Mth.wrapDegrees(from - yaw(prey.position(), stage(l, prey, d, 0.0F).spot(d, false)));
     }
 
     // --- being seen ---------------------------------------------------------------------------------------------------
@@ -656,7 +782,8 @@ final class LionAmbush {
                 return;
             }
             boolean gone = s.prey == null || !s.prey.isAlive() || s.prey.isRemoved();
-            if (gone || (now + l.getId()) % 20 == 0) {
+            boolean heard = now - s.heardAt < RUSTLE;
+            if (gone || !heard && (now + l.getId()) % 20 == 0) {
                 if (gone) {
                     s.prey = null;
                 }
@@ -700,23 +827,33 @@ final class LionAmbush {
             s.noticed = noticed;
             Duets.Duet d = LionEntity.HUNT_DUETS.duet(CATCH);
             boolean stands = d != null && s.fits && stands(prey);
-            Duets.Stage st = stands ? stage(l, prey, d) : null;
-            Vec3 to = stands ? st.spot(d, false) : prey.position();
-            double off = HomeGroup.flat(l.position(), to.x, to.z);
-            if (stands && off <= (s.setSince < 0 ? ON_SPOT : STAYS_ON)) {
+            Duets.Stage st = stands ? stage(l, prey, d, prey.yBodyRot) : null;
+            Vec3 start = stands ? st.spot(d, false) : null;
+            if (stands && HomeGroup.flat(l.position(), start.x, start.z) <= (s.setSince < 0 && !heard ? ON_SPOT : STAYS_ON)) {
                 set(s, d, st, prey, now);
                 return;
             }
-            if (s.byThemSince >= 0 && (now + l.getId()) % 5 == 0 && off > NEARLY_ON && l.distanceTo(nearest(prey)) < RIGHT_BY) {
-                foundOut(s, "right by them");                // (the one the scene fits stands beyond this one: never through the herd)
+            if (heard) {
+                freeze(s);                                   // (its head comes up and it turns)
                 return;
             }
-            s.setSince = -1;
-            if (noticed || !stands && off < WAITS_AT) {
+            if (d != null && now % 5 == 0 && rustles(s, d, now)) {
                 freeze(s);
                 return;
             }
-            if (!watched(l)) {
+            Vec3 to = d != null && s.fits ? off(prey.position(), s.from, gap(l, prey, d)) : prey.position();
+            double off = HomeGroup.flat(l.position(), to.x, to.z);
+            if (s.byThemSince >= 0 && (now + l.getId()) % 5 == 0 && l.distanceTo(nearest(prey)) < RIGHT_BY) {
+                foundOut(s, "right by them");                // (one has come upon her where she lies: never through the herd)
+                return;
+            }
+            s.setSince = -1;
+            if (noticed || !s.fits && off < WAITS_AT) {
+                freeze(s);
+                return;
+            }
+            boolean watched = watched(l);
+            if (!watched) {
                 s.frozenSince = -1;
             } else {
                 if (s.frozenSince < 0) {
@@ -728,7 +865,34 @@ final class LionAmbush {
                 }
             }
             l.setDoing(LionEntity.STALK);
-            go(s, to, LionHunt.STALK_PACE);
+            go(s, round(l, to), watched || off < SLOW_FROM ? LionHunt.STALK_PACE : HURRY);
+        }
+
+        /**
+         * Whether one of them, standing the scene's gap from where she lies, with room there, hears her now: a stem snaps by
+         * her, its head comes up and it turns to look, a little past her. The one that turns least.
+         */
+        private boolean rustles(State s, Duets.Duet d, int now) {
+            ImpalaEntity best = null;
+            float least = Float.MAX_VALUE;
+            for (ImpalaEntity i : LionAmbush.near(l, l.position(), 7.0)) {
+                float want = facing(l, i, d, yaw(i.position(), l.position())), turn = Math.abs(Mth.wrapDegrees(want - i.yBodyRot));
+                if (turn < least && still(i) && Math.abs(HomeGroup.flat(l.position(), i.getX(), i.getZ()) - gap(l, i, d)) <= RUSTLE_GAP
+                        && room(l, i, d, want)) {
+                    best = i;
+                    least = turn;
+                }
+            }
+            if (best == null) {
+                return false;
+            }
+            s.prey = best;
+            s.fits = true;
+            s.heardAt = now;
+            s.from = yaw(best.position(), l.position());
+            l.playSound(SoundEvents.GRASS_STEP, 0.7F, 0.8F);
+            best.hears(off(best.position(), facing(l, best, d, s.from), 8.0), RUSTLE);
+            return true;
         }
 
         /** On the scene's starting place: turned its way, frozen, till the impala's head comes up; then she springs. */
@@ -748,7 +912,7 @@ final class LionAmbush {
             if (lain < SET || prey.headDown() && lain < HEAD_UP_WAIT || Math.abs(l.getY() - prey.getY()) > 0.1 || !l.onGround()) {
                 return;
             }
-            if (!room(l, prey, d)) {
+            if (!room(l, prey, d, prey.yBodyRot)) {
                 s.fits = false;                              // something has come onto the stage: she looks for another
                 return;
             }

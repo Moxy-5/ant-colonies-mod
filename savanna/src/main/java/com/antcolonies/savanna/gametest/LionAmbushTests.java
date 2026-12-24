@@ -23,7 +23,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 /**
  * A lioness's ambush of an impala ({@code docs/plans/lioness-hunts.md}), what nobody sees by looking: the whole hunt by the
  * pride's own rule with no player near, the scene cut in the middle, and a save in the creep. The herd is led (it stands,
- * heads up, facing west), so none walks off the test's field.
+ * heads up, facing west; it turns to her rustle), so none walks off the test's field.
  */
 @GameTestHolder(SavannaMod.MODID)
 @PrefixGameTestTemplate(false)
@@ -39,6 +39,7 @@ public class LionAmbushTests {
             i.led = true;
             all.add(i);
         }
+        helper.onEachTick(() -> all.forEach(ImpalaEntity::listenForTests));
         return all;
     }
 

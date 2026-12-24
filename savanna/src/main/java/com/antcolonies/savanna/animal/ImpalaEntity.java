@@ -687,6 +687,33 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, D
         return !clipMap.startsIn(clip).equals(ClipMap.STANDING) || !clipMap.endsIn(clip).equals(ClipMap.STANDING);
     }
 
+    /** Something rustled there: its head comes up and it turns to look, for so many ticks (its own mind; no alarm to the herd). */
+    void hears(Vec3 at, int ticks) {
+        rustle = at;
+        rustleUntil = tickCount + ticks;
+        watchUntil = Math.max(watchUntil, rustleUntil);
+    }
+
+    /** Where it heard a rustle just now, or null. */
+    @Nullable
+    Vec3 rustle() {
+        return tickCount < rustleUntil ? rustle : null;
+    }
+
+    /** Tests: one held where it stands (led) turns to a rustle at once, as its own mind would have it do. */
+    public void listenForTests() {
+        if (rustle() != null) {
+            float to = (float) (Mth.atan2(rustle.z - getZ(), rustle.x - getX()) * Mth.RAD_TO_DEG) - 90.0F;
+            setYRot(to);
+            yBodyRot = to;
+            yHeadRot = to;
+        }
+    }
+
+    @Nullable
+    private Vec3 rustle;
+    private int rustleUntil;
+
     /** Whether its head is down (grazing, on the way down, or a sip at the water): it sees little. Coming up it looks again. */
     public boolean headDown() {
         byte d = doing();
