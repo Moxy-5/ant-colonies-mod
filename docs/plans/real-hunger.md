@@ -14,7 +14,7 @@ to restrictive I want a working lively world". And of the ecosystem: "we can alw
 
 - **A stomach** (`Hunger`): 1 full to 0 empty, emptied by the world's time, filled by each real bite. A kill alone fills nobody.
   FULL above 0.6: lazes, ignores prey. PECKISH above 0.35: takes a chance in its sight at its usual hours. HUNGRY above 0.1: goes
-  out to find prey, up to 200 blocks off, at any hour. STARVING: the same, bolder (grown and strong prey, others' kills). Nobody
+  out to find prey, up to 400 blocks off, at any hour. STARVING: the same, bolder (grown and strong prey, others' kills). Nobody
   starves to death.
 - **Hours** are what it likes, never a lock: FULL and PECKISH ones keep their day; HUNGRY ones do not.
 - **No herd is protected.** Kept only: a player's own animals, those in water, those already caught.
@@ -27,10 +27,20 @@ to restrictive I want a working lively world". And of the ecosystem: "we can alw
 |---|---|---|---|
 | Lion | 48,000 ticks | 1.3 days | its bites as before (male 6, lioness 4, cub 2) |
 | Cheetah | 36,000 | 1 day | 8 bites |
-| Hyena | 30,000 | 0.8 of a day | 10 bites |
+| Hyena | 60,000 (at 30,000 a clan ate ten impala in six days) | 1.6 days | 10 bites |
 | Vulture | 16,000 | half a day | 4 bites |
 
+- **The edge of the running land** (`LiveLand`): the game runs only the land about a player, and an animal past it stands still.
+  Chases carried the cheetah and whole hyena clans over it, so the land emptied of hunters. They begin on no prey within 24 blocks
+  of it, break off a chase 16 from it, and one near it walks back in.
+- **A beaten pride learns** (`LionHunt.beaten`): a buffalo herd that drove a lioness off badly hurt is let be for a day by her whole
+  pride, unless it starves. Before, they went back for the same guarded calf every few hours.
+
 ## Later, not now
+
+The lioness and impala scene still plays seldom: she must start before the impala, which mostly means beyond the herd. Letting her
+steal round the herd first should bring it (next).
+
 
 Newcomers for emptied herds (the user: later); more prey (warthog, hare, gemsbok); meat seen in the jaws; what full and hungry ones
 look like at rest (with the idle moments).

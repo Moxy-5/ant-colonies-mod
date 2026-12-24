@@ -21,7 +21,7 @@ import net.minecraft.world.entity.ai.goal.Goal;
 final class LiveLand {
     /** A chase ends this near the edge; one this near it walks back in; prey nearer to it than this is a hunter's second choice (blocks). */
     static final int BREAK_OFF = 16, NEAR = 24, SHALLOW = 48;
-    /** How far back in it goes (blocks), all of that way and as much again past it running land. */
+    /** How far back in it goes (blocks), all of that way and twice as much again past it running land. */
     private static final int IN = 64;
     private static final int STEP = 16;
     private static final int[][] WAYS = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
@@ -52,7 +52,7 @@ final class LiveLand {
     @Nullable
     static BlockPos inward(ServerLevel level, BlockPos at) {
         int[] best = null;
-        int farthest = 2 * IN - STEP;
+        int farthest = 3 * IN - STEP;
         for (int[] w : WAYS) {
             int far = 0;
             double unit = w[0] != 0 && w[1] != 0 ? Math.sqrt(0.5) : 1.0;
