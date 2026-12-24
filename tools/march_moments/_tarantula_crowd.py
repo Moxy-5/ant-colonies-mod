@@ -458,7 +458,11 @@ def fighter(fd, legs, leg, T1, way, come=None, climb=None, off=None, home=None, 
     if come is not None:
         x1, z1 = foot(come)
         far = start or (x1 - d[0] * .5, z1 - d[2] * .5)
-        run = min(math.dist(far, (x1, z1)) / (T.GAIT[kind]['speed'] * (pace + (.3 if pace < 1.4 else .15) * r())), max(.35, come - .02) if pace > 1.4 else 99)          # (pace over 1.4: the rush; at the start of the shot nobody is under way yet)
+        run = math.dist(far, (x1, z1)) / (T.GAIT[kind]['speed'] * (pace + (.3 if pace < 1.4 else .15) * r()))
+        if pace > 1.4:                              # the rush: at the start of the shot nobody is under way yet; who must be there first runs 2.1 times her walk and stands nearer
+            run = min(run, max(.3, come - .02))
+            near = min(1.0, 2.1 * T.GAIT[kind]['speed'] * run / math.dist(far, (x1, z1)))
+            far = T.mix((x1, z1), far, near)
         h1 = T.heading((x1 - far[0], 0, z1 - far[1]))
 
     def path(t, end=(wait if wait is not None else 99.0)):

@@ -74,6 +74,8 @@ So on the film's scale one soldier is a match for one leg, and a few ants can do
 Driver ants in dry savanna raid **only at night** (cloud or rain also lets them out by day); found in dry scrub at the Tana River and in the Taita Hills (Schoening 2006, CEPF report), and the spider is recorded from nearby Voi. So the two can meet at night: INFERRED.
 
 **7. Carrying.** [C] Franks and others 2001, Anim. Behav. 62, p. 635 to 642. Teams bring in 39 percent of the pieces (Franks and others 1999). Big pieces first gather a crowd until one big ant gets them moving; then the small ones join behind.
+- Schoening and Moffett 2007, Biotropica 39(5), p. 663 to 667 (*D. rubellus*, Nigeria, savanna): raids from soon after sunset; Fig. 1 shows a smaller worker **riding on the prey** another one carries, without helping; pale young workers on the trail only because this raid was so big ("workers participate in raids only when they are older"). Mahar 2016: soldiers' jaws used to close wounds.
+- The waist: the great artery (anterior aorta) runs through it into the front body, also in tarantula relatives (Huckstorf and Wirkner 2019, J. Arachnol. 47(3)).
 
 **Films** (watched muted, by frames): F1 youtube Hlzpds4IszI (at a burrow mouth, hissing), F2 BqHb5NHUQS0 (pose from the side, two strikes; has cuts), F3 x8m0yzVJpXA (hiss and one strike). [K1] and [K2] mikebasictarantula.com. [H] Bioacoustics 13(1), p. 99.
 
