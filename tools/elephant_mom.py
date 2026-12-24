@@ -51,10 +51,10 @@ def its(t):
     (ahead, side), fear = rocking(t), swell(t, .4, .7, 6.2, 8.8)
     shake = fear * (.7 + .3 * math.sin(t * 5)) * math.sin(t * 2 * math.pi * 7.3)
     pant, sigh = math.sin(t * 9) * swell(t, 3.3, 3.8, 6.5, 8.5), swell(t, 9.9, 10.6, 10.8, 12.0)
-    run, gallop = swell(t, 1.0, 1.4, 2.9, 3.15), (t - .95) * 2 * math.pi / .277    # (one bounce to a stride)
+    run, gallop = swell(t, 1.0, 1.4, 2.9, 3.15), (t - .95) * 2 * math.pi / .375    # (one bounce to a stride)
     trot, beat = swell(t, 12.9, 13.2, 14.3, 14.8), (t - 12.95) * math.pi * 2.6
     pats = bump(t, 11.0, 11.45) + bump(t, 11.55, 12.0)
-    return {'roll': 1.3 * shake + .3 * ahead, 'side': shake - 2 * pats + .7 * ahead / .42, 'forward': -.7 * side / .42, 'down': .5 * run * (1 - math.cos(gallop)),
+    return {'roll': 1.3 * shake + .3 * ahead, 'side': shake - 2 * pats + .7 * ahead / .42, 'forward': -.7 * side / .42,
             'head': (.9 * shake - 3 * trot * abs(math.sin(beat)) + 5 * run * math.sin(gallop - 1), 0, 1.2 * shake), 'neck': (3 * run * math.sin(gallop - .5), 0, 0),
             'tail': (5 * shake + 8 * run * math.sin(gallop - 2), 8 * trot * math.sin(t * 9), 0), 'chest': (1.6 * pant - 2.5 * sigh + 2.5 * run * math.sin(gallop), 0, 0),
             'hips': (1.5 * trot * math.sin(beat + 1) - 2.5 * run * math.sin(gallop), 0, 0), 'pitch': 1.5 * trot * math.sin(beat) + 1.2 * run * math.sin(gallop),
@@ -80,8 +80,8 @@ def cast():
         (3.4, p1, 20, Act(side=-4, roll=-3.5, forward=-5, neck=(-16, 9, 0), head=(-14, 14, -4), ears=(38, 14, 0), gaze=(.4, -1), **out)),  # bumped
         (3.9, p1, 20, Act(side=1, neck=(-14, 14, 0), head=(-8, 26, -6), ears=(28, 8, 0), gaze=(.4, -1), **aside)),  # oh, you
         (4.3, p1, 20, Act(side=-2, roll=-1, neck=(-16, 13, 0), head=(-10, 24, -6), ears=(24, 6, 0), gaze=(.4, -1), **aside)),
-        (4.95, round_front(9), 9, Act(forward=-4, chest=(-4, 0, 0), neck=(-15, -3, 0), head=(-11, -12, 4), ears=(20, 8, 0), gaze=(0, -.8), trunk=[-2, 9, -4, 10, .1, 0, -1, -.4, 1.03, .68], on='rump')),
-        (5.7, p2, -2, Act(forward=-3, chest=(-2, 0, 0), neck=(-13, -6, 0), head=(-7, -8, -4), ears=(12, 4, 0), gaze=(0, -.8), **round_it((-1, 1, -3)))),
+        (4.95, round_front(9), 9, Act(forward=-4, chest=(-4, 0, 0), neck=(-15, -3, 0), head=(-11, -12, 4), ears=(20, 8, 0), gaze=(0, -.8), trunk=[4.6, 48, -95, -29, 0, 0, -1, -.1, 1.05, .6])),
+        (5.7, p2, -2, Act(forward=-3, chest=(-2, 0, 0), neck=(-13, -6, 0), head=(-7, -8, -4), ears=(12, 4, 0), gaze=(0, -.8), **round_it((-2, 1, -6.7)))),
         (6.1, p2, -2, Act(forward=0, neck=(-12, 1, 0), head=(-9, 0, -3), ears=(8, 2, 0), shut=.2, **round_it((0, 1, -3)))),
         (6.8, p2, -2, Act(**over, neck=(-13, 0, 0), head=(-3, 2, -2), ears=(4, 0, 0), shut=.35, **touch(RIBS))),
         (7.7, p2, -2, Act(**over, neck=(-13, 3, 0), head=(-2, 6, -1), shut=.45, **touch(SHOULDER))),
@@ -98,17 +98,17 @@ def cast():
         (16.4, p2, -2, Act()),
     ]
     more = [(2.8, out), (4.45, dict(trunk=[-.5, 51, -82.5, -34, 0, 0, -1, -.1, 1.05, .6], on=None)), (4.65, dict(trunk=[6, 50, -88, -30, 0, 0, -1, -.1, 1.05, .6], on=None)),
-            (5.15, dict(trunk=[-5, 8.5, -7, 36, 0, 0, -1, -.5, 1.03, .5], on='rump')), (5.35, dict(trunk=[0, 4.5, -5.5, 36, 0, 0, -1, -.6, 1.03, .5], on='rump')),  # over it, clear of her tusks
+            (5.25, dict(trunk=[4, 36, -95, -14, 0, 0, -1, -.2, 1.04, .6], on=None)), (5.5, dict(trunk=[1.7, 19.6, -87, 5, 0, 0, -1, -.4, 1.03, .6], on=None)),  # over it, clear of her tusks
             (7.25, touch(SIDE)), (8.05, touch(SIDE)),  # strokes
             (11.05, touch(SHOULDER, (3, -2, -9))), (11.3, touch(SHOULDER, (3, -4, -4))), (11.6, touch(SHOULDER, (5, -3, -8))),  # two slow pats
             (12.15, touch(SIDE, (0, -2, -9))), (12.4, round_it((3, 1, -7))),  # round behind it
             (14.25, round_it((3, 9, -5), 'rump')), (15.75, dict(trunk=ahead, on=None))]
     run = dict(forward=6, chest=(3, 0, 0), ears=(40, 10, 0), tail=(85, 0, 15))
-    free = dict(tail=(4, -60, 0))                                                      # (its tail lies behind its own rump, clear of her leg)
-    tight = dict(**free, side=-7, roll=-1, chest=(0, 0, -1))
-    back = dict(**free, side=-5, roll=-1, chest=(0, -8, 0), gaze=(-.6, .3))
-    melt = dict(**free, side=-10, roll=-1, chest=(0, 0, -1))
-    here = (-11, -45)
+    free = dict(tail=(2, -80, 0))                                                      # (its tail lies behind its own rump, clear of her leg)
+    tight = dict(**free, side=-3, roll=-1, chest=(0, 0, -1))
+    back = dict(**free, side=-1.5, roll=-1, chest=(0, -8, 0), gaze=(-.6, .3))
+    melt = dict(**free, side=-4, roll=-1, chest=(0, 0, -1))
+    here = (-11, -42.5)
     calf = [
         (0.0, (68, -124), 149, Act()),
         (0.35, (68, -124), 149, Act(neck=(3, 0, 0), head=(3, 0, 0))),
@@ -124,18 +124,18 @@ def cast():
         (4.65, (27, -63), 140, Act(forward=5, chest=(3, -8, 0), neck=(4, -9, 0), head=(4, -12, 0), ears=(8, 0, 0), swing=(-3, 0))),
         (5.1, (12, -54), 120, Act(forward=3, chest=(3, -8, 0), hips=(0, -8, 0), neck=(6, -5, 0), head=(5, -6, 0), ears=(4, 0, 0), swing=(-3, 0))),
         (5.5, (-2, -46), 102, Act(side=-2, hips=(0, -7, 0), neck=(8, 0, 0), head=(6, 0, 0), ears=(8, 0, 0))),
-        (5.95, here, 88, Act(side=-5, roll=-4, neck=(10, 4, 0), head=(8, 6, 0), ears=(14, 0, 0), tail=(4, -60, 0))),
+        (5.95, here, 88, Act(side=-2, roll=-2, neck=(10, 4, 0), head=(8, 6, 0), ears=(14, 0, 0), tail=(2, -80, 0))),
         (6.8, here, 88, Act(**tight, neck=(8, 0, -3), head=(6, 0, -4), ears=(18, 2, 0))),
         (7.4, here, 88, Act(**tight, neck=(2, -4, 0), head=(2, -4, 0), ears=(12, 0, 0))),
         (8.0, here, 88, Act(**back, neck=(-6, -22, 0), head=(-4, -28, 0), ears=(38, 10, 0))),  # is it gone?
         (8.9, here, 88, Act(**back, neck=(-6, -22, 0), head=(-4, -30, 0), ears=(32, 8, 0))),
-        (9.9, here, 88, Act(**free, side=-7, roll=-1, chest=(0, 0, -1), neck=(0, -2, -3), head=(2, -2, -4), ears=(4, -2, 0), shut=.4)),
+        (9.9, here, 88, Act(**tight, neck=(0, -2, -3), head=(2, -2, -4), ears=(4, -2, 0), shut=.4)),
         (10.9, here, 88, Act(**melt, neck=(8, 4, -9), head=(8, 6, -10), ears=(-8, -8, 0), shut=.75)),  # all of it let go
         (12.2, here, 88, Act(**melt, neck=(9, 4, -9), head=(9, 6, -10), ears=(-8, -8, 0), shut=.75)),
-        (12.6, here, 88, Act(side=-4, roll=-3, neck=(2, 0, 0), head=(2, 0, 0), ears=(6, 0, 0), shut=.2)),
-        (12.75, here, 88, Act(side=-2, roll=-1, neck=(2, 0, 0), head=(2, 0, 0), ears=(6, 0, 0), tail=(10, 0, 0))),
-        (13.05, (-18, -42), 86, Act(forward=7, chest=(-3, 0, 0), hips=(-6, 0, 0), neck=(-12, 0, 0), head=(-10, 0, 0), ears=(46, 16, 0), tail=(70, 0, 20), jaw=20)),  # hop!
-        (13.4, (-29, -46), 74, Act(forward=4, neck=(-14, 0, 0), head=(-10, 0, 0), ears=(28, 14, 0), tail=(80, 0, 20), jaw=16)),
+        (12.6, here, 88, Act(**free, side=-2, roll=-1, neck=(2, 0, 0), head=(2, 0, 0), ears=(6, 0, 0), shut=.2)),
+        (12.75, here, 88, Act(**free, side=-1, neck=(2, 0, 0), head=(2, 0, 0), ears=(6, 0, 0))),
+        (13.05, (-18, -42), 86, Act(forward=7, chest=(-3, 0, 0), hips=(-6, 0, 0), neck=(-12, 0, 0), head=(-10, 0, 0), ears=(46, 16, 0), jaw=20, **free)),  # hop!
+        (13.4, (-29, -46), 74, Act(forward=4, neck=(-14, 0, 0), head=(-10, 0, 0), ears=(28, 14, 0), jaw=16, **free)),
         (13.95, (-42, -59), 42, Act(forward=4, neck=(-16, 0, 0), head=(-12, 0, 0), ears=(30, 18, 0), tail=(85, 0, 20), jaw=22)),
         (14.6, (-44, -76), 12, Act(forward=2, neck=(-12, 0, 0), head=(-8, 0, 0), ears=(20, 10, 0), tail=(80, 0, 20), jaw=16)),
         (15.05, (-43, -80), 8, Act(neck=(-6, 6, 0), head=(-2, 8, 0), ears=(8, 4, 0), tail=(50, 0, 10), jaw=8)),
@@ -144,7 +144,7 @@ def cast():
         (16.4, (-43, -80), 8, Act()),
     ]
     return [Play('cow', her, more=hers, trunks=[(t, k['trunk'], k['on']) for t, k in more], walk=[(2.0, 3.05, 1), (4.3, 5.7, 1)]),
-            Play('calf', calf, more=its, walk=[(.95, 3.25, 8), (4.25, 5.95, 4), (12.75, 15.05, 6)])]
+            Play('calf', calf, more=its, walk=[(.95, 3.25, 6), (4.25, 5.95, 4), (12.75, 15.05, 6)])]
 
 
 SHOTS = [(0, 3.0, (.8, .16, -.6), 'both', (64, 57)), (3.0, 5.95, (.9, .12, -.45), 'both', (59, 55)), (5.95, 13.4, (.45, .1, -.89), (-8, 34, -32), (52, 48)),
