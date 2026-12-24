@@ -133,7 +133,7 @@ public final class DriverLife {
             filled = Math.min(1.0F, filled + 1.0F / FILLS);
             ColonyManager.get(level).markChanged();
         }
-        boolean out = DriverHunt.of(colony).map(DriverHunt::isOn).orElse(false);
+        boolean out = DriverRaid.of(colony).map(DriverRaid::isOn).orElse(false);
         if (hangs.isNight() != out) {
             hangs.setNight(out);
         }

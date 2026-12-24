@@ -1,7 +1,8 @@
 package com.antcolonies.savanna.driver.trail;
 
 import com.antcolonies.nav.AntPathFinder;
-import com.antcolonies.savanna.driver.life.DriverHunt;
+import com.antcolonies.savanna.driver.DriverGround;
+import com.antcolonies.savanna.driver.life.DriverRaid;
 import com.antcolonies.savanna.entity.DriverAntEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -50,15 +51,25 @@ public class SmellTrailGoal extends Goal {
     private static final double BESIDE_IT = 1.5;
     /** Into new land she keeps to the straight line there: what a block costs her more for each block she is off it. */
     private static final double OFF_THE_LINE = 0.6;
+    /**
+     * On a raid they also turn off the trail on the way out, one in so many blocks from so far out on, and go this far into new land: so
+     * the raid is a tree of ways, not one line past what lies beside it. (Swarm raids fan out; the numbers are my picks.)
+     */
+    private static final int TURNS_OFF_ONE_IN = 33, TURNS_OFF_FROM = 4, RAID_LEAST_ON = 3, RAID_MOST_ON = 6;
     /** She stops to feel at something new at most once in so many ticks. */
     private static final int FEELS_AGAIN = 100;
 
     private final DriverAntEntity ant;
     @Nullable
     private SmellTrail trail;
+    /** Her colony's raid she is out on; null: she is a plain ant. */
+    @Nullable
+    private DriverRaid raid;
     private Leg leg = Leg.OUT;
     private int restsUntil, gaveUpUntil, feltAt = -FEELS_AGAIN, lost, replans, spoils;
     private boolean done, wentRound, setsOut;
+    /** The farthest from home she got since she was last there (steps of the trail): only a real trip brings a cropful. */
+    private int went;
     @Nullable
     private BlockPos last;
     /** How far from home she was at her last hop with no smell ({@link #towardHome}). */
@@ -83,8 +94,20 @@ public class SmellTrailGoal extends Goal {
         trail = trail();
         if (trail == null) {
             ant.setTrail(null); // it was ended: she is an ant like any other again
+            return false;
         }
-        return trail != null;
+        raid = DriverRaid.of(ant.getColony()).orElse(null);
+        if (raid != null) {
+            if (!raid.goesOut() && !ant.hasFullMandibles() && ant.blockPosition().closerThan(trail.home(), NEAR_HOME)) {
+                ant.setTrail(null); // (home, and it is over: now she goes in)
+                return false;
+            }
+            // in the nest she knows her way (DriverSetOutGoal; its mouth counts as inside, but there the smell begins)
+            if (ant.blockPosition().distManhattan(trail.home()) > AT_HOME && ant.getColony().nest().isInside(ant.level(), ant.blockPosition())) {
+                return false;
+            }
+        }
+        return true;
     }
 
     @Override
@@ -139,6 +162,12 @@ public class SmellTrailGoal extends Goal {
                 trail.lay(here, ant.level().getGameTime());
             }
             last = here.immutable();
+            went = Math.max(went, Math.min(trail.far(here), LONGEST));
+            if (raid != null && leg == Leg.OUT && !ant.isActing() && !ant.isClimbing() && ant.getRandom().nextInt(TURNS_OFF_ONE_IN) == 0
+                    && trail.far(here) >= TURNS_OFF_FROM && trail.far(here) < LONGEST && onIntoNewLand(here)) {
+                leg = Leg.NEW_LAND;
+                return;
+            }
         }
         if (ant.isActing()) {
             return;
@@ -147,6 +176,9 @@ public class SmellTrailGoal extends Goal {
         if (ant.hasFullMandibles()) {
             leg = Leg.HOME;
             legs.setPace(ant.loadPace());
+        } else if (raid != null && !raid.goesOut() && leg != Leg.HOME) {
+            leg = Leg.HOME; // (first light)
+            legs.stop();
         }
         // something new in her way: the legs plan round it, but first she stops and feels what it is
         boolean changed = legs.getReplans() > replans;
@@ -178,6 +210,10 @@ public class SmellTrailGoal extends Goal {
             if (walks) {
                 return;
             }
+            if (raid != null && went >= TURNS_OFF_FROM && !ant.hasFullMandibles() && ant.level() instanceof ServerLevel level) {
+                raid.cameHome(level);
+            }
+            went = 0;
             rest(Mth.nextInt(ant.getRandom(), RESTS_FROM, RESTS_TO));
             return;
         }
@@ -255,7 +291,7 @@ public class SmellTrailGoal extends Goal {
             lost = 1; // (it brings her nearer: she goes on)
         }
         BlockPos to = far <= HOPS ? null
-                : DriverHunt.groundNear(ant.level(), BlockPos.containing(here.getX() + 0.5 + x / far * HOPS, here.getY(), here.getZ() + 0.5 + z / far * HOPS));
+                : DriverGround.nearest(ant.level(), BlockPos.containing(here.getX() + 0.5 + x / far * HOPS, here.getY(), here.getZ() + 0.5 + z / far * HOPS));
         // (water or a trunk just there: the whole way at once)
         return to != null && ant.getNavigator().moveTo(to, 1.0) || ant.getNavigator().moveTo(home, 1.0);
     }
@@ -280,7 +316,7 @@ public class SmellTrailGoal extends Goal {
         int steps = Math.max(Math.abs(b.getX() - a.getX()), Math.abs(b.getZ() - a.getZ()));
         BlockPos at = a;
         for (int i = 1; i <= steps; i++) {
-            BlockPos next = DriverHunt.groundNear(ant.level(), BlockPos.containing(a.getX() + 0.5 + (b.getX() - a.getX()) * i / (double) steps, at.getY(),
+            BlockPos next = DriverGround.nearest(ant.level(), BlockPos.containing(a.getX() + 0.5 + (b.getX() - a.getX()) * i / (double) steps, at.getY(),
                     a.getZ() + 0.5 + (b.getZ() - a.getZ()) * i / (double) steps));
             if (next == null || Math.abs(next.getY() - at.getY()) > 2) {
                 return false;
@@ -304,9 +340,10 @@ public class SmellTrailGoal extends Goal {
                 : Math.atan2(here.getZ() - from.getZ(), here.getX() - from.getX());
         for (int i = 0; i < 4; i++) {
             double angle = way + Math.toRadians(Mth.nextDouble(ant.getRandom(), -TURNS_OFF, TURNS_OFF) * (1.0 + 0.5 * i));
-            double far = Mth.nextDouble(ant.getRandom(), LEAST_ON, MOST_ON);
-            BlockPos to = DriverHunt.groundNear(ant.level(), BlockPos.containing(here.getX() + 0.5 + Math.cos(angle) * far, here.getY(), here.getZ() + 0.5 + Math.sin(angle) * far));
-            if (to == null || trail.smellsAt(to) || Math.abs(to.getY() - here.getY()) > 2 || !groundBetween(here, to)) {
+            double far = raid == null ? Mth.nextDouble(ant.getRandom(), LEAST_ON, MOST_ON) : Mth.nextDouble(ant.getRandom(), RAID_LEAST_ON, RAID_MOST_ON);
+            BlockPos to = DriverGround.nearest(ant.level(), BlockPos.containing(here.getX() + 0.5 + Math.cos(angle) * far, here.getY(), here.getZ() + 0.5 + Math.sin(angle) * far));
+            if (to == null || trail.smellsAt(to) || Math.abs(to.getY() - here.getY()) > 2 || !groundBetween(here, to)
+                    || raid != null && raid.foeNear((ServerLevel) ant.level(), to)) {
                 continue;
             }
             var legs = ant.getNavigator();

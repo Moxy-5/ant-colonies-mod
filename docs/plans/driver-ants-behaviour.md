@@ -46,7 +46,7 @@ Later, a piece of its own: moving house. Beside this: soldiers round the waiting
 - `driver/trail/PlainAnts` and `/antcolonies driver plain [ants]`: ants with no nest, to watch.
 - All numbers are Claude's picks. That a trail grows because each ant goes a little past its end and turns back is how army ant
   raids are described; that they keep to the right is a pick, for the look of two streams.
-- **Colonies with a nest do not use it yet:** their dusk trail is the old one until step 4.
+- Colonies with a nest use it for their raid since step 4.
 
 ## Step 2, how it is built
 
@@ -91,11 +91,13 @@ Later, a piece of its own: moving house. Beside this: soldiers round the waiting
 - If a carrier dies it lies where she died, and the next one who smells it takes it.
 - Drawn by `client/PartLook` (in the jaws, and alone on the ground) and `client/BugInPiecesRenderer` (a body with several parts).
 
-**Step 4, the dusk raid.** `driver/life/DriverRaid` for `DriverHunt`; `DriverTrailGoal` goes.
+**Step 4, the dusk raid. (Built, 24 December 2026.)** `driver/life/DriverRaid` for `DriverHunt`; `DriverTrailGoal` goes.
 - At dusk a new trail of smell begins at one open hole, the next night at the next. Nobody plans it: they walk step 1's trail, and what
   they find is caught as in step 2 and carried as in step 3. No crumbs.
 - **Limit on the catch** (my picks): 3 bugs a night, 4 from 60 ants, 5 from 110; at once at most 1, and 1 more for every 25 that are out. It only stops new
-  bites: nobody is sent home for it, and what is caught is carried home.
+  bites: nobody is sent home for it, and what is caught is carried home. For the last 2200 ticks before first light they bite nothing new.
+- An ant on her way out turns off the trail into new land now and then, so the raid spreads. `DriverSetOutGoal` brings her up to the hole's mouth.
+- If somebody sleeps through the raid, what it would still have caught is put into the food.
 - At first light nobody sets out any more, who is out goes home, who carries finishes, and a while later the smell is gone.
 - 8 or 12 stay at home as before, four small ones among them for the young. Not nearer than 24 blocks to another colony.
 - A part counts as food when it is laid down in a room of the nest.

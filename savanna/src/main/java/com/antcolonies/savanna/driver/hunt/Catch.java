@@ -1,7 +1,9 @@
 package com.antcolonies.savanna.driver.hunt;
 
 import com.antcolonies.savanna.animal.FieldCricketEntity;
+import com.antcolonies.savanna.driver.life.DriverRaid;
 import com.antcolonies.savanna.entity.DriverAntEntity;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -10,7 +12,9 @@ import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * One cricket the driver ants are catching (docs/plans/driver-ants-behaviour.md, step 2): the alarm smell of those who bite
@@ -41,26 +45,39 @@ public final class Catch {
     private Vec3 smell;
     private long smellAt, ticked;
     private int heldFor, looseFor, tears;
+    /** Whose it is: the colony of the ant that found it; null: plain ants'. */
+    @Nullable
+    private final UUID colony;
     /** What it is since it died: from now on that is what they hold. */
     @Nullable
     private BugInPieces body;
 
-    private Catch(FieldCricketEntity cricket) {
+    private Catch(FieldCricketEntity cricket, @Nullable UUID colony) {
         this.cricket = cricket;
+        this.colony = colony;
         smell = cricket.position();
         smellAt = cricket.level().getGameTime();
     }
 
-    /** The catch of this cricket: a new one if nobody has found it yet. */
-    static Catch of(FieldCricketEntity cricket) {
+    /** The catch of this cricket: a new one if nobody has found it yet. Null: it is another colony's, or hers has caught enough for now. */
+    @Nullable
+    static Catch of(FieldCricketEntity cricket, DriverAntEntity ant) {
         for (Catch one : ALL) {
             if (one.cricket == cricket) {
-                return one;
+                return one.isHers(ant) ? one : null;
             }
         }
-        Catch one = new Catch(cricket);
+        DriverRaid raid = DriverRaid.of(ant.getColony()).orElse(null);
+        if (raid != null && !raid.mayCatch((int) ALL.stream().filter(one -> one.isHers(ant) && !one.over()).count())) {
+            return null;
+        }
+        Catch one = new Catch(cricket, ant.getColonyId());
         ALL.add(one);
         return one;
+    }
+
+    private boolean isHers(DriverAntEntity ant) {
+        return Objects.equals(colony, ant.getColonyId());
     }
 
     /** The nearest one whose alarm she smells and where another is wanted. */
@@ -72,7 +89,7 @@ public final class Catch {
         for (Catch one : ALL) {
             one.forgetTheDead();
             double far = one.smell.distanceToSqr(ant.position());
-            if (!one.over() && one.cricket.level() == ant.level() && one.tears + one.heldFor + one.looseFor > 0 && one.comers.size() < COME && far < least) {
+            if (!one.over() && one.isHers(ant) && one.cricket.level() == ant.level() && one.tears + one.heldFor + one.looseFor > 0 && one.comers.size() < COME && far < least) {
                 least = far;
                 nearest = one;
             }
@@ -140,6 +157,14 @@ public final class Catch {
             if (at[i] == ant) {
                 free(i);
             }
+        }
+    }
+
+    /** She has given it up: one that nobody is after and nobody has bitten is as if never found. */
+    void forsake(DriverAntEntity ant) {
+        leave(ant);
+        if (comers.isEmpty() && tears + heldFor + looseFor == 0) {
+            ALL.remove(this);
         }
     }
 
@@ -241,6 +266,7 @@ public final class Catch {
             looseFor = 0;
             if (++heldFor >= DIES_AFTER) {
                 cricket.caughtBy(one);
+                DriverRaid.of(one.getColony()).ifPresent(raid -> raid.caught((ServerLevel) cricket.level()));
             }
         } else if (++looseFor >= TEARS_AFTER + TIRES * tears) {
             looseFor = 0;

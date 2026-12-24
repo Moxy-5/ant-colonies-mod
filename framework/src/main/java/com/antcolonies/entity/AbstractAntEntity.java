@@ -65,6 +65,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
@@ -2483,8 +2484,33 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
         if (free != crawlsFree) {
             crawlsFree = free;
             noPhysics = free || clampingOnId != null;
+            if (!noPhysics) {
+                standOnSoil();
+            }
         }
     }
+
+    /**
+     * Out of such a tunnel, or stopped half way in one: its place there was exact only to a hair, and the ground does not hold a
+     * body that is in it already by so little as that (driver ants stopped on dug soil sank into it and were stifled). So it is
+     * set on top of the soil it is in, by a small step at most.
+     */
+    private void standOnSoil() {
+        AABB box = getBoundingBox();
+        double top = box.minY;
+        for (net.minecraft.world.phys.shapes.VoxelShape soil : level().getBlockCollisions(this, box)) {
+            double over = soil.max(Direction.Axis.Y);
+            if (over - box.minY < SETS_UP) {
+                top = Math.max(top, over);
+            }
+        }
+        if (top > box.minY) {
+            setPos(getX(), top, getZ());
+        }
+    }
+
+    /** The most it is set up by (blocks): more than that and it is a wall beside it, not the soil under it. */
+    private static final double SETS_UP = 0.1;
 
     /**
      * Whether it is small enough for the tunnels dug by cubes, half a block wide and high: by its body plan's {@code

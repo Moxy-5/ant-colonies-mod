@@ -2,6 +2,7 @@ package com.antcolonies.savanna.driver.life;
 
 import static com.antcolonies.gametest.TestScenes.SURFACE;
 
+import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -17,6 +18,9 @@ import com.antcolonies.gametest.TestScenes;
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.curtain.CurtainSpace;
 import com.antcolonies.savanna.curtain.LivingCurtain;
+import com.antcolonies.savanna.animal.FieldCricketEntity;
+import com.antcolonies.savanna.registry.SavannaEntities;
+import com.antcolonies.savanna.driver.hunt.BugInPieces;
 import com.antcolonies.savanna.driver.nest.DriverHome;
 import com.antcolonies.savanna.driver.nest.DriverPlan;
 import com.antcolonies.savanna.entity.DriverAntEntity;
@@ -40,9 +44,9 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public class DriverLifeTests {
     private static final int ANTS = 20;
-    /** Clock hours: the hunt sets out at 17:00 (day time 11000) and heads home at 4:18 (22300). */
+    /** Clock hours: the raid sets out at 17:00 (day time 11000) and heads home at 4:18 (22300). */
     private static final double BEFORE_DUSK = 16.8, DUSK = 17.0, FIRST_LIGHT = 4.3;
-    /** The open cell on the ground over the room's middle. The whole hunt has room before it: it goes 15 blocks out, and up to 16 to a side. */
+    /** The open cell on the ground over the room's middle. The whole raid has room before it: it goes 15 blocks out, and up to 16 to a side. */
     private static final BlockPos GROUND = new BlockPos(20, SURFACE, 12);
 
     /** A queen and 20 workers are put down as one colony; saved and loaded it is the same colony, plan and food too. */
@@ -86,35 +90,92 @@ public class DriverLifeTests {
         }).thenExecute(() -> end(helper, colony[0])).thenSucceed();
     }
 
-    /** One hunt: nobody sets out before dusk, crumbs come in, and at first light everybody is home again. */
-    @GameTest(template = "arena", timeoutTicks = 16000, skyAccess = true)
-    public static void theDriverAntsHuntFromDuskAndAllComeHomeWithFood(GameTestHelper helper) {
-        helper.getLevel().getServer().tickRateManager().setTickRate(2000.0F);
+    /**
+     * One raid: nobody sets out before dusk; a cricket on their way is caught, and it is food only once its parts lie in the room; of all the
+     * others round them they catch no more than their night's share; and at first light everybody is home again.
+     */
+    @GameTest(template = "arena", timeoutTicks = 24000, skyAccess = true)
+    public static void theDriverAntsRaidFromDuskAndCarryTheirCatchIntoTheRoom(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        level.getServer().tickRateManager().setTickRate(2000.0F);
         TestClock clock = TestClock.still(helper, BEFORE_DUSK);
         Colony[] colony = new Colony[1];
         List<UUID> ants = new ArrayList<>();
-        int[] food = new int[1];
+        List<FieldCricketEntity> crickets = new ArrayList<>();
+        int[] food = new int[1], most = new int[1];
+        boolean[] early = new boolean[1];
         helper.startSequence().thenIdle(20).thenExecute(() -> {
             colony[0] = livingInItsNest(helper);
             ants.addAll(antsOf(helper, colony[0]));
-            while (colony[0].queenCare().feedQueen(helper.getLevel(), false)) {
+            while (colony[0].queenCare().feedQueen(level, false)) {
                 // (the queen has eaten: what she takes from the food now is one piece an egg, less than comes in)
             }
+            DriverFood.of(colony[0]).orElseThrow().add(40); // (so well off that nothing but a catch counts, see DriverRaid.cameHome)
             food[0] = DriverFood.of(colony[0]).orElseThrow().count();
         }).thenIdle(100).thenExecute(() -> {
-            helper.assertTrue(!DriverHunt.of(colony[0]).orElseThrow().isOn(), "they hunt before dusk");
+            helper.assertTrue(!raid(colony[0]).isOn(), "they raid before dusk");
             clock.skipTo(DUSK);
-        }).thenWaitUntil(() -> helper.assertTrue(outside(helper, colony[0], ants) >= 3, "nobody sets out at dusk; " + DriverHunt.of(colony[0]).orElseThrow().describe())).thenWaitUntil(() -> {
-            int now = DriverFood.of(colony[0]).orElseThrow().count();
-            helper.assertTrue(now > food[0], now + " food, it was " + food[0] + "; " + DriverHunt.of(colony[0]).orElseThrow().describe());
-        }).thenExecute(() -> clock.skipTo(FIRST_LIGHT))
+        }).thenWaitUntil(() -> helper.assertTrue(farOut(helper, colony[0], ants) != null, "nobody is out at dusk; " + raid(colony[0]).describe() + where(helper, colony[0], ants)))
+                .thenExecute(() -> crickets.add(cricketBy(helper, farOut(helper, colony[0], ants))))
+                .thenWaitUntil(() -> {
+                    helper.assertTrue(raid(colony[0]).caught() == 1, "it is not caught; " + raid(colony[0]).describe());
+                    int now = DriverFood.of(colony[0]).orElseThrow().count();
+                    most[0] = Math.max(most[0], now);
+                    early[0] |= now > food[0] && helper.getEntities(SavannaEntities.BUG_IN_PIECES.get()).stream().noneMatch(BugInPieces::served);
+                    helper.assertTrue(now >= food[0] + 30, now + " food, it was " + food[0] + "; " + raid(colony[0]).describe() + "; " + bodies(helper));
+                }).thenExecute(() -> {
+                    helper.assertTrue(!early[0], "it was food before any of it was home");
+                    helper.assertTrue(most[0] <= food[0] + 36, "one cricket was worth " + (most[0] - food[0]));
+                }).thenWaitUntil(() -> {
+                    // (always some crickets by them: so only their own limit stops them)
+                    crickets.removeIf(one -> !one.isAlive());
+                    DriverAntEntity ant = farOut(helper, colony[0], ants);
+                    if (crickets.size() < 3 && ant != null && helper.getTick() % 40 == 0) {
+                        crickets.add(cricketBy(helper, ant));
+                    }
+                    helper.assertTrue(raid(colony[0]).caught() >= 3, "with crickets all round them they have only " + raid(colony[0]).caught());
+                }).thenIdle(600).thenExecute(() -> {
+                    helper.assertTrue(raid(colony[0]).caught() == 3, "20 ants caught " + raid(colony[0]).caught() + " in one night");
+                    raid(colony[0]).wholeNightPlayedForTests();
+                    clock.skipTo(FIRST_LIGHT);
+                }).thenIdle(100).thenExecute(() -> helper.assertTrue(raid(colony[0]).begins(level) != null, "their trail is gone as soon as it is light"))
                 .thenWaitUntil(() -> allAreHome(helper, colony[0], ants))
                 .thenExecute(() -> end(helper, colony[0])).thenSucceed();
     }
 
-    /** The game is saved and loaded with many of them out on the hunt: everybody finds home, nobody is lost or counted twice. */
+    /** Where those on the raid are and what they do. */
+    private static String where(GameTestHelper helper, Colony colony, List<UUID> ants) {
+        return ants.stream().map(helper.getLevel()::getEntity).filter(one -> one instanceof DriverAntEntity ant && raid(colony).isOut(ant)).limit(4)
+                .map(one -> "; " + helper.relativePos(one.blockPosition()).toShortString() + " " + ((DriverAntEntity) one).runningGoals()).reduce("", String::concat);
+    }
+
+    private static DriverRaid raid(Colony colony) {
+        return DriverRaid.of(colony).orElseThrow();
+    }
+
+    /** One who is a little way out on the raid. */
+    @Nullable
+    private static DriverAntEntity farOut(GameTestHelper helper, Colony colony, List<UUID> ants) {
+        return ants.stream().map(helper.getLevel()::getEntity).filter(one -> one instanceof DriverAntEntity ant && raid(colony).isOut(ant)
+                && ant.blockPosition().getY() == helper.absolutePos(GROUND).getY() && !ant.blockPosition().closerThan(helper.absolutePos(GROUND), 5.0)).map(DriverAntEntity.class::cast).findFirst().orElse(null);
+    }
+
+    private static FieldCricketEntity cricketBy(GameTestHelper helper, DriverAntEntity ant) {
+        FieldCricketEntity cricket = SavannaEntities.FIELD_CRICKET.get().create(helper.getLevel());
+        cricket.moveTo(ant.getX() + 0.2, ant.getY(), ant.getZ(), 0.0F, 0.0F);
+        cricket.setPersistenceRequired();
+        helper.getLevel().addFreshEntity(cricket);
+        return cricket;
+    }
+
+    private static List<String> bodies(GameTestHelper helper) {
+        return helper.getEntities(SavannaEntities.BUG_IN_PIECES.get()).stream().map(body -> Integer.toBinaryString(body.parts()) + (body.served() ? " laid" : " free") + " at "
+                + helper.relativePos(body.blockPosition()).toShortString()).toList();
+    }
+
+    /** The game is saved and loaded with many of them out on the raid: they are still out on it, and everybody finds home, nobody is lost or counted twice. */
     @GameTest(template = "arena", timeoutTicks = 12000, skyAccess = true)
-    public static void driverAntsLoadedInTheMiddleOfAHuntAllComeHome(GameTestHelper helper) {
+    public static void driverAntsLoadedInTheMiddleOfARaidAllComeHome(GameTestHelper helper) {
         helper.getLevel().getServer().tickRateManager().setTickRate(2000.0F);
         TestClock clock = TestClock.still(helper, DUSK);
         Colony[] colony = new Colony[1];
@@ -123,9 +184,11 @@ public class DriverLifeTests {
             colony[0] = livingInItsNest(helper);
             ants.addAll(antsOf(helper, colony[0]));
         }).thenWaitUntil(() -> helper.assertTrue(outside(helper, colony[0], ants) >= 6, "only " + outside(helper, colony[0], ants) + " ants outside; "
-                + DriverHunt.of(colony[0]).orElseThrow().describe())).thenExecute(() -> {
+                + raid(colony[0]).describe() + where(helper, colony[0], ants))).thenExecute(() -> {
             colony[0] = savedAndLoaded(helper, colony[0]);
-            clock.skipTo(FIRST_LIGHT); // (else a new hunt sets out at once)
+        }).thenIdle(100).thenExecute(() -> {
+            helper.assertTrue(outside(helper, colony[0], ants) >= 5 && raid(colony[0]).isOn(), "after the load the raid is over; " + raid(colony[0]).describe());
+            clock.skipTo(FIRST_LIGHT);
         }).thenWaitUntil(() -> allAreHome(helper, colony[0], ants))
                 .thenExecute(() -> end(helper, colony[0])).thenSucceed();
     }
@@ -193,7 +256,7 @@ public class DriverLifeTests {
         return ants.stream().map(helper.getLevel()::getEntity).filter(ant -> ant != null && !colony.nest().isInside(helper.getLevel(), ant.blockPosition())).count();
     }
 
-    /** Each of these ants lives and is in the nest, the hunt is over, and the colony counts them all. */
+    /** Each of these ants lives and is in the nest, the raid is over, and the colony counts them all. */
     private static void allAreHome(GameTestHelper helper, Colony colony, List<UUID> ants) {
         for (UUID id : ants) {
             Entity ant = helper.getLevel().getEntity(id);
@@ -201,7 +264,7 @@ public class DriverLifeTests {
             helper.assertTrue(colony.nest().isInside(helper.getLevel(), ant.blockPosition()), "an ant is not home, she is at " + helper.relativePos(ant.blockPosition()).toShortString()
                     + " doing " + ((DriverAntEntity) ant).runningGoals());
         }
-        helper.assertTrue(!DriverHunt.of(colony).orElseThrow().isOn(), "all are home and the hunt is not over");
+        helper.assertTrue(!raid(colony).isOn(), "all are home and the raid is not over");
         int real = antsOf(helper, colony).size(), counted = colony.getCount(Caste.WORKER); // (a young one may have grown up meanwhile)
         helper.assertTrue(real == counted && counted >= ANTS, counted + " workers counted, " + real + " are there");
     }

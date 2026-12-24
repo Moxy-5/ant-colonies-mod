@@ -3,7 +3,7 @@
   "parts": [
     "driver_home",
     "driver_food",
-    "driver_hunt",
+    "driver_raid",
     "driver_life"
   ],
   "colony": {

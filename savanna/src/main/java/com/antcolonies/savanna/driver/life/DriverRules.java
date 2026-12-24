@@ -12,10 +12,10 @@ public final class DriverRules {
     private DriverRules() {
     }
 
-    /** Every build digs; not one who is out hunting. */
+    /** Every build digs; not one who is out on the raid. */
     public static boolean mayDig(DriverAntEntity ant) {
         Colony colony = ant.getColony();
-        return colony != null && ant.isAlive() && !DriverHunt.of(colony).map(hunt -> hunt.isOut(ant.getUUID())).orElse(false);
+        return colony != null && ant.isAlive() && !DriverRaid.of(colony).map(raid -> raid.isOut(ant)).orElse(false);
     }
 
     /** Whether her colony's room is dug. */
@@ -32,7 +32,7 @@ public final class DriverRules {
         return Math.max(Math.abs(ant.getY() - centre.getY()), Math.max(Math.abs(ant.getX() - centre.getX()), Math.abs(ant.getZ() - centre.getZ()))) <= ROUND_THE_TREE;
     }
 
-    /** Whoever hunts, digs or carries; while there is no room to be in, everybody by the tree (who strayed is walked back there). */
+    /** Whoever is on the raid, digs or carries; while there is no room to be in, everybody by the tree (who strayed is walked back there). */
     public static boolean mayGoOut(DriverAntEntity ant) {
         Colony colony = ant.getColony();
         if (colony == null) {
@@ -40,7 +40,7 @@ public final class DriverRules {
         }
         DriverHome home = DriverHome.of(colony).orElse(null);
         return home == null || !home.roomReady() && near(ant.blockPosition(), colony.getCenter()) || home.isWorking(ant.getUUID())
-                || DriverHunt.of(colony).map(hunt -> hunt.isOut(ant.getUUID())).orElse(false);
+                || DriverRaid.of(colony).map(raid -> raid.isOut(ant)).orElse(false);
     }
 
     /** Small ones at home; medium ones only while no small one is there and free. */
@@ -56,6 +56,6 @@ public final class DriverRules {
 
     private static boolean isBusy(Colony colony, DriverAntEntity ant) {
         return DriverHome.of(colony).map(home -> home.isWorking(ant.getUUID())).orElse(false)
-                || DriverHunt.of(colony).map(hunt -> hunt.isOut(ant.getUUID())).orElse(false);
+                || DriverRaid.of(colony).map(raid -> raid.isOut(ant)).orElse(false);
     }
 }

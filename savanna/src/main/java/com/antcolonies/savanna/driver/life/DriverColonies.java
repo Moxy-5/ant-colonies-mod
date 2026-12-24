@@ -11,6 +11,7 @@ import com.antcolonies.nav.AntPathFinder;
 import com.antcolonies.nav.LevelCellMap;
 import com.antcolonies.nav.Route;
 import com.antcolonies.savanna.SavannaSpecies;
+import com.antcolonies.savanna.driver.DriverGround;
 import com.antcolonies.savanna.driver.nest.DriverHome;
 import com.antcolonies.savanna.driver.nest.DriverPlan;
 import com.antcolonies.savanna.entity.DriverAntEntity;
@@ -90,7 +91,7 @@ public final class DriverColonies {
         for (int far = 7; far >= 4; far--) {
             for (int turn : new int[] {0, 25, -25, 50, -50, 75, -75, 100, -100}) {
                 Vec3 to = out.yRot(turn * Mth.DEG_TO_RAD).scale(far);
-                BlockPos at = DriverHunt.groundAt(level, wait.offset(Mth.floor(to.x + 0.5), 0, Mth.floor(to.z + 0.5)));
+                BlockPos at = DriverGround.highest(level, wait.offset(Mth.floor(to.x + 0.5), 0, Mth.floor(to.z + 0.5)));
                 int steps = at == null ? 0 : way(level, plan, at).size();
                 if (steps >= far && steps < 2 * far + 2) {
                     return Vec3.atBottomCenterOf(at);
@@ -121,7 +122,7 @@ public final class DriverColonies {
         double on = onWay ? along - cell : along;
         for (int tries = 0; tries < 4; tries++, side *= 0.5) {
             double x = from.x + ahead.x * on - ahead.z * side, z = from.z + ahead.z * on + ahead.x * side;
-            BlockPos ground = DriverHunt.groundAt(level, BlockPos.containing(x, from.y, z));
+            BlockPos ground = DriverGround.highest(level, BlockPos.containing(x, from.y, z));
             if (ground != null && Math.abs(ground.getY() - from.y) <= 1.5) {
                 return new Vec3(ground.getX() + Mth.clamp(Mth.frac(x), 0.15, 0.85), ground.getY(), ground.getZ() + Mth.clamp(Mth.frac(z), 0.15, 0.85));
             }

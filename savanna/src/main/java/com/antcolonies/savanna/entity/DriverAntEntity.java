@@ -21,7 +21,7 @@ import com.antcolonies.savanna.driver.life.DriverNapGoal;
 import com.antcolonies.savanna.driver.life.DriverNoticeGoal;
 import com.antcolonies.savanna.driver.life.DriverPressGoal;
 import com.antcolonies.savanna.driver.life.DriverRules;
-import com.antcolonies.savanna.driver.life.DriverTrailGoal;
+import com.antcolonies.savanna.driver.life.DriverSetOutGoal;
 import com.antcolonies.savanna.driver.nest.DriverDigGoal;
 import com.antcolonies.savanna.driver.nest.DriverHaulGoal;
 import com.antcolonies.savanna.driver.nest.DriverOutGoal;
@@ -145,11 +145,11 @@ public class DriverAntEntity extends DriverAnt implements ColonyBorn {
 
     @Override
     protected void registerGoals() {
-        goalSelector.addGoal(2, new DriverTrailGoal(this));
         goalSelector.addGoal(2, new LayPartGoal(this));
         goalSelector.addGoal(2, new CarryPartGoal(this));
         goalSelector.addGoal(2, new CatchGoal(this));
         goalSelector.addGoal(3, new HelpCarryGoal(this));
+        goalSelector.addGoal(3, new DriverSetOutGoal(this));
         goalSelector.addGoal(3, new DriverOutGoal(this));
         goalSelector.addGoal(3, new DriverHaulGoal(this));
         goalSelector.addGoal(4, new FeedQueenGoal(this));
@@ -322,7 +322,7 @@ public class DriverAntEntity extends DriverAnt implements ColonyBorn {
 
     /** Whether she would take a part of a dead bug home now: she has a trail that leads there. */
     public boolean carriesParts() {
-        return trail != null && tickCount >= noPartUntil && getColonyId() == null;
+        return trail != null && tickCount >= noPartUntil; // (one of a colony has one only while she is out on the raid)
     }
 
     public void takesNoPartFor(int ticks) {

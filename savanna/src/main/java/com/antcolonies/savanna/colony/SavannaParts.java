@@ -323,7 +323,7 @@ public final class SavannaParts {
             .saves(Raids::save, Raids::load)
             .sample(Raids::fillForTests));
 
-    // The driver ants (docs/plans/driver-ants-game/nest-plan.md): their home and its digging, their food, the hunt at
+    // The driver ants (docs/plans/driver-ants-game/nest-plan.md): their home and its digging, their food, the raid at
     // dusk, and the living curtain with the young beside the queen.
     public static final Type<com.antcolonies.savanna.driver.nest.DriverHome> DRIVER_HOME = listed("driver_home", com.antcolonies.savanna.driver.nest.DriverHome::new, part -> part
             .ticks(140, com.antcolonies.savanna.driver.nest.DriverHome::tick)
@@ -336,9 +336,11 @@ public final class SavannaParts {
             .plugs(ColonyHooks.NURSE_FOOD, 40, food -> food)
             .saves(com.antcolonies.savanna.driver.life.DriverFood::save, com.antcolonies.savanna.driver.life.DriverFood::load)
             .sample((food, level) -> food.add(7)));
-    public static final Type<com.antcolonies.savanna.driver.life.DriverHunt> DRIVER_HUNT = listed("driver_hunt", com.antcolonies.savanna.driver.life.DriverHunt::new, part -> part
-            .ticks(150, com.antcolonies.savanna.driver.life.DriverHunt::tick)
-            .notSaved("after a load there is no hunt: everybody walks home, the next is at the next dusk"));
+    public static final Type<com.antcolonies.savanna.driver.life.DriverRaid> DRIVER_RAID = listed("driver_raid", com.antcolonies.savanna.driver.life.DriverRaid::new, part -> part
+            .ticks(150, com.antcolonies.savanna.driver.life.DriverRaid::tick)
+            .hears(ColonyNews.COLONY_ENDED, 51, (raid, level, news) -> raid.colonyEnded(level))
+            .saves(com.antcolonies.savanna.driver.life.DriverRaid::save, com.antcolonies.savanna.driver.life.DriverRaid::load)
+            .sample(com.antcolonies.savanna.driver.life.DriverRaid::fillForTests));
     public static final Type<com.antcolonies.savanna.driver.life.DriverLife> DRIVER_LIFE = listed("driver_life", com.antcolonies.savanna.driver.life.DriverLife::new, part -> part
             .ticks(155, com.antcolonies.savanna.driver.life.DriverLife::tick)
             .hears(ColonyNews.COLONY_ENDED, 50, (life, level, news) -> life.colonyEnded(level))

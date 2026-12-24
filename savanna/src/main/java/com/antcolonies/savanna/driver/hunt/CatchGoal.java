@@ -13,13 +13,13 @@ import java.util.EnumSet;
 import java.util.List;
 
 /**
- * A driver ant with no nest comes upon a cricket, or smells the alarm of one who has: she runs there, takes it by a leg that is
+ * A driver ant on a trail of smell, with no nest or out on her colony's raid, comes upon a cricket, or smells the alarm of one who has: she runs there, takes it by a leg that is
  * free and hangs on ({@code bite}, {@code clamp_hold}) till it throws her off or is dead; then she lets go and goes back to her
  * trail. Every number is my pick.
  */
 public class CatchGoal extends Goal {
-    /** Her feelers find it this near (blocks from her box), and she looks so often (ticks). */
-    private static final double FEELS = 0.35;
+    /** She smells it this near (blocks from her box, to the sides and up or down), and she looks so often (ticks). */
+    private static final double FEELS = 2.5, UP = 1.0;
     private static final int LOOKS = 5;
     /** From this near she knows where it is, else she runs to where the alarm smells. */
     private static final double KNOWS = 4.0;
@@ -53,19 +53,20 @@ public class CatchGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (ant.tickCount < nextLook || ant.getColonyId() != null || ant.curtain() != 0 || ant.isActing() || ant.hasFullMandibles() || !ant.onGround() && !ant.isClimbing()) {
+        if (ant.tickCount < nextLook || ant.getColonyId() != null && ant.trail() == null || ant.curtain() != 0 || ant.isActing() || ant.hasFullMandibles() || !ant.onGround() && !ant.isClimbing()) {
             return false;
         }
         nextLook = ant.tickCount + LOOKS;
         quarry = Catch.smelt(ant);
         if (quarry == null) {
-            List<FieldCricketEntity> near = ant.level().getEntitiesOfClass(FieldCricketEntity.class, ant.getBoundingBox().inflate(FEELS, 0.2, FEELS), one -> Catch.fair(one) && !one.hopping());
+            List<FieldCricketEntity> near = ant.level().getEntitiesOfClass(FieldCricketEntity.class, ant.getBoundingBox().inflate(FEELS, UP, FEELS), one -> Catch.fair(one) && !one.hopping());
             if (near.isEmpty()) {
                 return false;
             }
-            quarry = Catch.of(near.getFirst());
+            near.sort(java.util.Comparator.comparingDouble(ant::distanceToSqr));
+            quarry = Catch.of(near.getFirst(), ant);
         }
-        return quarry.join(ant);
+        return quarry != null && quarry.join(ant);
     }
 
     @Override
@@ -96,7 +97,7 @@ public class CatchGoal extends Goal {
 
     @Override
     public void stop() {
-        quarry.leave(ant);
+        quarry.forsake(ant);
         if (holds) {
             ant.stopActing();
         }

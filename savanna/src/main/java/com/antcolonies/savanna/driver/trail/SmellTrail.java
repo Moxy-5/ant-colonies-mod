@@ -34,6 +34,8 @@ public final class SmellTrail {
     static final float STRONGEST = 100.0F;
     /** How often the ground under it is looked at and the ways home are counted anew (ticks). */
     private static final int LOOKS = 20;
+    /** Where an ant walked so lately (ticks) there is ground: it need not be looked at. */
+    private static final int WALKED = 100;
     /** {@link Mark#far} of a piece that is cut off from home. */
     static final int CUT_OFF = Integer.MAX_VALUE;
 
@@ -126,7 +128,7 @@ public final class SmellTrail {
         LevelCellMap map = new LevelCellMap(level);
         changed |= marks.long2ObjectEntrySet().removeIf(entry -> {
             BlockPos cell = BlockPos.of(entry.getLongKey());
-            return entry.getValue().now(now) < FAINT || LandReady.at(level, cell) && AntPathFinder.footholdsIn(map, cell).isEmpty();
+            return entry.getValue().now(now) < FAINT || now - entry.getValue().at > WALKED && LandReady.at(level, cell) && AntPathFinder.footholdsIn(map, cell).isEmpty();
         });
         if (changed) {
             count();

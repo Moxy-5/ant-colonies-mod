@@ -31,7 +31,7 @@ public class DriverNapGoal extends Goal {
 
     private final DriverAntEntity ant;
     @Nullable
-    private DriverHunt hunt;
+    private DriverRaid raid;
     private Part part = Part.DOWN;
     private String clip = "";
     private int left, sleeps;
@@ -49,9 +49,9 @@ public class DriverNapGoal extends Goal {
             return false;
         }
         Colony colony = ant.getColony();
-        hunt = colony == null ? null : DriverHunt.of(colony).orElse(null);
+        raid = colony == null ? null : DriverRaid.of(colony).orElse(null);
         Entity queen = colony == null ? null : colony.getQueen(level);
-        if (hunt == null || hunt.goesOut() || queen == null || Math.abs(queen.getY() - ant.getY()) > FLOOR
+        if (raid == null || raid.goesOut() || queen == null || Math.abs(queen.getY() - ant.getY()) > FLOOR
                 || queen.distanceToSqr(ant) < NEAREST * NEAREST || queen.distanceToSqr(ant) > FARTHEST * FARTHEST || somebodyWithin(FREE, false)) {
             return false;
         }
@@ -93,7 +93,7 @@ public class DriverNapGoal extends Goal {
         left--;
         sleeps--;
         ant.getNavigator().stepToward(ant.position(), 1.0); // (as one closed in: nobody shuffles her aside)
-        if (part == Part.ASLEEP && (sleeps <= 0 || hunt.goesOut() || ant.getRandom().nextInt(WAKES) == 0 && somebodyWithin(BUMP, true))) {
+        if (part == Part.ASLEEP && (sleeps <= 0 || raid.goesOut() || ant.getRandom().nextInt(WAKES) == 0 && somebodyWithin(BUMP, true))) {
             play(Part.UP, "wake_up");
         } else if (left <= 1) { // (the next clip is asked for a tick before this one ends, so she never stands up in between)
             if (part == Part.UP) {

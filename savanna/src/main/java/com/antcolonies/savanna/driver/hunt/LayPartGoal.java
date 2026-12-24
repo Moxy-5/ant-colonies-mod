@@ -1,10 +1,14 @@
 package com.antcolonies.savanna.driver.hunt;
 
+import com.antcolonies.colony.Colony;
+import com.antcolonies.colony.ColonyManager;
 import com.antcolonies.savanna.driver.DriverClips;
+import com.antcolonies.savanna.driver.life.DriverFood;
 import com.antcolonies.savanna.driver.nest.DriverStep;
 import com.antcolonies.savanna.driver.trail.SmellTrail;
 import com.antcolonies.savanna.driver.trail.SmellTrails;
 import com.antcolonies.savanna.entity.DriverAntEntity;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.phys.Vec3;
@@ -13,7 +17,8 @@ import org.jetbrains.annotations.Nullable;
 import java.util.EnumSet;
 
 /**
- * She has come home with a part of a bug and lays it down there ({@code lay_down}). Or she cannot get home with it, and lays it down where
+ * She has come home with a part of a bug and lays it down there ({@code lay_down}); one of a colony takes it down into the room and lays it
+ * beside the young, and in that tick it is food ({@link DriverFood}). Or she cannot get home with it, and lays it down where
  * she is, for another to find: nobody stands about with a part for ever. Every number is my pick.
  */
 public class LayPartGoal extends Goal {
@@ -30,6 +35,11 @@ public class LayPartGoal extends Goal {
     private double nearest = Double.MAX_VALUE;
     private int since, steps, clip, moment;
     private boolean home, done;
+    /** Down into her colony's room; null: she has none. */
+    @Nullable
+    private BesideYoung toYoung;
+    /** The longest she takes over that (ticks). */
+    private static final int WALKS = 1800;
 
     public LayPartGoal(DriverAntEntity ant) {
         this.ant = ant;
@@ -47,24 +57,33 @@ public class LayPartGoal extends Goal {
         if (ant.isActing() || !ant.onGround() || ant.isClimbing()) {
             return false;
         }
+        Colony colony = ant.getColony();
         SmellTrail trail = ant.trail() == null ? null : SmellTrails.get(level).trail(level, ant.trail());
-        double far = trail == null ? Double.MAX_VALUE : Math.sqrt(trail.home().distSqr(ant.blockPosition()));
+        BlockPos to = trail != null ? trail.home() : colony != null ? colony.getCenter() : null;
+        double far = to == null ? Double.MAX_VALUE : Math.sqrt(to.distSqr(ant.blockPosition()));
         if (far < nearest - NEARER) {
             nearest = far;
             since = ant.tickCount;
         }
-        home = far < 1.5;
-        return home || trail == null || ant.tickCount - since > STUCK;
+        home = trail != null && far < 1.5 || colony != null && colony.nest().isInside(level, ant.blockPosition());
+        // (one of a colony whose trail is gone goes in as any strayed ant does, with what she has)
+        return home || to == null || ant.tickCount - since > STUCK;
     }
 
     @Override
     public void start() {
-        SmellTrail trail = home ? SmellTrails.get((ServerLevel) ant.level()).trail((ServerLevel) ant.level(), ant.trail()) : null;
-        spot = trail == null ? null : Vec3.atBottomCenterOf(trail.home()).add((ant.getRandom().nextDouble() - 0.5) * 2.0 * SPREAD, 0.0, (ant.getRandom().nextDouble() - 0.5) * 2.0 * SPREAD);
         steps = 0;
         clip = 0;
         done = false;
+        spot = null;
+        toYoung = null;
         ant.getNavigator().stop();
+        if (home && ant.getColony() != null) {
+            toYoung = new BesideYoung(ant);
+        } else if (home && ant.level() instanceof ServerLevel level && ant.trail() != null) {
+            SmellTrail trail = SmellTrails.get(level).trail(level, ant.trail());
+            spot = trail == null ? null : Vec3.atBottomCenterOf(trail.home()).add((ant.getRandom().nextDouble() - 0.5) * 2.0 * SPREAD, 0.0, (ant.getRandom().nextDouble() - 0.5) * 2.0 * SPREAD);
+        }
     }
 
     @Override
@@ -82,11 +101,21 @@ public class LayPartGoal extends Goal {
         if (clip > 0) {
             ant.stopActing();
         }
+        ant.getNavigator().stop();
         since = ant.tickCount;
     }
 
     @Override
     public void tick() {
+        if (clip == 0 && toYoung != null && ant.level() instanceof ServerLevel level) {
+            Colony colony = ant.getColony();
+            if (colony != null && ++steps < WALKS && !toYoung.arrived(level, colony)) {
+                return;
+            }
+            home = BesideYoung.inRoom(level, colony, ant);
+            spot = null;
+            ant.getNavigator().stop();
+        }
         if (clip == 0 && spot != null && ++steps < STEPS && JawReach.far(ant, spot) > 0.03) {
             JawReach.turn(ant, spot);
             if (DriverStep.toward(ant, spot, STEP)) {
@@ -110,6 +139,11 @@ public class LayPartGoal extends Goal {
     private void layDown(boolean served) {
         if (BugLoads.heldBy(ant) instanceof BugLoads.Held held && ant.level() instanceof ServerLevel level) {
             ant.letGoOf(BugLoads.PART);
+            Colony colony = ant.getColony();
+            if (served && colony != null) {
+                DriverFood.of(colony).ifPresent(food -> food.add(held.part().worth()));
+                ColonyManager.get(level).markChanged();
+            }
             BugInPieces.lay(level, held, ant.position().add(Vec3.directionFromRotation(0.0F, ant.yBodyRot).scale(laysAt(ant))), ant.yBodyRot, served);
             if (!served) {
                 ant.takesNoPartFor(TAKES_NONE);
