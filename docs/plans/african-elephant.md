@@ -92,7 +92,8 @@ The user, 2026-12-23: "the new ears are perfect".
 - **After a change** to a clip or the shape: `python tools/african_elephant_models.py game` (or `anims`), then `water_spray.py bake`,
   then the mud pictures if there are any.
 - **The tusks**: one smooth sweep of short eight-sided pieces to a sharp point, old ivory whose marks run only lengthwise. The old
-  tusker's sweep ahead and up: turned down, they went into the ground whenever his head dipped.
+  tusker's sweep ahead and up: turned down, they went into the ground whenever his head dipped. The cow's (2026-12-24, the user's pick) are slender,
+  curve gently and keep their thickness till near the point, as real cows' do; a bull's are cones.
 - Known: stepping up or down a block, the ear still sinks into the shoulder for a moment.
 
 ## How its size is handled

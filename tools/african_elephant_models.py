@@ -109,7 +109,7 @@ VARIANTS = {
         "trunk_s": 0.98,
         "has_tusks": True,
         "tusk_len": 0.72,
-        "tusk_girth": 0.70,
+        "tusk_girth": 0.64,
         "tusk_droop": -2.0,
         "body_w": 0.93,
         "body_l": 0.98,
@@ -648,7 +648,7 @@ def build_elephant(variant=None):
             B0 = p_exit
             first, second, end = {
                 "tusker": (6.5, (9.5, -14.0, -20.0), (5.5, 5.0, -29.0)),       # (ahead and up, not down: his points stay off the ground in every clip)
-                "cow":    (9.0,  (4.6, -20.5, -11.5), (3.8, -14.6, -22.5)),
+                "cow":    (9.0,  (3.6, -19.5, -10.5), (4.2, -24.0, -21.5)),        # (2026-12-24, the user's pick, "A is perfect": a gentle curve, no hook)
             }.get(vname, (11.0, (6.2, -24.5, -14.0), (4.6, -13.2, -28.0)))
             B1 = [B0[k] + sh_dir[k] * (first * L_scale) for k in range(3)]
             B2, B3 = ([B0[0] + sx * (o * L_scale), B0[1] + u * L_scale, B0[2] + f * L_scale] for o, u, f in (second, end))
@@ -663,6 +663,7 @@ def build_elephant(variant=None):
             # pieces of even length, shorter toward the point; full and round for half the way, then thinner and thinner to nothing
             # (short pieces, eight-sided while they are thick: it looks like one polished curve; the user, 2026-12-23: "smooth out the whole tusk")
             n_seg = {"tusker": 40, "cow": 24}.get(vname, 32)
+            taper = 3.4 if vname == "cow" else 1.8              # (a real cow's tusk keeps its thickness till near the point; a bull's is a cone)
             fine = [_bez(i / 1000) for i in range(1001)]
             run = [0.0]
             for q0, q1 in zip(fine, fine[1:]):
@@ -674,7 +675,7 @@ def build_elephant(variant=None):
             # Deep coaxial root plug seated 100% inside the leather tusk sheath!
             _add(tgt, _seg_box(p_root, p_exit, 2.18 * tg, 2.22 * tg, "tusk_base", side_hint=(1.0, 0.0, 0.0), pad_start=0.2 * tg, pad_end=0.6 * tg))
             for i in range(n_seg):
-                r = 2.16 * (1.0 - (0.5 * (spots[i] + spots[i + 1])) ** 1.8) ** 0.85 * tg
+                r = 2.16 * (1.0 - (0.5 * (spots[i] + spots[i + 1])) ** taper) ** 0.85 * tg
                 part_name = "tusk_base" if spots[i] < 0.12 else ("tusk_tip" if spots[i] > 0.72 else "tusk_ivory")
                 along = unit(vsub(pts[i + 1], pts[i]))
                 side_a = unit(cross(along, (1.0, 0.0, 0.0)))
