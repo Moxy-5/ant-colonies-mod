@@ -1,76 +1,70 @@
 # Status
 
-One screen. Rewrite in place; it never grows. The old long status is `docs/archive/STATUS-before-2026-12-19.md` and the
-"Current status" part of `docs/archive/CLAUDE-before-2026-12-19.md`.
+One screen. Rewrite in place; it never grows. Rounded up from the code on 23 December 2026. Older status:
+`docs/archive/STATUS-before-2026-12-19.md`.
 
-## In work
+## Two games to play
 
-- **The hunting animations** (`docs/plans/hunt-animations.md`, made by `docs/ANIMATION-GUIDE.md`). In the game since 22 December, for
-  the user to play (`docs/plans/hunt-clips-in-game.md`): the lioness ambushes impala, the hyenas' tug of war and their night hunt with
-  the running bite, the cheetah's meal, panting and lookout, impala on the deadwood flats (new land only). Being made on their own
-  branches: lioness and warthog, python and hare, cheetah and hare. Waits for the user: the hyena pack on the gemsbok (its film).
-- **The gemsbok** (`docs/plans/gemsbok.md`) lives a herd's life: a day routine (grazing, a drink, the midday rest in
-  shade, the night asleep with a watch), danger (alarm, flight, a fight when hurt or cornered or for a calf) and calves
-  (born at midday, hidden, growing up). Not yet: anything hunting it, bulls sparring. Tests: `gemsbok`.
-- **The cheetah** (`docs/plans/cheetah.md`) hunts the impala of the gold plains: the stalk, the sprint, the catch, the
-  carcass, the rest. Not yet: cubs, an eating clip. Tests: `cheetah`.
-- **The spotted hyena** (`docs/plans/spotted-hyena.md`) lives on the deadwood flats in clans, up by night, eating
-  carcasses bones and all. Not yet: hunting, births, a den. Tests: `hyena`.
-- **The vulture** (`docs/plans/vulture.md`) circles over the deadwood flats in flocks and comes down to carcasses: the
-  gemsbok that die there (a big herd loses one about every other morning). Not yet: nests, young. Tests: `vulture`.
-- **The African elephant** (`docs/plans/african-elephant.md`) lives in herds and as lone bulls in the two woodlands: its
-  day, warnings and charges, calves, a carcass, a small tree pushed over now and then, its own sounds. Not yet: hurt and
-  death sounds. Tests: `elephant`.
-- **The prey's bodies** (`docs/plans/prey-carcasses.md`): a dead buffalo, impala, warthog or gemsbok lies whole, then is
-  eaten piece by piece to the bones (Neon's models). Next: lions hunting more than buffalo, once the two lion branches are
-  merged; the bite shown in the eater's mouth.
-- **Which animal lives in which land** (`docs/plans/animal-lands.md`): steps 1 to 3 are in, so each land has its own cast.
-  Next is step 4, the gaps (the steppe river's animals first). Tests: `lands`.
-- **Code review rounds 20 and 21 (2026-12-21): done, on `master`.** 161 bugs found, 154 fixed, 6 half fixed, 1 open; 39
-  bugs from older rounds fixed with them (`docs/reviews/full/`).
-- **Termites 2.0** (Astra's; Claude has Phase 9): the full review `docs/plans/termites-2-review.md` and the plan
-  `docs/plans/termites-2-phase-9.md`; its step 2 is done (the measuring tool, the trapped workers found, a first look at
-  the new models on `claude/termite-first-look`). The user's rule: fix bugs, never change an idea or a behaviour; those go
-  to the user. The bug search is done:
-  43 bugs and 11 choices, `docs/reviews/termites-2-bugs-part-1.md` and `-part-2.md`, nothing mended. Next: Astra's
-  double check (`docs/reviews/termites-2-bugs-for-astra.md`), then the user's yes for step 3, joining the games.
-- **Code review round 22 (2026-12-21): read, not fixed yet.** 43 findings, `docs/reviews/full/round-22-unseen.md`; three wait for the
-  user's call. Next: the fixes, on a branch of their own once the lion session has merged. Notes for Astra:
-  `docs/reviews/round-22-notes-for-astra.md`.
+- **The normal game**, `C:\Ant Mod`, on `master`: everything except the driver ants.
+- **The driver ants' copy**, `.claude\worktrees\driver-ants-play`, branch `driver-ants-play`: the driver ant nest, with older
+  elephants. Not in `master`; ask the user before merging it.
 
-## Next
+The play folder's logs show no start after 19 December, and more than 400 commits came in since. "Approved" below means a
+film was approved, not that the user played it. **Playing comes before new features.**
 
-- **Driver ants**: colony life as films first (`docs/plans/driver-ants-animations.md`), four batches of three scenes; next is the stage and
-  batch 1, On the road. The game side (`docs/plans/driver-ants.md`) waits. They touch nothing of the Matabele or the termites until both
-  revisions are merged.
-- The drylands' last steps: the red thornveld's check (step 6), the rocky steppe's check (step 8), the dead forest's
-  check (step 3).
-- The honey badger's climb in the game (step B of `docs/plans/honey-badger-climb-game.md`).
-- More young for the rock python to eat, with their eating clips: the scrub hare first, then the impala fawn (the user, with
-  Neon; `docs/plans/python-hunt.md`).
+## In the normal game, waiting for the user's play
 
-## Waiting for the user
+- **Elephants** (`docs/plans/african-elephant.md`): herds, day routine, charges, trunk and water, fruit from the hand, fruit
+  picking, the sniff with the jump and the head pat, doum nuts, the calf's scenes, the mud bath. Not yet: own hurt and death
+  sounds; the speed with a whole herd was never measured. Tests: `elephant`.
+- **Hunts** (`docs/plans/hunt-clips-in-game.md`, with how to summon each): lioness and impala, the hyenas' tug of war and
+  night hunt, the cheetah's meal, panting and lookout. Seldom met in the wild, so summon them.
+- **Cheetah, hyena, vulture, gemsbok** (one plan each), **prey bodies** (`prey-carcasses.md`), **a land for each animal**
+  (`animal-lands.md`; next is step 4, the steppe river's animals). Lands and herds show in a new world.
+- **Speed work** (`savanna-loading-3.md`) and **look-back fixes, round 1** (`docs/reviews/look-back-2026-12-21.md`). Round 2
+  starts after the play.
 
-- The speed work of 2026-12-22 (`docs/plans/savanna-loading-3.md`) is in; the user's first play with it.
-- The look back at the old bug fixes (`docs/reviews/look-back-2026-12-21.md`): round 1 (groups 1 to 4) is on `master`,
-  waiting for the user's play. Round 2 (group 5, and prey in a crocodile's jaws set into a steep bank) is not started; three calls.
-- Films: none are shot until the user asks. Many scenes are written and unfilmed.
-- The raids: still the one grade A bug (`docs/BUGS.md` 306), waiting for the user's own watch; Astra's Termites 2.0
-  redesigns them.
-- Open calls on code review findings: listed in `docs/OPEN-BUGS.md`, "Waiting for your call".
+## Driver ants, in their own copy
+
+- Works after a command (`/antcolonies driver show 0 5`, then `/antcolonies driver hurry`): digging, soil heap, queen,
+  curtain, brood, growth to 150 (80 real ants), a trail at dusk.
+- Missing: colonies that appear by themselves, and any real hunt. The food carried home is made from nothing.
+- The user, 23 December: the animations got too creative and not logical, but are good inspiration. Ask which moments.
+  Proposed rule: a game clip is short, caused by touch or smell, and right when 100 ants do it at once; stories stay films.
+- Proposed order: the user plays it; one real cricket hunt with every part carried home; colonies by themselves; the other bugs.
+- In work on `claude/swipe-real-bits-8f1cf0`: scooping up the loose soil, and calling for help.
+- Films only: five bug fights, the march, the queen's squeeze.
+- Before merging: run the termite and Matabele tests too, since shared legs, bodies and path finding changed.
+
+## Films waiting for the user's verdict
+
+Lioness and warthog; lioness and gemsbok (needs lions on the flats); python and hare; cheetah and hare; the hyena pack on the
+gemsbok. No game code until approved. `claude/lioness-hunts-081210` holds all of `claude/gemsbok-moves-7acd28`. In the making:
+the elephant family scenes (`claude/elephant-family-867d4c`). Black rhino: drawings A, B or C, not picked.
+
+## Termites 2.0 (Astra's)
+
+- Not in the normal game. A trial join passed; the steps are on `claude/join-rehearsal-874254`. Never merge Astra's branch
+  plainly: it shares no history with `master`. Five questions wait for Astra, two for the user.
+- **The mound drying timer** is parked on `claude/mound-drying-timer`, taken out of the normal game on 23 December. Next:
+  Astra reads its report, then the user says yes or no to the 30-day test runs.
+- The bug search is done (`docs/reviews/termites-2-bugs-part-1.md`, `-part-2.md`). Fix bugs only; ideas go to the user.
+
+## Bugs first in line
+
+- R22-1: a torch or block on the floor of the termite queen's room starves the colony. R22-2: an elephant charges a player who
+  stands still. R22-10: big animals hit through walls. All round 22 findings: `docs/reviews/full/round-22-unseen.md`.
+- 306, the raids: waits for the user to watch one. Open calls: `docs/OPEN-BUGS.md`, "Waiting for your call".
+
+## Later
+
+The drylands' last checks (red thornveld, rocky steppe, dead forest); the honey badger's climb; more young for the python.
 
 ## Branches kept beside `master`
 
-- `claude/night-land`: its last commit only, chunks unloaded a few a tick; not proven to help.
-- `claude/ground-under-crowns`: the fix for BUGS 639 (a moth cannot reach a far tree hole) and the moth under leaves by
-  day; never merged, needs a check against today's code.
-- `claude/hare-more-clips-2e904c`: eight more scrub hare clips the game does not play yet.
-- `claude/badger-raid-tools`: the honey badger's hive raid tools, saved unchecked from an old copy.
-- `claude/highland-small-plants`: the highland's small plants, looks turned down; the user rebuilds them later.
-- `claude/park-termite-worker-model`, `claude/park-drylands-grass-v2`: probably Astra's; ask Astra.
-- `claude/neon-spider-kit`: a hand-over branch for Neon; drop once Neon's branch is seen to hold it.
-
-## Branch
-
-`C:\Ant Mod` is on `master`, which holds everything. New work: a short-lived branch, merged back into `master` when it
-is done, then deleted.
+- Finished, not merged: `claude/bundle-rescue-399d6c` (Matabele rescue; watch it first), `claude/legs-in-02c7c5`.
+- Films and tools found nowhere else: `claude/fight-*`, `claude/ants-*`, `claude/driver-ants-march-c3658a`,
+  `driver-ants-queen-squeeze`, `driver-ants-swipe`, `claude/driver-ants-carpet-e812ae`, `claude/python-hare-64a1a8`,
+  `claude/cheetah-hare-4bf6f8`, `claude/hare-more-clips-2e904c`, `claude/badger-raid-tools`, `claude/termite-first-look`.
+- Unproven or parked: `claude/night-land`, `claude/ground-under-crowns` (BUGS 639), `claude/highland-small-plants`,
+  `claude/park-*` (ask Astra), `claude/neon-spider-kit`. Do not merge `claude/fix-freezes-6883be`: `master` has it another way.
