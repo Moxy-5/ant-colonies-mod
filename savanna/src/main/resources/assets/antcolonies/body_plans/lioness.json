@@ -237,7 +237,8 @@
    "cling",
    "hit_recoil",
    "pant",
-   "duet_impala_a"
+   "duet_impala_a",
+   "duet_copies_b"
   ],
   "tuck_ok": [
    "sit_down",
@@ -273,7 +274,8 @@
    "cling",
    "hit_recoil",
    "pant",
-   "duet_impala_a"
+   "duet_impala_a",
+   "duet_copies_b"
   ],
   "feet_up_ok": {
    "groom": [

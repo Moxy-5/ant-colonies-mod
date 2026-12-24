@@ -149,4 +149,68 @@ public class LionAmbushTests {
             helper.assertTrue(she[0].duet().on() && herd.stream().anyMatch(ImpalaEntity::caught), "no catch yet; " + she[0].about());
         });
     }
+
+    /**
+     * Two hungry lionesses and two cubs of one pride by each other, the herd across the field: one hunts, the others watch, and
+     * a cub made keen on it copies her beside the one that stays (either lioness may be the one that goes).
+     */
+    private static List<LionEntity> family(GameTestHelper helper) {
+        List<LionEntity> all = new ArrayList<>();
+        all.add(lioness(helper, 5.5, 38.5));
+        all.add(lioness(helper, 10.5, 38.5));
+        for (int k = 0; k < 2; k++) {
+            LionEntity cub = LionScenes.lion(helper.getLevel(), helper.absolutePos(BlockPos.ZERO), SavannaEntities.LION_CUB.get(), 5.5 + 5.0 * k, 42.5,
+                    helper.absolutePos(new BlockPos(5, FEET, 41)), 3000);
+            cub.addTag("play.copies");
+            all.add(cub);
+        }
+        return all;
+    }
+
+    /** The cub that copies her, by the family's own rule with no player near: to its end, both lying there after, the hunter still at her hunt when it began. */
+    @GameTest(template = "arena", timeoutTicks = 5000, skyAccess = true, batch = "lioncopies")
+    public static void aCubCopiesTheHunterUnderHerPaw(GameTestHelper helper) {
+        TestClock.still(helper, 6.3);
+        LeopardTortoiseTests.field(helper, 0, 0, 46, 46);
+        herd(helper);
+        List<LionEntity> all = family(helper);
+        int[] furthest = {-1, 0};
+        helper.onEachTick(() -> {
+            for (LionEntity l : all) {
+                if (l.isCub() && l.duet().on() && "cub_copies_her".equals(l.duet().duet().name())) {
+                    furthest[0] = Math.max(furthest[0], l.duet().clipTick());
+                    furthest[1] = l.duet().duet().ticks();
+                }
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(furthest[0] >= 0 && furthest[0] >= furthest[1] - 2, "played to " + furthest[0] + " of " + furthest[1] + "; " + all.stream().map(LionEntity::about).toList());
+            helper.assertTrue(all.stream().noneMatch(l -> l.isCub() && l.duet().on()), "still in it");
+        });
+    }
+
+    /** The one with her paw on the cub is hurt in the middle of it: both are free at once, and up and about after. */
+    @GameTest(template = "arena", timeoutTicks = 5000, skyAccess = true, batch = "lioncopiescut")
+    public static void aCubsCopyingCutInTheMiddleLeavesBothFree(GameTestHelper helper) {
+        TestClock.still(helper, 6.3);
+        LeopardTortoiseTests.field(helper, 0, 0, 46, 46);
+        herd(helper);
+        List<LionEntity> all = family(helper);
+        LionEntity[] hurt = {null};
+        int[] at = {-1};
+        helper.onEachTick(() -> {
+            if (hurt[0] == null && all.stream().anyMatch(l -> l.isCub() && l.duet().on() && l.duet().clipTick() >= 100)) {
+                hurt[0] = all.stream().filter(l -> !l.isCub() && l.duet().on() && l.duet().clipTick() >= 100).findFirst().orElse(null);
+                if (hurt[0] != null) {
+                    hurt[0].hurt(helper.getLevel().damageSources().generic(), 1.0F);
+                    at[0] = hurt[0].tickCount;
+                }
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(at[0] >= 0 && hurt[0].tickCount > at[0] + 10, "not cut yet; " + all.stream().map(LionEntity::about).toList());
+            helper.assertTrue(!hurt[0].duet().on() && !hurt[0].about().contains("copy her") && all.stream().noneMatch(l -> l.isCub() && l.duet().on()),
+                    "still in it; " + all.stream().map(LionEntity::about).toList());
+        });
+    }
 }

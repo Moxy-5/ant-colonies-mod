@@ -819,6 +819,9 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
     /** The play-wrestling duet it is in with a sibling (a cub), or null; run by the cub that asked. */
     @Nullable
     LionGoals.CubDuet cubDuet;
+    /** The cub that copies the hunter it watches, and the lioness it does it by (both of them), or null. */
+    @Nullable
+    LionCubCopies copies;
     /**
      * A cub out from the den on its own, standing still and looking about (its day goal's potter, 2026-11-29): a sibling
      * that sees it may stalk it and ambush it ({@link LionGoals.CubDuet#ambush}).
@@ -1165,6 +1168,9 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
             return;
         }
         LionAmbush.tick(this, played);
+        if (copies != null) {
+            copies.check();
+        }
         if (den == null) {
             takeDen();
         }
@@ -1377,7 +1383,7 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
                 + p.getNodeCount() + " to " + p.getTarget() + (p.canReach() ? "" : " (can't reach)")) + ", on ground " + onGround()
                 + ambush.about() + ", hunt " + hunt.stage + (hunt.holding ? " holding" : "") + ", " + hunt.hunger.about(level().getGameTime()) + (hunt.full ? " full" : "")
                 + (seeksForTests() == null ? "" : ", seeks " + seeksForTests().getType().toShortString() + " " + Math.round(distanceTo(seeksForTests())) + " off")
-                + (pottering ? ", pottering" : "") + (cubDuet == null ? "" : ", cub duet " + cubDuet);
+                + (pottering ? ", pottering" : "") + (cubDuet == null ? "" : ", cub duet " + cubDuet) + (copies == null ? "" : ", " + copies);
     }
 
     /**

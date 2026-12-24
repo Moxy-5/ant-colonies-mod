@@ -115,8 +115,10 @@ acrocodiletakesadistichodus 0.16
 acrocodiletakesanimpalaatthewater 0.06
 acrocodiletakesawarthogatthewater 0.06
 acrouchingplayerbesidethewaterbugisleftbestandingupsendsitoff 0.11
+acubcopiesthehunterunderherpaw 0.04
 acubhopsupanddownablockonitsmoves 0.34
 acubleapsquicklytocover 0.03
+acubscopyingcutinthemiddleleavesbothfree 0.04
 acubstalksitssiblingstailandswatsit 1.12
 acuriousotterskittersinburstsacalmonestrolls 0.23
 acutgoesovertothedeadtree 0.00

@@ -29,9 +29,11 @@
   lift their heads one by one and follow her; one turned over 50 degrees from her gets up, turns and settles again. Cubs sit or lie, curious;
   the male glances 6 s in every 25 and dozes. When she springs all are on their feet. With a male and three cubs by the herd: 23 of 24 hunts
   in the scene (9 before the impala took a rustle for nearer than the lions they were staring at).
-- **The cub that copies her** (23 December; a film only, no game code until the user approves it; branch `claude/cub-copies-her`,
-  `tools/lion_cub_copies_duet.py`): the cub creeps as the hunter does, rump too high, and wags for the leap; the lioness beside it lays a
-  paw on its back without taking her eyes off the hunt, draws it in, and puts it down again when the rump comes up. One glance at the end.
+- **The cub that copies her** (24 December, the user approved the film; `LionCubCopies`, clips `duet_copies_a` / `_b`, made by
+  `tools/lion_cub_copies_duet.py`): while the family watches, one cub in five goes over to a lioness lying there (within 14 blocks, the
+  hunter within 50 degrees of where she looks) and sits by her left paw. When the hunter creeps in her crouch it creeps too; the paw comes
+  down on its back, she never looks; one glance at the end. Cut when she springs. To see it for sure: tag the cubs `play.copies`.
+  The game lifts a watching lioness's neck itself (`LionModel.NECK_LIFT`), so the baked clip leaves that out.
 - **The end:** the impala becomes its body in `dead_limp` (`RemainsEntity.LIMP`), her pride's own; she pants 10 s, then all feed on it by the
   buffalo feast's code. Its feeding spots: `spots` in `body_plans/impala.json` (4; checked offline, bodies 1.2 px into each other at most for a
   lioness). The first bite changes it to Neon's opened body, made for `dead`: the neck straightens a little at that moment.

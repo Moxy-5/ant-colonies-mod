@@ -10,6 +10,7 @@ A is the cub, B the lioness. Seconds; the stage as in hunt_kit (she lies at 0, 0
     python tools/lion_cub_copies_duet.py sheet A B N OUT [views] [black] [zoom=N]
     python tools/lion_cub_copies_duet.py film OUT [front,three2] [how many times slower the second showing is]
     python tools/lion_cub_copies_duet.py deep
+    python tools/lion_cub_copies_duet.py bake       both clips and the duet into the game (then: python tools/duets.py write lion_cub)
 """
 import math
 import sys
@@ -21,12 +22,12 @@ sys.path.insert(0, str(HERE))
 
 import hunt_kit as hk  # noqa: E402
 
-LEN = 10.4
+LEN = 14.0
 C, L = hk.Actor("lion_cub"), hk.Actor("lioness")
 CP = {k: hk.clip_pose(C.anims, k, t) for k, t in (("sit", 0.0), ("stalk", 0.3), ("rest", 0.0), ("idle", 0.0))}
-X0, Z0 = 15.0, -12.0                 # where the cub sits
+X0, Z0 = 15.5, -12.0                 # where the cub sits
 GO = 8.0                           # how far it creeps
-BACK, IN = 3.5, 0.5                 # how far she draws it back, and in to her
+BACK, IN = 3.5, 0.2                 # how far she draws it back, and in to her
 LP = (0.0, 0.0, 0.0)
 
 
@@ -106,7 +107,7 @@ _path = hk.track(PATH)
 
 
 def cpl(t):
-    return tuple(_path(t))
+    return tuple(hk.stage_line(_path, t))                              # (as the game plays it: straight from tick to tick)
 
 
 def home(tag, t, dx=0.0, dz=0.0):
@@ -131,7 +132,8 @@ C_KEYS = {
     5.45: c_flat(-5.7, -6, -13, -36, ears=0.0), 5.7: c_flat(-5.7, 14, -8, 0, ears=-0.8), 6.05: c_rest(0, 4, 0, -0.6),
     6.5: c_rest(18, 6, 0, -1.0, lid=0.5), 6.95: c_rest(20, 8, 0, -1.0, lid=0.9), 7.25: c_rest(12, -4, 0, -0.2), 7.45: c_rest(2, -4, 0, 0.0),
     7.72: c_rest(6, -20, 0, 0.1, up=1.2, hips=-6, nose=13), 7.98: c_rest(6, -26, 0, 0.1, up=1.8, hips=-8, nose=20), 8.13: c_rest(6, -8, 0, -0.9, lid=0.4), 8.5: c_rest(12, 2, 0, -0.8, lid=0.3),
-    9.0: c_rest(12, 0, 0, -0.2), 9.4: c_rest(12, 0, 0, -0.3), 9.55: c_rest(14, 3, 0, -0.9, lid=1.0), 9.75: c_rest(14, 2, 0, -0.8, lid=0.8), 10.0: c_rest(11, -1, 0, -0.1), LEN: c_rest(11, -1, 0, -0.1),
+    9.0: c_rest(12, 0, 0, -0.2), 9.4: c_rest(12, 0, 0, -0.3), 9.55: c_rest(14, 3, 0, -0.9, lid=1.0), 9.75: c_rest(14, 2, 0, -0.8, lid=0.8), 10.0: c_rest(11, -1, 0, -0.1),
+    11.2: c_rest(9, -2, 0, 0.0), 11.35: c_rest(9, -2, 0, 0.0, lid=1.0), 11.5: c_rest(9, -2, 0, 0.0), 12.6: c_rest(9, -3, 0, 0.0), 13.3: c_rest(3, -2, 0, 0.0), LEN: hk.copy_pose(CP["rest"]),
 }
 
 
@@ -143,7 +145,7 @@ def rows(tag):
     """What each of the cub's feet stands on: sitting, two sneaking steps with a stop between, under the paw, drawn in, at rest."""
     front = tag[0] == "f"
     sit = rest_foot(tag, 0.0, "sit")
-    a, b = home(tag, 1.9, dz=-0.5 if front else -1.5), home(tag, 3.05, dz=-4.0 if front else 0.5)
+    a, b = home(tag, 1.9, dz=-0.5 if front else -1.5), home(tag, 3.05, dz=-5.0 if front else 0.5)
     flat = home(tag, 4.2, dx=(1.5 if tag[1] == "l" else -1.5), dz=-7.0 if front else 1.5)
     rest = rest_foot(tag, 6.2)
     n = {"br": 0.0, "fr": 0.2, "bl": 0.42, "fl": 0.62}[tag]
@@ -152,8 +154,8 @@ def rows(tag):
     if tag == "fl":                                                   # the paw it freezes with
         r = [(0.0, 1.66, *g(sit)), (1.98, 2.42, *g((a[0] + 0.5, 4.6, a[2] - 3.0), toe=-40, lift=1.0)), (2.62, 2.8, *g(a, lift=0.0))]
         s2 = 2.8
-    r.append((s2 + 0.26, 4.04, *g(b, lift=2.2)))
-    r.append((4.18, 5.45, *g(flat, lift=0.3)))
+    r.append((s2 + 0.26, 3.98, *g(b, lift=2.2)))
+    r.append((4.12, 5.45, *g(flat, lift=0.6)))
     r.append((6.05 if front else 6.25, LEN, *g(rest, lift=0.8)))
     return r
 
@@ -218,16 +220,18 @@ def l_key(neck=0.0, head=0.0, look=0.0, el=0.0, er=0.0, lean=0.0, roll=0.0, up=0
     return p
 
 
-UPN = -13.0                         # her neck lifted: she watches
+UPN = -15.0                         # her neck lifted: she watches (LionModel.NECK_LIFT: the game adds it itself, so the baked clip leaves it out)
 L_KEYS = {
-    0.0: l_key(UPN, 9), 1.6: l_key(UPN - 2, 10), 2.3: l_key(UPN, 9), 2.6: l_key(UPN, 9, el=0.9), 3.4: l_key(UPN, 9, el=1.0),
+    0.0: l_key(UPN), 0.7: l_key(UPN, 9), 1.6: l_key(UPN - 2, 10), 2.3: l_key(UPN, 9), 2.6: l_key(UPN, 9, el=0.9), 3.4: l_key(UPN, 9, el=1.0),
     3.8: l_key(UPN, 8, el=0.8, roll=2, lean=-4, turn=-6), 4.12: l_key(UPN, 9, el=0.5, roll=-3, lean=4, turn=-14), 4.4: l_key(UPN, 9, el=0.5, roll=-2, lean=2, turn=-13),
     5.4: l_key(UPN, 9, el=0.6, roll=-2, lean=2, turn=-13), 6.0: l_key(UPN, 9, el=0.3, roll=1, lean=0, turn=-4), 6.5: l_key(UPN, 9, el=0.3, turn=-4),
-    7.3: l_key(UPN, 9, turn=-4), 7.8: l_key(UPN, 9, el=1.0, turn=-4), 8.3: l_key(UPN, 9, el=0.7, turn=-5), 8.75: l_key(UPN, 9, turn=-5), 9.1: l_key(-9, 16, 40, turn=-4), 9.7: l_key(-9, 17, 42, turn=-4), 10.05: l_key(UPN - 1, 9, turn=-4), LEN: l_key(UPN, 9, turn=-4),
+    7.3: l_key(UPN, 9, turn=-4), 7.8: l_key(UPN, 9, el=1.0, turn=-4), 8.3: l_key(UPN, 9, el=0.7, turn=-5), 8.75: l_key(UPN, 9, turn=-5), 9.1: l_key(-9, 16, 40, turn=-4), 9.7: l_key(-9, 17, 42, turn=-4), 10.05: l_key(UPN - 1, 9, turn=-4),
+    11.6: l_key(UPN, 9, turn=-4), 12.0: l_key(UPN, 9, el=0.8, turn=-4), 12.5: l_key(UPN, 9, turn=-3), 13.2: l_key(UPN, 6), LEN: l_key(UPN),
 }
 L_SCORE = hk.Score(L, {t: (p, LP) for t, p in L_KEYS.items()}, {0: LP, LEN: LP})
 CP_L = hk.clip_pose(L.anims, "rest", 0.0)
 BACKSPOT = [0.0, 13.6, -3.6]        # on the cub's trunk: over its shoulders
+HOME = 12.6                         # she takes her paw back
 PAD = 1.9                           # her wrist over what her pads lie on
 
 
@@ -257,7 +261,13 @@ def paw(t):
         return up2, 1.0
     if t < 8.13:
         return hk.mixv(up2, on(8.13), ((t - 8.0) / 0.13) ** 2), 1.0
-    return on(t), 1.0
+    if t < HOME:
+        return on(t), 1.0
+    if t > HOME + 0.9:
+        return lie, 0.0
+    w = hk.mk.ease((t - HOME) / 0.9)                                   # and home: up off its back, over and down between them
+    q = hk.mixv(on(HOME), lie, w)
+    return [q[0], q[1] + 4.0 * math.sin(math.pi * min(1.0, 1.25 * w)) if w < 0.8 else q[1], q[2]], 1.0 - hk.ss(HOME + 0.45, HOME + 0.9, t)
 
 
 def frame(d, f):
@@ -290,7 +300,7 @@ def arm(p, at, pole, toes, up):
     want = hk.mat_mul(frame(up, toes), hk.transpose(frame([0, 1, 0], [0, 0, -1])))
     q = hk.quat(hk.mat_mul(hk.transpose(L.turned(p, LP, fore)), want))
     an = 2.0 * hk.vlen(hk.qlog(q))
-    q = hk.slerp((1.0, 0.0, 0.0, 0.0), q, min(1.0, math.radians(135.0) / max(1e-6, an)))
+    q = hk.slerp((1.0, 0.0, 0.0, 0.0), q, min(1.0, math.radians(155.0) / max(1e-6, an)))
     p[hand] = {"rotation": list(hk.rot(hk.qmat(q)))}
     return hk.vlen(hk.vsub(at, T)), math.degrees(an)
 
@@ -301,7 +311,7 @@ NOTES = []
 @lru_cache(maxsize=None)
 def lioness(t):
     breath = math.sin(2 * math.pi * t / 3.2)
-    tap = 26 * sum(math.exp(-((t - k) / 0.11) ** 2) for k in (1.0, 2.9, 5.6, 7.1, 9.0))
+    tap = 26 * sum(math.exp(-((t - k) / 0.11) ** 2) for k in (1.0, 2.9, 5.6, 7.1, 9.0, 11.0, 12.2))
     p = L_SCORE.pose(t, LP, {"chest": [0.5 * breath, 0, 0], "neck": [-0.5 * breath, 0, 0], "tail_4": [0, 0.6 * tap, 0], "tail_5": [0, tap, 0]})
     for tag in ("fr", "bl", "br"):                                     # what she lies on stays where it lies when her chest goes
         L.steer(p, LP, tag, L.point(CP_L, LP, L.seg[tag][-1]), 1.0)
@@ -309,7 +319,7 @@ def lioness(t):
     if w > 0:
         old = {b: p[b]["rotation"] for b in L.seg["fl"]}
         raised = hk.ss(3.6, 3.86, t) * (1 - hk.ss(3.98, 4.12, t)) + hk.ss(7.4, 7.66, t) * (1 - hk.ss(8.0, 8.12, t))      # the toes hang a little as she lifts it
-        miss = arm(p, at, (0.0, -0.35, 1.0), (0.35, -0.1 - 0.15 * raised, -0.95), (0.1, 1.0, -0.1 * raised))
+        miss = arm(p, at, (0.0, -1.0, 0.3), (0.35, -0.1 - 0.15 * raised, -0.95), (0.1, 1.0, -0.1 * raised))
         NOTES.append((t, *[round(v, 1) for v in miss]))
         for b in L.seg["fl"]:                                          # out of the place it lies in and back: by the shortest turn
             q = hk.slerp(hk.quat(hk.euler(old[b])), hk.quat(hk.euler(p[b]["rotation"])), w)
@@ -331,6 +341,39 @@ def _one(job):
     return a.boxes(p, q)
 
 
+MID = (4.0, -8.0)                   # the stage's own middle, between the two
+SPEC = {
+    "about": "The family watches her hunt: a cub creeps as she does, rump far too high; the lioness lying by it lays a paw on its back without taking her "
+             "eyes off the hunt, draws it in, and puts the paw down again when the rump comes up. Made by tools/lion_cub_copies_duet.py.",
+    "partner": "lioness", "clip_a": "duet_copies_a", "clip_b": "duet_copies_b", "size_a": 1.0, "size_b": 1.0, "arena_radius": 50.0, "ground": "bodies",
+    "water_ok": False, "entry_clip_a": "sit", "entry_clip_b": "rest", "exit_clip": "rest",
+    "soft_bones": ["leg_fl_paw", "leg_fl_2", "leg_fl_1"],
+    "beats": [{"t": 4.13, "name": "her paw comes down", "kind": "contact", "bone_a": "chest", "bone_b": "leg_fl_paw", "max_gap": 2.5},
+              {"t": 8.13, "name": "and again", "kind": "contact", "bone_a": "chest", "bone_b": "leg_fl_paw", "max_gap": 2.5}]}
+
+
+def _pose(job):
+    who, t = job
+    p = hk.copy_pose((cub if who == "c" else lioness)(t)[0])
+    if who == "l":
+        hk.add(p, "neck", rotation=[-UPN, 0, 0])
+    p["root"] = {"rotation": [0.0] * 3, "position": [0.0] * 3}
+    return p
+
+
+def bake(rate=40):
+    from multiprocessing import Pool
+    ts = [k / rate for k in range(round(LEN * rate) + 1)]
+    clips = []
+    with Pool(10) as pool:
+        for who, path in (("c", _path), ("l", lambda t: LP)):
+            fr = pool.map(_pose, [(who, t) for t in ts], 12)
+            clips.append(hk.thin(hk.bake(LEN, fr, lambda t, path=path: [path(t)[0] - MID[0], path(t)[1] - MID[1], path(t)[2]], rate)))
+    import json
+    about = json.loads((hk.ASSETS / "body_plans/lion_cub.json").read_text(encoding="utf-8"))["duets"]["about"]
+    hk.write_duet(C, L, "cub_copies_her", *clips, SPEC, about)
+
+
 def main(argv):
     if argv[0] == "sheet":
         a, b, n, out = float(argv[1]), float(argv[2]), int(argv[3]), argv[4]
@@ -347,6 +390,8 @@ def main(argv):
             cs, ls = pool.map(_one, [("c", t) for t in ts], 4), pool.map(_one, [("l", t) for t in ts], 4)
         at = lambda rows: lambda t: rows[min(len(rows) - 1, int(round(t * much)))]  # noqa: E731
         hf.film([hf.Actor("lioness", at(ls)), hf.Actor("lion_cub", at(cs))], LEN, argv[1], cams=tuple(argv[2].split(",")) if len(argv) > 2 else ("front", "three2"), slow=int(argv[3]) if len(argv) > 3 else 0, fps=fps, w=900, h=640)
+    elif argv[0] == "bake":
+        bake()
     elif argv[0] == "deep":
         ts = [i / 20 for i in range(int(LEN * 20) + 1)]
         for t in ts:
