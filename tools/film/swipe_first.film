@@ -1,0 +1,58 @@
+# A new colony of driver ants comes to a wild tree and digs for the very first time (nest-plan.md, 15): they arrive, the first
+# strike at the ground, the hole growing, the first real wall down in the slope, two at a wall side by side. Nothing is staged but
+# the tall grass, cut in one small patch so that they can be seen. In a normal world, so it needs its seed:
+#   python tools/swipe_films.py swipe_first -PfilmLand=20261223
+# Pictures: run-film/screenshots/swipe_first/.
+cmd time set 2500
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd gamerule doMobSpawning false
+view 8
+lens 60
+camera -1905 76 -2138 135 30
+wait 300
+camera -1914.2 70.8 -2146.3 66 20
+wait 10
+# (the dice right before the colony: where they start hangs on them)
+seed 7
+cmd execute positioned -1910 71 -2140 run antcolonies driver colony
+cmd tick freeze
+# (only now: before, they would choose another spot)
+cmd fill -1920 71 -2149 -1912 73 -2143 minecraft:air
+cmd kill @e[type=item]
+wait 3
+lens 55
+burst come 170 1
+cmd tick unfreeze
+until clip=dig_down 3000 freeze
+lens 45
+camera -1914.95 70.4 -2144.8 180 34
+wait 5
+burst first 200 1
+camera -1915.2 70.9 -2144.3 180 36
+wait 5
+burst grows 90 10
+cmd tick unfreeze
+until clip=dig 4000 freeze
+cmd execute positioned -1910 71 -2140 run antcolonies driver point
+camera -1914.95 70.5 -2146.5 270 55
+lens 42
+wait 5
+burst wall 200 1
+cmd execute positioned -1910 71 -2140 run antcolonies driver digging
+cmd tick unfreeze
+cmd tick sprint 900
+wait 200
+until clip=dig 1200 freeze
+cmd execute positioned -1910 71 -2140 run antcolonies driver digging
+cmd execute positioned -1910 71 -2140 run antcolonies driver point
+camera -1914.5 69.78 -2146.45 270 42
+lens 50
+wait 5
+burst two 240 1
+camera -1915.2 70.9 -2144.3 180 36
+lens 45
+wait 5
+shot outside
+cmd tick unfreeze
+quit
