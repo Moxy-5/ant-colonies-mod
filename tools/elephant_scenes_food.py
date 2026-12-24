@@ -389,8 +389,43 @@ class SniffPlayer(Sniff):
         return el.fit(self.HAND if name == 'hand' else eye(-99.0), False)
 
 
+class Late:
+    """A film as the game plays it, from CUT on: the game eases into it (8 ticks) over the film's moments just before that."""
+    OF, CUT = Flinch, 0.0
+
+    def __init__(self):
+        self.of = self.OF()
+        if not hasattr(self.of, 'el'):
+            self.OF.el = ets.Elephant('african_elephant')
+        self.length = round(self.OF.length - self.CUT, 3)
+        self.aim = [(t - self.CUT, k) for t, k in self.OF.aim]
+
+    def back(self, t):
+        return self.of.back(t + self.CUT)
+
+    def feet(self, t):
+        return self.of.feet(t + self.CUT)
+
+    def head(self, t):
+        return self.of.head(t + self.CUT)
+
+    def mark(self, el, name, t):
+        return self.of.mark(el, name, t + self.CUT)
+
+    def swell(self, t, i):
+        return self.of.swell(t + self.CUT, i) if hasattr(self.of, 'swell') else 0.0
+
+
+class FlinchNow(Late):
+    OF, CUT = Flinch, 1.2
+
+
+class PatNow(Late):
+    OF, CUT = Pat, .9
+
+
 ets.SCENES.update(sniff=Sniff, flinch=Flinch, pat=Pat, pick=Pick, take=TakeFruit)
-GAME = {'take_fruit': TakeFruit, 'pick_fruit': PickFruit, 'sniff': SniffPlayer}  # (the others once the user has said yes to their films)
+GAME = {'take_fruit': TakeFruit, 'pick_fruit': PickFruit, 'sniff': SniffPlayer, 'flinch': FlinchNow, 'pat': PatNow}
 
 
 def actors(name, form):

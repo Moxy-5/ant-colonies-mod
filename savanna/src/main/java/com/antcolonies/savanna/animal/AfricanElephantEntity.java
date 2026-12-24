@@ -87,7 +87,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * alone has a home of his own. New land lays them ({@code worldgen/ElephantHerds}) and they stay for good. Their day and
  * their temper: {@link AfricanElephantGoals}.
  */
-public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, HasLife {
+public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, HasLife, com.antcolonies.debug.FilmFacts {
     /** What it is doing (synced). Calm is standing, or on the move. */
     public static final byte CALM = 0, REST_DOWN = 1, REST = 2, REST_UP = 3, FEED = 4, BROWSE = 5, DRINK = 6, DUST = 7,
             EAR_FAN = 8, ALERT = 9, TRUMPET = 10, FLARE = 11, GORE = 12, SHOVE = 13, SHOWER = 14;
@@ -99,7 +99,7 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
             // 20 to 24: the calf and the mud
             "trunk_puzzle", "kneel_drink", "mud_bath", "idle", "idle",
             // 25 to 29: you and food
-            "take_fruit", "pick_fruit", "sniff", "idle", "idle"};
+            "take_fruit", "pick_fruit", "sniff", "flinch", "pat"};
     /**
      * The calf and the mud (20 to 24, {@code tools/elephant_scenes_calf_mud.py}): a calf puzzled by its own trunk; it kneels and
      * drinks with its mouth; a grown one throws mud over itself.
@@ -117,6 +117,9 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
     /** It smells a player who stands still: from its first sniff to the end of the huff, each sniff, the huff. */
     public static final byte SNIFF = 27;
     static final int SNIFFS_FROM = 59, HUFF_AT = 140;
+    /** That player jumps: a fright, it walks back, shakes its head, sighs, asks. They crouch: it pats them on the head, three times. */
+    public static final byte FLINCH = 28, PAT = 29;
+    static final int SNORT_AT = -4, SHAKE_AT = 48, BREATH_AT = 68, ASK_AT = 89, HUM_AT = 30, PAT_AT = 42, PATS_APART = 14, GLAD_AT = 99;
     static final int CLOSE_AT = 67, SNAP_AT = 80, PICK_EAT_AT = 122, PICK_CHEW_AT = 133, PICK_CHEWED = 187;
     /** The clips' beats (clip ticks, Neon's card): the grass is plucked, the call, the dust thrown, the stomp, the tusks' hit, the push. */
     static final int PLUCK_AT = 28, CALL_AT = 6, DUST_AT = 34, STOMP_AT = 14, GORE_AT = 12, PUSH_AT = 16, FAN_AT = 2, SIGH_AT = 24;
@@ -1051,7 +1054,7 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
             findHome();
         }
         if (led) {
-            if ((ledDoes == TAKE_FRUIT || ledDoes == SNIFF) && level().getNearestPlayer(this, 16.0) instanceof Player near) {
+            if ((ledDoes == TAKE_FRUIT || ledDoes >= SNIFF) && level().getNearestPlayer(this, 16.0) instanceof Player near) {
                 aimAt(near);
             }
             if (ledDoes != CALM && playedOut() && ofAge(ledDoes)) {
@@ -1496,6 +1499,12 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
     /** How fast its idling and lying play: 0.92 to 1.08 of their speed, fixed for each elephant. */
     private double loopRate() {
         return 0.92 + 0.16 * (Math.floorMod(getUUID().getLeastSignificantBits() ^ getUUID().getMostSignificantBits(), 1000L) / 999.0);
+    }
+
+    @Override
+    public void filmFacts(java.util.Map<String, Object> out) {
+        out.put("doing", DOING_CLIPS[Mth.clamp(doing(), 0, DOING_CLIPS.length - 1)]);
+        out.put("clip_tick", clipTick());
     }
 
     private PlayState animate(AnimationState<AfricanElephantEntity> state) {

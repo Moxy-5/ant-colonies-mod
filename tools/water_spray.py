@@ -291,6 +291,8 @@ def bake():
                          'swell': [[round(scene.swell(i / 20, b), 3) if hasattr(scene, 'swell') else 0 for b in range(7)] for i in range(n + 1)]}
             if marks:
                 out[name]['marks'] = marks
+            if hasattr(scene, 'back'):                     # (how far back it has walked each tick, from the 8 ticks' easing in on: StageWalk.java)
+                out[name]['back'] = [round(scene.back((i - 8) / 20), 2) + 0.0 for i in range(n + 9)]
             out[name].update(getattr(scene, 'MORE', {}))    # what else this one shows (TrunkScene.java)
             if mud:
                 out[name]['stuff'] = mud
