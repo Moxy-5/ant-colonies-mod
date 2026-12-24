@@ -22,7 +22,7 @@ duets are Neon's (`docs/handoff/cheetah.md`). Code: `animal/CheetahEntity` (body
   from 8 blocks, or when noticed within 22. The sprint builds from 4.5 to 8.3 blocks a second over 3 seconds and lasts 10; an
   impala gallops at 7.8 and twists away. Spent, it brakes, lies panting 30 seconds, and hunts again after about 3 minutes.
 - **One hunt in three works** (measured 23 December 2026 on real gold plains, two seeds, lions and all, a fresh hungry
-  cheetah put down 36 to 60 blocks from a herd each time): 78 of 231. Two thirds of the lost ones are sprints run out.
+  cheetah put down 36 to 60 blocks from a herd each time): 78 of 231. Four in five of the lost ones are sprints run out.
 - **Why its wild hunts used to fail** (none of about 20 worked): it began to creep at 32 blocks, exactly where a herd notices
   one walking upright, and gave up at once if seen beyond 22 ("seen too soon"); prey one step into a puddle counted as "off";
   prey was seen in a square 48 out, so a corner of it was already past the 48 at which it gave up; and one failed bit of route was "no
