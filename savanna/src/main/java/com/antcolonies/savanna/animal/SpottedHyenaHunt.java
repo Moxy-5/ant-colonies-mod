@@ -5,6 +5,7 @@ import java.util.List;
 
 import javax.annotation.Nullable;
 
+import com.antcolonies.animal.PlayersOwn;
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.registry.SavannaSounds;
 import com.antcolonies.savanna.watch.WildTally;
@@ -14,8 +15,9 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * A clan's hunt of one impala ({@code docs/plans/spotted-hyena.md}; every number my pick): real hyenas run their prey till it
- * tires, and so do these. By night, hungry, with no carcass to smell and three grown ones together, they make for the nearest
- * impala of a herd that can spare one ({@link CheetahHunt#mayTake}); from {@link #FLUSH} blocks they run, and the herd bursts.
+ * tires, and so do these. With no carcass to smell and three grown ones together they make for the nearest impala in sight, by
+ * night when a part of the clan would eat, by day too when it is truly hungry; a hungry clan of two, or one alone, tries it as
+ * well, with worse odds. From {@link #FLUSH} blocks they run, and the herd bursts. (Prey out of sight: {@link SpottedHyenaSearch}.)
  * <ul>
  * <li><b>The chase.</b> An impala gallops faster than they do, but it tires ({@link #spent}): each impala has its own staying
  * power, so some are run down and some are not. After {@link #CHASE_TICKS} they give up.</li>
@@ -31,13 +33,15 @@ final class SpottedHyenaHunt {
     static final double SIGHT = 40.0, FLUSH = 18.0, LOST = 44.0;
     /** How long they may take to come up to the herd, and to run after it (ticks). */
     static final int NEAR_TICKS = 1200, CHASE_TICKS = 460;
-    /** The clan's next hunt after one that failed, and after a kill (ticks: 3 minutes, and two days). */
-    static final int TRY_AGAIN = 3600, FED = 48000;
+    /** The clan's rest after a hunt, whichever way it went (ticks: 3 minutes); after a kill whoever got little of it is still hungry. */
+    static final int TRY_AGAIN = 3600;
     /** Their run (blocks a second), and a little more to draw level; their sprint clip's paws keep to the ground up to about 6.3. */
     static final double CHASE_PACE = 6.2, LEVEL_PACE = 6.7;
     /** An impala tires from the first to the second of these (ticks of the chase), down to its own share of its gallop between these; each bite takes this off. */
     static final int TIRES_FROM = 40, TIRES_TO = 200;
     static final double WEAKEST = 0.58, TOUGHEST = 0.74, BITE_TIRES = 0.08;
+    /** Fewer than three wear it down less: this much more of its gallop is left to it for each one short. */
+    static final double ONE_SHORT = 0.06;
     /** Where she runs as she bites, from her prey's middle at size 1 (the clip's own: 29.5 px behind it, 10.7 px to its right). */
     static final double BEHIND = 29.5 / 16.0, RIGHT = 10.7 / 16.0;
     /** Near enough to that place to bite (blocks along, blocks across, degrees), and the slowest prey that is still running (blocks a second). */
@@ -56,7 +60,7 @@ final class SpottedHyenaHunt {
     @Nullable
     private SpottedHyenaEntity biter;
     private long biteFrom = -1;
-    private int bites;
+    private int bites, most;
     private boolean over;
     /** The way its prey runs, eased (a unit step), and how fast (blocks a second). */
     private Vec3 way = Vec3.ZERO;
@@ -71,7 +75,7 @@ final class SpottedHyenaHunt {
 
     /** Whether this one may run in a hunt at all. */
     private static boolean may(SpottedHyenaEntity h) {
-        return h.free() && !h.isCub() && !h.restTime() && !h.frightened() && h.rival == null && h.foe == null && h.tug == null && h.food == null
+        return h.free() && !h.isCub() && !h.frightened() && h.rival == null && h.foe == null && h.tug == null && h.food == null
                 && !h.isInWater();
     }
 
@@ -86,23 +90,35 @@ final class SpottedHyenaHunt {
                 return o.hunt;
             }
         }
-        if (!h.hungry() || h.level().getGameTime() < h.huntAfter || h.strength() < SpottedHyenaEntity.BOLD_CLAN
-                || !h.level().getEntitiesOfClass(RemainsEntity.class, h.getBoundingBox().inflate(48.0, 12.0, 48.0), RemainsEntity::carcass).isEmpty()) {
+        Hunger.Mood from = h.restTime() ? Hunger.Mood.HUNGRY : Hunger.Mood.PECKISH;
+        if (h.mood().compareTo(from) < 0 || h.level().getGameTime() < h.huntAfter || !h.clanIs(from) || !enough(h)) {
             return null;
         }
         ImpalaEntity at = null;
         for (ImpalaEntity i : h.level().getEntitiesOfClass(ImpalaEntity.class, h.getBoundingBox().inflate(SIGHT, 12.0, SIGHT))) {
             // (the nearest is the one at the herd's edge)
-            if ((at == null || h.distanceToSqr(i) < h.distanceToSqr(at)) && CheetahHunt.mayTake(i, false)) {
+            if ((at == null || h.distanceToSqr(i) < h.distanceToSqr(at)) && mayTake(i)) {
                 at = i;
             }
         }
-        if (at == null) {
-            return null;
+        if (at == null || SpottedHyenaGoals.FeedGoal.carcass(h) != null) {
+            return null;                                     // (meat that lies there comes first)
         }
         SavannaMod.LOGGER.info("[hyena] {} leads a hunt from {}: an impala {} blocks off", h.getId(), h.blockPosition().toShortString(), Math.round(h.distanceTo(at)));
         WildTally.note(h, "hunt begun");
         return new SpottedHyenaHunt(at);
+    }
+
+    /** Whether they are enough to try: three together; a hungry clan that has fewer, all of it; a starving one, whoever is there. */
+    private static boolean enough(SpottedHyenaEntity h) {
+        int n = h.strength();
+        return n >= SpottedHyenaEntity.BOLD_CLAN || h.mood() == Hunger.Mood.STARVING
+                || h.mood() == Hunger.Mood.HUNGRY && n >= h.grownInClan();
+    }
+
+    /** Whether they may take this impala: alive and grown, no player's own, on dry ground, in nobody's jaws. */
+    static boolean mayTake(ImpalaEntity i) {
+        return i.isAlive() && i.grownUp() && !i.caught() && !i.isInWater() && !PlayersOwn.is(i);
     }
 
     // --- the hunt as a whole ------------------------------------------------------------------------------------------
@@ -119,6 +135,7 @@ final class SpottedHyenaHunt {
             end(!prey.isAlive() && bites > 0, prey.isAlive() ? "its prey is gone" : "its prey is dead");
             return;
         }
+        most = Math.max(most, pack.size());
         SpottedHyenaEntity nearest = nearestTo(prey.position());
         double off = nearest.distanceTo(prey);
         if (off > LOST || prey.isInWater()) {
@@ -163,9 +180,10 @@ final class SpottedHyenaHunt {
         }
     }
 
-    /** The share of its gallop this impala is worn down to: its own, always the same one's. */
+    /** The share of its gallop this impala is worn down to: its own, always the same one's, and more of it before fewer than three. */
     private double spent() {
-        return Mth.lerp(Math.floorMod(prey.getUUID().hashCode(), 1000) / 999.0, WEAKEST, TOUGHEST);
+        return Mth.lerp(Math.floorMod(prey.getUUID().hashCode(), 1000) / 999.0, WEAKEST, TOUGHEST)
+                + ONE_SHORT * Math.max(0, SpottedHyenaEntity.BOLD_CLAN - most);
     }
 
     private SpottedHyenaEntity nearestTo(Vec3 at) {
@@ -216,7 +234,7 @@ final class SpottedHyenaHunt {
     private void end(boolean killed, String why) {
         over = true;
         SavannaMod.LOGGER.info("[hyena] a hunt of {} ends: {} ({})", pack.size(), killed ? "an impala down" : "it got away", why);
-        long wait = prey.level().getGameTime() + (killed ? FED : TRY_AGAIN);
+        long wait = prey.level().getGameTime() + TRY_AGAIN;
         for (SpottedHyenaEntity h : List.copyOf(pack)) {
             WildTally.note(h, killed ? "hunt: a kill" : "hunt: it got away");
             h.huntAfter = Math.max(h.huntAfter, wait);
@@ -338,11 +356,6 @@ final class SpottedHyenaHunt {
             if (h.getNavigation().isDone() || h.tickCount % every == 0) {
                 go(to, own(pace));
             }
-        }
-
-        /** A pace in blocks a second whatever its size ({@code speedFor} makes a small one's shorter). */
-        private double own(double pace) {
-            return pace / Mth.clamp(h.getScale(), 0.6F, 1.0F);
         }
 
         /** Straight on beside its prey, faster while behind its place and slower while past it. */

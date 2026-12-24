@@ -30,7 +30,8 @@ import net.minecraft.world.phys.Vec3;
  * The spotted hyena's goals ({@code docs/plans/spotted-hyena.md}; every number my pick), the most pressing first: out of the
  * water, away from what it fears, snapping back at whoever hurt one of them, standing up to a lion (or to a cheetah at a
  * carcass), a tug of war over a leg bone ({@link SpottedHyenaTug}), its meal of a carcass and its bones, a hunt with
- * its clan ({@link SpottedHyenaHunt}), keeping with its clan, and its night and day.
+ * its clan ({@link SpottedHyenaHunt}), leading a hungry clan out to prey ({@link SpottedHyenaSearch}), keeping with its
+ * clan, and its night and day.
  */
 final class SpottedHyenaGoals {
     private SpottedHyenaGoals() {
@@ -44,8 +45,9 @@ final class SpottedHyenaGoals {
         goals.addGoal(4, new SpottedHyenaTug.TugGoal(h));
         goals.addGoal(5, new FeedGoal(h));
         goals.addGoal(6, new SpottedHyenaHunt.HuntGoal(h));
-        goals.addGoal(7, new FollowGoal(h));
-        goals.addGoal(8, new DayGoal(h));
+        goals.addGoal(7, new SpottedHyenaSearch(h));
+        goals.addGoal(8, new FollowGoal(h));
+        goals.addGoal(9, new DayGoal(h));
     }
 
     /** What its goals share: every one moves it, thinks every tick, and leaves it standing still where it stops. */
@@ -76,6 +78,11 @@ final class SpottedHyenaGoals {
 
         boolean go(Vec3 to, double pace) {
             return to != null && go(to.x, to.y, to.z, pace);
+        }
+
+        /** A pace in blocks a second whatever its size ({@code speedFor} makes a small one's shorter). */
+        double own(double pace) {
+            return pace / Mth.clamp(h.getScale(), 0.6F, 1.0F);
         }
 
         /** Whether a one-shot clip (a bite, a laugh, a yelp) still plays. */
@@ -249,9 +256,9 @@ final class SpottedHyenaGoals {
     }
 
     /**
-     * Its meal: hungry, it smells a carcass 48 blocks off by night (24 from its day's rest), one no lion lies by unless its
-     * clan would stand up to it; goes there, takes a place of its own round it (six, along its sides), and eats: a bite each
-     * time it tears at the meat, till it is full. Bared bones it cracks, and after twelve rounds there is nothing left; the
+     * Its meal: anything but full, it smells a carcass 48 blocks off by night (24 from its day's rest, unless it is truly
+     * hungry), one no lion lies by unless its clan would stand up to it; goes there, takes a place of its own round it (six,
+     * along its sides), and eats: a bite each time it tears at the meat, till it can eat no more. Bared bones it cracks, and after twelve rounds there is nothing left; the
      * leg bone, when it comes off, two that eat at one body may fight over ({@link SpottedHyenaTug#over}).
      */
     static final class FeedGoal extends HyenaGoal {
@@ -259,46 +266,54 @@ final class SpottedHyenaGoals {
         private static final int PLACES = 6, BONE_ROUNDS = 12, GIVE_UP = 900, CLOSE_ENOUGH = 80;
         private int since, close, rounds;
         private boolean there;
-        /** Carcasses it found no way to, left out for a while: the next one is not (review R20-83). */
-        private final GivenUp noWay = new GivenUp();
 
         FeedGoal(SpottedHyenaEntity h) {
             super(h);
         }
 
         private boolean disturbed() {
-            return !h.free() || h.frightened() || h.rival != null || h.foe != null || h.hunt != null || !h.hungry();
+            return !h.free() || h.frightened() || h.rival != null || h.foe != null || h.hunt != null;
         }
 
         @Override
         public boolean canUse() {
-            if ((h.tickCount + h.getId()) % 40 != 0 || disturbed()) {
+            if ((h.tickCount + h.getId()) % 40 != 0 || disturbed() || !h.hungry() && !h.meal) {
                 return false;
             }
-            double smell = h.restTime() ? DAY_SMELL : NIGHT_SMELL, best = Double.MAX_VALUE;
+            h.food = carcass(h);
+            h.meal = h.food != null;
+            return h.meal;
+        }
+
+        /** The nearest carcass it smells and may have, or null. */
+        @Nullable
+        static RemainsEntity carcass(SpottedHyenaEntity h) {
+            double smell = h.restTime() && !h.mood().searches() ? DAY_SMELL : NIGHT_SMELL, best = Double.MAX_VALUE;
             RemainsEntity found = null;
             for (RemainsEntity r : h.level().getEntitiesOfClass(RemainsEntity.class, h.getBoundingBox().inflate(smell, 12.0, smell),
                     r -> r.carcass() && !r.isInWater())) {
                 double far = h.distanceTo(r) + (r.bitesLeft() > 0 ? 0.0 : 16.0);
-                if (far < best && !noWay.has(r.getUUID(), h.tickCount) && !lionsKeep(r)) {
+                if (far < best && !h.noWay.has(r.getUUID(), h.tickCount) && !lionsKeep(h, r)) {
                     best = far;
                     found = r;
                 }
             }
-            h.food = found;
-            return found != null;
+            return found;
         }
 
         /** Whether lions within 14 blocks of a carcass keep it from this one. */
-        private boolean lionsKeep(RemainsEntity r) {
+        private static boolean lionsKeep(SpottedHyenaEntity h, RemainsEntity r) {
             int lions = h.level().getEntitiesOfClass(LionEntity.class, r.getBoundingBox().inflate(14.0, 6.0, 14.0),
                     l -> l.isAlive() && !l.isCub() && !l.frozen()).size();
-            return lions > 0 && !h.stands(lions);
+            return lions > 0 && !h.stands(lions, true);
         }
 
         @Override
         public boolean canContinueToUse() {
-            return h.food != null && h.food.isAlive() && !disturbed();
+            if (h.brimful()) {
+                h.meal = false;
+            }
+            return h.meal && h.food != null && h.food.isAlive() && !disturbed();
         }
 
         @Override
@@ -400,7 +415,7 @@ final class SpottedHyenaGoals {
                     h.setDoing(SpottedHyenaEntity.LAUGH);
                 }
             } else if (took > GIVE_UP) {
-                noWay.leave(h.food.getUUID(), h.tickCount, 1200);   // no way to it: left for a minute
+                h.noWay.leave(h.food.getUUID(), h.tickCount, 1200);   // no way to it: left for a minute
                 h.food = null;
             } else if (d < 2.5) {
                 close++;
@@ -419,12 +434,19 @@ final class SpottedHyenaGoals {
         }
     }
 
-    /** Keeping with the clan, loosely: strayed 10 blocks from its leader (a cub 6), it goes back to within 5 (a cub 3), the faster the farther. */
+    /**
+     * Keeping with the clan, loosely: strayed 10 blocks from its leader (a cub 6), it goes back to within 5 (a cub 3), the faster
+     * the farther. A leader on her way out to prey ({@link SpottedHyenaSearch}) all of them get up for, day or night, and keep up
+     * with at her pace: the grown ones on her heels, the cubs a little behind.
+     */
     static final class FollowGoal extends HyenaGoal {
         /** So many routes that end no nearer the leader, and it lets it be for a while (ticks): a fence, a pit, an island (R20-5). */
         private static final int TRIES = 5, LET_BE = 400;
+        /** On her heels (blocks; a cub this much farther back), and faster than she to catch up with her past so much more. */
+        private static final double HEELS = 3.5, CUB_BACK = 3.0, BEHIND = 4.5, CATCH_UP = 1.15;
         private int tries, notBefore, wait;
         private double nearest;
+        private Vec3 was = Vec3.ZERO;
 
         FollowGoal(SpottedHyenaEntity h) {
             super(h);
@@ -436,6 +458,9 @@ final class SpottedHyenaGoals {
                 return false;
             }
             SpottedHyenaEntity lead = h.leader();
+            if (lead != h && lead.out) {
+                return true;
+            }
             double far = h.isCub() ? 6.0 : 10.0;
             return lead != h && lead.rival == null && !(h.down() && (h.restTime() || h.distanceTo(lead) < 18.0F)) && h.distanceTo(lead) > far;
         }
@@ -443,7 +468,8 @@ final class SpottedHyenaGoals {
         @Override
         public boolean canContinueToUse() {
             SpottedHyenaEntity lead = h.leader();
-            return tries < TRIES && h.free() && lead != h && lead.isAlive() && lead.rival == null && h.distanceTo(lead) > (h.isCub() ? 3.0 : 5.0);
+            return tries < TRIES && h.free() && lead != h && lead.isAlive() && lead.rival == null
+                    && (lead.out || h.distanceTo(lead) > (h.isCub() ? 3.0 : 5.0));
         }
 
         @Override
@@ -465,6 +491,10 @@ final class SpottedHyenaGoals {
             if (h.onFeet() && --wait <= 0) {
                 wait = 10;
                 double d = h.distanceTo(h.leader());
+                if (h.leader().out) {
+                    heel(h.leader(), d);
+                    return;
+                }
                 if (d < nearest - 1.0) {
                     nearest = d;
                     tries = 0;
@@ -473,6 +503,20 @@ final class SpottedHyenaGoals {
                 }
                 h.getNavigation().moveTo(h.leader(), h.speedFor(d > 16.0 ? SpottedHyenaEntity.LOPE_PACE : d > 7.0 ? SpottedHyenaEntity.TROT_PACE : SpottedHyenaEntity.WALK_PACE));
             }
+        }
+
+        /** With a leader on her way out: at her pace on her heels, faster when it is behind, standing where she stands. */
+        private void heel(SpottedHyenaEntity lead, double d) {
+            double near = h.isCub() ? HEELS + CUB_BACK : HEELS;
+            if (d < near) {
+                h.getNavigation().stop();
+                tries = 0;
+                return;
+            }
+            // (it gets on: she moves off as it comes, so only standing still counts as a try that failed)
+            tries = h.position().distanceToSqr(was) > 0.25 ? 0 : tries + 1;
+            was = h.position();
+            h.getNavigation().moveTo(lead, h.speedFor(own(d > near + BEHIND ? SpottedHyenaEntity.LOPE_PACE * CATCH_UP : lead.outPace)));
         }
     }
 

@@ -5,6 +5,7 @@ import java.util.List;
 import com.antcolonies.animal.Sex;
 import com.antcolonies.gametest.TestClock;
 import com.antcolonies.savanna.SavannaMod;
+import com.antcolonies.savanna.animal.Hunger;
 import com.antcolonies.savanna.animal.ImpalaEntity;
 import com.antcolonies.savanna.animal.LionEntity;
 import com.antcolonies.savanna.animal.RemainsEntity;
@@ -31,7 +32,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * deadwood flats, and brings its clan; a cub and an eaten meal outlive a save; a clan eats a carcass bones and all; one alone
  * runs from a lion and three stand; it is up by night and lies by day; two fight over a body's leg bone once, to the end, and
  * hurt in the middle both are free; a clan runs an impala down to a body, and one saved and loaded in the middle of a hunt
- * is free and joins it again. Each with a carcass, a lion or an hour of its own in a
+ * is free and joins it again; its stomach empties, is filled by bites and outlives a save; a hungry clan goes out together, by
+ * day too, to prey out of its sight, and a full one lets prey beside it be. Each with a carcass, a lion or an hour of its own in a
  * batch of its own: a hyena smells a carcass in the next test's arena.
  */
 @GameTestHolder(SavannaMod.MODID)
@@ -83,7 +85,7 @@ public class SpottedHyenaTests {
         cub.becomeCub();
         cub.setCoat(SpottedHyenaEntity.COAT_ASH);
         helper.assertTrue(cub.hungry(), "one not from the world is not hungry at once");
-        cub.eatFillForTests();
+        cub.moodForTests(Hunger.Mood.FULL);
         CompoundTag saved = new CompoundTag();
         cub.saveWithoutId(saved);
         SpottedHyenaEntity loaded = SavannaEntities.SPOTTED_HYENA.get().create(level);
@@ -274,6 +276,105 @@ public class SpottedHyenaTests {
         helper.succeedWhen(() -> {
             helper.assertTrue(loaded[0] != null, "they never all hunted; " + clan.get(2).about());
             helper.assertTrue(loaded[0].inHuntForTests(), "it does not hunt again; " + loaded[0].about());
+        });
+    }
+
+    /** A stomach just hungry is full after ten bites, half a stomach emptier half its time later, and the same after a save; an old save's meal counts. */
+    @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true, batch = "hyenahunger")
+    public static void aHyenasStomachEmptiesIsFilledByBitesAndIsSaved(GameTestHelper helper) {
+        SpottedHyenaEntity h = SavannaEntities.SPOTTED_HYENA.get().create(helper.getLevel());
+        float start = h.foodForTests(0);
+        helper.assertTrue(h.hungry() && start < 0.4F, "it starts with " + start);
+        for (int i = 0; i < 10; i++) {
+            h.biteForTests();
+        }
+        float full = h.foodForTests(0);
+        helper.assertTrue(full > 0.97F && !h.hungry(), "ten bites filled it to " + full);
+        helper.assertTrue(Math.abs(full - h.foodForTests(15000) - 0.5F) < 0.01F, "15,000 ticks on: " + h.foodForTests(15000) + " of " + full);
+        CompoundTag saved = new CompoundTag();
+        h.saveWithoutId(saved);
+        SpottedHyenaEntity loaded = SavannaEntities.SPOTTED_HYENA.get().create(helper.getLevel());
+        loaded.load(saved);
+        helper.assertTrue(Math.abs(loaded.foodForTests(0) - full) < 0.001F, "it loaded with " + loaded.foodForTests(0) + ", not " + full);
+        saved.remove("Food");
+        saved.putLong("HungryAt", helper.getLevel().getGameTime() + 18000L);
+        loaded.load(saved);
+        helper.assertTrue(!loaded.hungry() && loaded.foodForTests(18100) <= 0.35F, "one that had eaten in an old save loaded with " + loaded.foodForTests(0));
+        saved.putLong("HungryAt", 0L);
+        loaded.load(saved);
+        helper.assertTrue(loaded.foodForTests(0) == start, "a hungry one in an old save loaded with " + loaded.foodForTests(0));
+        helper.succeed();
+    }
+
+    /** At noon, one of three hungry and an impala 86 blocks off, out of their sight: they get up, go out together, cub and all, and hunt it there, though their leader is saved and loaded on the way. */
+    @GameTest(template = "arena", timeoutTicks = 2000, skyAccess = true, batch = "hyenasearch")
+    public static void aHungryClanGoesOutTogetherToPreyOutOfSight(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        TestClock.still(helper, 12.0);
+        // (past the arena's own unseen wall: its ground runs 32 blocks on)
+        java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> was = new java.util.HashMap<>();
+        for (int x = 60; x <= 96; x++) {
+            for (int z = 0; z <= 20; z++) {
+                for (int y = GROUND; y <= FEET + 4; y++) {
+                    BlockPos p = helper.absolutePos(new BlockPos(x, y, z));
+                    was.put(p, level.getBlockState(p));
+                    level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+                }
+            }
+        }
+        LeopardTortoiseTests.field(helper, 0, 0, 96, 20);
+        ImpalaEntity prey = ImpalaTests.impala(helper, 90.5, 10.5, Sex.FEMALE, false, null);
+        prey.led = true;
+        List<SpottedHyenaEntity> clan = clan(helper, 4, 10, 3);
+        SpottedHyenaEntity cub = clan(helper, 2, 10, 1).get(0);
+        cub.becomeCub();
+        for (int i = 0; i < 3; i++) {
+            clan.get(i).moodForTests(i == 0 ? Hunger.Mood.HUNGRY : Hunger.Mood.FULL);
+        }
+        boolean[] out = {false}, again = {false};
+        double[] apart = {0};
+        helper.onEachTick(() -> {
+            boolean now = clan.stream().anyMatch(SpottedHyenaEntity::outForTests);
+            out[0] |= now;
+            for (int i = 0; i < 3 && !again[0]; i++) {
+                SpottedHyenaEntity h = clan.get(i);
+                if (h.outForTests() && h.getX() > helper.absoluteVec(new Vec3(25.0, FEET, 0.0)).x) {
+                    CompoundTag saved = new CompoundTag();
+                    h.saveWithoutId(saved);
+                    h.discard();
+                    SpottedHyenaEntity loaded = SavannaEntities.SPOTTED_HYENA.get().create(level);
+                    loaded.load(saved);
+                    helper.assertFalse(loaded.outForTests(), "it loaded leading them");
+                    level.addFreshEntity(loaded);
+                    clan.set(i, loaded);
+                    again[0] = true;
+                }
+            }
+            for (SpottedHyenaEntity h : now ? clan : List.<SpottedHyenaEntity>of()) {
+                apart[0] = Math.max(apart[0], Math.max(h.distanceTo(clan.get(0)), cub.distanceTo(clan.get(0))));
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(out[0] && again[0], "nobody led them out; " + clan.get(0).about());
+            clan.forEach(h -> helper.assertTrue(h.inHuntForTests(), "one does not hunt it; " + h.about()));
+            helper.assertTrue(apart[0] < 20.0, "on the way they were " + apart[0] + " blocks apart");
+            SavannaMod.LOGGER.info("[hyena] test: at their prey after {} ticks, at most {} blocks apart", helper.getTick(), apart[0]);
+            was.forEach((p, state) -> level.setBlock(p, state, 2));
+        });
+    }
+
+    /** By night three full ones with a herd in their sight, one of it running by, let it be. */
+    @GameTest(template = "arena", timeoutTicks = 800, skyAccess = true, batch = "hyenafull")
+    public static void aFullClanLetsPreyBesideItBe(GameTestHelper helper) {
+        TestClock.still(helper, 23.0);
+        LeopardTortoiseTests.field(helper, 0, 0, 44, 20);
+        ImpalaEntity prey = runner(helper);
+        List<SpottedHyenaEntity> clan = clan(helper, 4, 10, 3);
+        clan.forEach(h -> h.moodForTests(Hunger.Mood.FULL));
+        helper.onEachTick(() -> clan.forEach(h -> helper.assertFalse(h.inHuntForTests() || h.outForTests(), "a full one hunts; " + h.about())));
+        helper.runAtTickTime(600, () -> {
+            helper.assertTrue(prey.isAlive() && prey.getHealth() == prey.getMaxHealth(), "the impala was hurt");
+            helper.succeed();
         });
     }
 
