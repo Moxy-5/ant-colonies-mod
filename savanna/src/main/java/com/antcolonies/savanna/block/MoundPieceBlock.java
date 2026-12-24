@@ -2,12 +2,13 @@ package com.antcolonies.savanna.block;
 
 import org.jetbrains.annotations.Nullable;
 
+import com.antcolonies.savanna.colony.MoundDrying;
+
 import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
@@ -44,14 +45,17 @@ public abstract class MoundPieceBlock extends Block {
         return true;
     }
 
+    // Drying: each block has its own time for its next age (MoundDrying); random ticks do nothing to it.
     @Override
-    protected boolean isRandomlyTicking(BlockState state) {
-        return state.getValue(MoundSoil.AGE) < MoundSoil.OLDEST;
+    protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
+        super.onPlace(state, level, pos, oldState, movedByPiston);
+        MoundDrying.placed(level, pos, state);
     }
 
     @Override
-    protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-        MoundSoil.age(state, level, pos, random);
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        MoundDrying.removed(level, pos, newState);
+        super.onRemove(state, level, pos, newState, movedByPiston);
     }
 
     @Override

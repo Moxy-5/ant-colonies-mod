@@ -7,6 +7,7 @@ import com.antcolonies.savanna.block.TermiteHoleBlock;
 import com.antcolonies.savanna.block.TermiteMoundBlock;
 import com.antcolonies.savanna.block.TermiteMouthBlock;
 import com.antcolonies.colony.Colony;
+import com.antcolonies.savanna.colony.MoundDrying;
 import com.antcolonies.savanna.colony.SavannaParts;
 import com.antcolonies.colony.ColonyManager;
 import com.antcolonies.savanna.SavannaSpecies;
@@ -19,7 +20,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -93,35 +93,169 @@ public class TermiteMoundTests {
         });
     }
 
+    /** A finished fresh block of soil. */
+    private static BlockState freshSoil() {
+        return SavannaBlocks.TERMITE_MOUND.get().defaultBlockState().setValue(TermiteMoundBlock.LAYERS, TermiteMoundBlock.FINISHED);
+    }
+
+    private static int age(ServerLevel level, BlockPos pos) {
+        return level.getBlockState(pos).getValue(com.antcolonies.savanna.block.MoundSoil.AGE);
+    }
+
     /**
-     * R5-3: mound soil sets with nobody near whom Minecraft gives random ticks for (a spectator watching, the colony
-     * left alone). A stage 2 mound with two fresh blocks in it. The mound gives its cells the random ticks of 20 game
-     * days: the first block has set, so termites may build on it. Then the mound was last looked at 30 days ago: on its
-     * next looks the whole mound dries by that time, and the second block has set too.
+     * Takes a drying block to old, step by step, and checks each step comes exactly when its time is up: a tick before it
+     * nothing has changed, and every wait lies within its bounds.
      */
-    @GameTest(template = "arena", timeoutTicks = 400, skyAccess = true)
-    public static void moundSoilSetsWhereMinecraftGivesNoRandomTicks(GameTestHelper helper) {
-        TermiteScenes.colony(helper, TermiteScenes.spots(2, i -> new BlockPos(MIDDLE - 2 + 4 * i, SURFACE, MIDDLE + 2)), colony -> {
-            helper.assertTrue(colony != null, "no termite colony");
-            ServerLevel level = helper.getLevel();
-            com.antcolonies.savanna.colony.Mound mound = colony.part(SavannaParts.MOUND).orElseThrow();
-            mound.buildInstantly(level, 2);
-            java.util.List<BlockPos> walls = mound.getParts(level).entrySet().stream()
-                    .filter(entry -> entry.getValue() == com.antcolonies.savanna.colony.MoundPlan.Part.WALL
-                            && level.getBlockState(entry.getKey()).getBlock() instanceof TermiteMoundBlock)
-                    .map(java.util.Map.Entry::getKey).limit(2).toList();
-            helper.assertTrue(walls.size() == 2, "the stage 2 mound should have two blocks of soil");
-            for (BlockPos wall : walls) {
-                level.setBlock(wall, level.getBlockState(wall).setValue(TermiteMoundBlock.AGE, 0), 3);
-                helper.assertTrue(!TermiteMoundBlock.canBuildOn(level.getBlockState(wall), level, wall), "fresh soil is not to be built on");
-            }
-            mound.dryForTests(level, 480000);
-            helper.assertTrue(TermiteMoundBlock.canBuildOn(level.getBlockState(walls.get(0)), level, walls.get(0)),
-                    "the soil did not set by the mound's own random ticks: " + level.getBlockState(walls.get(0)));
-            level.setBlock(walls.get(1), level.getBlockState(walls.get(1)).setValue(TermiteMoundBlock.AGE, 0), 3);
-            mound.leftAloneForTests(level, 720000);
-            helper.succeedWhen(() -> helper.assertTrue(TermiteMoundBlock.canBuildOn(level.getBlockState(walls.get(1)), level, walls.get(1)),
-                    "the soil of a mound left alone for 30 days did not set: " + level.getBlockState(walls.get(1))));
+    private static void driesInItsBounds(GameTestHelper helper, BlockPos pos, String what) {
+        ServerLevel level = helper.getLevel();
+        for (int age = age(level, pos); age < TermiteMoundBlock.OLDEST; age++) {
+            long left = MoundDrying.ticksLeftForTests(level, pos);
+            helper.assertTrue(left >= com.antcolonies.savanna.block.MoundSoil.leastWaitTicks(age) && left <= com.antcolonies.savanna.block.MoundSoil.mostWaitTicks(age),
+                    what + " waits " + left + " ticks at age " + age);
+            MoundDrying.passForTests(level, pos, left - 1);
+            helper.assertTrue(age(level, pos) == age, what + " got older a tick early, at age " + age);
+            MoundDrying.passForTests(level, pos, 1);
+            helper.assertTrue(age(level, pos) == age + 1, what + " is " + age(level, pos) + " when its time at age " + age + " is up");
+        }
+        helper.assertTrue(MoundDrying.ticksLeftForTests(level, pos) == -1, what + " is old and still waits for something");
+    }
+
+    /**
+     * Every kind of mound block standing on its own (no colony) dries by its own time, within the bounds, and by nothing
+     * else: it takes no random ticks. The real clock does it: one block whose time is up sets on the next tick, and its
+     * neighbour whose time is not up stays fresh. Only then may termites build on it.
+     */
+    @GameTest(template = "arena", timeoutTicks = 100)
+    public static void moundBlocksOnTheirOwnDryByTheirOwnTime(GameTestHelper helper) {
+        ground(helper);
+        ServerLevel level = helper.getLevel();
+        java.util.List<BlockState> kinds = java.util.List.of(freshSoil(), SavannaBlocks.TERMITE_TUNNEL.get().defaultBlockState(),
+                SavannaBlocks.TERMITE_SPIRE.get().defaultBlockState(), SavannaBlocks.TERMITE_MOUTH.get().defaultBlockState(),
+                SavannaBlocks.TERMITE_RAMP.get().defaultBlockState());
+        for (int i = 0; i < kinds.size(); i++) {
+            BlockPos pos = helper.absolutePos(new BlockPos(i, 1, 0));
+            level.setBlock(pos, kinds.get(i), 3);
+            helper.assertTrue(!level.getBlockState(pos).isRandomlyTicking(), "a mound block still takes random ticks: " + level.getBlockState(pos));
+            driesInItsBounds(helper, pos, level.getBlockState(pos).getBlock().toString());
+        }
+        BlockPos due = helper.absolutePos(new BlockPos(1, 1, 4));
+        BlockPos waiting = helper.absolutePos(new BlockPos(3, 1, 4));
+        level.setBlock(due, freshSoil(), 3);
+        level.setBlock(waiting, freshSoil(), 3);
+        helper.assertTrue(!TermiteMoundBlock.canBuildOn(level.getBlockState(due), level, due), "fresh soil is not to be built on");
+        MoundDrying.waitedForTests(level, due, MoundDrying.ticksLeftForTests(level, due));
+        helper.runAfterDelay(3, () -> {
+            helper.assertTrue(age(level, due) == 1 && TermiteMoundBlock.canBuildOn(level.getBlockState(due), level, due),
+                    "the block whose time was up has not set: " + level.getBlockState(due));
+            helper.assertTrue(age(level, waiting) == 0, "the block whose time was not up has set");
+            helper.succeed();
+        });
+    }
+
+    /** A mound back after a long time away: more blocks due at once than the clock changes in one tick (20) all still get done. */
+    @GameTest(template = "arena", timeoutTicks = 200)
+    public static void manyMoundBlocksDueAtOnceAllSet(GameTestHelper helper) {
+        ground(helper);
+        ServerLevel level = helper.getLevel();
+        java.util.List<BlockPos> blocks = new java.util.ArrayList<>();
+        for (int i = 0; i < 72; i++) {
+            BlockPos pos = helper.absolutePos(new BlockPos(i % 6, 1 + i / 36, i / 6 % 6));
+            level.setBlock(pos, freshSoil(), 3);
+            MoundDrying.waitedForTests(level, pos, MoundDrying.ticksLeftForTests(level, pos));
+            blocks.add(pos);
+        }
+        helper.succeedWhen(() -> {
+            long fresh = blocks.stream().filter(pos -> age(level, pos) == 0).count();
+            helper.assertTrue(fresh == 0, fresh + " of " + blocks.size() + " blocks due have not set");
+        });
+    }
+
+    /**
+     * What a block's wait survives: soil carved into a tunnel, a window opened in it and soil put back keep the time
+     * already picked. A layer added does not start it before the block is finished. A block taken away, or replaced by
+     * another material, loses its time, and one put there again waits from the start; another age picks a new wait.
+     */
+    @GameTest(template = "arena", timeoutTicks = 100)
+    public static void aMoundBlockKeepsItsTimeWhenReshapedAndLosesItWhenTakenAway(GameTestHelper helper) {
+        ground(helper);
+        ServerLevel level = helper.getLevel();
+        BlockPos pos = helper.absolutePos(new BlockPos(2, 1, 2));
+        for (int layer = 1; layer <= TermiteMoundBlock.FINISHED; layer++) {
+            SavannaBlocks.TERMITE_MOUND.get().addLayer(level, pos);
+            helper.assertTrue((MoundDrying.ticksLeftForTests(level, pos) >= 0) == (layer == TermiteMoundBlock.FINISHED),
+                    "with " + layer + " layers the block has " + MoundDrying.ticksLeftForTests(level, pos) + " ticks left");
+        }
+        MoundDrying.waitedForTests(level, pos, 5000);
+        long left = MoundDrying.ticksLeftForTests(level, pos);
+        level.setBlockAndUpdate(pos, SavannaBlocks.TERMITE_TUNNEL.get().stateFor(level, pos, 0, java.util.List.of()));
+        helper.assertTrue(MoundDrying.ticksLeftForTests(level, pos) == left, "carving the soil changed its time");
+        helper.assertTrue(com.antcolonies.savanna.block.TermiteTunnelBlock.setWindow(level, pos, net.minecraft.core.Direction.NORTH, true), "no window opened");
+        helper.assertTrue(MoundDrying.ticksLeftForTests(level, pos) == left, "opening a window changed its time");
+        level.setBlockAndUpdate(pos, freshSoil());
+        helper.assertTrue(MoundDrying.ticksLeftForTests(level, pos) == left, "filling the tunnel changed its time");
+
+        level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+        helper.assertTrue(MoundDrying.ticksLeftForTests(level, pos) == -1, "a block replaced by stone still has a time");
+        level.setBlockAndUpdate(pos, freshSoil());
+        MoundDrying.waitedForTests(level, pos, 15000);
+        level.removeBlock(pos, false);
+        helper.assertTrue(MoundDrying.ticksLeftForTests(level, pos) == -1, "a block taken away still has a time");
+        level.setBlockAndUpdate(pos, freshSoil());
+        helper.assertTrue(MoundDrying.ticksLeftForTests(level, pos) >= com.antcolonies.savanna.block.MoundSoil.leastWaitTicks(0),
+                "a new block took over the time of the one before");
+        level.setBlockAndUpdate(pos, freshSoil().setValue(TermiteMoundBlock.AGE, 2));
+        helper.assertTrue(MoundDrying.ticksLeftForTests(level, pos) >= com.antcolonies.savanna.block.MoundSoil.leastWaitTicks(2),
+                "a block given another age kept the wait of the age before");
+        level.setBlockAndUpdate(pos, freshSoil().setValue(TermiteMoundBlock.AGE, TermiteMoundBlock.OLDEST));
+        helper.assertTrue(MoundDrying.ticksLeftForTests(level, pos) == -1, "an old block waits for something");
+        helper.succeed();
+    }
+
+    /**
+     * Saving, land not loaded, and old worlds. The times are in the chunk's own save. While the land counts as not loaded
+     * a block whose time is up is left alone; when it is back the block sets, and one 100 days late is old at once. When
+     * its chunk is loaded a block with no time (new land, a world from before the clock) keeps its age and gets a wait
+     * from now, and one that has a time keeps it.
+     */
+    @GameTest(template = "arena", timeoutTicks = 200)
+    public static void moundBlocksDryOverSavesAndLandNotLoaded(GameTestHelper helper) {
+        ground(helper);
+        ServerLevel level = helper.getLevel();
+        BlockPos justDue = helper.absolutePos(new BlockPos(1, 1, 1));
+        BlockPos longDue = helper.absolutePos(new BlockPos(3, 1, 1));
+        BlockPos noTime = helper.absolutePos(new BlockPos(1, 1, 3));
+        BlockPos hasTime = helper.absolutePos(new BlockPos(3, 1, 3));
+        for (BlockPos pos : java.util.List.of(justDue, longDue, hasTime)) {
+            level.setBlock(pos, freshSoil(), 3);
+        }
+        level.setBlock(noTime, freshSoil().setValue(TermiteMoundBlock.AGE, 2), 3);
+
+        net.minecraft.nbt.CompoundTag saved = net.minecraft.world.level.chunk.storage.ChunkSerializer.write(level, level.getChunkAt(hasTime));
+        helper.assertTrue(saved.getCompound("neoforge:attachments").getLongArray(SavannaMod.MODID + ":mound_drying").length >= 2,
+                "the times are not in the chunk's save");
+
+        long before = MoundDrying.ticksLeftForTests(level, hasTime);
+        MoundDrying.loseForTests(level, noTime);
+        helper.assertTrue(MoundDrying.ticksLeftForTests(level, noTime) == -1, "the test could not take a block's time away");
+        for (BlockPos pos : java.util.List.of(noTime, hasTime)) {
+            MoundDrying.chunkLoaded(level, level.getChunkAt(pos));
+        }
+        long left = MoundDrying.ticksLeftForTests(level, noTime);
+        helper.assertTrue(age(level, noTime) == 2 && left >= com.antcolonies.savanna.block.MoundSoil.leastWaitTicks(2)
+                && left <= com.antcolonies.savanna.block.MoundSoil.mostWaitTicks(2), "a dry block with no time is now "
+                        + level.getBlockState(noTime) + " with " + left + " ticks left");
+        helper.assertTrue(MoundDrying.ticksLeftForTests(level, hasTime) == before, "loading the chunk changed a block's time");
+
+        com.antcolonies.colony.LandReady.pretendNotReadyForTests(justDue, 1, true);
+        MoundDrying.waitedForTests(level, justDue, MoundDrying.ticksLeftForTests(level, justDue));
+        MoundDrying.waitedForTests(level, longDue, 2400000);
+        MoundDrying.tick(level);
+        boolean leftAlone = age(level, justDue) == 0 && age(level, longDue) == 0;
+        com.antcolonies.colony.LandReady.pretendNotReadyForTests(justDue, 1, false); // (in the same step, before any check can fail)
+        helper.assertTrue(leftAlone, "blocks in land not loaded got older");
+        helper.succeedWhen(() -> {
+            helper.assertTrue(age(level, justDue) == 1, "back in loaded land the block has not set: " + level.getBlockState(justDue));
+            helper.assertTrue(age(level, longDue) == TermiteMoundBlock.OLDEST, "100 days late a block is only " + level.getBlockState(longDue));
         });
     }
 
@@ -169,13 +303,8 @@ public class TermiteMoundTests {
                 "a termite cannot pass through the chimney mouth");
         helper.assertTrue(!helper.getBlockState(mouth).getCollisionShape(helper.getLevel(), abs, CollisionContext.of(player)).isEmpty(),
                 "a player can pass through the chimney mouth");
-        // Ageing: random ticks dry a spire piece through the ages to old.
-        BlockPos aged = new BlockPos(1, 1, 1);
-        for (int i = 0; i < 20000 && helper.getBlockState(aged).getValue(com.antcolonies.savanna.block.MoundSoil.AGE) < com.antcolonies.savanna.block.MoundSoil.OLDEST; i++) {
-            helper.randomTick(aged);
-        }
-        helper.assertTrue(helper.getBlockState(aged).getValue(com.antcolonies.savanna.block.MoundSoil.AGE) == com.antcolonies.savanna.block.MoundSoil.OLDEST,
-                "a spire piece did not dry to old");
+        // Ageing: a spire piece put down by hand dries through the ages to old.
+        driesInItsBounds(helper, helper.absolutePos(new BlockPos(1, 1, 1)), "a spire piece put down by hand");
         helper.succeed();
     }
 
@@ -226,11 +355,7 @@ public class TermiteMoundTests {
         TermiteWorkerEntity termite = helper.spawnWithNoFreeWill(SavannaEntities.TERMITE_WORKER.get(), 0, 1, 0);
         helper.assertTrue(!helper.getBlockState(a).getCollisionShape(level, absA, CollisionContext.of(termite)).isEmpty(),
                 "a termite can pass through a tunnel block already");
-        for (int i = 0; i < 20000 && helper.getBlockState(a).getValue(com.antcolonies.savanna.block.MoundSoil.AGE) < com.antcolonies.savanna.block.MoundSoil.OLDEST; i++) {
-            helper.randomTick(a);
-        }
-        helper.assertTrue(helper.getBlockState(a).getValue(com.antcolonies.savanna.block.MoundSoil.AGE) == com.antcolonies.savanna.block.MoundSoil.OLDEST,
-                "a tunnel block did not dry to old");
+        driesInItsBounds(helper, absA, "a tunnel block");
         assertOpen(helper, a, "after it dried", net.minecraft.core.Direction.EAST, net.minecraft.core.Direction.UP);
         helper.succeed();
     }
@@ -283,21 +408,10 @@ public class TermiteMoundTests {
         helper.assertTrue(!mound.addLayer(level, pos), "a sixth layer was added to a finished block");
         helper.assertTrue(level.getBlockState(pos).getShape(level, pos).max(net.minecraft.core.Direction.Axis.Y) == 1.0, "a finished block is not a full block");
         helper.assertTrue(!mound.addLayer(level, pos.above()), "something was built on a block that has not set yet");
-        // It dries with age: random ticks until it is old, and no further.
-        RandomSource random = RandomSource.create(1L);
-        int[] seen = new int[TermiteMoundBlock.OLDEST + 1];
-        for (int tick = 0; tick < 20000; tick++) {
-            BlockState state = level.getBlockState(pos);
-            seen[state.getValue(TermiteMoundBlock.AGE)]++;
-            if (state.isRandomlyTicking()) {
-                state.randomTick(level, pos, random);
-            }
-        }
-        for (int age = 0; age <= TermiteMoundBlock.OLDEST; age++) {
-            helper.assertTrue(seen[age] > 0, "the block never reached age " + age);
-        }
+        // It dries with age, one step after the other, until it is old, and no further.
+        driesInItsBounds(helper, pos, "a block built in layers");
         BlockState old = level.getBlockState(pos);
-        helper.assertTrue(old.getValue(TermiteMoundBlock.AGE) == TermiteMoundBlock.OLDEST && !old.isRandomlyTicking(), "the block did not end up old");
+        helper.assertTrue(old.getValue(TermiteMoundBlock.AGE) == TermiteMoundBlock.OLDEST, "the block did not end up old");
         helper.assertTrue(TermiteMoundBlock.hardness(old) > TermiteMoundBlock.hardness(SavannaBlocks.TERMITE_MOUND.get().defaultBlockState()),
                 "old soil is not harder than wet soil");
         helper.assertTrue(mound.addLayer(level, pos.above()), "nothing could be built on a block that has set");

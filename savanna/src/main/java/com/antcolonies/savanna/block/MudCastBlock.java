@@ -54,7 +54,7 @@ public class MudCastBlock extends TermiteTunnelBlock implements FoodCast {
             return;
         }
         if (state.getValue(MoundSoil.AGE) < MoundSoil.OLDEST) {
-            super.randomTick(state, level, pos, random);
+            MoundSoil.age(state, level, pos, random);
         }
     }
 

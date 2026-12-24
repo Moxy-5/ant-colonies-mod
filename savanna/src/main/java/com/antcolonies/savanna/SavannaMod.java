@@ -42,6 +42,7 @@ public class SavannaMod {
         // savanna mud on bodies (mud step 4): bits of the soil's mud fly off as a coat loses a step
         com.antcolonies.coat.MudCoat.onShed = com.antcolonies.savanna.block.SavannaMudBlock::shed;
         com.antcolonies.savanna.registry.SavannaBlockEntities.BLOCK_ENTITIES.register(modEventBus); // the doum's pieces (floodplain trees step 5)
+        com.antcolonies.savanna.colony.MoundDrying.ATTACHMENTS.register(modEventBus); // when each mound block gets drier, saved with its chunk
         SavannaFeatures.FEATURES.register(modEventBus);
         SavannaFeatures.BIOME_MODIFIERS.register(modEventBus);
         SavannaStructures.STRUCTURE_TYPES.register(modEventBus);

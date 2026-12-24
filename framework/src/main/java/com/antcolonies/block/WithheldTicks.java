@@ -94,8 +94,7 @@ public final class WithheldTicks {
 
     /**
      * Whether Minecraft itself gives this chunk random ticks now: the game rule is above 0 and a player who is not a
-     * spectator is within 128 blocks of the chunk's middle. (Asked by the mound's drying too, {@code MoundDrying}: one
-     * judge of where the game ticks.)
+     * spectator is within 128 blocks of the chunk's middle.
      */
     public static boolean givenByTheGame(ServerLevel level, ChunkPos chunk) {
         if (level.getGameRules().getInt(GameRules.RULE_RANDOMTICKING) <= 0) {

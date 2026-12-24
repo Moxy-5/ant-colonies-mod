@@ -76,8 +76,7 @@ public class SavannaBlocks {
 
     /** Termite mound soil: built up in layers, then dries and hardens with age (see TermiteMoundBlock). */
     public static final DeferredBlock<TermiteMoundBlock> TERMITE_MOUND = BLOCKS.registerBlock("termite_mound", TermiteMoundBlock::new,
-            BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_ORANGE).strength(0.6F, 3.0F).sound(SoundType.MUD)
-                    .randomTicks());
+            BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_ORANGE).strength(0.6F, 3.0F).sound(SoundType.MUD));
 
     /** The termites' chimney crown: solid for everyone but termites (see TermiteHoleBlock). */
     public static final DeferredBlock<TermiteHoleBlock> TERMITE_HOLE = BLOCKS.registerBlock("termite_hole", TermiteHoleBlock::new,
@@ -144,7 +143,7 @@ public class SavannaBlocks {
      * once the log is gone (see MudCastBlock).
      */
     public static final DeferredBlock<MudCastBlock> MUD_CAST = BLOCKS.registerBlock("mud_cast", MudCastBlock::new,
-            pieceProperties().isSuffocating((state, level, pos) -> false));
+            pieceProperties().randomTicks().isSuffocating((state, level, pos) -> false));
 
     /** A thin crust of termite mud on any face of a block: gallery walls, coated wood, sheeting (see MudCrustBlock). */
     public static final DeferredBlock<MudCrustBlock> MUD_CRUST = BLOCKS.registerBlock("mud_crust", MudCrustBlock::new,
@@ -343,8 +342,8 @@ public class SavannaBlocks {
                 .offsetType(BlockBehaviour.OffsetType.XZ).ignitedByLava().pushReaction(PushReaction.DESTROY);
     }
 
+    /** (No random ticks: a mound block dries by its own time, {@code MoundDrying}.) */
     private static BlockBehaviour.Properties pieceProperties() {
-        return BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_ORANGE).strength(0.6F, 3.0F).sound(SoundType.MUD)
-                .randomTicks();
+        return BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_ORANGE).strength(0.6F, 3.0F).sound(SoundType.MUD);
     }
 }

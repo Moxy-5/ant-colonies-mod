@@ -279,9 +279,12 @@ public class SavannaEvents {
             com.antcolonies.savanna.colony.NewLandMounds.tick(level);
             long newLand = System.nanoTime();
             com.antcolonies.savanna.command.RaidView.tick(level);
+            long raids = System.nanoTime();
+            com.antcolonies.savanna.colony.MoundDrying.tick(level); // the mound blocks due for their next age
             com.antcolonies.debug.Perf.other("dead mounds", dead - started);
             com.antcolonies.debug.Perf.other("new-land mounds", newLand - dead);
-            com.antcolonies.debug.Perf.other("raid view", System.nanoTime() - newLand);
+            com.antcolonies.debug.Perf.other("raid view", raids - newLand);
+            com.antcolonies.debug.Perf.other("mound drying", System.nanoTime() - raids);
         }
     }
 
@@ -361,17 +364,26 @@ public class SavannaEvents {
         }
     }
 
-    /** A chunk comes into the game: its giant trees the tree book does not know are written in (review R7-15). */
+    /** A chunk comes into the game: its giant trees the tree book does not know are written in (review R7-15), its mound blocks go on drying. */
     @SubscribeEvent
     public static void onChunkLoad(net.neoforged.neoforge.event.level.ChunkEvent.Load event) {
         if (event.getLevel() instanceof ServerLevel level) {
             com.antcolonies.savanna.tree.Forest.chunkLoaded(level, event.getChunk());
+            com.antcolonies.savanna.colony.MoundDrying.chunkLoaded(level, event.getChunk());
+        }
+    }
+
+    @SubscribeEvent
+    public static void onChunkUnload(net.neoforged.neoforge.event.level.ChunkEvent.Unload event) {
+        if (event.getLevel() instanceof ServerLevel level) {
+            com.antcolonies.savanna.colony.MoundDrying.chunkUnloaded(level, event.getChunk().getPos());
         }
     }
 
     @SubscribeEvent
     public static void onServerStopped(net.neoforged.neoforge.event.server.ServerStoppedEvent event) {
         com.antcolonies.savanna.colony.NewLandMounds.forgetAll();
+        com.antcolonies.savanna.colony.MoundDrying.clear();
         com.antcolonies.savanna.tree.Forest.forgetAll();
         com.antcolonies.savanna.worldgen.RiverSites.forgetAll();
         com.antcolonies.savanna.worldgen.BigSavanna.forget();

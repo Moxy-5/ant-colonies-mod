@@ -1,142 +1,295 @@
 package com.antcolonies.savanna.colony;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
+import java.util.WeakHashMap;
+import java.util.function.Supplier;
 
-import com.antcolonies.colony.Colony;
-import com.antcolonies.block.WithheldTicks;
+import org.jetbrains.annotations.Nullable;
+
 import com.antcolonies.colony.LandReady;
+import com.antcolonies.savanna.SavannaMod;
+import com.antcolonies.savanna.block.MoundPieceBlock;
 import com.antcolonies.savanna.block.MoundSoil;
+import com.antcolonies.savanna.block.MudCastBlock;
+import com.antcolonies.savanna.block.TermiteMoundBlock;
+
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongArrayList;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.neoforged.neoforge.attachment.AttachmentType;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 /**
- * The mound's soil drying where Minecraft does not dry it (review R5-3). Mound soil sets and dries on Minecraft's
- * random ticks ({@link MoundSoil#age}), and Minecraft gives a chunk random ticks only while a player who is not a
- * spectator is within 128 blocks of it. So beside a spectator nothing the termites laid ever set (and they may only
- * build on soil that has set), and a mound left for a hundred days came back as wet as it was left. Every other clock
- * of the colony runs on game time; this makes the soil's drying do so too, with no second pace: the mound gives its
- * own cells the random ticks the game withholds, as many as the game would have given.
+ * The one clock mound soil dries by. Every finished block of a mound (soil, tunnel, spire piece, mouth, ramp, in a
+ * colony's mound or standing on its own) has a time of its own for its next step (fresh, setting, dry, old), picked once
+ * between two bounds ({@link MoundSoil#waitTicks}) and counted in game time. So a block never waits longer than the
+ * bound, wherever the players are, and never sets early. It takes no random ticks and no catching up by the colony:
+ * nothing else makes a mound block older.
  *
- * <p>Once a second while the mound holds its plan (a watcher within 128 blocks, {@link Mound#keepShapes}) and its land
- * is loaded: if the game is giving the random ticks itself, nothing; else a few of the mound's cells, picked at random,
- * get one random tick each. After a pause (the colony far from every player, its land not loaded, the game closed) the
- * whole mound is walked once, a slice a second, and every block dries by the time that passed.
+ * <p>The times are saved with the block's chunk ({@link DryingTimes}). While the chunk is not loaded nothing happens and
+ * nothing is loaded for it; when it comes back, the blocks take the steps they missed, each from when it was due.
+ *
+ * <p>When a block's wait begins and ends: a block finished, put down or given another age picks a new wait; one carved or
+ * reshaped with its age kept (soil into a tunnel, a window opened) keeps the one it has; one taken away or replaced by
+ * anything else loses it. A block with no time yet (new land, a world from before this clock) keeps its age and picks a
+ * wait when its chunk is loaded.
+ *
+ * <p>Mud crust and mud casts are not part of the mound and still dry by random ticks ({@link MoundSoil#age}).
  */
-final class MoundDrying {
-    /** The chance of a random tick for one block in one game tick: 3 blocks of a 16 x 16 x 16 section a tick, Minecraft's own pace. */
-    private static final double PER_TICK = 3.0 / 4096;
-    /** Not looked at for longer than this (ticks): the time between counts as time away, and the whole mound dries by it. */
-    private static final int PAUSE_TICKS = 100;
-    /** At most this many cells a second on the walk after a pause. */
-    private static final int WALK_PER_SECOND = 400;
+public final class MoundDrying {
+    public static final DeferredRegister<AttachmentType<?>> ATTACHMENTS = DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES,
+            SavannaMod.MODID);
+    /** On a chunk: when each of its drying mound blocks gets a step older. */
+    private static final Supplier<AttachmentType<DryingTimes>> TIMES = ATTACHMENTS.register("mound_drying",
+            () -> AttachmentType.builder(() -> new DryingTimes()).serialize(DryingTimes.CODEC).build());
 
-    private final Mound mound;
-    /** The drying's own dice (not the colony's: the colony's rolls stay what they were). */
-    private final RandomSource random;
-    /** Game time the mound's soil was last looked at. Saved. */
-    long last = Colony.NOT_SET;
-    /** The walk after a pause: the time to dry by (0: no walk), the cells, and how far it has got. Not saved. */
-    private long pause;
-    private List<BlockPos> walk = List.of();
-    private int walked;
-    /** The cells to pick from (those of {@link #cellsOf}), and the fraction of a pick carried over. */
-    private Map<BlockPos, MoundPlan.Part> cellsOf = Map.of();
-    private List<BlockPos> cells = List.of();
-    private double picks;
+    /** At most this many blocks of a world change in one tick (400 a second): a big mound back after a long time away. */
+    private static final int MOST_PER_TICK = 20;
+    /** A chunk on its way in or out is looked at again after this long (ticks). */
+    private static final int LOOK_AGAIN_TICKS = 20;
 
-    MoundDrying(Mound mound) {
-        this.mound = mound;
-        this.random = RandomSource.create(mound.colony().getId().getLeastSignificantBits() ^ 0x5011L);
-    }
+    /** Its own dice (the world's random is the game's; the colonies' are theirs). */
+    private static final RandomSource RANDOM = RandomSource.create();
+    /** The loaded chunks with drying blocks, by world. Server thread only. */
+    private static final Map<ServerLevel, Watch> WATCHES = new WeakHashMap<>();
 
-    /** Once a second, with the cells of the stage being built (none while the plan is not here: nothing happens). */
-    void tick(ServerLevel level, Map<BlockPos, MoundPlan.Part> parts) {
-        if (parts.isEmpty() || !LandReady.at(level, mound.center())) {
-            return; // (the time goes on counting: it is dried by on the next look)
-        }
-        long now = level.getGameTime();
-        long passed = last == Colony.NOT_SET ? 0 : now - last;
-        last = now;
-        if (pause > 0) {
-            walkOn(level);
-        } else if (passed > PAUSE_TICKS) {
-            pause = passed;
-            walk = new ArrayList<>(parts.keySet());
-            walked = 0;
-            walkOn(level);
-        } else if (passed > 0 && !givenByTheGame(level)) {
-            give(level, parts, passed);
+    private static final class Watch {
+        private final LongOpenHashSet chunks = new LongOpenHashSet();
+        /** No block of these chunks is due before this game time: until then a tick costs one comparison. */
+        private long next = DryingTimes.NEVER;
+
+        private void add(ChunkPos chunk, long due) {
+            chunks.add(chunk.toLong());
+            next = Math.min(next, due);
         }
     }
 
-    /** A few cells picked at random get one random tick each: as many as the game gives a mound this size in this time. */
-    private void give(ServerLevel level, Map<BlockPos, MoundPlan.Part> parts, long ticks) {
-        if (parts != cellsOf) {
-            cellsOf = parts;
-            cells = new ArrayList<>(parts.keySet());
+    private MoundDrying() {
+    }
+
+    /** Whether this is a finished block of a mound that still gets older. */
+    public static boolean dries(BlockState state) {
+        Block block = state.getBlock();
+        boolean finished = block instanceof TermiteMoundBlock ? TermiteMoundBlock.isFinished(state)
+                : block instanceof MoundPieceBlock && !(block instanceof MudCastBlock);
+        return finished && state.getValue(MoundSoil.AGE) < MoundSoil.OLDEST;
+    }
+
+    // ---- what the blocks tell it ----
+
+    /** A mound block was put here or changed ({@code Block.onPlace}). */
+    public static void placed(Level level, BlockPos pos, BlockState state) {
+        if (!(level instanceof ServerLevel server)) {
+            return;
         }
-        picks += cells.size() * ticks * PER_TICK;
-        for (; picks >= 1; picks--) {
-            for (BlockPos pos : withFooting(cells.get(random.nextInt(cells.size())))) {
-                BlockState state = soilAt(level, pos);
-                if (state != null) {
-                    state.randomTick(level, pos, random);
-                }
+        LevelChunk chunk = chunkAt(server, pos);
+        if (chunk == null) {
+            return; // (still coming in: chunkLoaded finds the block)
+        }
+        if (!dries(state)) {
+            forget(chunk, pos);
+            return;
+        }
+        long key = DryingTimes.key(pos);
+        if (chunk.getData(TIMES).age(key) != state.getValue(MoundSoil.AGE)) {
+            start(server, chunk, key, state.getValue(MoundSoil.AGE));
+        }
+    }
+
+    /** A mound block gave way to something else ({@code Block.onRemove}; also called when it only changed). */
+    public static void removed(Level level, BlockPos pos, BlockState now) {
+        if (level instanceof ServerLevel server && !dries(now)) {
+            LevelChunk chunk = chunkAt(server, pos);
+            if (chunk != null) {
+                forget(chunk, pos);
             }
         }
     }
 
-    /** The next slice of the walk after a pause: each block dries by the random ticks of the whole pause at once. */
-    private void walkOn(ServerLevel level) {
-        double ticks = pause * PER_TICK;
-        for (int n = 0; n < WALK_PER_SECOND && walked < walk.size(); n++, walked++) {
-            for (BlockPos pos : withFooting(walk.get(walked))) {
-                BlockState state = soilAt(level, pos);
-                if (state != null) {
-                    BlockState dried = MoundSoil.agedBy(state, ticks, random);
-                    if (dried != state) {
-                        level.setBlock(pos, dried, Block.UPDATE_CLIENTS);
+    // ---- chunks and ticks ----
+
+    /**
+     * A chunk comes into the game: its times are set against the blocks that really stand in it (a time with no such
+     * block is dropped, a block with no time gets one), and it is watched. Reads and writes this chunk only.
+     */
+    public static void chunkLoaded(ServerLevel level, ChunkAccess loaded) {
+        if (!(loaded instanceof LevelChunk chunk)) {
+            return;
+        }
+        Long2IntOpenHashMap found = new Long2IntOpenHashMap();
+        LevelChunkSection[] sections = chunk.getSections();
+        for (int i = 0; i < sections.length; i++) {
+            LevelChunkSection section = sections[i];
+            if (section.hasOnlyAir() || !section.maybeHas(MoundDrying::dries)) {
+                continue; // (told by the section's list of kinds: plain ground costs almost nothing)
+            }
+            int y0 = SectionPos.sectionToBlockCoord(chunk.getSectionYFromSectionIndex(i));
+            for (int y = 0; y < 16; y++) {
+                for (int z = 0; z < 16; z++) {
+                    for (int x = 0; x < 16; x++) {
+                        BlockState state = section.getBlockState(x, y, z);
+                        if (dries(state)) {
+                            found.put(DryingTimes.key(x, y0 + y, z), (int) state.getValue(MoundSoil.AGE));
+                        }
                     }
                 }
             }
         }
-        if (walked >= walk.size()) {
-            pause = 0;
-            walk = List.of();
+        if (found.isEmpty() && !chunk.hasData(TIMES)) {
+            return;
+        }
+        DryingTimes times = chunk.getData(TIMES);
+        if (times.keepOnly(found::containsKey)) {
+            chunk.setUnsaved(true);
+        }
+        long now = level.getGameTime();
+        for (long key : found.keySet().toLongArray()) {
+            int age = found.get(key);
+            // (a time further off than any wait can be: the world's clock was set back)
+            if (times.age(key) != age || times.due(key) - now > MoundSoil.mostWaitTicks(age)) {
+                start(level, chunk, key, age);
+            }
+        }
+        if (!times.isEmpty()) {
+            times.findNext();
+            WATCHES.computeIfAbsent(level, l -> new Watch()).add(chunk.getPos(), times.next());
         }
     }
 
-    /** The cell, and under a cell at the mound's foot the soil filled in down to the ground (no cells of the plan). */
-    private List<BlockPos> withFooting(BlockPos cell) {
-        if (cell.getY() != mound.center().getY()) {
-            return List.of(cell);
+    /** A chunk leaves the game: its times go with it. */
+    public static void chunkUnloaded(ServerLevel level, ChunkPos chunk) {
+        Watch watch = WATCHES.get(level);
+        if (watch != null) {
+            watch.chunks.remove(chunk.toLong());
         }
-        return List.of(cell, cell.below(), cell.below(2), cell.below(3));
     }
 
-    /** The mound soil standing here that can still dry, or null (not loaded, something else, old already, still being built). */
-    private static BlockState soilAt(ServerLevel level, BlockPos pos) {
-        if (!LandReady.at(level, pos)) {
-            return null;
+    /** The server has stopped: nothing of this world is kept for the next one opened. */
+    public static void clear() {
+        WATCHES.clear();
+    }
+
+    /** Every tick, from the level's tick: the blocks due now get older. */
+    public static void tick(ServerLevel level) {
+        Watch watch = WATCHES.get(level);
+        long now = level.getGameTime();
+        if (watch == null || now < watch.next) {
+            return;
         }
-        BlockState state = level.getBlockState(pos);
-        return Mound.isMoundBlock(state) && state.hasProperty(MoundSoil.AGE) && state.isRandomlyTicking() ? state : null;
+        watch.next = DryingTimes.NEVER;
+        long next = DryingTimes.NEVER;
+        int left = MOST_PER_TICK;
+        for (long at : watch.chunks.toLongArray()) {
+            int cx = ChunkPos.getX(at);
+            int cz = ChunkPos.getZ(at);
+            LevelChunk chunk = LandReady.chunk(level, cx, cz) ? level.getChunkSource().getChunkNow(cx, cz) : null;
+            if (chunk == null) {
+                next = Math.min(next, now + LOOK_AGAIN_TICKS); // (on its way in or out; never loaded for this)
+                continue;
+            }
+            DryingTimes times = chunk.getData(TIMES);
+            if (times.isEmpty()) {
+                watch.chunks.remove(at);
+                continue;
+            }
+            if (times.next() <= now && left > 0) {
+                LongArrayList due = times.dueBy(now, left);
+                left -= due.size();
+                for (int i = 0; i < due.size(); i++) {
+                    dry(level, chunk, times, due.getLong(i), now);
+                }
+                times.findNext();
+            }
+            next = Math.min(next, times.next()); // (some left over: still due, so on the next tick)
+        }
+        watch.next = Math.min(watch.next, next);
     }
 
-    /** Whether Minecraft itself gives the mound's chunk random ticks now (the one judge, {@link WithheldTicks#givenByTheGame}). */
-    private boolean givenByTheGame(ServerLevel level) {
-        return WithheldTicks.givenByTheGame(level, new ChunkPos(mound.center()));
+    /** One block due now takes its step (or steps, after a time away). */
+    private static void dry(ServerLevel level, LevelChunk chunk, DryingTimes times, long key, long now) {
+        BlockPos pos = DryingTimes.pos(key, chunk.getPos());
+        BlockState state = chunk.getBlockState(pos);
+        chunk.setUnsaved(true);
+        if (!dries(state)) {
+            times.remove(key);
+            return;
+        }
+        if (times.age(key) != state.getValue(MoundSoil.AGE)) {
+            start(level, chunk, key, state.getValue(MoundSoil.AGE));
+            return;
+        }
+        // The times first, then the block: the block's onPlace finds its new age waiting already and picks nothing.
+        int age = times.advance(key, now, RANDOM);
+        // Nothing beside it follows its age, so the blocks round it are not asked: that could load the chunk next door.
+        level.setBlock(pos, state.setValue(MoundSoil.AGE, age), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
     }
 
-    /** Tests only: the mound's cells get the random ticks of this many game ticks now, whoever is near. */
-    void giveForTests(ServerLevel level, Map<BlockPos, MoundPlan.Part> parts, long ticks) {
-        give(level, parts, ticks);
+    /** The block begins to wait in this age now. */
+    private static void start(ServerLevel level, LevelChunk chunk, long key, int age) {
+        long due = level.getGameTime() + MoundSoil.waitTicks(age, RANDOM);
+        chunk.getData(TIMES).put(key, age, due);
+        chunk.setUnsaved(true);
+        WATCHES.computeIfAbsent(level, l -> new Watch()).add(chunk.getPos(), due);
+    }
+
+    private static void forget(LevelChunk chunk, BlockPos pos) {
+        if (chunk.hasData(TIMES) && chunk.getData(TIMES).remove(DryingTimes.key(pos))) {
+            chunk.setUnsaved(true);
+        }
+    }
+
+    /** The chunk of this block if it is made and loaded, never loading it. */
+    @Nullable
+    private static LevelChunk chunkAt(ServerLevel level, BlockPos pos) {
+        return level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
+    }
+
+    // ---- for testing ----
+
+    /** Tests only: how long (ticks) until this block's next step, or -1 if it waits for none. */
+    public static long ticksLeftForTests(ServerLevel level, BlockPos pos) {
+        LevelChunk chunk = level.getChunkAt(pos);
+        long due = chunk.hasData(TIMES) ? chunk.getData(TIMES).due(DryingTimes.key(pos)) : DryingTimes.NEVER;
+        return due == DryingTimes.NEVER ? -1 : due - level.getGameTime();
+    }
+
+    /** Tests only: this block has waited this many ticks more; {@link #tick} finds it as after a real wait. */
+    public static void waitedForTests(ServerLevel level, BlockPos pos, long ticks) {
+        LevelChunk chunk = level.getChunkAt(pos);
+        long key = DryingTimes.key(pos);
+        DryingTimes times = chunk.getData(TIMES);
+        if (times.age(key) >= 0) {
+            times.put(key, times.age(key), times.due(key) - ticks);
+            WATCHES.computeIfAbsent(level, l -> new Watch()).add(chunk.getPos(), times.next());
+        }
+    }
+
+    /** Tests only: {@link #waitedForTests}, and the block takes the steps due by then at once. */
+    public static void passForTests(ServerLevel level, BlockPos pos, long ticks) {
+        waitedForTests(level, pos, ticks);
+        LevelChunk chunk = level.getChunkAt(pos);
+        long key = DryingTimes.key(pos);
+        DryingTimes times = chunk.getData(TIMES);
+        if (times.due(key) <= level.getGameTime()) {
+            dry(level, chunk, times, key, level.getGameTime());
+        }
+    }
+
+    /** Tests only: the block's time is lost, as for a block of new land or of a world from before this clock. */
+    public static void loseForTests(ServerLevel level, BlockPos pos) {
+        forget(level.getChunkAt(pos), pos);
     }
 }

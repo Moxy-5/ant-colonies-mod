@@ -352,6 +352,7 @@ amothwarnsaplayerthenfliesoff 0.15
 amothwithnowaytoaflowerfeedsatfruit 0.04
 amoundaskedwithnoplankeptnevergrowsitonthegamesownthread 0.27
 amoundblockisbuiltinlayersandmustsetbeforemoreisstackedonit 0.00
+amoundblockkeepsitstimewhenreshapedandlosesitwhentakenaway 0.00
 amoundhandedoverastheworldclosesisnotlost 0.00
 amoundofthegoldplainshasalogandnostandingtree 0.03
 anabandonedhivegiveswaxandstayscalm 0.58
@@ -490,6 +491,7 @@ ariverlilygoesrounditsstagesfullofnectar 0.00
 ariverlilystandsiswalkedthroughandbreakswhole 0.00
 arottenloglyingupaslopecrumblesawaywhole 0.01
 arottingtreeopensitsholeonday16andkeepsit 0.00
+asavedchunkholdsminecraftsownnumbers 0.00
 ascoutfromatalldeadmoundgetsoffthehumpontotheland 0.25
 ascoutleadsaraidcolumnalongitstrailthatstopsshortattackstheworkersandcomeshome 0.14
 ascoutoutasnumbersisshownwhenawatchercomesnear 0.04
@@ -782,6 +784,7 @@ lonegiantsstandovertheredthornveld 0.26
 lonetreesstandfarapartonthegoldplains 0.48
 malesseerivalsofftheirwater 0.41
 manyantswithpelletsandonegapdonotjam 5.54
+manymoundblocksdueatonceallset 0.05
 matabeledefendtheirnestagainstaplayer 0.21
 matabelemajorbitesthemudopenoveratermite 0.48
 matabelemajorsandminorsclimbapillarandcomedown 0.37
@@ -797,6 +800,8 @@ monitorsspawninthewaterbybanksbythemselves 0.00
 mopanegrovesstandintheredland 0.46
 mostgrowntreeshaveaplaceforahive 0.02
 mothsspawnbythemselvesatnightintheairandbydayonbark 0.00
+moundblocksdryoversavesandlandnotloaded 0.03
+moundblocksontheirowndrybytheirowntime 0.05
 moundsoilsetswhereminecraftgivesnorandomticks 0.28
 mudbywaterstayswetandmudawayfromitdriesfromtherim 0.00
 mudcastsandcrustscrumbleoncethewoodisgone 0.00

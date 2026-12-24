@@ -23,9 +23,15 @@ public final class MoundSoil {
     /** How hard the soil is at each age (dirt is 0.5, clay 0.6, stone 1.5). */
     private static final float[] HARDNESS = {0.6F, 1.0F, 1.5F, 2.5F};
     /**
-     * On each random tick the soil grows one age older with a chance of 1 in this (a block gets a random tick about
-     * once a minute at the normal tick speed): setting after about 20 minutes, dry after about 50 more, old after about
-     * 2.5 hours more.
+     * How long (game ticks) a mound block stays fresh, setting and dry before its next age: at least this, and at most
+     * {@link #WAIT_SPREAD} more, picked for each block and each step (the owner's numbers, 2026-12-22): it sets after 18,000 to
+     * 24,000 ticks, is dry 48,000 to 54,000 after that, old 144,000 to 150,000 after that. {@code MoundDrying} keeps the time.
+     */
+    private static final int[] LEAST_WAIT = {18000, 48000, 144000};
+    private static final int WAIT_SPREAD = 6000;
+    /**
+     * The thin mud that is no part of the mound (crust, casts): on each random tick it grows one age older with a chance
+     * of 1 in this (a block gets a random tick about once a minute at the normal tick speed).
      */
     private static final int[] AGE_CHANCE = {20, 45, 130};
 
@@ -41,29 +47,25 @@ public final class MoundSoil {
         return age >= 2;
     }
 
-    /** One random tick of drying for a block with the {@link #AGE} property. */
+    /** A wait (game ticks) picked for a mound block that has just got this age (0 to 2), until its next. */
+    public static int waitTicks(int age, RandomSource random) {
+        return LEAST_WAIT[age] + random.nextInt(WAIT_SPREAD + 1);
+    }
+
+    public static int leastWaitTicks(int age) {
+        return LEAST_WAIT[age];
+    }
+
+    public static int mostWaitTicks(int age) {
+        return LEAST_WAIT[age] + WAIT_SPREAD;
+    }
+
+    /** One random tick of drying for mud crust or a mud cast. Never for a mound block: that has its own time ({@code MoundDrying}). */
     public static void age(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         int age = state.getValue(AGE);
         if (age < OLDEST && random.nextInt(AGE_CHANCE[age]) == 0) {
             level.setBlock(pos, state.setValue(AGE, age + 1), Block.UPDATE_CLIENTS);
         }
-    }
-
-    /**
-     * The soil after this many random ticks at once (a mound not looked at for a while, {@code MoundDrying}): each step
-     * older takes as many random ticks as {@link #age} would have taken, picked by the same chance.
-     */
-    public static BlockState agedBy(BlockState state, double randomTicks, RandomSource random) {
-        int age = state.getValue(AGE);
-        while (age < OLDEST) {
-            double step = Math.max(1, Math.ceil(Math.log(1 - random.nextDouble()) / Math.log(1 - 1.0 / AGE_CHANCE[age])));
-            if (step > randomTicks) {
-                break;
-            }
-            randomTicks -= step;
-            age++;
-        }
-        return age == state.getValue(AGE) ? state : state.setValue(AGE, age);
     }
 
     /** Breaking speed worked out as for dirt or stone (by age), with the given hardness. */

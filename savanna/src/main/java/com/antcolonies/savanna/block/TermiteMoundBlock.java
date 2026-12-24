@@ -1,12 +1,11 @@
 package com.antcolonies.savanna.block;
 
 import com.antcolonies.block.PlugBlock;
+import com.antcolonies.savanna.colony.MoundDrying;
 import org.jetbrains.annotations.Nullable;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -195,14 +194,17 @@ public class TermiteMoundBlock extends Block implements PlugBlock {
 
     // --- Drying and hardening ---
 
+    // Each finished block has its own time for its next age (MoundDrying); random ticks do nothing to it.
     @Override
-    protected boolean isRandomlyTicking(BlockState state) {
-        return isFinished(state) && state.getValue(AGE) < OLDEST;
+    protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
+        super.onPlace(state, level, pos, oldState, movedByPiston);
+        MoundDrying.placed(level, pos, state);
     }
 
     @Override
-    protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-        MoundSoil.age(state, level, pos, random);
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        MoundDrying.removed(level, pos, newState);
+        super.onRemove(state, level, pos, newState, movedByPiston);
     }
 
     /** How hard the block is to break now. */
