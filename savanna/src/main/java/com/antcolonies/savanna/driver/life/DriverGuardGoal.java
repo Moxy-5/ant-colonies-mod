@@ -38,6 +38,8 @@ public class DriverGuardGoal extends Goal {
     private static final double NEAREST = 1.4, FARTHEST = 2.3, BEST = 2.0;
     /** No two stand nearer to each other than this (blocks). */
     private static final double APART = 1.2;
+    /** The queen may be so far from her waiting place when a watch begins, and (she is shuffled about, and walks back) while it lasts. */
+    private static final double SETTLED = 1.6, STIRRED = 2.5;
     /** She stands so long (ticks, from and to), then stretches her legs and takes a place anew. My picks, as all numbers here. */
     private static final int FROM = 1200, TO = 3600;
     /** Her walk may take so long, after no way she asks again so much later, and so often she looks whether she is needed (ticks). */
@@ -59,13 +61,13 @@ public class DriverGuardGoal extends Goal {
         setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
     }
 
-    /** The nest she waits for, or null: the queen does not stand and wait at her place, or her room is ready. */
+    /** The nest she waits for, or null: the queen does not wait at her place, or her room is ready. */
     @Nullable
-    private DriverHome waitsFor(ServerLevel level) {
+    private DriverHome waitsFor(ServerLevel level, double within) {
         Colony colony = ant.getColony();
         DriverHome home = colony == null ? null : DriverHome.of(colony).orElse(null);
         return home != null && home.plan() != null && !home.roomReady() && colony.getQueen(level) instanceof DriverAntQueenEntity queen && queen.isAlive()
-                && queen.getNavigator().isDone() && queen.blockPosition().distManhattan(home.plan().waitPlace()) <= 1 ? home : null;
+                && queen.position().distanceTo(Vec3.atBottomCenterOf(home.plan().waitPlace())) < within ? home : null;
     }
 
     /** There is soil to dig or carry, and every smaller ant is at it already: then a soldier helps too. */
@@ -80,12 +82,12 @@ public class DriverGuardGoal extends Goal {
                 || ant.hasFullMandibles() || !(ant.level() instanceof ServerLevel level) || level.getGameTime() < nextTry) {
             return false;
         }
-        DriverHome home = waitsFor(level);
-        if (home == null || home.isWorking(ant.getUUID())) {
+        DriverHome home = waitsFor(level, SETTLED);
+        if (home == null || home.isWorking(ant.getUUID()) || !(ant.getColony().getQueen(level) instanceof DriverAntQueenEntity queen) || !queen.getNavigator().isDone()) {
             return false;
         }
         nextTry = level.getGameTime() + RETRY;
-        return !isNeeded(level, home) && takePost(level, home.plan());
+        return !isNeeded(level, home) && takePost(level, home.plan(), queen.position());
     }
 
     /** The other soldiers of hers who stand on guard, or are on their way to it. */
@@ -101,7 +103,7 @@ public class DriverGuardGoal extends Goal {
     }
 
     /** The free place that leaves the least of the queen's surroundings unwatched and that she can walk to. She sets off. */
-    private boolean takePost(ServerLevel level, DriverPlan plan) {
+    private boolean takePost(ServerLevel level, DriverPlan plan, Vec3 queen) {
         BlockPos middle = plan.waitPlace();
         List<DriverGuardGoal> others = others(level);
         Set<Long> free = keptFree(level, plan);
@@ -116,7 +118,7 @@ public class DriverGuardGoal extends Goal {
                     continue;
                 }
                 BlockPos cell = DriverHunt.groundAt(level, at);
-                if (cell == null || Math.abs(cell.getY() - middle.getY()) > 1 || others.stream().anyMatch(o -> o.post != null && Math.sqrt(o.post.distSqr(cell)) < APART)) {
+                if (cell == null || Math.abs(cell.getY() - middle.getY()) > 1 || Vec3.atBottomCenterOf(cell).distanceTo(queen) < APART || others.stream().anyMatch(o -> o.post != null && Math.sqrt(o.post.distSqr(cell)) < APART)) {
                     continue;
                 }
                 double gap = 180.0;
@@ -131,9 +133,9 @@ public class DriverGuardGoal extends Goal {
             if (spot.cell.equals(ant.blockPosition()) || ant.getNavigator().moveTo(spot.cell, 1.0)) {
                 post = spot.cell;
                 clip = CLIPS[0];
-                long least = Long.MAX_VALUE;
-                for (String one : CLIPS) {
-                    long same = others.stream().filter(o -> o.clip.equals(one)).count();
+                double least = Double.MAX_VALUE;
+                for (String one : CLIPS) {      // (the one played the least, and the farthest away)
+                    double same = others.stream().filter(o -> o.post != null && o.clip.equals(one)).mapToDouble(o -> 1.0 / Math.sqrt(o.post.distSqr(spot.cell))).sum();
                     if (same < least) {
                         least = same;
                         clip = one;
@@ -145,7 +147,8 @@ public class DriverGuardGoal extends Goal {
         return false;
     }
 
-    /** The block columns nobody may stand in: the queen's way to the hole, the slope, its mouth and the ground right round it, and the carriers' way out. */
+    /** The block columns nobody may stand in: the queen's way to the hole, the slopes, the mouth and the ground right round it, and the
+     *  carriers' ways: straight out, and beside the mouth toward the tree, where the first soil is let go. */
     private static Set<Long> keptFree(ServerLevel level, DriverPlan plan) {
         Set<Long> free = new HashSet<>();
         for (int hole = DriverPlan.LEFT; hole <= DriverPlan.RIGHT; hole++) {
@@ -154,11 +157,13 @@ public class DriverGuardGoal extends Goal {
             }
         }
         BlockPos mouth = plan.mouth(plan.firstHole());
-        for (int n = 0; n <= 3; n++) {
-            free.add(column(mouth.relative(plan.outward(plan.firstHole()), n)));
-        }
-        for (Direction side : Direction.Plane.HORIZONTAL) {
-            free.add(column(mouth.relative(side)));
+        Direction out = plan.outward(plan.firstHole());
+        for (int n = -3; n <= 3; n++) {
+            for (int side = -3; side <= 3; side++) {
+                if (n <= 0 || side == 0 || n == 1 && Math.abs(side) == 1) {
+                    free.add(column(mouth.relative(out, n).relative(plan.front(), side)));
+                }
+            }
         }
         Route way = AntPathFinder.find(new LevelCellMap(level), plan.waitPlace(), mouth, 1500);
         if (way != null) {
@@ -195,7 +200,7 @@ public class DriverGuardGoal extends Goal {
         if (over || ticks >= stays || ant.hurtTime > 0 || ant.isActing() && !ant.acts().equals(clip) || !(ant.level() instanceof ServerLevel level)) {
             return false;
         }
-        DriverHome home = waitsFor(level);
+        DriverHome home = waitsFor(level, STIRRED);
         return home != null && (ticks % LOOKS > 1 || !isNeeded(level, home));
     }
 

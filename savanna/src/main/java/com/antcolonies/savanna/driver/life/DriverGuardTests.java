@@ -2,7 +2,9 @@ package com.antcolonies.savanna.driver.life;
 
 import static com.antcolonies.gametest.TestScenes.SURFACE;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import com.antcolonies.colony.Colony;
 import com.antcolonies.colony.ColonyManager;
@@ -31,12 +33,15 @@ public class DriverGuardTests {
 
     /**
      * Twenty arrive with at least three soldiers. While the room is not dug at least two stand on guard at once, away from each
-     * other, their backs to the queen; struck, one leaves her watch at once; and past them the queen walks in as soon as her room is ready.
+     * other, their backs to the queen; they stay when she
+     * is pushed a block aside and walks back; struck, one leaves her watch at once; and past them the queen walks in as soon as her room is ready.
      */
     @GameTest(template = "arena", timeoutTicks = 6000, skyAccess = true)
     public static void soldiersGuardTheWaitingQueenAndSheStillGetsIn(GameTestHelper helper) {
         helper.getLevel().getServer().tickRateManager().setTickRate(2000.0F);
         Colony[] colony = new Colony[1];
+        Map<DriverAntEntity, String> stood = new HashMap<>();
+        DriverAntEntity[] struck = new DriverAntEntity[1];
         helper.startSequence().thenIdle(20).thenExecute(() -> {
             TestScenes.shapeGround(helper, 40, (x, z) -> 0);
             // (she waits where she does in the game: two blocks before her first hole, one to the side of the carriers' way)
@@ -58,12 +63,20 @@ public class DriverGuardTests {
                 helper.assertTrue(guards.stream().allMatch(other -> other == guard || other.distanceTo(guard) > 0.6F && !other.acts().equals(guard.acts())), "two guards stand together, or move alike");
             }
         }).thenExecute(() -> {
+            guards(helper, colony[0]).forEach(guard -> stood.put(guard, guard.acts()));
+            DriverPlan plan = home(colony[0]).plan();
+            var queen = colony[0].getQueen(helper.getLevel());
+            Vec3 aside = queen.position().add(Vec3.atLowerCornerOf(plan.front().getNormal()));
+            queen.setPos(aside.x, aside.y, aside.z);
+        }).thenIdle(300).thenExecute(() -> {
             helper.assertTrue(!home(colony[0]).roomReady(), "the room is ready already");
-            DriverAntEntity struck = guards(helper, colony[0]).get(0);
-            struck.hurt(helper.getLevel().damageSources().generic(), 0.5F);
-            helper.assertTrue(struck.acts().startsWith("flinch"), "a struck guard plays " + struck.acts());
+            // (longer than any of the clips, shorter than any watch; one of them may be near the end of hers)
+            struck[0] = stood.keySet().stream().filter(guard -> guard.acts().equals(stood.get(guard))).findFirst().orElse(null);
+            helper.assertTrue(struck[0] != null, "nobody kept her watch when the queen stirred");
+            struck[0].hurt(helper.getLevel().damageSources().generic(), 0.5F);
+            helper.assertTrue(struck[0].acts().startsWith("flinch"), "a struck guard plays " + struck[0].acts());
         }).thenIdle(4).thenExecute(() -> {
-            helper.assertTrue(guards(helper, colony[0]).size() < soldiers(helper, colony[0]).size(), "a struck soldier still stands on guard");
+            helper.assertTrue(!struck[0].acts().startsWith("guard"), "a struck soldier still stands on guard");
             home(colony[0]).cutNow(helper.getLevel(), 20);
         }).thenIdle(4).thenExecute(() -> helper.assertTrue(guards(helper, colony[0]).isEmpty(), "the room is ready and they still stand on guard"))
                 .thenWaitUntil(() -> helper.assertTrue(colony[0].getQueen(helper.getLevel()) instanceof DriverAntQueenEntity queen && DriverQueenGoal.liesAt(queen, home(colony[0]).plan()),

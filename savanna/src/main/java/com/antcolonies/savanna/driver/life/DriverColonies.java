@@ -61,7 +61,7 @@ public final class DriverColonies {
         RandomSource random = colony.random();
         List<BlockPos> way = inside ? List.of() : way(level, plan, BlockPos.containing(at));
         // (they walk beside her: onMarch puts the queen near the end of the column)
-        int soldiers = inside ? 0 : Math.max(SOLDIERS_LEAST, Math.round((float) real / SOLDIERS_ONE_IN)), firstSoldier = real / 10;
+        int soldiers = inside ? 0 : Math.min(real / 2, Math.max(SOLDIERS_LEAST, Math.round((float) real / SOLDIERS_ONE_IN))), firstSoldier = real / 10;
         for (int i = 0; i < workers; i++) {
             long grownUpAt = now - colony.profile().worker().nurseUntilTicks() - oldest * i / Math.max(1, workers);
             DriverAntEntity ant = i < real ? body(random, inside, i >= firstSoldier && i < firstSoldier + soldiers).create(level) : null;

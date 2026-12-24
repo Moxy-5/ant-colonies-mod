@@ -12,6 +12,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import driver_ants_nest_films as nf  # noqa: E402
 
 B, Actor, Way = nf.B, nf.Actor, nf.Way
+# (the light of the drawing tool falls on the middle of the stage only: here it has to reach all round the ring)
+PAGE = nf.da.cf.PAGE
+nf.da.cf.PAGE = PAGE.replace('s.left=-90;s.right=90;s.top=90;s.bottom=-90;', 's.left=-200;s.right=200;s.top=200;s.bottom=-200;').replace('mapSize.set(2048,2048)', 'mapSize.set(4096,4096)')
 # her clip, where she stands (blocks from the queen's middle), how far off straight outward she looks, and where in her loop she is
 GUARDS = (('guard', (1.75, -.95), 8, 3.0), ('guard_b', (-1.95, -.35), -12, 7.4), ('guard_c', (.55, 1.95), 10, 1.0))
 
@@ -24,17 +27,23 @@ def scene():
     for n, (clip, (x, z), off, at) in enumerate(GUARDS):
         yaw = math.degrees(math.atan2(-x, -z)) + off
         guards.append(Actor('soldier', [(0, clip, (x * B, nf.at_queen(z)), yaw)], label=f'g{n}', shift=at))
-    # some of the others, on their way between the hole and the heap, past the ring
-    busy = [Actor('medium', [(0, Way('medium', [(-210, -96), (-150, 40), (-138, 130), (-90, 230)]), 'carry')], label='b0'),
-            Actor('small', [(0, Way('small', [(-60, 210), (-122, 120), (-140, 20), (-220, -130)]))], label='b1')]
+    # two of the others: one comes out of the hole with a load of soil, one goes back to it
+    busy = [Actor('medium', [(0, Way('medium', [(-150, 39), (-122, 42), (-108, 75), (-112, 140), (-90, 230)]), 'carry')], label='b0'),
+            Actor('small', [(0, Way('small', [(-60, 210), (-88, 130), (-100, 70), (-125, 39), (-190, 39)]))], label='b1')]
     return [q, *court, *guards, *busy]
 
 
 def part(title, seconds, d, at, near, size=(1120, 560), fov=17):
-    return lambda: nf.Part(title, seconds, [nf.eye(d, at, near, fov)], scene(), slow=None, size=size)
+    def make():
+        import driver_ants_waiting_place as wp      # (it draws this scene too)
+        actors = scene()
+        carrier = next(a for a in actors if a.a.label == 'b0')
+        soil = nf.ride(carrier, nf.dc.FIT['medium'][0], None, label='soil')
+        return nf.Part(title, seconds, [nf.eye(d, at, near, fov)], actors, [*wp.setting(), soil], slow=None, size=size)
+    return make
 
 
-SHOTS = {'ring': part('the soldiers guard their queen while the others dig', 12.0, (36, 58, -60), (14, 0, nf.at_queen(-.35)), 2.7, fov=44),
+SHOTS = {'ring': part('the soldiers guard their queen while the others dig', 12.0, (36, 58, -60), (4, 0, nf.at_queen(-.1)), 2.75, fov=47),
          'near': part('one of them, close by', 10.8, (62, 24, 30), (GUARDS[0][1][0] * B, 3, nf.at_queen(GUARDS[0][1][1])), 1.35)}
 nf.PARTS.update(SHOTS)
 
