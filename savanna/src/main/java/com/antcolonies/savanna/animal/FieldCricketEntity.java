@@ -2,6 +2,7 @@ package com.antcolonies.savanna.animal;
 
 import com.antcolonies.colony.LandReady;
 import java.util.EnumSet;
+import java.util.List;
 
 import javax.annotation.Nullable;
 
@@ -82,6 +83,10 @@ public class FieldCricketEntity extends PreyInsect implements SingingInsect {
     /** Killed by driver ants: it lies as their prey. */
     private static final EntityDataAccessor<Boolean> DATA_CAUGHT = SynchedEntityData.defineId(FieldCricketEntity.class, EntityDataSerializers.BOOLEAN);
 
+    /** Which ants have it by which leg, left front, right front, and so to the right hind one (their numbers in the game, 0: nobody). */
+    private static final List<EntityDataAccessor<Integer>> DATA_PULLED_BY = java.util.stream.IntStream.range(0, 6)
+            .mapToObj(leg -> SynchedEntityData.defineId(FieldCricketEntity.class, EntityDataSerializers.INT)).toList();
+
     private final Wariness wary = new Wariness();
     /** One of those kept round a player ({@link InsectStock}): never saved with the world. */
     private boolean stocked;
@@ -101,7 +106,11 @@ public class FieldCricketEntity extends PreyInsect implements SingingInsect {
     private boolean footDirty, feelerDirty, otherSide;
     private int lastFull;
     /** Driver ants have it by the legs till then (its ticks; they say so anew every tick). */
-    private int grippedUntil;
+    private int grippedUntil, pulledUntil;
+    /** How long it has struggled in their jaws (ticks, both sides). */
+    private int struggles;
+    /** Drawing only: how its held legs are drawn now ({@code client/HeldLegs}). */
+    public final PulledLegs pulledLegs = new PulledLegs();
 
     public FieldCricketEntity(EntityType<? extends FieldCricketEntity> type, Level level) {
         super(type, level);
@@ -118,6 +127,7 @@ public class FieldCricketEntity extends PreyInsect implements SingingInsect {
         super.defineSynchedData(builder);
         builder.define(DATA_COAT, (byte) 0);
         builder.define(DATA_CAUGHT, false);
+        DATA_PULLED_BY.forEach(leg -> builder.define(leg, 0));
     }
 
     // --- its looks ----------------------------------------------------------------------------------------------------
@@ -399,8 +409,27 @@ public class FieldCricketEntity extends PreyInsect implements SingingInsect {
     /** Their dead cricket lies this long before it goes (ticks; my pick: till they cut it up, step 3 of their plan). */
     private static final int CAUGHT_LIES = 1200;
 
-    /** Said every tick while they have it by the legs: it can only struggle. Nobody has to set it free. */
-    public void grip() {
+    /** Said every tick, also when it is dead: who has it by which leg (null: nobody). Nobody has to take it back. */
+    public void pulledBy(net.minecraft.world.entity.LivingEntity[] ants) {
+        pulledUntil = tickCount + 3;
+        for (int leg = 0; leg < ants.length; leg++) {
+            entityData.set(DATA_PULLED_BY.get(leg), ants[leg] == null ? 0 : ants[leg].getId());
+        }
+    }
+
+    /** Whose jaws have that leg (her number in the game, 0: nobody's). */
+    public int pulledBy(int leg) {
+        return entityData.get(DATA_PULLED_BY.get(leg));
+    }
+
+    /** In their jaws it tires: it struggles slower and slower. */
+    @Override
+    public double loopRate() {
+        return super.loopRate() * (doing() == STRUGGLE ? Math.max(0.45, 1.0 - struggles / 360.0) : 1.0);
+    }
+
+    /** Said every tick while they bite at it or have it by the legs: it stands, or it can only struggle. Nobody has to set it free. */
+    public void grip(boolean struggle) {
         hopTo = null;                                    // (every tick: a player's blow sends it off, and it cannot go)
         hopsLeft = 0;
         slipTo = null;
@@ -410,7 +439,7 @@ public class FieldCricketEntity extends PreyInsect implements SingingInsect {
         }
         grippedUntil = tickCount + 3;
         setDeltaMovement(0.0, getDeltaMovement().y, 0.0);
-        if (doing() != STRUGGLE) {
+        if (struggle && doing() != STRUGGLE) {
             setDoing(STRUGGLE);
         }
     }
@@ -427,10 +456,12 @@ public class FieldCricketEntity extends PreyInsect implements SingingInsect {
         flee(from);
     }
 
-    /** They have it: dead, and it stays lying. */
+    /** They have it: it dies where they hold it, and stays lying. (Never by a blow: a blow knocks its victim up and away.) */
     public void caughtBy(net.minecraft.world.entity.LivingEntity ant) {
         entityData.set(DATA_CAUGHT, true);
-        hurt(damageSources().mobAttack(ant), 100.0F);
+        setDeltaMovement(Vec3.ZERO);
+        setHealth(0.0F);
+        die(damageSources().mobAttack(ant));
     }
 
     @Override
@@ -601,8 +632,12 @@ public class FieldCricketEntity extends PreyInsect implements SingingInsect {
     @Override
     public void tick() {
         super.tick();
+        struggles = doing() == STRUGGLE ? struggles + 1 : 0;
         if (level().isClientSide) {
             return;
+        }
+        if (tickCount == pulledUntil) {
+            DATA_PULLED_BY.forEach(leg -> entityData.set(leg, 0));
         }
         if (fullUntil != lastFull) {
             lastFull = fullUntil;

@@ -11,10 +11,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
+import java.util.stream.IntStream;
 
 /** Driver ants catch a cricket (docs/plans/driver-ants-behaviour.md, step 2). */
 @GameTestHolder(SavannaMod.MODID)
@@ -49,7 +51,9 @@ public class CricketCatchTests {
         BlockPos home = helper.absolutePos(HOME);
         List<DriverAntEntity> ants = PlainAnts.make(helper.getLevel(), home, 14);
         FieldCricketEntity[] cricket = {null};
-        int[] most = {0}, deadAt = {0}, foundAt = {0};
+        int[] most = {0}, deadAt = {0}, foundAt = {0}, letGoAt = {0};
+        Vec3[] diedAt = {null};
+        double[] moved = {0.0};
         boolean[] cameHome = {false};
         helper.onEachTick(() -> {
             if (cricket[0] == null) {
@@ -62,6 +66,13 @@ public class CricketCatchTests {
             most[0] = Math.max(most[0], Catch.holdersForTests(cricket[0]));
             if (deadAt[0] == 0 && cricket[0].isDeadOrDying()) {
                 deadAt[0] = (int) helper.getTick();
+                diedAt[0] = cricket[0].position();
+            }
+            if (diedAt[0] != null && !cricket[0].isRemoved()) {
+                moved[0] = Math.max(moved[0], cricket[0].position().distanceTo(diedAt[0]));
+                if (letGoAt[0] == 0 && IntStream.range(0, 6).allMatch(leg -> cricket[0].pulledBy(leg) == 0)) {
+                    letGoAt[0] = (int) helper.getTick();
+                }
             }
             cameHome[0] |= deadAt[0] > 0 && helper.getTick() > deadAt[0] + 100 && ants.stream().anyMatch(ant -> ant.blockPosition().closerThan(home, 1.5) && ant.getNavigator().isDone());
         });
@@ -69,9 +80,11 @@ public class CricketCatchTests {
             helper.assertTrue(cricket[0] != null, "no trail yet");
             helper.assertTrue(deadAt[0] > 0, "the cricket lives; at most " + most[0] + " held it, it tore loose " + Catch.tearsForTests(cricket[0]) + " times");
             helper.assertTrue(most[0] >= 2, "only " + most[0] + " held it");
+            helper.assertTrue(moved[0] < 0.02, "dying it jumped " + moved[0] + " blocks");
+            helper.assertTrue(letGoAt[0] > deadAt[0] + 10, "they do not hold it as it dies: let go at " + letGoAt[0] + ", dead at " + deadAt[0]);
             helper.assertTrue(helper.getTick() > deadAt[0] + 100 && ants.stream().noneMatch(CricketCatchTests::busyWithIt), "some still hang on to it");
             helper.assertTrue(cameHome[0], "nobody walks home again");
-            SavannaMod.LOGGER.info("[catch] found at {}, dead at {}, held by {}", foundAt[0], deadAt[0], most[0]);
+            SavannaMod.LOGGER.info("[catch] found at {}, dead at {}, held by {}, all let go at {}", foundAt[0], deadAt[0], most[0], letGoAt[0]);
         });
     }
 

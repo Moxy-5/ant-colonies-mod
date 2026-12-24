@@ -931,8 +931,9 @@ def build_cricket_clips(raw_bones):
         left, right = shove(0.08), shove(0.58)
         both, side = left + right, left - right
         p = rig.empty_pose()
-        p["body"]["position"] = [round(0.35 * side, 3), round(0.55 * both, 3), round(-0.5 * both, 3)]
-        p["body"]["rotation"] = [round(-3.0 * both, 3), round(7.0 * side, 3), round(6.0 * side, 3)]
+        # (its held feet stay in the ants' jaws, client/HeldLegs: the more it heaves, the more its legs are seen to pull and give)
+        p["body"]["position"] = [round(0.7 * side, 3), round(1.0 * both, 3), round(-1.3 * both, 3)]
+        p["body"]["rotation"] = [round(-5.0 * both, 3), round(9.0 * side, 3), round(8.0 * side, 3)]
         p["head"]["rotation"] = [round(-6.0 * both, 3), round(-9.0 * side, 3), 0.0]
         p["abdomen_1"]["rotation"] = [round(3.0 * both, 3), round(-7.0 * side, 3), 0.0]
         p["abdomen_2"]["rotation"] = [round(3.0 * both, 3), round(-9.0 * side, 3), 0.0]

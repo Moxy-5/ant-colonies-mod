@@ -55,7 +55,16 @@ Later, a piece of its own: moving house. Beside this: soldiers round the waiting
 - `driver/hunt/Catch`: one cricket being caught. Six legs, six places; at most eight come. A small ant weighs 1, a medium 2, a soldier 4:
   under 5 it tears loose and hops off, later each time as it tires; from 5 on it can only struggle, and after 10 seconds it is dead.
   An ant thrown off four times has had enough for a while. Nothing of it is saved: after a load they find it anew.
-- `FieldCricketEntity`: `grip()` is said anew every tick, so nobody has to set it free. Clip `struggle` (1.2 s, loop). Its body lies 60 seconds.
+- `FieldCricketEntity`: `grip()` and `pulledBy()` are said anew every tick, so nobody has to set it free. Clip `struggle` (1.2 s, loop), slower
+  the longer they have it. Its body lies 60 seconds.
+- **The legs are pulled** (after the user's first look: "quick, no stretching"): she takes the foot, and once her jaws are shut she backs off
+  for 0.7 seconds till the leg is straight. The cricket knows which ant has which leg, and `client/HeldLegs` draws every held foot in that
+  ant's own jaws, whatever its clip does (a soldier's jaws are three times as high up as a small one's, so no fixed clip can meet them all).
+  Where the jaws are in her clips is a table: after a change of `bite`, `clamp_hold` or `let_go` run `python tools/driver_ant_jaws.py`.
+- **It dies in their jaws:** `caughtBy` never uses a blow, since Minecraft throws whoever is struck up and back (the jump the user saw).
+  They hang on 1 to 3.5 seconds more, each for herself, and a leg goes slack when its ant opens her jaws.
+- Soldiers join the trail as the others do: with 20 of each size half were 3.5 blocks out after 21 seconds (small), 15 (medium) and
+  20 (soldiers), measured once. They are only 1 in 10, so few are seen early.
 - **The cricket's clips file is not only its script's:** `tools/field_cricket_anims.py` drops the three `duet_taken` clips (they come from
   `tools/spider_cricket_duet.py`). After running it, put only the changed clip into the committed file.
 - **For step 3, Neon's bodies in pieces** (in `C:\Ant Mod\neon-studio`, not committed there on 23 December 2026): `remains_field_cricket`,

@@ -97,6 +97,11 @@ public class AntAnimationController<T extends AbstractAntEntity> extends Animati
         });
     }
 
+    /** How far into its clip it is drawn now (ticks of the clip as made). */
+    public double clipTicks() {
+        return clock;
+    }
+
     /**
      * This frame: keep the clip's stride in step with the insect moving this fast (blocks a tick), so the feet stay put
      * on the ground; a clip without a stride note plays at {@code rateWithoutStride} instead.

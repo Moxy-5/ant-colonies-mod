@@ -2,6 +2,7 @@ package com.antcolonies.savanna.driver.hunt;
 
 import com.antcolonies.savanna.animal.FieldCricketEntity;
 import com.antcolonies.savanna.entity.DriverAntEntity;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
@@ -26,17 +27,22 @@ public final class Catch {
     /** So much weight holds it down (a small one is 1, a medium 2, a soldier 4); with less it tears loose. */
     static final int HOLDS = 5;
     /** With too few on it, it tears loose after so long, and after so much longer each time, as it tires (ticks). */
-    private static final int TEARS_AFTER = 20, TIRES = 15;
+    private static final int TEARS_AFTER = 30, TIRES = 15;
     /** Held down, it is dead after so long (ticks). */
     private static final int DIES_AFTER = 200;
-    /** Its legs, front to hind, where they are taken: ahead of its middle and out to the side (blocks), and which way she stands from there (degrees from its nose). */
-    private static final double[][] LEGS = {{0.064, 0.030, 30.0}, {0.029, 0.030, 90.0}, {-0.032, 0.030, 150.0}};
+    /**
+     * Its legs, front to hind: where the foot is taken as it stands, and where it is when she has pulled the leg straight (each ahead of its
+     * middle and out to the side, blocks), and which way she stands from there (degrees from its nose). From the model's own legs, a
+     * little short of their whole reach (tools/field_cricket_models.py).
+     */
+    private static final double[][] LEGS = {{0.100, 0.055, 0.113, 0.055, 30.0}, {0.026, 0.066, 0.031, 0.085, 90.0}, {-0.112, 0.065, -0.140, 0.114, 150.0}};
 
     private static final List<Catch> ALL = new ArrayList<>();
 
     final FieldCricketEntity cricket;
     private final DriverAntEntity[] at = new DriverAntEntity[2 * LEGS.length];
-    private final boolean[] holds = new boolean[at.length];
+    /** Whether she bites at it or has it, and whether her jaws have closed on it. */
+    private final boolean[] holds = new boolean[at.length], closed = new boolean[at.length];
     private final Set<DriverAntEntity> comers = new HashSet<>();
     private Vec3 smell;
     private long smellAt, ticked;
@@ -88,6 +94,11 @@ public final class Catch {
         return !fair(cricket) || level.getGameTime() - smellAt > SMELL_LASTS || level.getServer() == null || !level.getServer().isRunning();
     }
 
+    /** It died in their jaws and lies there. */
+    boolean caught() {
+        return cricket.isDeadOrDying() && cricket.liesCaught() && !cricket.isRemoved();
+    }
+
     Vec3 smell() {
         return smell;
     }
@@ -110,10 +121,15 @@ public final class Catch {
         comers.remove(ant);
         for (int i = 0; i < at.length; i++) {
             if (at[i] == ant) {
-                at[i] = null;
-                holds[i] = false;
+                free(i);
             }
         }
+    }
+
+    private void free(int leg) {
+        at[leg] = null;
+        holds[leg] = false;
+        closed[leg] = false;
     }
 
     /** The free leg nearest to her with room for her there, now hers; -1: none. */
@@ -124,7 +140,7 @@ public final class Catch {
             if (at[i] != null && at[i].isAlive() && !at[i].isRemoved()) {
                 continue;
             }
-            Vec3 stand = stand(i, ant);
+            Vec3 stand = stand(i, ant, 0.0);
             double far = stand.distanceToSqr(ant.position());
             if (far < least && ant.level().noCollision(ant, ant.getBoundingBox().move(stand.x - ant.getX(), 0.02, stand.z - ant.getZ()))) {
                 least = far;
@@ -132,8 +148,8 @@ public final class Catch {
             }
         }
         if (best >= 0) {
+            free(best);
             at[best] = ant;
-            holds[best] = false;
         }
         return best;
     }
@@ -142,15 +158,21 @@ public final class Catch {
         return leg >= 0 && at[leg] == ant;
     }
 
-    /** She has it by that leg from now on. */
-    void hold(int leg) {
+    /** She bites at that leg from now on, and it stands still for it. */
+    void bite(int leg) {
         holds[leg] = true;
     }
 
-    /** Where that leg is taken. */
-    Vec3 leg(int leg) {
+    /** Her jaws have closed on it. */
+    void close(int leg) {
+        closed[leg] = true;
+    }
+
+    /** Where that foot is, pulled out so far (0: as it stands, 1: the leg straight). */
+    Vec3 leg(int leg, double pulled) {
         double size = cricket.getScale();
-        return from(cricket.position(), 0.0, LEGS[leg / 2][0] * size, side(leg) * LEGS[leg / 2][1] * size);
+        double[] of = LEGS[leg / 2];
+        return from(cricket.position(), 0.0, Mth.lerp(pulled, of[0], of[2]) * size, side(leg) * Mth.lerp(pulled, of[1], of[3]) * size);
     }
 
     /** From an ant's middle to where her jaws close as she hangs on ({@code clamp_hold}: she leans back), in her own lengths. */
@@ -162,9 +184,9 @@ public final class Catch {
         };
     }
 
-    /** Where she stands with that leg in her jaws. */
-    Vec3 stand(int leg, DriverAntEntity ant) {
-        return from(leg(leg), side(leg) * LEGS[leg / 2][2], jaws(ant) * ant.bodyLength(), 0.0);
+    /** Where she stands with that foot in her jaws, pulled out so far. */
+    Vec3 stand(int leg, DriverAntEntity ant, double pulled) {
+        return from(leg(leg, pulled), side(leg) * LEGS[leg / 2][4], jaws(ant) * ant.bodyLength(), 0.0);
     }
 
     private static int side(int leg) {
@@ -180,18 +202,24 @@ public final class Catch {
     /** Once a tick, whoever of them asks first. */
     void tick() {
         long now = cricket.level().getGameTime();
-        if (now == ticked || over()) {
+        if (now == ticked || over() && !caught()) {
             return;
         }
         ticked = now;
         int weight = 0;
         Vec3 middle = Vec3.ZERO;
-        int hold = 0;
+        int hold = 0, have = 0;
         DriverAntEntity one = null;
+        DriverAntEntity[] pull = new DriverAntEntity[at.length];
         for (int i = 0; i < at.length; i++) {
             if (holds[i] && at[i].isAlive() && !at[i].isRemoved()) {
-                one = at[i];
                 hold++;
+                if (!closed[i]) {
+                    continue;
+                }
+                one = at[i];
+                pull[i] = one;
+                have++;
                 middle = middle.add(one.position());
                 weight += switch (one.build()) {
                     case SMALL -> 1;
@@ -203,9 +231,16 @@ public final class Catch {
         if (hold == 0) {
             return;
         }
+        cricket.pulledBy(pull);
+        if (caught()) {
+            return;
+        }
+        cricket.grip(have > 0);
+        if (have == 0) {
+            return;
+        }
         smell = cricket.position();
         smellAt = now;
-        cricket.grip();
         if (weight >= HOLDS) {
             looseFor = 0;
             if (++heldFor >= DIES_AFTER) {
@@ -218,10 +253,9 @@ public final class Catch {
                 if (holds[i]) {
                     at[i].act(side(i) > 0 ? "flinch_l" : "flinch_r");
                 }
-                at[i] = null;
-                holds[i] = false;
+                free(i);
             }
-            cricket.tearLoose(middle.scale(1.0 / hold));
+            cricket.tearLoose(middle.scale(1.0 / have));
         }
     }
 
