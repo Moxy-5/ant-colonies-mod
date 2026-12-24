@@ -385,7 +385,7 @@ final class LionAmbush {
     }
 
     /** Whether its head is up and turned to it, within this many degrees. */
-    private static boolean eyesOn(ImpalaEntity i, Entity at, float within) {
+    static boolean eyesOn(ImpalaEntity i, Entity at, float within) {
         float to = (float) (Mth.atan2(at.getZ() - i.getZ(), at.getX() - i.getX()) * Mth.RAD_TO_DEG) - 90.0F;
         return !i.headDown() && Math.abs(Mth.wrapDegrees(to - i.yBodyRot)) < within;
     }
