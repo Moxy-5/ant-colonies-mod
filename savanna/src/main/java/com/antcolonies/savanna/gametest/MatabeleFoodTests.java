@@ -286,6 +286,65 @@ public class MatabeleFoodTests {
     }
 
     /**
+     * A rescuer attacked on its way home (2026-12-23): it sets the hurt nestmate down before it fights, never strikes with
+     * it in its jaws (it did before), and after the fight the hurt one is not left out there: taken up again, or home.
+     */
+    @GameTest(template = "arena", timeoutTicks = 2400, skyAccess = true)
+    public static void aRescuerAttackedSetsTheHurtOneDownBeforeItFights(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Colony colony = settled(helper);
+        MatabeleEntity[] hurt = new MatabeleEntity[1];
+        MatabeleEntity[] carrier = new MatabeleEntity[1];
+        com.antcolonies.savanna.entity.TermiteWorkerEntity[] foe = new com.antcolonies.savanna.entity.TermiteWorkerEntity[1];
+        boolean[] struck = new boolean[1];
+        String[] wrong = new String[1];
+        helper.onEachTick(() -> {
+            if (carrier[0] != null && carrier[0].isInABlow() && !struck[0]) {
+                struck[0] = true;
+                if (carrier[0].carriedNestmate() != null) {
+                    wrong[0] = "the rescuer struck with the hurt nestmate still in its jaws";
+                }
+            }
+        });
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(colony.nest().getFinishedRoomCenter(level) != null, "the queen's room is not open yet"))
+                .thenExecute(() -> {
+                    List<MatabeleEntity> ants = TestIsolation.insectsOf(level, colony, MatabeleEntity.class).stream()
+                            .filter(ant -> ant.canLoseLegs() && ant.getLoad().isEmpty() && !ant.isPassenger()).limit(2).toList();
+                    helper.assertTrue(ants.size() == 2, "no two Matabele workers for the rescue");
+                    hurt[0] = ants.get(0);
+                    hurt[0].setLengthMm(11.0F);
+                    MatabeleEntity big = ants.get(1);
+                    big.setLengthMm(15.0F);
+                    BlockPos door = colony.getCenter();
+                    BlockPos at = com.antcolonies.colony.GroundTop.cell(level, door.offset(0, 0, -8));
+                    BlockPos beside = com.antcolonies.colony.GroundTop.cell(level, door.offset(2, 0, -8));
+                    hurt[0].moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0.0F, 0.0F);
+                    big.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0.0F, 0.0F);
+                    hurt[0].loseLeg(1);
+                    hurt[0].loseLeg(4);
+                    helper.assertTrue(big.pickUpHurt(hurt[0]), "the big one could not take the hurt one up");
+                    foe[0] = com.antcolonies.gametest.TestAnts.lone(helper, com.antcolonies.savanna.registry.SavannaEntities.TERMITE_WORKER.get(),
+                            MIDDLE, com.antcolonies.gametest.TestScenes.SURFACE, MIDDLE);
+                    foe[0].moveTo(beside.getX() + 0.5, beside.getY(), beside.getZ() + 0.5, 0.0F, 0.0F);
+                    big.setLastHurtByMob(foe[0]); // (attacked by it)
+                    carrier[0] = big;
+                })
+                .thenWaitUntil(() -> {
+                    helper.assertTrue(wrong[0] == null, wrong[0]);
+                    helper.assertTrue(struck[0], "the rescuer never fought back: at " + carrier[0].blockPosition().toShortString() + ", the foe at "
+                            + foe[0].blockPosition().toShortString() + " (alive " + foe[0].isAlive() + ")" + ", running " + carrier[0].runningGoals());
+                })
+                .thenWaitUntil(() -> {
+                    helper.assertTrue(hurt[0].isAlive(), "the hurt one died");
+                    helper.assertTrue(!carrier[0].isInABlow() && (hurt[0].isPassenger() || colony.nest().isInside(level, hurt[0].blockPosition())),
+                            "the hurt one is left out there after the fight: at " + hurt[0].blockPosition().toShortString() + " calling "
+                                    + hurt[0].isCallingForHelp() + " running " + hurt[0].runningGoals() + ", the rescuer running " + carrier[0].runningGoals());
+                })
+                .thenSucceed();
+    }
+
+    /**
      * An empty pile: the hungry workers find nothing to eat, walk on at their full speed all the same (a hungry
      * Matabele does not slow down, BUGS 450 and 451, 2026-11-27: the shared worker hunger's half speed, which this test
      * checked until then, left the slowed half of every raid behind and made columns creep behind a slowed scout),

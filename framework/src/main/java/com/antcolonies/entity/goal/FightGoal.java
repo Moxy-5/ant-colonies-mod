@@ -12,7 +12,9 @@ import java.util.UUID;
 
 import org.jetbrains.annotations.Nullable;
 
+import com.antcolonies.colony.Colony;
 import com.antcolonies.entity.AbstractAntEntity;
+import com.antcolonies.entity.load.FrameworkLoads;
 import com.antcolonies.fight.FightDiary;
 import com.antcolonies.fight.FightNumbers;
 import com.antcolonies.fight.Fights;
@@ -227,6 +229,7 @@ public class FightGoal extends Goal {
         if (foe != null) {
             idleTicks = 0;
             searching = false;
+            layAsideTheHurt(level);
             fight(level, foe);
             return;
         }
@@ -300,6 +303,27 @@ public class FightGoal extends Goal {
             ant.endFightOrder();
         }
     }
+
+    /**
+     * With a hurt nestmate in its jaws it cannot fight: it sets it down first, as soon as it stands where it could strike
+     * (never off a wall). Out of the nest the hurt one calls at once, so that it is fetched when the fight is over, by this
+     * one or another; in the nest it goes to its rest by itself. All of this is my pick, not looked up in the real ants.
+     */
+    private void layAsideTheHurt(ServerLevel level) {
+        AbstractAntEntity hurt = ant.isCarrying(FrameworkLoads.HURT) && ant.standsToFight() ? ant.carriedNestmate() : null;
+        if (hurt == null) {
+            return;
+        }
+        ant.setDownHurt();
+        Colony colony = ant.getColony();
+        if (colony != null && !colony.nest().isInside(level, hurt.blockPosition())) {
+            hurt.callForHelp(level.getGameTime() + CALLS_TICKS);
+        }
+        FightDiary.note(ant, "sets the hurt nestmate it carries down to fight");
+    }
+
+    /** How long (ticks) a hurt one set down for a fight calls: a short fight and the way back to it (my pick, 20 s). */
+    private static final int CALLS_TICKS = 400;
 
     /** At the foe: strikes it now and then; otherwise goes at it, or opens the way to it, or leaves it for a while. */
     private void fight(ServerLevel level, LivingEntity target) {
