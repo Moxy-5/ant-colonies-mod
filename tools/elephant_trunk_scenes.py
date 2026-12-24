@@ -14,9 +14,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import clip_check as cc  # noqa: E402
+import ear_kit  # noqa: E402
 import hunt_film as hf  # noqa: E402
-from model_parts import cross, euler, mat_mul, mat_vec, transpose, unit, vadd, vsub  # noqa: E402
-from trunk_kit import BONES, Trunk  # noqa: E402
+from model_parts import cross, rot, transpose, unit, vadd, vsub  # noqa: E402
+from trunk_kit import BONES, Trunk, euler, mat_mul, mat_vec  # noqa: E402
 
 GEO = Path(__file__).resolve().parent.parent / 'savanna/src/main/resources/assets/antcolonies/geo/entity'
 LEAD = 0.25                        # seconds the tip is ahead of the face: a curl starts at the tip and runs up
@@ -69,7 +70,7 @@ class Elephant:
         self.parent = {b['name']: b.get('parent') for b in self.raw}
         self.form, self.animal = form, cc.Animal('african_elephant_calf' if form.endswith('calf') else 'african_elephant', model=form)
         self.idle = cc.Played(self.animal, 'idle')
-        self.trunk, self.known = Trunk(self.raw), {}
+        self.trunk, self.known, self.bodies, self.ears = Trunk(self.raw), {}, {}, {}
         self.big = (self.piv['jaw'][2] - self.piv['trunk_1'][2]) / 8.8        # its head's size, and its trunk's height, of the bull's
         self.high = self.piv['trunk_1'][1] / 54.2
 
@@ -93,10 +94,75 @@ class Elephant:
         pose[bone] = (tuple(a + b for a, b in zip(r, turn)), tuple(a + b for a, b in zip(p, pos)), s)
 
     def body(self, scene, t):
-        pose = dict(self.idle.pose(t % self.idle.length))
-        for bone, chans in scene.head(t).items():
-            self.add(pose, bone, *chans)
+        """bare(), its ears alive (ear_kit: the scene says how far it holds them out, their weight does the rest)."""
+        pose = self.bare(scene, t)
+        if getattr(scene, 'length', 0) and 'ear_l_low' in self.piv and not getattr(scene, 'still', False):
+            if scene not in self.ears:
+                self.ears[scene] = ear_kit.track(self, scene, lambda x: self.bare(scene, x))
+            rows = self.ears[scene]
+            x = max(0.0, min(1.0, t / scene.length)) * (len(rows) - 1)
+            i = min(len(rows) - 2, int(x))
+            for bone, turn in rows[i].items():
+                pose[bone] = (tuple(a + (b - a) * (x - i) for a, b in zip(turn, rows[i + 1][bone])), (0, 0, 0), (1, 1, 1))
         return pose
+
+    def bare(self, scene, t):
+        """The whole body but the living trunk. head(t): what each bone does on top of the idle clip. feet(t), if the scene has it:
+        its feet stay on the ground however the body leans, but for {leg: (back, up[, to its left])} (pixels) of the steps it takes."""
+        t = round(t * 360) / 360
+        if (scene, t) not in self.bodies:
+            idle = self.idle.pose(t % self.idle.length)
+            pose = dict(idle)
+            for bone, chans in scene.head(t).items():
+                self.add(pose, bone, *chans)
+            shut = -1.7 if self.form.endswith('calf') else -3.1
+            for lid in ('lid_l', 'lid_r'):                     # (a blink of the idle clip on eyes already shut: no lower than shut)
+                turn_, (x, y, z), *rest = pose[lid]
+                pose[lid] = (turn_, (x, max(y, shut), z), *rest)
+            if hasattr(scene, 'feet'):
+                steps = scene.feet(t)
+                for leg in ('fl', 'fr', 'bl', 'br'):
+                    self.plant(pose, idle, leg, *steps.get(leg, (0, 0)))
+            self.bodies[scene, t] = pose
+        return dict(self.bodies[scene, t])
+
+    def plant(self, pose, idle, leg, back=0.0, up=0.0, side=0.0):
+        """Bends a leg so that its foot stands where the idle clip has it (and so far off), flat."""
+        a, b, f = (f'leg_{leg}_{n}' for n in ('1', '2', 'foot'))
+        FR, FT = self.frame(idle, f)
+        want = vadd(vadd(mat_vec(FR, self.piv[f]), FT), [side, up, back])
+        PR, PT = self.frame(pose, self.parent[a])
+        base = {n: pose.get(n, ((0, 0, 0), (0, 0, 0), (1, 1, 1))) for n in (a, b, f)}
+        out = [0.0]                                            # its swing to the side
+
+
+        def at(turns):
+            R, T = PR, PT
+            for n, x in zip((a, b), turns):
+                r, p = base[n][:2]
+                own = euler((r[0] + x, r[1], r[2] + (out[0] if n == a else 0)))
+                T = vadd(T, mat_vec(R, vsub(vadd(self.piv[n], p), mat_vec(own, self.piv[n]))))
+                R = mat_mul(R, own)
+            return R, vadd(mat_vec(R, self.piv[f]), T)
+        x = [0.0, 0.0]
+        for _ in range(12):                                    # (damped: a leg near straight has no exact answer)
+            q = at(x)[1]
+            out[0] += 1.0
+            side = at(x)[1][0] - q[0]
+            out[0] += (want[0] - q[0]) / side - 1.0
+            q = at(x)[1]
+            e = [want[1] - q[1], want[2] - q[2]]
+            if abs(e[0]) + abs(e[1]) < .02:
+                break
+            J = [[at([x[0] + 1, x[1]])[1][i] - q[i], at([x[0], x[1] + 1])[1][i] - q[i]] for i in (1, 2)]
+            A = [[sum(J[k][i] * J[k][j] for k in (0, 1)) + (.004 if i == j else 0) for j in (0, 1)] for i in (0, 1)]
+            g = [sum(J[k][i] * e[k] for k in (0, 1)) for i in (0, 1)]
+            det = A[0][0] * A[1][1] - A[0][1] * A[1][0]
+            x = [x[0] + (A[1][1] * g[0] - A[0][1] * g[1]) / det, x[1] + (A[0][0] * g[1] - A[1][0] * g[0]) / det]
+        for n, d in zip((a, b), x):
+            r, p, s = base[n]
+            pose[n] = ((r[0] + d, r[1], r[2] + (out[0] if n == a else 0)), p, s)
+        pose[f] = (tuple(rot(mat_mul(transpose(at(x)[0]), FR))), *base[f][1:])
 
     def key_now(self, scene, j, t):
         """The trunk's 42 numbers for key j, worked out for where the head is at t."""

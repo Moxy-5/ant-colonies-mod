@@ -261,11 +261,10 @@ def build_clips(raw_bones, scale=1.0, lid_scale=None):
         p["jaw"]   = {"rotation": [round(0.8 * (0.5 + 0.5 * breath), 3), 0.0, 0.0]}
         p["tongue"] = {"rotation": [0.0, 0.0, 0.0]}
 
-        ef_l = 14.0 * _pulse(t, 0.85, 1.35) + 4.0 * (0.5 + 0.5 * math.sin(w))
-        ef_r = 12.0 * _pulse(t, 1.00, 1.35) + 4.0 * (0.5 + 0.5 * math.sin(w + 0.3))
-        out_l = 8.0 * _pulse(t, 1.05, 1.35)
-        out_r = 7.0 * _pulse(t, 1.20, 1.35)
-        _set_ears(p, ef_l, -ef_r, out_l, -out_r)
+        # (how far it holds each ear out; their weight, lag and slaps come from tools/ear_kit.py) two lazy flaps, then one ear alone at a fly
+        ef_l = 34.0 * _pulse(t, 0.55, 0.85) + 27.0 * _pulse(t, 1.30, 0.85) + 4.0 * (0.5 + 0.5 * math.sin(w))
+        ef_r = 32.0 * _pulse(t, 0.61, 0.85) + 25.0 * _pulse(t, 1.38, 0.85) + 24.0 * _pulse(t, 3.30, 0.55) + 4.0 * (0.5 + 0.5 * math.sin(w + 0.3))
+        _set_ears(p, ef_l, -ef_r)
 
         trx = [1.8 * math.sin(w - i * 0.45) for i in range(7)]
         trz = [(1.4 + i * 0.45) * math.sin(w - i * 0.50) for i in range(7)]
@@ -310,8 +309,6 @@ def build_clips(raw_bones, scale=1.0, lid_scale=None):
         def pose_at(t):
             w1 = _pulse(t, 0.15, 0.72)
             w2 = _pulse(t, 0.85, 0.78)
-            o1 = _pulse(t, 0.28, 0.72)
-            o2 = _pulse(t, 0.98, 0.75)
             k = _sm(min(t / 0.25, (L - t) / 0.25))
             p = {}
             p["body"]  = {"position": [0.0, round(-0.5 * S, 3), 0.0], "rotation": [0.0, 0.0, round(0.8 * (w1 - w2), 3)]}
@@ -321,7 +318,8 @@ def build_clips(raw_bones, scale=1.0, lid_scale=None):
             p["head"]  = {"rotation": [round(-2.5 * (w1 + w2), 3), round(4.5 * (w1 - w2), 3), round(2.0 * (w1 - w2), 3)]}
             p["jaw"]   = {"rotation": [1.0, 0.0, 0.0]}
             p["tongue"] = {"rotation": [0.0, 0.0, 0.0]}
-            _set_ears(p, 38.0 * w1 + 32.0 * w2, -(36.0 * w1 + 34.0 * w2), 16.0 * o1 + 14.0 * o2, -(15.0 * o1 + 15.0 * o2))
+            fan = [58.0 * _pulse(t - late, 0.08, 0.62) + 54.0 * _pulse(t - late, 0.60, 0.62) + 38.0 * _pulse(t - late, 1.10, 0.56) for late in (0.0, 0.04)]
+            _set_ears(p, fan[0], -fan[1])
             _set_trunk(p, [-2.0 * w1] * 7, [3.0 * (w1 - w2) * (i + 1) / 7.0 for i in range(7)])
             _set_blink(p, _pulse(t, 0.65, 0.30), LS)
             _set_tail(p, 3.0, 6.0 * (w1 - w2), 1.5, 8.0 * (w1 - w2), 0.0, 10.0 * (w1 - w2))
@@ -347,7 +345,7 @@ def build_clips(raw_bones, scale=1.0, lid_scale=None):
             p["jaw"]   = {"rotation": [1.5, 0.0, 0.0]}
             p["tongue"] = {"rotation": [0.0, 0.0, 0.0]}
             # Alert wide listening ears (moderate blend delta -> 0 switch flags!)
-            _set_ears(p, 26.0 + 3.5 * math.sin(w * 2), -(26.0 + 3.5 * math.sin(w * 2 + 0.5)), 8.0, -8.0)
+            _set_ears(p, 28.0 + 3.5 * math.sin(w * 2) - 16.0 * _pulse(t, 1.55, 0.42), -(28.0 + 3.5 * math.sin(w * 2 + 0.5)))
             # Alert scent-testing trunk probing the breeze (clean 8-tick blend from idle!)
             trx = [-3.8, -2.8, -1.8, -0.8, 0.8, 2.2, 3.6]
             trz = [(1.8 + i * 0.70) * math.sin(w - i * 0.35) for i in range(7)]
@@ -388,7 +386,7 @@ def build_clips(raw_bones, scale=1.0, lid_scale=None):
             p["jaw"]   = {"rotation": [1.0, 0.0, 0.0]}
             p["tongue"] = {"rotation": [0.0, 0.0, 0.0]}
 
-            ew = 8.0 + 7.0 * math.sin(2.0 * w - 0.5)
+            ew = 13.0 + 13.0 * math.sin(2.0 * w - 0.5)
             _set_ears(p, ew, -ew, 4.5 * math.sin(2.0 * w - 1.1), -4.5 * math.sin(2.0 * w - 1.1))
 
             trx = [2.0 * math.sin(2.0 * w - i * 0.35) for i in range(7)]
@@ -435,7 +433,7 @@ def build_clips(raw_bones, scale=1.0, lid_scale=None):
             p["jaw"]   = {"rotation": [4.0, 0.0, 0.0]}
             p["tongue"] = {"rotation": [0.0, 0.0, 0.0]}
 
-            ew = 46.0 + 5.0 * math.sin(2.0 * w - 0.4)
+            ew = 46.0 + 11.0 * math.sin(2.0 * w - 0.4)
             _set_ears(p, ew, -ew, 14.0 + 3.5 * math.sin(2.0 * w - 0.9), -(14.0 + 3.5 * math.sin(2.0 * w - 0.9)), -4.0, -4.0, 4.0, -4.0)
 
             trx = [-10.0, -4.0, 18.0, 26.0, 28.0, 22.0, 16.0]

@@ -86,7 +86,7 @@ class Whole:
     def hips(self, t):
         return 0.0, 0.0
 
-    def feet(self, t):
+    def stand(self, t):
         return {}
 
     def head(self, t):
@@ -110,7 +110,7 @@ class Whole:
             p['body']['position'] = [p['body']['position'][0], p['body']['position'][1] + y - m[1], p['body']['position'][2] + z - m[2]]
         p['body']['position'][1] -= down
         p['body']['position'][2] += back
-        mats, feet = rig.body_world(p), self.feet(t)
+        mats, feet = rig.body_world(p), self.stand(t)
         for tag in ('fl', 'fr', 'bl', 'br'):
             f = feet.get(tag, (0, 0, 0, 0))
             rig.solve_leg(p, tag, vadd(rig.legs[tag]['p2'], f[:3]), f[3], mats)
@@ -173,7 +173,7 @@ class Puzzle(Whole):
         u = self.pull(t)
         return 1.5 * u + .25 * abs(self.whirl(t)), 1.7 * u
 
-    def feet(self, t):
+    def stand(self, t):
         out = {}
         a, b = self.STEP - .5, self.STEP
         x, _, z = self.FOOT
@@ -309,9 +309,6 @@ class Puzzle(Whole):
 BANK, TOP = -12.5, -1.8                                    # where the ground ends and how far under it the water lies (calf pixels)
 
 
-EAR = 30                                                   # bowed, its ears swing off its forelegs
-
-
 class Kneel(Whole):
     """It tries as its mother does: the tip in the water, up it comes, and all that is in it dribbles out. So it goes down in
     front, one knee and then the other, its rump in the air, throws the trunk aside and puts its whole mouth in."""
@@ -349,8 +346,8 @@ class Kneel(Whole):
         gulp = sum(bump(t, g, g + .5) for g in self.GULPS)
         look = keyed([(1.5, 0), (2.0, 1), (2.65, 1), (3.1, 0)], t)              # at the dribbling thing
         shake = math.sin((t - 9.95) * 2 * math.pi * 3.2) * bump(t, 9.8, 10.95)
-        flap = bump(t, 5.3, 6.2) + bump(t, 6.5, 7.4) + bump(t, 7.8, 8.6)
-        ear = 8 * d + 12 * look + 9 * flap + 4 * k
+        flap = bump(t, 5.3, 6.15) + bump(t, 6.5, 7.3) + bump(t, 7.8, 8.6)
+        ear = 8 * d + 14 * look + 26 * flap + 4 * k
         shut = max(bump(t, .6, .85), bump(t, 2.3, 2.5), .7 * m if m > 0 else 0, .85 * bump(t, 9.9, 10.8))
         wag = math.sin(t * 5.2) * k
         rock = keyed([(3.1, 0), (3.55, 1), (4.1, -.6), (4.6, 0), (9.0, 0), (9.4, -.8), (9.95, 0)], t)
@@ -359,14 +356,14 @@ class Kneel(Whole):
                 'neck': ((7 * d + 4 * m + 1.5 * gulp - 12 * (k - m if k > m else 0), 7 * shake, 0),),
                 'head': ((9 * d - 12 * m + 3 * gulp + 4 * look - 22 * (k - m if k > m else 0), 6 * look + 17 * shake, -8 * look - 7 * m + 11 * shake),),
                 'jaw': ((13 * max(m, .0) + 9 * gulp + 5 * bump(t, 6.6, 7.3), 0, 0),), 'tongue': ((5 * m, 0, 0),),
-                'ear_l': ((EAR * k, ear + 24 * shake, 0),), 'ear_r': ((EAR * k, -ear + 24 * shake, 0),),
+                'ear_l': ((0, ear + 24 * shake, 0),), 'ear_r': ((0, -ear + 24 * shake, 0),),
                 'tail_1': ((-18 * k, 0, 10 * wag),), 'tail_2': ((-10 * k, 0, 13 * wag),), **lids(shut, CALF_LID)}
 
     def hips(self, t):
         k = self.low(t)
         return 2.0 * k, -3.0 * k
 
-    def feet(self, t):
+    def stand(self, t):
         out = {}
         for tag, k in (('fl', self.knee_l(t)), ('fr', self.knee_r(t))):
             s = 1 if tag == 'fl' else -1
@@ -515,17 +512,17 @@ class MudBath(Whole):
         kick = sum(bump(t, *k) for k in self.KICKS)
         heave = bump(t, 3.55, 4.4) + bump(t, 6.45, 7.3)
         shake = math.sin((t - 8.6) * 2 * math.pi * 2.6) * bump(t, 8.5, 9.8)
-        flap = bump(t, 4.3, 5.2) + bump(t, 7.2, 8.1) + bump(t, 9.0, 10.0) + bump(t, 10.1, 11.1)
+        flap = bump(t, 4.35, 5.15) + bump(t, 7.25, 8.05) + bump(t, 9.75, 10.5) + bump(t, 10.4, 11.15)
         sway = math.sin((t - 8.2) * 2 * math.pi / 1.7) * smooth((t - 8.2) / .5) * (1 - smooth((t - 10.6) / .7))
         bliss = smooth((t - 7.3) / .4) * (1 - smooth((t - 10.6) / .5))
         shut = max(bump(t, 2.5, 2.8), smooth((t - 3.95) / .1) * (1 - smooth((t - 4.7) / .2)) * .85, .75 * bliss)
-        ear = 14 * d + 8 * u + 15 * flap
+        ear = 12 * d + 8 * u + 32 * flap
         return {'body': ((-1.2 * heave, 0, -2.0 * l + 2.2 * sway), (1.6 * l + 1.3 * sway, 0, 0)), 'chest': ((1.2 * d - 2.2 * heave, 0, 0),),
                 'neck': ((6 * d - 6 * u, 4 * s, 0),), 'head': ((7 * d - 9 * u - 1.5 * kick, 5 * s + 5 * shake - 3 * sway, 4 * s + 4 * shake - 5 * sway),),
                 'jaw': ((9 * u + 6 * bliss, 0, 0),), 'ear_l': ((0, ear + 13 * shake, 0),), 'ear_r': ((0, -ear + 13 * shake, 0),),
                 'tail_1': ((0, 0, 9 * math.sin(t * 4) * bliss),), 'tail_2': ((0, 0, 11 * math.sin(t * 4 - .6) * bliss),), **lids(shut, 3.7)}
 
-    def feet(self, t):
+    def stand(self, t):
         for a, b in self.KICKS:                            # lifted back, then swept forward through the mud
             if a < t < b:
                 f = (t - a) / (b - a)
@@ -548,7 +545,7 @@ class MudBath(Whole):
             for a, b in ((2.95, 3.3), (5.8, 6.12)):        # the trunk's tip digs in and it slops up around it
                 if a < t < b:
                     return el.tip(el.pose(self, round(t * 30) / 30)), unit([0, 1, .5]), .3
-            f = self.feet(t).get('fr', (0, 0, 0, 0))
+            f = self.stand(t).get('fr', (0, 0, 0, 0))
             on = max(smooth((t - a - .3) / .03) * (1 - smooth((t - a - .42) / .08)) for a, _ in self.KICKS)
             return [fr[0], 1.5, fr[2] + f[2] - 7], unit([0, .62, -1]), on * .8
         top = ws.back_height(el)
@@ -608,7 +605,7 @@ def measure():
                 p = vadd(mat_vec(R, el.piv[b]), T)
                 low = min(low, (round(p[1], 2), f'{b} {t:.2f}'))
             bends = max(bends, (max(el.trunk.bends({b: {'rotation': pose[b][0]} for b in BONES})[1:]), round(t, 2)))
-            feet = scene.feet(t)
+            feet = scene.stand(t)
             for tag in ('fl', 'fr', 'bl', 'br'):
                 n = f'leg_{tag}_foot'
                 R, T = el.frame(pose, n)

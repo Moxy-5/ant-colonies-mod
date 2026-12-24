@@ -226,9 +226,13 @@ class Browser:
         except Exception:  # noqa: BLE001
             pass
         try:
-            self.proc.wait(timeout=8)
-        except subprocess.TimeoutExpired:         # (a busy computer: its pictures are taken already)
+            self.proc.wait(timeout=10)
+        except subprocess.TimeoutExpired:                      # (on a busy PC it closes slowly: the pictures are taken, never lose them)
             self.proc.kill()
+            try:
+                self.proc.wait(timeout=30)
+            except subprocess.TimeoutExpired:
+                pass
 
 
 # the camera views laid beside the Compare views on the sheet (the page's own camera buttons; "underside" and the
