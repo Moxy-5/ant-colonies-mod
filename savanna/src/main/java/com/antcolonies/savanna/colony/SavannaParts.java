@@ -338,6 +338,7 @@ public final class SavannaParts {
             .sample((food, level) -> food.add(7)));
     public static final Type<com.antcolonies.savanna.driver.life.DriverRaid> DRIVER_RAID = listed("driver_raid", com.antcolonies.savanna.driver.life.DriverRaid::new, part -> part
             .ticks(150, com.antcolonies.savanna.driver.life.DriverRaid::tick)
+            .plugs(ColonyHooks.REACH, 20, raid -> raid::looksFor)
             .hears(ColonyNews.COLONY_ENDED, 51, (raid, level, news) -> raid.colonyEnded(level))
             .saves(com.antcolonies.savanna.driver.life.DriverRaid::save, com.antcolonies.savanna.driver.life.DriverRaid::load)
             .sample(com.antcolonies.savanna.driver.life.DriverRaid::fillForTests));

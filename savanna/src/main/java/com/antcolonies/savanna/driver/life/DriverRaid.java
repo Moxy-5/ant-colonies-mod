@@ -9,6 +9,7 @@ import com.antcolonies.nav.AntPathFinder;
 import com.antcolonies.nav.LevelCellMap;
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.colony.SavannaParts;
+import com.antcolonies.savanna.driver.DriverGround;
 import com.antcolonies.savanna.driver.hunt.BugInPieces;
 import com.antcolonies.savanna.driver.nest.DriverHome;
 import com.antcolonies.savanna.driver.nest.DriverPlan;
@@ -19,6 +20,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 
 import org.jetbrains.annotations.Nullable;
 import java.util.List;
@@ -40,29 +43,43 @@ public final class DriverRaid {
     private static final int EVERY = 5;
     /** The hole must be closed this many seconds on end before they take another. */
     private static final int CLOSED = 10;
-    /** So long after they turn home the smell is ended (ticks): who is still out finds the nest as any strayed ant does. */
-    private static final int FADES = 3600;
+    /** So far from the hole goes the raid of a colony of so many, and that of a full one ({@link #reaches}; blocks, as the crow flies). */
+    private static final int REACHES = 40, OF = 30, REACHES_MOST = 64, OF_MOST = 150;
+    /** At dusk they gather and search this near the hole (blocks), and from then on the front moves on by one block in so many ticks. */
+    private static final int GATHERS = 10, MOVES_ON = 120;
+    /** One block of the road takes a slow one so long (ticks): from it follow the three times below, as so many ways home. */
+    private static final int A_BLOCK = 30;
+    /**
+     * So long before they turn home they bite nothing new: what is caught needs more than one trip. At first light they still fetch what is left of a
+     * bug, for so long at most. So long after that the smell is ended: who is still out finds the nest as any strayed ant does.
+     */
+    private static final int LAST_BITE = 2, FETCH = 3, FADES = 3;
     /** Bugs a night, and one more from each of these sizes on. At once: one, and one more for every so many that are out. */
     private static final int MOST = 3, ONE_MORE = 60, TWO_MORE = 110, AT_ONCE = 25;
-    /** So long before they turn home they bite nothing new (ticks): what is caught needs more than one trip. */
-    private static final int LAST_BITE = 2200;
-    /** At first light they still fetch what is left of a bug, for so long at most (ticks), and no farther from the hole than this (blocks). */
-    private static final int FETCH = 2400, FETCH_FAR = 32;
+    /** They fetch it no farther out than the raid reaches and this much more (blocks: a bug is chased a little way). */
+    private static final int FETCH_ON = 8;
+    /** The holes lie no farther than this from the nest's middle (blocks). */
+    private static final int BESIDE_NEST = 12;
+    /** The raid heads straight out of the hole, but for so much to either side (degrees); where water or a cliff is in the way, by such steps more. */
+    private static final double WOBBLES = 15.0;
+    private static final int[] TURNS = {0, 25, -25, 50, -50, 75, -75};
     /** Another colony's middle is left at least this far away (blocks). */
     private static final int FOES = 24;
+    /** All home so long after they turned (ticks): the raid is over. */
+    private static final int SETTLES = 600;
     /** The clock ran on by so much more than the time that was played (ticks): somebody slept, or set it. */
     private static final int JUMPS = 1000;
-    /** While there is less food than this, one in so many who come home with nothing in their jaws has a cropful of what is too small to see. */
-    private static final int POOR = 60, SIPS = 4;
+    /** While there is less food than this, those who come home with nothing in their jaws have a cropful of what is too small to see, one for so many blocks they were out. */
+    private static final int POOR = 60, A_CROPFUL = 80;
 
     private final Colony colony;
-    /** Saved: tonight's trail, the game time it began and they turned home (0: not yet), how many bugs, and how many raids there were. */
+    /** Saved: tonight's trail, the game time it began and they turned home (0: not yet), how many bugs, how many raids there were, and whether they go out now ({@link #on}). */
     @Nullable
     private UUID trail;
     private long begun, turned;
     private int caught, raids;
     private long nextOut, seenAt;
-    private int seenTime, closed, out, sips;
+    private int seenTime, closed, out, walked;
     private boolean on, late;
 
     public DriverRaid(Colony colony) {
@@ -104,10 +121,31 @@ public final class DriverRaid {
         ColonyManager.get(level).markChanged();
     }
 
-    /** She is home again with empty jaws. */
-    public void cameHome(ServerLevel level) {
+    /** How far from the hole they go (blocks, as the crow flies): a big colony farther. */
+    public int reaches() {
+        return Mth.clamp(REACHES + (colony.getCount(Caste.WORKER) - OF) * (REACHES_MOST - REACHES) / (OF_MOST - OF), 0, REACHES_MOST);
+    }
+
+    /** How far from the hole the front may be by now (blocks): it moves on slowly, and a thick road forms behind it. */
+    public double reachesNow(long now) {
+        return Math.min(reaches(), GATHERS + Math.max(0L, now - begun) / (double) MOVES_ON);
+    }
+
+    /** How far from the nest's middle its ants are to be looked for ({@code ColonyHooks.REACH}, blocks): else the colony takes those at the far end for lost, and brings out others. */
+    public int looksFor() {
+        return trail == null ? 0 : reaches() + FETCH_ON + BESIDE_NEST;
+    }
+
+    /** What a slow one takes from the farthest end home (ticks). */
+    private int wayHome() {
+        return reaches() * A_BLOCK;
+    }
+
+    /** She is home again with empty jaws, and was so far out (blocks). */
+    public void cameHome(ServerLevel level, int far) {
         DriverFood food = DriverFood.of(colony).orElse(null);
-        if (food != null && food.count() < POOR && ++sips % SIPS == 0) {
+        if (food != null && food.count() < POOR && (walked += far) >= A_CROPFUL) {
+            walked -= A_CROPFUL;
             food.add(1);
             ColonyManager.get(level).markChanged();
         }
@@ -122,17 +160,23 @@ public final class DriverRaid {
         DriverPlan plan = home == null ? null : home.plan();
         boolean hours = isNight(time);
         slept(level, now, time);
-        late = !hours || time >= HOME_FROM - LAST_BITE;
+        late = !hours || time >= HOME_FROM - LAST_BITE * wayHome();
         out = (int) colony.population().realMembers(level).stream().filter(member -> member instanceof DriverAntEntity ant && isOut(ant)).count();
         if (trail != null && (hours && now - begun > HOME_FROM - OUT_FROM || now < begun || SmellTrails.get(level).trail(level, trail) == null)) {
             end(level); // (last night's: nobody was here to end it)
+        }
+        if (trail != null && plan != null) {
+            SmellTrail smells = SmellTrails.get(level).trail(level, trail);
+            if (smells != null && Double.isNaN(smells.heading())) {
+                smells.setHeading(heads(level, smells.home(), plan)); // (it began before raids had a heading)
+            }
         }
         if (!hours || plan == null || !home.roomReady()) {
             on = false;
             if (trail != null) {
                 turned = turned == 0 ? now : turned;
-                on = plan != null && home.roomReady() && now - turned < FETCH && somethingLeft(level);
-                if (now - turned > FADES || !on && out == 0 && now - turned > FADES / 6) {
+                on = plan != null && home.roomReady() && now - turned < FETCH * wayHome() && somethingLeft(level);
+                if (now - turned > (FETCH + FADES) * wayHome() || !on && out == 0 && now - turned > SETTLES) {
                     end(level);
                 }
             }
@@ -142,7 +186,8 @@ public final class DriverRaid {
             end(level); // (a new dusk while the last smell still fades: somebody set the clock)
         }
         if (trail != null) {
-            BlockPos from = SmellTrails.get(level).trail(level, trail).home();
+            SmellTrail smells = SmellTrails.get(level).trail(level, trail);
+            BlockPos from = smells.home();
             boolean open = from.equals(plan.mouth(DriverPlan.LEFT)) && open(level, home, DriverPlan.LEFT) || from.equals(plan.mouth(DriverPlan.RIGHT)) && open(level, home, DriverPlan.RIGHT);
             closed = open ? 0 : closed + 1;
             if (closed > CLOSED && (open(level, home, DriverPlan.LEFT) || open(level, home, DriverPlan.RIGHT))) {
@@ -160,7 +205,7 @@ public final class DriverRaid {
     /** Whether a part of a bug still lies out there, so that they go once more: they bite nothing new ({@link #mayCatch}). */
     private boolean somethingLeft(ServerLevel level) {
         BlockPos mouth = begins(level);
-        return mouth != null && BugInPieces.free(level).stream().anyMatch(body -> body.blockPosition().closerThan(mouth, FETCH_FAR));
+        return mouth != null && BugInPieces.free(level).stream().anyMatch(body -> body.blockPosition().closerThan(mouth, reaches() + FETCH_ON));
     }
 
     private static boolean isNight(int time) {
@@ -178,7 +223,9 @@ public final class DriverRaid {
             return;
         }
         int hole = left && right ? raids % 2 == 0 ? DriverPlan.LEFT : DriverPlan.RIGHT : left ? DriverPlan.LEFT : DriverPlan.RIGHT;
-        trail = SmellTrails.get(level).begin(plan.mouth(hole)).id;
+        SmellTrail smells = SmellTrails.get(level).begin(plan.mouth(hole));
+        smells.setHeading(heads(level, plan.mouth(hole), plan));
+        trail = smells.id;
         begun = level.getGameTime();
         turned = 0;
         caught = 0;
@@ -186,6 +233,23 @@ public final class DriverRaid {
         raids++;
         ColonyManager.get(level).markChanged();
         SavannaMod.LOGGER.debug("[driver-raid] raid {} begins at {}", raids, plan.mouth(hole).toShortString());
+    }
+
+    /** Which way tonight's raid goes from there as a whole ({@link SmellTrail#heading}): straight out of the hole if there is ground as far as it reaches, else as near to that as there is. */
+    private double heads(ServerLevel level, BlockPos mouth, DriverPlan plan) {
+        Direction out = plan.outward(mouth.equals(plan.mouth(DriverPlan.RIGHT)) ? DriverPlan.RIGHT : DriverPlan.LEFT);
+        RandomSource random = colony.random();
+        double straight = Math.atan2(out.getStepZ(), out.getStepX()) + Math.toRadians(Mth.nextDouble(random, -WOBBLES, WOBBLES)), best = straight;
+        int side = random.nextBoolean() ? 1 : -1, longest = 0;
+        for (int turn : TURNS) {
+            double way = straight + Math.toRadians(turn * side);
+            int runs = DriverGround.runs(level, mouth, way, reaches());
+            if (runs > longest) {
+                longest = runs;
+                best = way;
+            }
+        }
+        return best;
     }
 
     private void end(ServerLevel level) {
@@ -262,14 +326,6 @@ public final class DriverRaid {
         return smells == null ? null : smells.home();
     }
 
-    /** The way out of that hole, away from the nest; null: no raid. */
-    @Nullable
-    public Direction outward(ServerLevel level) {
-        BlockPos mouth = begins(level);
-        DriverPlan plan = DriverHome.of(colony).map(DriverHome::plan).orElse(null);
-        return mouth == null || plan == null ? null : plan.outward(mouth.equals(plan.mouth(DriverPlan.RIGHT)) ? DriverPlan.RIGHT : DriverPlan.LEFT);
-    }
-
     public void colonyEnded(ServerLevel level) {
         end(level);
         on = false;
@@ -290,6 +346,7 @@ public final class DriverRaid {
         }
         raid.putInt("caught", caught);
         raid.putInt("raids", raids);
+        raid.putBoolean("on", on); // (till the first look after a load they would else all turn home)
         tag.put("driver_raid", raid);
     }
 
@@ -300,6 +357,7 @@ public final class DriverRaid {
         turned = raid.getLong("turned");
         caught = raid.getInt("caught");
         raids = raid.getInt("raids");
+        on = raid.contains("on") ? raid.getBoolean("on") : trail != null && turned == 0;
     }
 
     /** As if tonight's raid had begun at dusk and the whole night had been played. */
@@ -314,5 +372,6 @@ public final class DriverRaid {
         turned = 70L;
         caught = 2;
         raids = 9;
+        on = true;
     }
 }

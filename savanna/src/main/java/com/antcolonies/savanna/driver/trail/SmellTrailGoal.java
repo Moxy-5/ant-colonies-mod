@@ -5,7 +5,6 @@ import com.antcolonies.savanna.driver.DriverGround;
 import com.antcolonies.savanna.driver.life.DriverRaid;
 import com.antcolonies.savanna.entity.DriverAntEntity;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -16,16 +15,18 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * One trip of one ant along her trail of smell ({@link SmellTrail}): out as far as it smells, a little way on into new land,
- * and home again; then she rests a moment and goes once more. She knows only what her feelers tell her where she stands, so
+ * One trip of one ant along her trail of smell ({@link SmellTrail}): out as far as it smells, on into new land,
+ * and home again; then she rests a moment and goes once more. With no nest she goes a little way on and turns home. On her colony's raid
+ * (docs/plans/driver-ants-behaviour.md, step 4) she stays at the front for a while, always a little back along the smell and on again, and goes
+ * home when she carries something or her turn is over; so there is one long road with a fan at its end, and a stream both ways. She knows only what her feelers tell her where she stands, so
  * where the smell ends or something new lies on it she stops, feels about ({@code feel}) and looks for it close by.
  */
 public class SmellTrailGoal extends Goal {
-    private enum Leg { OUT, NEW_LAND, HOME }
+    private enum Leg { OUT, NEW_LAND, BACK, HOME }
 
     /** She plans so many blocks of the trail at a time, and the next ones when she is this near their end. */
     private static final int AHEAD = 8, NEXT = 1;
-    /** Nobody goes on into new land from this far out (blocks of trail), and one who does goes so far (blocks). My picks. */
+    /** With no nest: nobody goes on into new land from this far out (blocks of trail), and one who does goes so far (blocks). My picks. */
     static final int LONGEST = 24;
     private static final int LEAST_ON = 2, MOST_ON = 4;
     /** At most this far from the way she came she turns off into new land (degrees, to either side). */
@@ -52,11 +53,20 @@ public class SmellTrailGoal extends Goal {
     private static final double BESIDE_IT = 1.5;
     /** Into new land she keeps to the straight line there: what a block costs her more for each block she is off it. */
     private static final double OFF_THE_LINE = 0.6;
-    /**
-     * On a raid they also turn off the trail on the way out, one in so many blocks from so far out on, and go this far into new land: so
-     * the raid is a tree of ways, not one line past what lies beside it. (Swarm raids fan out; the numbers are my picks.)
-     */
-    private static final int TURNS_OFF_ONE_IN = 33, TURNS_OFF_FROM = 4, RAID_LEAST_ON = 3, RAID_MOST_ON = 6;
+    // On a raid (all of it my picks; how far out: DriverRaid.reaches):
+    /** So long she stays at the front before she goes home (ticks, from and to). */
+    private static final int TURN_FROM = 500, TURN_TO = 1300;
+    /** The fan reaches this far to each side of the way the trail heads (blocks); past water or a cliff they go farther round. */
+    private static final double WIDE = 6.0;
+    /** One goes on so far at a time (blocks), and back along the smell so far before she goes on again (blocks of trail). */
+    private static final int ON_LEAST = 3, ON_MOST = 6, BACK_LEAST = 2, BACK_MOST = 6;
+    /** A branch that leads nowhere she goes back at most so far (blocks of trail). */
+    private static final int BRANCH = 24;
+    /** At the front one in so many blocks she turns off the trail on her way out, but not this near home (blocks of trail). */
+    private static final int TURNS_OFF_ONE_IN = 8, TURNS_OFF_FROM = 4;
+    /** She tries so many ways on, each time up to so much farther from the trail's heading (degrees); from this one on also where it smells already. */
+    private static final int WAYS = 6, ALSO_KNOWN = 3;
+    private static final double STRAYS_FIRST = 30.0, STRAYS_MORE = 15.0;
     /** She stops to feel at something new at most once in so many ticks. */
     private static final int FEELS_AGAIN = 100;
 
@@ -69,10 +79,15 @@ public class SmellTrailGoal extends Goal {
     private Leg leg = Leg.OUT;
     private int restsUntil, gaveUpUntil, feltAt = -FEELS_AGAIN, lost, replans, spoils;
     private boolean done, wentRound, setsOut;
+    /** On a raid: when her turn at the front is over (her ticks); 0: she has not come there yet. */
+    private int turnEnds;
     /** The farthest from home she got since she was last there (steps of the trail): only a real trip brings a cropful. */
     private int went;
     @Nullable
     private BlockPos last;
+    /** Where she last turned back ({@link #goesBack}). */
+    @Nullable
+    private BlockPos turnedBackAt;
     /** How far from home she was at her last hop with no smell ({@link #towardHome}). */
     private double hoppedFrom;
 
@@ -123,8 +138,12 @@ public class SmellTrailGoal extends Goal {
         int far = trail.far(ant.blockPosition());
         boolean atHome = ant.blockPosition().closerThan(trail.home(), NEAR_HOME);
         lost = atHome ? 1 : 0; // (pushed off the smell by the others who rest there, she need not feel for it)
-        // (broken off far out, by a blow or a save: she goes home first)
-        leg = !ant.hasFullMandibles() && (atHome || far <= AHEAD) ? Leg.OUT : Leg.HOME;
+        if (atHome) {
+            turnEnds = 0;
+            went = 0; // (with a load others end her trip for her: LayPartGoal)
+        }
+        // (broken off far out, by a blow or a save: she goes home first, but on a raid she goes on with her turn)
+        leg = !ant.hasFullMandibles() && (raid != null ? !turnIsOver() : atHome || far <= AHEAD) ? Leg.OUT : Leg.HOME;
         setsOut = atHome && leg == Leg.OUT;
         ant.getNavigator().stop();
     }
@@ -166,9 +185,10 @@ public class SmellTrailGoal extends Goal {
                 trail.lay(here, ant.level().getGameTime());
             }
             last = here.immutable();
-            went = Math.max(went, Math.min(trail.far(here), LONGEST));
+            int out = trail.far(here);
+            went = out == SmellTrail.CUT_OFF ? went : Math.max(went, out);
             if (raid != null && leg == Leg.OUT && !ant.isActing() && !ant.isClimbing() && ant.getRandom().nextInt(TURNS_OFF_ONE_IN) == 0
-                    && trail.far(here) >= TURNS_OFF_FROM && trail.far(here) < LONGEST && onIntoNewLand(here)) {
+                    && out != SmellTrail.CUT_OFF && out >= TURNS_OFF_FROM && trail.atFront(here) && onIntoNewLand(here)) {
                 leg = Leg.NEW_LAND;
                 return;
             }
@@ -183,6 +203,8 @@ public class SmellTrailGoal extends Goal {
         } else if (raid != null && !raid.goesOut() && leg != Leg.HOME) {
             leg = Leg.HOME; // (first light)
             legs.stop();
+        } else if (raid != null && leg == Leg.OUT && turnIsOver()) {
+            leg = Leg.HOME;
         }
         // something new in her way: the legs plan round it, but first she stops and feels what it is
         boolean changed = legs.getReplans() > replans;
@@ -191,9 +213,15 @@ public class SmellTrailGoal extends Goal {
             feel();
             return;
         }
-        if (leg == Leg.NEW_LAND) {
+        if (leg == Leg.NEW_LAND || leg == Leg.BACK) {
             if (legs.isDone()) {
-                leg = Leg.HOME;
+                boolean on = raid != null && !turnIsOver();
+                // (still in a branch that leads nowhere, for it is a long one or something stopped her: farther back, else she walks to its end again)
+                if (on && leg == Leg.BACK && !here.equals(turnedBackAt) && trail.far(here) != SmellTrail.CUT_OFF && !trail.atFront(here) && !trail.leadsOn(here) && goesBack(here)) {
+                    return;
+                }
+                spoils = 0;
+                leg = on ? Leg.OUT : Leg.HOME;
             }
             return;
         }
@@ -217,10 +245,11 @@ public class SmellTrailGoal extends Goal {
             if (walks) {
                 return;
             }
-            if (raid != null && went >= TURNS_OFF_FROM && !ant.hasFullMandibles() && ant.level() instanceof ServerLevel level) {
-                raid.cameHome(level);
+            if (raid != null && !ant.hasFullMandibles() && ant.level() instanceof ServerLevel level) {
+                raid.cameHome(level, went);
             }
             went = 0;
+            turnEnds = 0;
             rest(Mth.nextInt(ant.getRandom(), RESTS_FROM, RESTS_TO));
             return;
         }
@@ -238,6 +267,10 @@ public class SmellTrailGoal extends Goal {
                 return;
             }
             // the smell ends: on into new land, or far enough out, home
+            if (raid != null && leg == Leg.OUT) {
+                leg = trail.atFront(here) && onIntoNewLand(here) ? Leg.NEW_LAND : goesBack(here) ? Leg.BACK : Leg.HOME;
+                return;
+            }
             boolean goesOn = leg == Leg.OUT && far < LONGEST;
             leg = goesOn && onIntoNewLand(here) ? Leg.NEW_LAND : Leg.HOME;
             if (goesOn && leg == Leg.HOME) {
@@ -249,8 +282,7 @@ public class SmellTrailGoal extends Goal {
         if (leg == Leg.HOME && way.size() > 1 && way.getLast().equals(trail.home())) {
             way.removeLast(); // (beside it is home too: something may stand on the spot itself)
         }
-        SmellTrail smells = trail;
-        if (legs.moveTo(way.getLast(), 1.0, (a, b, kind) -> smells.smellsAt(b.cell()) ? 0.0 : BESIDE_IT)) {
+        if (keepsTo(way.getLast())) {
             lost = 0;
         } else {
             search(here);
@@ -323,19 +355,43 @@ public class SmellTrailGoal extends Goal {
         return raid != null && ant.getColony() != null && ant.getColony().nest().isInside(ant.level(), at);
     }
 
-    /** Ground all the way between the two, with no water and no cliff in it. */
-    private boolean groundBetween(BlockPos a, BlockPos b) {
-        int steps = Math.max(Math.abs(b.getX() - a.getX()), Math.abs(b.getZ() - a.getZ()));
-        BlockPos at = a;
-        for (int i = 1; i <= steps; i++) {
-            BlockPos next = DriverGround.nearest(ant.level(), BlockPos.containing(a.getX() + 0.5 + (b.getX() - a.getX()) * i / (double) steps, at.getY(),
-                    a.getZ() + 0.5 + (b.getZ() - a.getZ()) * i / (double) steps));
-            if (next == null || Math.abs(next.getY() - at.getY()) > 2) {
-                return false;
-            }
-            at = next;
+    /** On a raid: whether she has been at the front for as long as one stays there. */
+    private boolean turnIsOver() {
+        return turnEnds != 0 && ant.tickCount >= turnEnds;
+    }
+
+    /** She is at the front: from the first time on her turn runs. */
+    private void turnBegins() {
+        if (turnEnds == 0) {
+            turnEnds = ant.tickCount + Mth.nextInt(ant.getRandom(), TURN_FROM, TURN_TO);
         }
-        return true;
+    }
+
+    /** At the front: a little way back along the smell, to go on again from there. Where it led nowhere: back to the fork, and she spoils that whole branch. */
+    private boolean goesBack(BlockPos here) {
+        long now = ant.level().getGameTime();
+        boolean front = trail.atFront(here);
+        turnedBackAt = here.immutable();
+        if (front) {
+            turnBegins();
+        }
+        List<BlockPos> way = trail.along(here, false, front ? Mth.nextInt(ant.getRandom(), BACK_LEAST, BACK_MOST) : BRANCH, now, ant.getRandom());
+        if (!front) {
+            int fork = 0;
+            while (fork < way.size() - 1 && !trail.leadsOn(way.get(fork))) {
+                fork++;
+            }
+            way = way.subList(0, Math.min(fork + 1, way.size()));
+            spoils = fork;
+            trail.spoil(here, now);
+        }
+        return !way.isEmpty() && keepsTo(way.getLast());
+    }
+
+    /** There along the smell. */
+    private boolean keepsTo(BlockPos to) {
+        SmellTrail smells = trail;
+        return ant.getNavigator().moveTo(to, 1.0, (a, b, kind) -> smells.smellsAt(b.cell()) ? 0.0 : BESIDE_IT);
     }
 
     /** What it costs to be beside the line between the two: without it the legs go along one side of the blocks and then the other. */
@@ -344,29 +400,57 @@ public class SmellTrailGoal extends Goal {
         return (from, to, kind) -> OFF_THE_LINE * Math.abs((to.cell().getX() - a.getX()) * z - (to.cell().getZ() - a.getZ()) * x) / long_;
     }
 
-    /** A little way on, more or less the way the trail brought her here, or straight out of the nest's hole. False if she finds no ground to go to. */
+    /** A little way on, more or less the way the trail brought her here; on a raid the way the raid heads. False if she finds no ground to go to. */
     private boolean onIntoNewLand(BlockPos stands) {
-        Direction out = inNest(stands) ? raid.outward((ServerLevel) ant.level()) : null;
-        BlockPos here = out == null ? stands : trail.home();
-        List<BlockPos> back = trail.along(here, false, AHEAD, ant.level().getGameTime(), ant.getRandom());
-        BlockPos from = back.isEmpty() ? here : back.getLast();
-        double way = out != null ? Math.atan2(out.getStepZ(), out.getStepX()) : from.getX() == here.getX() && from.getZ() == here.getZ() ? ant.getRandom().nextDouble() * Math.PI * 2.0
-                : Math.atan2(here.getZ() - from.getZ(), here.getX() - from.getX());
+        if (raid != null) {
+            turnBegins();
+            return onWithTheRaid(inNest(stands) ? trail.home() : stands);
+        }
+        List<BlockPos> back = trail.along(stands, false, AHEAD, ant.level().getGameTime(), ant.getRandom());
+        BlockPos from = back.isEmpty() ? stands : back.getLast();
+        double way = from.getX() == stands.getX() && from.getZ() == stands.getZ() ? ant.getRandom().nextDouble() * Math.PI * 2.0
+                : Math.atan2(stands.getZ() - from.getZ(), stands.getX() - from.getX());
         for (int i = 0; i < 4; i++) {
-            double angle = way + Math.toRadians(Mth.nextDouble(ant.getRandom(), -TURNS_OFF, TURNS_OFF) * (1.0 + 0.5 * i));
-            double far = raid == null ? Mth.nextDouble(ant.getRandom(), LEAST_ON, MOST_ON) : Mth.nextDouble(ant.getRandom(), RAID_LEAST_ON, RAID_MOST_ON);
-            BlockPos to = DriverGround.nearest(ant.level(), BlockPos.containing(here.getX() + 0.5 + Math.cos(angle) * far, here.getY(), here.getZ() + 0.5 + Math.sin(angle) * far));
-            if (to == null || trail.smellsAt(to) || Math.abs(to.getY() - here.getY()) > 2 || !groundBetween(here, to)
-                    || raid != null && raid.foeNear((ServerLevel) ant.level(), to)) {
+            BlockPos to = strays(stands, way, TURNS_OFF * (1.0 + 0.5 * i), LEAST_ON, MOST_ON);
+            if (to != null && !trail.smellsAt(to)) {
+                return goTo(stands, to); // (one search that led nowhere is enough)
+            }
+        }
+        return false;
+    }
+
+    /** The same on a raid: within the fan, no farther than the raid reaches, and best where nobody was. */
+    private boolean onWithTheRaid(BlockPos here) {
+        double heading = trail.heading(), beside = Math.abs(trail.beside(here, heading));
+        int noGround = 0;
+        for (int i = 0; i < WAYS; i++) {
+            BlockPos to = strays(here, heading, STRAYS_FIRST + STRAYS_MORE * i, ON_LEAST, ON_MOST);
+            if (to == null || raid.foeNear((ServerLevel) ant.level(), to)) {
+                noGround++;
                 continue;
             }
-            var legs = ant.getNavigator();
-            if (legs.moveTo(to, 1.0, straight(here, to)) && legs.getPlannedRoute() != null && legs.getPlannedRoute().size() <= MOST_STEPS) {
-                return true;
+            double wide = Math.abs(trail.beside(to, heading));
+            if (trail.from(to) <= raid.reachesNow(ant.level().getGameTime()) && (wide <= WIDE || wide < beside || noGround > 2) && (i >= ALSO_KNOWN || !trail.smellsAt(to))) {
+                return goTo(here, to);
             }
-            legs.stop();
-            return false; // (one search that led nowhere is enough)
         }
+        return false;
+    }
+
+    /** Some spot from here, at most so far off that way (degrees); null: no ground there, or none on the way. */
+    @Nullable
+    private BlockPos strays(BlockPos here, double way, double degrees, int least, int most) {
+        double angle = way + Math.toRadians(Mth.nextDouble(ant.getRandom(), -degrees, degrees)), far = Mth.nextDouble(ant.getRandom(), least, most);
+        BlockPos to = DriverGround.nearest(ant.level(), BlockPos.containing(here.getX() + 0.5 + Math.cos(angle) * far, here.getY(), here.getZ() + 0.5 + Math.sin(angle) * far));
+        return to == null || Math.abs(to.getY() - here.getY()) > 2 || !DriverGround.between(ant.level(), here, to) ? null : to;
+    }
+
+    private boolean goTo(BlockPos here, BlockPos to) {
+        var legs = ant.getNavigator();
+        if (legs.moveTo(to, 1.0, straight(here, to)) && legs.getPlannedRoute() != null && legs.getPlannedRoute().size() <= MOST_STEPS) {
+            return true;
+        }
+        legs.stop();
         return false;
     }
 }

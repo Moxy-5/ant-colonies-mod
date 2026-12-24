@@ -211,7 +211,7 @@ public class DriverAntEntity extends DriverAnt implements ColonyBorn {
     /** Out on her own way only for the hunt, digging and carrying, or while there is no room to be in. */
     @Override
     public boolean mayGoOut() {
-        return super.mayGoOut() && DriverRules.mayGoOut(this);
+        return !isKeepingIn() && DriverRules.mayGoOut(this); // (not the shared rule: that asks the colony's foraging hours, and driver ants have none)
     }
 
     /** Any small ant nurses, whatever job her age would give her. */

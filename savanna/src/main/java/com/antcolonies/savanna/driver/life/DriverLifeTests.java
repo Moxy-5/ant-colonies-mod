@@ -20,10 +20,13 @@ import com.antcolonies.savanna.curtain.CurtainSpace;
 import com.antcolonies.savanna.curtain.LivingCurtain;
 import com.antcolonies.savanna.animal.FieldCricketEntity;
 import com.antcolonies.savanna.registry.SavannaEntities;
+import com.antcolonies.savanna.driver.DriverGround;
 import com.antcolonies.savanna.driver.hunt.BugInPieces;
 import com.antcolonies.savanna.driver.hunt.BugLoads;
 import com.antcolonies.savanna.driver.nest.DriverHome;
 import com.antcolonies.savanna.driver.nest.DriverPlan;
+import com.antcolonies.savanna.driver.trail.SmellTrail;
+import com.antcolonies.savanna.driver.trail.SmellTrails;
 import com.antcolonies.savanna.entity.DriverAntEntity;
 import com.antcolonies.savanna.entity.DriverAntQueenEntity;
 
@@ -47,8 +50,12 @@ public class DriverLifeTests {
     private static final int ANTS = 20;
     /** Clock hours: the raid sets out at 17:00 (day time 11000) and heads home at 4:18 (22300). */
     private static final double BEFORE_DUSK = 16.8, DUSK = 17.0, FIRST_LIGHT = 4.3;
-    /** The open cell on the ground over the room's middle. The whole raid has room before it: it goes 15 blocks out, and up to 16 to a side. */
-    private static final BlockPos GROUND = new BlockPos(20, SURFACE, 12);
+    /** The open cell on the ground over the room's middle, and how wide the ground is there: a raid has some 28 blocks before it. */
+    private static final BlockPos GROUND = new BlockPos(32, SURFACE, 12);
+    private static final int WIDE = 64;
+    /** A raid of twenty ants goes 38 blocks out; so far it must get, and so many ants must be this far out at once. */
+    private static final double LONG = 30.0, FAR_OUT = 25.0;
+    private static final int THERE = 3;
 
     /** A queen and 20 workers are put down as one colony; saved and loaded it is the same colony, plan and food too. */
     @GameTest(template = "arena", timeoutTicks = 200, skyAccess = true)
@@ -195,6 +202,106 @@ public class DriverLifeTests {
                 + helper.relativePos(body.blockPosition()).toShortString()).toList();
     }
 
+    /**
+     * Over ground with steps of one block the raid becomes one long road, out one way only; at first light a dead cricket lies at its far end, and
+     * every part of it is still fetched, and everybody comes home that long way.
+     */
+    @GameTest(template = "arena", timeoutTicks = 20000, skyAccess = true)
+    public static void theDriverAntsRaidGoesFarOutOverStepsAndEverythingComesHome(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        level.getServer().tickRateManager().setTickRate(2000.0F);
+        TestClock clock = TestClock.still(helper, DUSK);
+        Colony[] colony = new Colony[1];
+        List<UUID> ants = new ArrayList<>();
+        BugInPieces[] cricket = new BugInPieces[1];
+        helper.startSequence().thenIdle(20).thenExecute(() -> {
+            colony[0] = beforeOpenLand(helper, (out, side) -> out < 8 ? 0 : 1 + (out - 8) / 10 % 2, false);
+            ants.addAll(antsOf(helper, colony[0]));
+        }).thenWaitUntil(() -> isLong(helper, colony[0], ants)).thenExecute(() -> {
+            BlockPos hole = raid(colony[0]).begins(level);
+            Entity farthest = ants.stream().map(level::getEntity).filter(java.util.Objects::nonNull)
+                    .max(java.util.Comparator.comparingDouble(ant -> ant.blockPosition().distSqr(hole))).orElseThrow();
+            BugInPieces body = SavannaEntities.BUG_IN_PIECES.get().create(level);
+            CompoundTag tag = new CompoundTag();
+            tag.putString("look", "field_cricket");
+            tag.putFloat("size", 1.0F);
+            tag.putInt("parts", 0b111111111);
+            body.load(tag);
+            Vec3 at = Vec3.atBottomCenterOf(farthest.blockPosition());
+            body.moveTo(at.x, at.y, at.z, 0.0F, 0.0F);
+            level.addFreshEntity(body);
+            cricket[0] = body;
+            clock.skipTo(FIRST_LIGHT);
+        }).thenIdle(100).thenWaitUntil(() -> {
+            helper.assertTrue(cricket[0].isRemoved() && level.getEntitiesOfClass(BugInPieces.class, helper.getBounds()).stream().allMatch(BugInPieces::served)
+                    && loads(helper, colony[0]).isEmpty(), "not all of the cricket is home: " + Integer.toBinaryString(cricket[0].parts()) + loads(helper, colony[0]) + "; " + raid(colony[0]).describe());
+            allAreHome(helper, colony[0], ants);
+        }).thenExecute(() -> end(helper, colony[0])).thenSucceed();
+    }
+
+    /** A lake lies right before the hole: the raid heads past it and gets as far out as over dry land. */
+    @GameTest(template = "arena", timeoutTicks = 9000, skyAccess = true)
+    public static void theDriverAntsRaidHeadsPastALake(GameTestHelper helper) {
+        helper.getLevel().getServer().tickRateManager().setTickRate(2000.0F);
+        TestClock.still(helper, DUSK);
+        Colony[] colony = new Colony[1];
+        List<UUID> ants = new ArrayList<>();
+        helper.startSequence().thenIdle(20).thenExecute(() -> {
+            colony[0] = beforeOpenLand(helper, (out, side) -> 0, true);
+            ants.addAll(antsOf(helper, colony[0]));
+        }).thenWaitUntil(() -> isLong(helper, colony[0], ants)).thenExecute(() -> {
+            BlockPos hole = raid(colony[0]).begins(helper.getLevel());
+            double heading = SmellTrails.get(helper.getLevel()).trail(helper.getLevel(), ants.stream().map(helper.getLevel()::getEntity)
+                    .filter(one -> one instanceof DriverAntEntity ant && raid(colony[0]).isOut(ant)).map(one -> ((DriverAntEntity) one).trail()).findFirst().orElseThrow()).heading();
+            helper.assertTrue(DriverGround.runs(helper.getLevel(), hole, heading, (int) LONG) == (int) LONG, "it heads into the lake, at " + Math.round(Math.toDegrees(heading)) + " degrees");
+            end(helper, colony[0]);
+        }).thenSucceed();
+    }
+
+    /** The raid's trail is long, some are far out on it, and nobody who is a good way out goes another way than it heads. */
+    private static void isLong(GameTestHelper helper, Colony colony, List<UUID> ants) {
+        SmellTrail trail = ants.stream().map(helper.getLevel()::getEntity).filter(one -> one instanceof DriverAntEntity ant && raid(colony).isOut(ant)).findFirst()
+                .map(one -> SmellTrails.get(helper.getLevel()).trail(helper.getLevel(), ((DriverAntEntity) one).trail())).orElse(null);
+        helper.assertTrue(trail != null, "nobody is out; " + raid(colony).describe());
+        List<BlockPos> out = ants.stream().map(helper.getLevel()::getEntity).filter(java.util.Objects::nonNull).map(ant -> ant.blockPosition().subtract(trail.home())).toList();
+        long far = out.stream().filter(at -> Math.hypot(at.getX(), at.getZ()) >= FAR_OUT).count();
+        helper.assertTrue(trail.front() >= LONG && far >= THERE, "the trail is " + Math.round(trail.front()) + " blocks long, and " + far + " are far out; " + out);
+        helper.assertTrue(out.stream().filter(at -> Math.hypot(at.getX(), at.getZ()) >= FAR_OUT)
+                .allMatch(at -> at.getX() * Math.cos(trail.heading()) + at.getZ() * Math.sin(trail.heading()) > 0.5 * Math.hypot(at.getX(), at.getZ())),
+                "some went another way than " + Math.round(Math.toDegrees(trail.heading())) + " degrees: " + out);
+    }
+
+    /** Their finished nest near one side of the arena, and the whole length of it before the hole; how high the land lies there goes by how far out and how far to a side. */
+    private static Colony beforeOpenLand(GameTestHelper helper, java.util.function.IntBinaryOperator rise, boolean lake) {
+        ServerLevel level = helper.getLevel(); // (all in the world's own numbers: GameTestHelper.relativePos turns them round, BUGS 642)
+        AABB arena = helper.getBounds();
+        BlockPos middle = BlockPos.containing(arena.getCenter()).atY(helper.absolutePos(GROUND).getY());
+        Direction front = Direction.SOUTH;
+        Direction out = plan(middle, front).outward(DriverPlan.LEFT);
+        DriverPlan plan = plan(middle.relative(out, -20), front);
+        BlockPos mouth = plan.mouth(DriverPlan.LEFT);
+        for (int along = -24; along <= 60; along++) {
+            for (int side = -31; side <= 31; side++) {
+                BlockPos at = mouth.relative(out, along).relative(out.getClockWise(), side);
+                if (!arena.contains(Vec3.atCenterOf(at))) {
+                    continue;
+                }
+                int up = along < 6 ? 0 : rise.applyAsInt(along, side);
+                boolean wet = lake && along >= 12 && along <= 24 && side >= -10;
+                for (int y = -SURFACE + 1; y <= 4; y++) {
+                    level.setBlock(at.above(y), (y >= up ? Blocks.AIR : wet && y >= -3 ? Blocks.WATER : y == up - 1 ? Blocks.GRASS_BLOCK : Blocks.DIRT).defaultBlockState(), 2);
+                }
+            }
+        }
+        Colony colony = DriverColonies.make(level, Vec3.atBottomCenterOf(plan.waitPlace()), plan, ANTS, true);
+        helper.assertTrue(colony != null && DriverHome.of(colony).orElseThrow().roomReady(), "the nest was not cut");
+        return colony;
+    }
+
+    private static DriverPlan plan(BlockPos ground, Direction front) {
+        return new DriverPlan(ground, front, 11L, true, 4, 4, ground.relative(front));
+    }
+
     /** The tree stands over their nest, as in the wild, so that only one side of the hole is open: the raid goes out there, and nobody queues on its steps. */
     @GameTest(template = "arena", timeoutTicks = 3000, skyAccess = true)
     public static void driverAntsGoStraightOutOfTheirHole(GameTestHelper helper) {
@@ -264,6 +371,7 @@ public class DriverLifeTests {
         }).thenWaitUntil(() -> helper.assertTrue(outside(helper, colony[0], ants) >= 6, "only " + outside(helper, colony[0], ants) + " ants outside; "
                 + raid(colony[0]).describe() + where(helper, colony[0], ants))).thenExecute(() -> {
             colony[0] = savedAndLoaded(helper, colony[0]);
+            helper.assertTrue(raid(colony[0]).goesOut(), "right after the load everybody is sent home");
         }).thenIdle(100).thenExecute(() -> helper.assertTrue(raid(colony[0]).isOn() && ants.stream().map(helper.getLevel()::getEntity).filter(one -> one instanceof DriverAntEntity ant
                 && raid(colony[0]).isOut(ant)).count() >= 6, "after the load the raid is over; " + raid(colony[0]).describe()))
                 .thenWaitUntil(() -> helper.assertTrue(outside(helper, colony[0], ants) >= 6, "after the load only " + outside(helper, colony[0], ants) + " are outside"))
@@ -306,7 +414,7 @@ public class DriverLifeTests {
 
     /** The same; {@code home} false: they stand before the trunk and nothing is dug. */
     private static Colony inItsNest(GameTestHelper helper, boolean home) {
-        TestScenes.shapeGround(helper, 40, (x, z) -> 0);
+        TestScenes.shapeGround(helper, WIDE, (x, z) -> 0);
         DriverPlan plan = new DriverPlan(helper.absolutePos(GROUND), Direction.SOUTH, 11L, true, 4, 4, helper.absolutePos(GROUND.south()));
         Colony colony = DriverColonies.make(helper.getLevel(), Vec3.atBottomCenterOf(plan.waitPlace()), plan, ANTS, home);
         helper.assertTrue(colony != null, "no colony");

@@ -96,12 +96,24 @@ Later, a piece of its own: moving house. Beside this: soldiers round the waiting
 - At dusk a new trail of smell begins at one open hole, the next night at the next. Nobody plans it: they walk step 1's trail, and what
   they find is caught as in step 2 and carried as in step 3. No crumbs.
 - **Limit on the catch** (my picks): 3 bugs a night, 4 from 60 ants, 5 from 110; at once at most 1, and 1 more for every 25 that are out. It only stops new
-  bites: nobody is sent home for it, and what is caught is carried home. For the last 2200 ticks before first light they bite nothing new.
-- An ant on her way out turns off the trail into new land now and then, so the raid spreads. `DriverSetOutGoal` brings her up to the hole's mouth.
+  bites: nobody is sent home for it, and what is caught is carried home. For the last two ways home before first light they bite nothing new.
+- **The long road** (the user, 24 December 2026: "they just stick outside the area in front of the stairs"). The cause of the short trails was none of the trail's
+  rules: `DriverAntEntity.mayGoOut` asked the shared foraging hours, driver ants have none (`forage_at: []`), and so `GoInsideGoal` took every ant on the raid home
+  about once a second. Measured: 9 blocks before, 22 with that alone, on flat ground and over steps alike. Then, after the real ones:
+  - An ant stays at the front for a turn of 25 to 65 seconds: on into new land, 2 to 6 blocks back along the smell, on again. She goes home with a load or when her turn is over.
+  - The raid has one heading a night, more or less straight out of the hole, and is turned aside where water or a cliff would stop it (`DriverRaid.heads`).
+    New land is only taken within 12 blocks of the farthest end and 6 to each side: one road with a fan at its end.
+  - It reaches 40 blocks with 30 ants, 64 with 150 (`reaches`). The front starts at 10 and moves on one block in 6 seconds, so a road of 40 is there after 3 minutes, one of 64 after 5 and a half.
+  - Where more than 4 lies on a block it is a road, and its smell lasts three times as long. From a dead end she goes back to the fork and halves the smell of the whole
+    branch; at a fork a way that does not lead to the front counts for a fiftieth.
+  - While a raid's trail is there the colony looks for its ants that far out (`ColonyHooks.REACH`): beyond 40 blocks it took them for lost, ended the smell under them and brought out others.
+  - The last bite, the fetching and the end of the smell go by the way home (30 ticks a block; two, three and three ways home).
+  - Ants with no nest (`PlainAnts`) keep step 1's short trips.
+- `DriverSetOutGoal` brings her up to the hole's mouth.
   From there the first way is straight out of the hole, away from the nest, and nothing is laid on the slope (the user's first raid, 24 December 2026: they aimed back
   into the nest from the top step, and queued there).
 - If somebody sleeps through the raid, what it would still have caught is put into the food.
-- At first light (also when the player slept) they bite nothing new. While a part of a bug still lies within 32 blocks of the hole they fetch it, for 2400 ticks at most. Then nobody sets out any more, who is out goes home, who carries finishes, and a while later the smell is gone.
+- At first light (also when the player slept) they bite nothing new. While a part of a bug still lies no farther out than the raid reaches (and 8 blocks) they fetch it, for three ways home at most. Then nobody sets out any more, who is out goes home, who carries finishes, and a while later the smell is gone.
 - 8 or 12 stay at home as before, four small ones among them for the young. Not nearer than 24 blocks to another colony.
 - A part counts as food when it is laid down in a room of the nest.
 - Saved: the trail, the catch and when it began. Whoever has the raid's trail is out on the raid, so a load changes nothing.
