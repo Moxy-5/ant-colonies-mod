@@ -199,7 +199,7 @@ def flies(rig):
 # the barrel, then the rump, each a third of a swing behind the one before, and the rump is at its wildest when the head is already still. The tail has
 # the last of it. Then it stands there, a little dazed: it sways, one ear the wrong way round. A blink; the ears go home, one after the other.
 def shake(rig):
-    long = 3.6
+    long = 3.2
     at, rate = .56, 4.7                                        # when it starts at the nose; swings a second
     # how late (in swings), how long it lasts, how far it rolls (its own roll over the ground), when it is at its wildest (0..1)
     wave = {'head': (0, .80, 11, .30), 'neck2': (.12, .84, 5, .34), 'neck': (.22, .88, 5, .38), 'chest': (.36, .96, 12, .42), 'body': (.69, 1.00, 13, .52), 'hips': (1.02, 1.04, 18, .62),
@@ -241,11 +241,11 @@ def shake(rig):
         rig.tail_way(p, (side * .9, -1 + .5 * abs(side), .35), (side * 1.1, -1 + .5 * abs(side), .1), (side * .9, -1 + .2 * abs(side), .02))
         # the feet: set wide, one after another; home again when it is over
         places = {}
-        for tag, a, b, back in (('fr', .08, .24, 2.86), ('bl', .18, .34, 2.96), ('fl', .30, .45, 3.08), ('br', .40, .55, 3.18)):
+        for tag, a, b, back in (('fr', .08, .24, 2.50), ('bl', .18, .34, 2.59), ('fl', .30, .45, 2.70), ('br', .40, .55, 2.80)):
             wide = ramp(t, a, b) - ramp(t, back, back + .18)
             up = math.sin(math.pi * ramp(t, a, b)) + math.sin(math.pi * ramp(t, back, back + .18))
             places[tag] = rig.stand(tag, out=(2.3 if tag[0] == 'f' else 1.9) * wide, dz=(-1.2 if tag[0] == 'f' else 1.0) * wide, lift=(1.2 if tag[0] == 'f' else .8) * up, heel=10 * up)
-        return standing(rig, p, ramp(t, 0, .12) * (1 - ramp(t, 3.36, long)), **places)
+        return standing(rig, p, ramp(t, 0, .12) * (1 - ramp(t, 3.0, long)), **places)
 
     return tail_from_idle(bake(rig, long, frame, name='shake', tail=dict(hold=26.0, drag=22.0, high=.6)), .3, .5)
 

@@ -256,13 +256,13 @@ _ROLL_KEYS = [
     (4.98, dict(_BACK, body=[0, 1, 160], chest=[0, -3, -3], neck=[-8, 9, 0], head=[-15, 20, 133], jaw=20)),
     (5.18, dict(_BACK, body=[0, 0, 173], chest=[0, 3, 5], hips=[0, -3, -5], neck=[-8, 2, 0], head=[-14, 4, 154], jaw=10, ear_back=30, tail=[90, 6, 4])),       # a little rock
     (5.36, dict(_BACK, body=[0, 0, 146], chest=[0, -4, -10], hips=[0, 2, 7], neck=[-2, -4, 0], head=[-4, -8, 122], jaw=6, ear_back=82, ear_l=-10, ear_r=-40, hackle=-.6, tail=[88, 0, 0])),
-    (5.54, dict(at=[4.0, -8.6, -.4], body=[0, 0, 98], chest=[1, -4, -12], hips=[-2, 3, 12], neck=[8, -8, 0], head=[4, -12, 74], jaw=2, ear_back=70, ear_l=-25, ear_r=-10, hackle=-.5, tail=[74, 4, 0], sway=[8, 6, 4])),
-    (5.72, dict(at=[2.0, -7.4, -.2], body=[0, 0, 52], chest=[0, -3, -12], hips=[-2, 3, 12], neck=[14, -6, 0], head=[8, -10, 32], ear_back=52, ear_l=-20, hackle=-.35, tail=[58, 10, 6], sway=[10, 8, 6])),
-    (5.92, dict(at=[0, -7.1, 0], body=[1, 0, 6], chest=[-2, -1, -4], hips=[-2, 0, 5], neck=[16, 0, 0], head=[8, -3, 4], ear_back=20, ear_l=-6, hackle=-.2, tail=[40, 18, 14], sway=[-6, 0, 4])),
-    (6.06, dict(at=[0, -7.1, 0], body=[2, 0, -1], chest=[-2, 0, 0], hips=[-2, 0, 0], neck=[14, 0, 0], head=[6, 0, -2], ear_back=4, tail=[32, 18, 14])),
-    (6.36, dict(at=[0, -7.1, 0], body=[1, 0, 0], chest=[-2, 0, 0], hips=[-2, 0, 0], neck=[6, 2, 0], head=[-3, 4, 3], ear_back=-6, jaw=3, tail=[28, 18, 14])),          # on her chest, quite pleased
-    (6.56, dict(at=[0, -7.1, 0], body=[2, 0, 0], chest=[-2, 0, 0], hips=[-2, 0, 0], neck=[8, 1, 0], head=[0, 3, 2], ear_back=-4, jaw=2, tail=[28, 18, 14])),
-    (6.64, dict(at=[0, -7.0, .5], body=[1, 0, 0], chest=[-1, 0, 0], hips=[-4, 0, 0], neck=[18, 0, 0], head=[14, 0, 0], ear_back=6, tail=[34, 16, 12])),
+    (5.57, dict(at=[4.0, -8.6, -.4], body=[0, 0, 98], chest=[1, -4, -12], hips=[-2, 3, 12], neck=[8, -8, 0], head=[4, -12, 74], jaw=2, ear_back=70, ear_l=-25, ear_r=-10, hackle=-.5, tail=[74, 4, 0], sway=[8, 6, 4])),
+    (5.81, dict(at=[2.0, -7.05, -.2], body=[0, 0, 52], chest=[0, -3, -4], hips=[-2, 1, -9], neck=[14, -6, 0], head=[8, -10, 32], ear_back=52, ear_l=-20, hackle=-.35, tail=[58, 10, 6], sway=[10, 8, 6])),
+    (6.06, dict(at=[0, -7.05, 0], body=[1, 0, 6], chest=[-2, -1, -3], hips=[-2, 0, -4], neck=[16, 0, 0], head=[8, -3, 4], ear_back=20, ear_l=-6, hackle=-.2, tail=[40, 18, 14], sway=[-6, 0, 4])),
+    (6.20, dict(at=[0, -7.1, 0], body=[2, 0, -1], chest=[-2, 0, 0], hips=[-2, 0, 0], neck=[14, 0, 0], head=[6, 0, -2], ear_back=4, tail=[32, 18, 14])),
+    (6.42, dict(at=[0, -7.1, 0], body=[1, 0, 0], chest=[-2, 0, 0], hips=[-2, 0, 0], neck=[6, 2, 0], head=[-3, 4, 3], ear_back=-6, jaw=3, tail=[28, 18, 14])),          # on her chest, quite pleased
+    (6.60, dict(at=[0, -7.1, 0], body=[2, 0, 0], chest=[-2, 0, 0], hips=[-2, 0, 0], neck=[8, 1, 0], head=[0, 3, 2], ear_back=-4, jaw=2, tail=[28, 18, 14])),
+    (6.68, dict(at=[0, -7.0, .5], body=[1, 0, 0], chest=[-1, 0, 0], hips=[-4, 0, 0], neck=[18, 0, 0], head=[14, 0, 0], ear_back=6, tail=[34, 16, 12])),
     (6.90, dict(at=[0, -4.6, .9], body=[-16, 0, 1], chest=[2, 0, 0], hips=[-6, 0, 0], neck=[12, 0, 0], head=[2, 0, 0], ear_back=4, tail=[48, 16, 10])),
     (7.16, dict(at=[0, -1.5, -.7], body=[4, 0, 0], chest=[1, 0, 0], hips=[2, 0, 0], neck=[13, 0, 0], head=[13, 0, 0], ear_back=6, tail=[22, 14, 10])),
     (7.32, dict(at=[0, -1.5, -.2], body=[2, 0, 0], neck=[12, 0, 0], head=[16, 0, 0], ear_back=6, tail=[14, 6, 4])),
@@ -271,7 +271,7 @@ _ROLL_KEYS = [
     (ROLL, {}),
 ]
 _ROLL_LATE = {"chest": .02, "neck": .03, "head": .04, "ear_back": .08, "jaw": .03, "tail": [.05, .11, .17], "sway": [.05, .11, .17], "hips": .05}
-_ROLL_STEPS = [("fl", 2.5, 2.7, .3, -1.2, 0), ("fr", 2.5, 2.7, -.3, -1.2, 0), ("bl", 2.5, 2.7, .6, -1.8, 0), ("br", 2.5, 2.7, -.6, -1.8, 0),
+_ROLL_STEPS = [("fl", 2.5, 2.7, .4, -.15, 0), ("fr", 2.5, 2.7, -.4, -.15, 0), ("bl", 2.5, 2.7, .6, -1.8, 0), ("br", 2.5, 2.7, -.6, -1.8, 0),
                ("br", 6.92, 7.06, -1.3, .4, 1.5), ("bl", 7.04, 7.18, 1.3, .4, 1.5), ("fr", 7.12, 7.25, -1.3, -.4, 1.2), ("fl", 7.22, 7.35, 1.3, -.4, 1.2),       # (a little wide, to shake)
                ("fl", 8.00, 8.13, 0, 0, .9), ("br", 8.09, 8.22, 0, 0, .9), ("fr", 8.18, 8.31, 0, 0, .9), ("bl", 8.25, 8.38, 0, 0, .9)]
 _LIFTED = {"fl": (1.00, 1.79), "fr": (1.34, 1.90), "bl": (1.92, 2.26), "br": (1.78, 2.16)}
@@ -279,10 +279,12 @@ _LIFTED = {"fl": (1.00, 1.79), "fr": (1.34, 1.90), "bl": (1.92, 2.26), "br": (1.
 _AROUND = {"fl": (6.4, 4.5, -.6), "fr": (-5.7, -1.4, -.5), "bl": (0, 0, 0), "br": (0, 0, 0)}
 HEAD = ("neck", "head", "jaw")
 _FOLDED = {"fl": [.6, 7.2, -1.4, 142], "fr": [-1.2, 7.8, -.8, 146], "bl": [1.9, 6.9, -3.0, 104], "br": [-1.7, 6.2, -3.8, 112]}     # (on the body: place, paw)
-# folded as flat as they go, to roll over: then the elbow and the thigh of the lower side carry her all the way, front and hind, and nothing lifts her
-_FLAT = {"f": ([75, 0, 0], [-155, 0, 0], [75, 0, 0]), "b": ([-70, 0, 0], [-100, 0, 0], [70, 0, 0])}
-_DRAWN_IN = {"fl": (5.22, 5.46), "bl": (5.26, 5.50), "fr": (5.36, 5.66), "br": (5.40, 5.70)}
-_UNDER_HER = {"fl": (6.00, 6.20), "br": (6.04, 6.30), "fr": (6.20, 6.38), "bl": (6.26, 6.50)}
+# the forelegs folded as flat as they go, to roll over: the paws come to lie where they will stand
+_FLAT = ([75, 0, 0], [-155, 0, 0], [75, 0, 0])
+_DRAWN_IN = {"fl": (5.22, 5.46), "fr": (5.36, 5.66)}
+_UNDER_HER = {"fl": (6.10, 6.30), "fr": (6.24, 6.44)}
+# the hind legs open towards her belly's side, the paws clear of her; the lower one is down first. There they stand, and she comes upright over them.
+_OPENS = {"bl": (5.20, 5.54, 2.2), "br": (5.24, 5.72, 3.4)}
 
 def _lowest(rig, st, bones=("body", "chest", "hips")):
     """The lowest corner of these bones' boxes."""
@@ -360,9 +362,9 @@ def _spots(rig, pose, bones):
     return out
 
 
-def _settled(rig, pose, w):
+def _settled(rig, pose, w, legs=True):
     """Shoulders and hips both lie on the ground (that much of it, w): her height and her slope follow from it, legs and manes and all as they are."""
-    front, hind = _FRONT + ("mane_chest",), _HIND + ("mane_back",)
+    front, hind = _FRONT + ("mane_chest",), (_HIND if legs else ("hips",)) + ("mane_back",)
     body, slope = pose["body"], 0.0
     y0, r0 = body["position"][1], euler(body["rotation"])
     for k in range(9):
@@ -424,7 +426,7 @@ def roll_back(rig):
 
     def stance_at(t):
         st = role.stance(t)
-        down = ramp(t, 1.2, 1.6) * (1 - ramp(t, 5.9, 6.1))              # she lies on the ground, neither over it nor in it
+        down = ramp(t, 1.2, 1.6) * (1 - ramp(t, 5.60, 5.84))            # she lies on the ground, neither over it nor in it
         if down:
             st["at"] = [st["at"][0], st["at"][1] + down * (.06 - _lowest(rig, st)), st["at"][2]]
         return _head_laid(rig, st, ramp(t, 1.05, 1.25) * (1 - ramp(t, 5.6, 5.9)))
@@ -466,20 +468,44 @@ def roll_back(rig):
         if t < 5.2:
             pose = posed(rig, st, held(t))
             return _tail_lies(rig, _settled(rig, pose, ramp(t, 2.0, 2.36)) if t > 2.0 else pose, st) if t > 1.5 else pose
-        pose = posed(rig, st, held(5.2)) if t < 5.72 else posed(rig, st)
-        stood = posed(rig, st) if t > 6.0 else pose
-        for f in FEET:
+        pose = posed(rig, st, held(5.2)) if t < UPRIGHT else posed(rig, st)
+        for f in ("fl", "fr"):
             fold, out = ramp(t, *_DRAWN_IN[f]), ramp(t, *_UNDER_HER[f])
-            for b, flat in zip((f"leg_{f}_1", f"leg_{f}_2", f"leg_{f}_paw"), _FLAT[f[0]]):
-                turn = blend_turn(euler(pose[b]["rotation"]), euler(flat), fold)
-                if out and b[-1] == "2":                    # (drawn up on the way, or the shin would push her into the air)
-                    turn = mat_mul(turn, turn_x((8 if f[0] == "f" else 44) * math.sin(math.pi * out)))
-                if out and b[-1] == "1" and f[0] == "b":    # (and round the outside, as a dog shuffles its hind legs under it)
-                    turn = mat_mul(turn_z(-74 * rig.legs[f]["side"] * math.sin(math.pi * out)), turn)
-                pose[b] = {"rotation": rot(blend_turn(turn, euler(stood[b]["rotation"]), out) if out else turn)}
-        w = 1 - ramp(t, 6.04, 6.34)
-        pose = _tail_lies(rig, _settled(rig, pose, w), st) if w else pose
+            for b, flat in zip((f"leg_{f}_1", f"leg_{f}_2", f"leg_{f}_paw"), _FLAT):
+                own = euler(pose[b]["rotation"])
+                pose[b] = {"rotation": rot(blend_turn(euler(flat), own, out) if out else blend_turn(own, euler(flat), fold))}
+        w = 1 - ramp(t, 5.64, 5.90)                         # (from there on her feet bear her: she comes up, and does not go down again)
+        if w:
+            _settled(rig, pose, w, legs=False)
+        return _tail_lies(rig, pose, st) if t < 6.5 else pose
+
+    def hind(t, pose):
+        """The hind paws go by their own way over the ground, from where they were over her belly to where they stand."""
+        m, o = rig.fk_world(pose, ("hips",))
+        aims = {}
+        for f, (a, b, wide) in _OPENS.items():
+            side, k = rig.legs[f]["side"], ramp(t, a, b)
+            ground = vadd(rig.legs[f]["pw"], [.6 * side, 0, -1.8])
+            spot, turned = above[f]
+            at = rig.world_pt(m, o, "hips", spot)
+            arc = math.sin(math.pi * k)
+            belly = mat_vec(m["hips"], [0, -1, 0])
+            pos = [p + (q - p) * k + wide * arc * c for p, q, c in zip(at, ground, belly)]
+            pos[1] = max(pos[1], 1.36)
+            aims[f] = (pos, blend_turn(mat_mul(m["hips"], turned), euler([0, 0, 0]), k))
+        fore = {b: pose[b] for b in pose if b[:5] == "leg_f"}
+        poles = {"bl": [.1, 0, 1], "br": [-.1, 0, 1]}
+        rig.solve_legs(pose, {f: {"pos": q, "pole": poles[f]} for f, (q, _) in aims.items()})
+        pose.update(fore)
+        for f, (_, paw) in aims.items():
+            mats, _ = rig.fk_world(pose, (f"leg_{f}_2",))
+            pose[f"leg_{f}_paw"] = {"rotation": rot(mat_mul(transpose(mats[f"leg_{f}_2"]), paw))}
         return pose
+    UPRIGHT = 6.10
+    first = _settled(rig, posed(rig, stance_at(5.2), held(5.2)), 1.0, legs=False)
+    m0, o0 = rig.fk_world(first, ("hips", "leg_bl_paw", "leg_br_paw"))
+    above = {f: (mat_vec(transpose(m0["hips"]), vsub(rig.world_pt(m0, o0, f"leg_{f}_paw", rig.piv[f"leg_{f}_paw"]), o0["hips"])),
+                 mat_mul(transpose(m0["hips"]), m0[f"leg_{f}_paw"])) for f in ("bl", "br")}
 
     # over her side she rolls, she does not slide: what lies on the ground stays where it is, there and back
     step = 1 / 120
@@ -490,30 +516,21 @@ def roll_back(rig):
             pose = lying(a + i * step)
             pose["body"]["position"][0] = 0.0
             if last:
-                now = [min(_spots(rig, pose, part), key=lambda p: p[0][1]) for part in (_FRONT + ("mane_chest",), _HIND + ("mane_back",))]
+                now = [min(_spots(rig, pose, part), key=lambda p: p[0][1]) for part in (_FRONT + ("mane_chest",), ("hips", "mane_back"))]
                 if a < 2:
                     now = now[:1]                           # (going down it is the shoulder she rolls over)
+                elif now[1][0][1] > .4:                     # (her rump is up already)
+                    now = now[:1]
                 xs.append(xs[-1] + sum(rig.world_pt(*last, n, q)[0] - p[0] for p, n, q in now) / len(now))
             last = rig.fk_world(pose, _FRONT + _HIND + ("mane_chest", "mane_back"))
         n = len(xs) - 1
         return [sum(xs[max(0, min(n, i + k))] for k in range(-4, 5)) / 9 for i in range(n + 1)]
-    DOWN, UP = (1.70, 2.42), (5.18, 6.06)
+    DOWN, UP = (1.70, 2.42), (5.18, 6.20)
     down, up = rolled(*DOWN), rolled(*UP)
     x0 = role.stance(DOWN[0])["at"][0]
     there = x0 + down[-1] - down[0] + 3.0
     rest = there + up[-1] - up[0]                          # what is left over is given back little by little on the way
     print("she rolls to x", round(there, 2), "and back to", round(rest, 2))
-
-    def needs(t):                                           # elbows and hocks on the ground, not in it
-        return max(0.0, .02 - min(p[0][1] for p in _spots(rig, lying(t), _FRONT + _HIND))) if 5.9 < t < 6.8 else 0.0
-    lifts = [needs(5.8 + i * step) for i in range(133)]
-    lifts = [max(lifts[max(0, i - 3):i + 4]) for i in range(133)]                       # (a shuffle, not a hop)
-    lifts = [sum(lifts[max(0, min(132, i + k))] * w for k, w in zip(range(-6, 7), (1, 2, 3, 4, 5, 6, 7, 6, 5, 4, 3, 2, 1))) / 49 for i in range(133)]
-
-    def lift(t):
-        i = min(131.999, max(0.0, (t - 5.8) / step))
-        k = int(i)
-        return lifts[k] + (lifts[k + 1] - lifts[k]) * (i - k)
 
     def at(t):
         pose = lying(t)
@@ -527,14 +544,12 @@ def roll_back(rig):
                     x += 3.0 * ramp(t, a, b)
                 else:
                     x -= rest * ramp(t, a, 5.66)
-        if 5.2 <= t < 6.86:
-            pose["body"]["position"][1] += lift(t)
         if 5.46 < t < 5.95:                                 # (the ear she lay on opens slowly)
             pose["ear_l"] = {"rotation": rot(blend_turn(euler(lying(5.46)["ear_l"]["rotation"]), euler(pose["ear_l"]["rotation"]), ramp(t, 5.46, 5.95)))}
         if DOWN[1] < t < UP[0]:
             x = there + (role.stance(t)["at"][0] - 7.0)
         pose["body"]["position"][0] = x
-        return pose
+        return hind(t, pose) if 5.2 <= t < 6.62 else pose
     return at
 
 

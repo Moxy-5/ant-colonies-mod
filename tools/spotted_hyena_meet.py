@@ -105,7 +105,9 @@ _GB = [
     (5.00, dict(at=[.4, -.5, -.2], chest=[1, -14, 0], neck=[14, -46, 0], head=[14, -84, 4], ear_back=18, hackle=.14, tail=[92, 18, 8])),
     (5.36, dict(at=[.4, -.5, -.2], chest=[1, -14, 0], neck=[14, -46, 0], head=[14, -84, 4], ear_back=16, hackle=.12, tail=[90, 18, 8], sway=[6, 6, 6])),
     (5.80, dict(at=[0, -.2, 0], neck=[4, -10, 0], head=[8, -16, 0], ear_back=16, tail=[60, 14, 6])),
-    (6.60, dict(at=[0, 0, 0], neck=[4, 0, 0], head=[4, 0, 0], ear_back=2, tail=[18, 6, 4], sway=[6, 6, 6])),
+    (6.56, dict(at=[0, 0, 0], neck=[3, 0, 0], head=[3, 0, 0], ear_back=2, tail=[18, 6, 4], sway=[6, 6, 6])),
+    (6.90, dict(at=[0, .1, 0], chest=[0, -5, 0], neck=[0, -20, 0], head=[2, -44, 0], ear_back=-8, tail=[12, 5, 3])),              # one look back at her
+    (7.12, dict(at=[0, .1, 0], chest=[0, -5, 0], neck=[0, -20, 0], head=[2, -45, 2], ear_back=-8, tail=[10, 4, 2])),
     (GREET, {}),
 ]
 _GA_PATH = [(0, 0, 20, 0), (2.05, 0, 20, 0), (3.10, -2.5, 13.5, 0), (5.70, -2.5, 13.5, 0), (6.95, -5.5, 3.5, 2), (GREET, -5.5, 3.5, 2)]
@@ -142,6 +144,8 @@ def _greet(rig):
             if w:
                 q = it.point(other, "hips", _FLANK)
                 q[0] += 1.5 - 1.3 * sum(pulse(t, s, .20) for s in sniffs)
+                if me is a:                                  # her nose bobs as she takes it in
+                    q[1] += .8 * math.sin(2 * math.pi * (t - 3.62) / .22) * ramp(t, 3.62, 3.72) * (1 - ramp(t, 4.16, 4.28)) if 3.62 < t < 4.28 else 0.0
                 new = me.reach(st, off_stage(my, on_stage(its, q)), w, at=1.0)
                 st.update(new)
         return (posed(rig, sa), pa), (posed(rig, sb), pb)
@@ -179,18 +183,19 @@ _PB = [
     (2.06, dict(at=[0, -2.8, .6], body=[4, 0, 0], neck=[-8, 0, 0], head=[-20, 0, 0], jaw=8, ear_back=-8, tail=[62, 18, 10])),
     (2.20, dict(at=[0, -3.0, 1.2], body=[-6, 0, 0], neck=[-6, 0, 0], head=[-28, 0, 0], jaw=8, ear_back=-10, tail=[50, 14, 8])),
     (2.52, _up(44, neck=[4, 0, 0], head=[-34, 0, 0], jaw=12, ear_back=-6, tail=[62, 20, 10])),
-    (2.86, _up(50, neck=[10, 0, 0], head=[-22, 0, 8], jaw=16, ear_back=4, tail=[66, 24, 14], sway=[8, 8, 8])),
-    (2.96, _up(49, neck=[12, 0, 0], head=[-20, 0, 8], jaw=5, ear_back=16, tail=[66, 24, 14], sway=[4, 6, 8])),
-    (TUG_1 + .10, _up(45, 2.2, 1.6, neck=[6, 0, 0], head=[-26, 0, 16], jaw=5, ear_back=26, tail=[74, 20, 8], sway=[-10, -6, 0])),
-    (3.36, _up(50, 1.2, neck=[12, 0, 0], head=[-20, 0, 6], jaw=5, ear_back=14, tail=[64, 24, 14], sway=[8, 2, -4])),
-    (TUG_2 + .12, _up(43, 2.8, 2.4, neck=[4, 0, 0], head=[-28, 0, -14], jaw=5, ear_back=30, tail=[80, 18, 4], sway=[12, 10, 4])),
-    (3.86, _up(48, 1.6, .6, neck=[10, 0, 0], head=[-22, 0, -4], jaw=5, ear_back=18, tail=[70, 22, 12], sway=[-6, 0, 6])),
-    (SHAKEN + .04, _up(52, .6, 1.0, neck=[-6, 0, 0], head=[-50, 0, -10], jaw=26, ear_back=8, tail=[60, 30, 24])),
-    (4.20, dict(at=[0, -3.4, 5.4], body=[-56, 0, 0], neck=[8, 0, 0], head=[-36, 0, 0], jaw=20, ear_back=4, tail=[110, 30, 20])),
-    (4.30, dict(at=[0, -4.7, 5.4], body=[-40, 0, 2], neck=[24, 0, 0], head=[8, 0, 4], jaw=8, ear_back=-6, tail=[108, 14, 4])),
-    (4.42, dict(at=[0, -4.5, 5.4], body=[-43, 0, 1], neck=[20, 0, 0], head=[-4, 0, 6], jaw=4, ear_back=-16, tail=[108, 8, 0])),
-    (4.72, dict(at=[0, -4.5, 5.4], body=[-43, 0, 1], neck=[18, 0, 0], head=[-8, 0, 12], jaw=2, ear_back=-18, tail=[108, 8, 0])),
-    (4.88, dict(at=[0, -3.4, 1.6], body=[-10, 0, 0], neck=[6, 0, 0], head=[-6, 0, 0], jaw=8, ear_back=-8, tail=[70, 16, 8])),
+    (2.86, _up(50, 1.7, neck=[10, 0, 0], head=[-22, 0, 8], jaw=16, ear_back=4, tail=[66, 24, 14], sway=[8, 8, 8])),
+    (2.96, _up(49, 1.7, neck=[12, 0, 0], head=[-20, 0, 8], jaw=5, ear_back=16, tail=[66, 24, 14], sway=[4, 6, 8])),
+    (TUG_1 + .10, _up(45, 2.6, 1.2, neck=[6, 0, 0], head=[-26, 0, 16], jaw=5, ear_back=26, tail=[74, 20, 8], sway=[-10, -6, 0])),
+    (3.36, _up(50, 1.8, neck=[12, 0, 0], head=[-20, 0, 6], jaw=5, ear_back=14, tail=[64, 24, 14], sway=[8, 2, -4])),
+    (TUG_2 + .12, _up(43, 3.6, 1.2, neck=[4, 0, 0], head=[-28, 0, -14], jaw=5, ear_back=30, tail=[80, 18, 4], sway=[12, 10, 4])),
+    (3.86, _up(48, 2.2, .4, neck=[10, 0, 0], head=[-22, 0, -4], jaw=5, ear_back=18, tail=[70, 22, 12], sway=[-6, 0, 6])),
+    (SHAKEN + .02, _up(49, 1.9, .4, neck=[4, 0, 0], head=[-26, 0, -8], jaw=14, ear_back=10, tail=[64, 26, 18])),
+    (4.18, dict(at=[0, .8, 3.2], body=[-34, 0, 1], neck=[8, 0, 0], head=[-14, 0, -6], jaw=20, ear_back=4, tail=[70, 28, 18])),                # its paws slide off her
+    (4.33, dict(at=[0, -2.2, 3.4], body=[-24, 0, 0], neck=[14, 0, 0], head=[0, 0, 0], jaw=12, ear_back=0, tail=[96, 22, 12])),               # and are down; then it sits
+    (4.48, dict(at=[0, -4.7, 5.4], body=[-40, 0, 2], neck=[24, 0, 0], head=[8, 0, 4], jaw=8, ear_back=-6, tail=[108, 14, 4])),
+    (4.58, dict(at=[0, -4.5, 5.4], body=[-43, 0, 1], neck=[20, 0, 0], head=[-4, 0, 6], jaw=4, ear_back=-16, tail=[108, 8, 0])),
+    (4.76, dict(at=[0, -4.5, 5.4], body=[-43, 0, 1], neck=[18, 0, 0], head=[-8, 0, 12], jaw=2, ear_back=-18, tail=[108, 8, 0])),
+    (4.91, dict(at=[0, -3.4, 1.6], body=[-10, 0, 0], neck=[6, 0, 0], head=[-6, 0, 0], jaw=8, ear_back=-8, tail=[70, 16, 8])),
     (5.06, dict(at=[0, -1.6, 0], body=[6, 0, 0], neck=[-2, 0, 0], head=[-2, 0, 0], jaw=14, ear_back=-4, tail=[62, 20, 12], sway=[10, 10, 8])),
     (5.26, dict(at=[0, -4.6, 0], body=[4, 0, 0], neck=[14, 0, 0], head=[6, 0, 0], jaw=8, ear_back=34, tail=[56, 18, 10])),
     (PRESSED, dict(at=[0, -8.4, 0], body=[1, 0, 0], neck=[22, 0, 0], head=[8, 0, 0], jaw=0, ear_back=34, tail=[84, 10, 4])),
@@ -203,47 +208,53 @@ _PB = [
     (7.34, dict(at=[0, -1.6, .6], body=[2, 0, 0], neck=[8, 0, 0], head=[8, 0, 0], jaw=0, ear_back=8, tail=[36, 10, 6])),
     (7.72, dict(at=[0, -1.8, .4], body=[4, 0, 0], neck=[2, 0, 0], head=[0, 0, 0], jaw=8, ear_back=-8, tail=[52, 16, 8])),
     (7.88, dict(at=[0, 1.6, 0], body=[-10, 0, 0], neck=[-2, 0, 0], head=[-6, 0, 0], jaw=10, ear_back=6, tail=[36, 18, 12])),
-    (8.02, dict(at=[0, -1.8, 0], body=[5, 0, 0], neck=[-4, 0, 0], head=[-8, 0, 6], jaw=10, ear_back=-12, tail=[50, 18, 10], sway=[10, 10, 8])),
-    (8.30, dict(at=[0, -.5, 0], neck=[-3, 0, 0], head=[-8, 0, 4], jaw=4, ear_back=-12, tail=[30, 12, 8], sway=[-10, -10, -8])),
+    (8.06, dict(at=[0, -4.0, 2.2], body=[26, 0, 0], chest=[-5, 0, 0], neck=[-14, 0, 0], head=[-4, 0, 6], jaw=12, ear_back=-12, tail=[80, 20, 10], sway=[12, 12, 8])),    # play?
+    (8.30, dict(at=[0, -4.2, 2.4], body=[28, 0, 0], chest=[-5, 0, 0], neck=[-14, 0, 0], head=[-6, 0, 12], jaw=12, ear_back=-14, tail=[84, 20, 10], sway=[-12, -10, -8])),
+    (8.54, dict(at=[0, -.9, .4], body=[5, 0, 0], neck=[-4, 0, 0], head=[-6, 0, 4], jaw=4, ear_back=-8, tail=[34, 12, 8], sway=[6, 6, 4])),
     (PESTER, {}),
 ]
 _PA = [
     (0.00, {}),
     (0.50, dict(neck=[6, -12, 0], head=[14, -26, 0], ear_back=-8, ear_l=-6)),
     (0.95, dict(at=[-.2, 0, 0], neck=[5, -11, 0], head=[13, -25, 3], ear_back=-6)),
-    (1.45, dict(at=[-.5, .1, .1], chest=[0, 5, 0], neck=[-7, 20, 0], head=[-8, 40, 0], ear_back=2, tail=[4, 0, 0])),
-    (2.05, dict(at=[-.5, 0, .1], chest=[0, 5, 0], neck=[-3, 19, 0], head=[-4, 38, 3], ear_back=6, ear_l=12)),
+    (1.45, dict(at=[.6, .1, .1], body=[0, 0, 1], hips=[0, 0, 3], chest=[0, 5, 0], neck=[-7, 20, 0], head=[-8, 40, 0], ear_back=8, tail=[4, 0, 0])),
+    (2.05, dict(at=[-.7, 0, .1], body=[0, 0, -1], hips=[0, 0, -3], chest=[0, 5, 0], neck=[-3, 19, 0], head=[-4, 38, 3], ear_back=6, ear_l=12)),
     (2.45, dict(at=[-.4, -.6, -.2], body=[3, 0, 0], chest=[2, 3, 0], neck=[14, 9, 0], head=[14, 18, 0], ear_back=10, ear_l=6)),
-    (2.80, dict(at=[-.6, -1.1, -.2], body=[5, 0, -1], chest=[3, 2, 0], neck=[22, 3, 0], head=[18, 8, 3], ear_back=14, hackle=-.1)),
-    (TUG_1, dict(at=[-.6, -1.1, -.2], body=[5, 0, -1], chest=[3, 2, 0], neck=[22, 3, 0], head=[18, 8, 3], ear_back=16, hackle=-.1)),
+    (2.80, dict(at=[-.6, -1.6, -.2], body=[6, 0, -1], chest=[3, 2, 0], neck=[24, 3, 0], head=[18, 8, 3], ear_back=14, hackle=-.1)),
+    (TUG_1, dict(at=[-.6, -1.6, -.2], body=[6, 0, -1], chest=[3, 2, 0], neck=[24, 3, 0], head=[18, 8, 3], ear_back=16, hackle=-.1)),
     (TUG_1 + .12, dict(at=[-.2, -1.3, -.2], body=[5, 0, 1], chest=[3, 0, 1], neck=[23, -3, 0], head=[19, -2, 16], ear_back=18, hackle=-.1)),
-    (3.38, dict(at=[-.6, -1.1, -.2], body=[5, 0, -1], chest=[3, 2, 0], neck=[22, 2, 0], head=[18, 7, 2], ear_back=14, hackle=-.1)),
-    (TUG_2, dict(at=[-.6, -1.1, -.2], body=[5, 0, -1], chest=[3, 2, 0], neck=[22, 2, 0], head=[18, 7, 2], ear_back=16, hackle=-.1)),
+    (3.38, dict(at=[-.6, -1.6, -.2], body=[6, 0, -1], chest=[3, 2, 0], neck=[24, 2, 0], head=[18, 7, 2], ear_back=14, hackle=-.1)),
+    (TUG_2, dict(at=[-.6, -1.6, -.2], body=[6, 0, -1], chest=[3, 2, 0], neck=[24, 2, 0], head=[18, 7, 2], ear_back=16, hackle=-.1)),
     (TUG_2 + .14, dict(at=[.2, -1.5, -.2], body=[5, 0, 2], chest=[3, -2, 2], neck=[24, -7, 0], head=[20, -8, 24], ear_back=22, hackle=-.1)),
-    (3.86, dict(at=[-.5, -1.1, -.2], body=[5, 0, -1], chest=[3, 2, 0], neck=[20, 4, 0], head=[16, 10, 0], ear_back=26, hackle=.1)),
+    (3.86, dict(at=[-.5, -1.5, -.2], body=[5, 0, -1], chest=[3, 2, 0], neck=[23, 4, 0], head=[16, 10, 0], ear_back=26, hackle=.1)),
     (4.32, dict(at=[-.6, -.2, 0], body=[0, 0, 0], neck=[-2, 2, 0], head=[4, 2, 0], ear_back=10, hackle=.05)),
     (4.66, dict(at=[-.3, 0, 0], chest=[0, -4, 0], neck=[4, -14, 0], head=[16, -28, 0], ear_back=-4)),
     (5.16, dict(at=[0, .2, .2], chest=[-2, -6, 0], neck=[-6, -20, 0], head=[8, -42, 0], ear_back=4)),
     (PRESSED, dict(at=[.6, -3.0, -1.4], body=[12, -3, 2], chest=[8, -8, 0], neck=[28, -26, 0], head=[20, -48, 0], ear_back=8, tail=[8, 2, 0])),
-    (5.96, dict(at=[.6, -3.1, -1.4], body=[12, -3, 2], chest=[8, -8, 0], neck=[28, -26, 0], head=[20, -48, 0], ear_back=2, tail=[8, 2, 0])),
-    (6.26, dict(at=[.3, -1.2, -.5], body=[4, -2, 1], chest=[2, -8, 0], neck=[8, -24, 0], head=[20, -46, 0], ear_back=-4)),
+    (5.86, dict(at=[.6, -3.1, -1.4], body=[12, -3, 2], chest=[8, -8, 0], neck=[28, -26, 0], head=[20, -48, 0], ear_back=2, tail=[8, 2, 0])),
+    (6.12, dict(at=[.2, -.8, -.4], body=[2, -1, 0], chest=[0, -8, 0], neck=[2, -23, 0], head=[14, -45, 0], ear_back=-4)),
     (6.95, dict(at=[0, -.3, 0], chest=[0, -6, 0], neck=[4, -22, 0], head=[14, -44, 0], ear_back=-10)),
     (7.70, dict(at=[0, -.2, 0], chest=[0, -6, 0], neck=[4, -23, 0], head=[15, -46, 5], ear_back=-14)),
-    (8.24, dict(at=[0, -.1, 0], chest=[0, -5, 0], neck=[3, -20, 0], head=[13, -42, 7], ear_back=-14)),
+    (8.06, dict(at=[0, .2, 0], chest=[-2, -6, 0], neck=[-1, -21, 0], head=[8, -43, 5], ear_back=-12)),               # she breathes in, and sighs
+    (8.42, dict(at=[0, -.6, 0], body=[1, 0, 0], chest=[2, -3, 0], neck=[8, -10, 0], head=[12, -20, 2], jaw=3, ear_back=8)),
     (PESTER, {}),
 ]
 _PA_PATH = [(0, 0, 0, 0), (PESTER, 0, 0, 0)]
-_PB_PATH = [(0, 28, -19, -72), (.92, 28, -19, -72), (1.20, 22, -17, -76), (1.80, 22, -17, -76), (2.02, 14.6, -14.4, -88), (3.92, 14.6, -14.4, -88), (4.28, 17.6, -14.4, -88), (4.82, 17.6, -14.4, -88),
+NEAR = 8.4                               # how near it must stand to have her ear with its hind feet on the ground
+_PB_PATH = [(0, 28, -19, -72), (.92, 28, -19, -72), (1.20, 22, -17, -76), (1.80, 22, -17, -76), (2.02, 14.6, -14.4, -88), (2.22, 14.6, -14.4, -88), (2.80, NEAR, -14.4, -88), (4.02, NEAR, -14.4, -88), (4.42, 15.4, -14.4, -88), (4.86, 15.4, -14.4, -88),
             (5.20, 11.5, -16.5, -88), (6.04, 11.5, -16.5, -88), (6.56, 21, -16.5, -86), (7.70, 21, -16.5, -86), (7.98, 19, -16, -82), (8.2, 19, -16, -82), (PESTER, 19, -16, -82)]
 _PB_STEPS = [("fl", .30, .46, .3, -3.4, 1.4), ("fr", .34, .50, -.3, -3.4, 1.4),
              *(q for t0, t1 in ((.96, 1.24), (1.76, 2.04)) for q in (("fl", t0, t1 - .02, .2, -.5, 3.0), ("fr", t0 + .01, t1, -.2, -.5, 3.0), ("bl", t0 + .05, t1 + .06, 0, 0, 2.6), ("br", t0 + .06, t1 + .07, 0, 0, 2.6))),
-             ("bl", 2.24, 2.40, .5, -1.0, 1.2), ("br", 2.34, 2.50, -.5, -.6, 1.2), ("fl", 2.22, 2.46, 0, -4, 3), ("fr", 2.26, 2.50, 0, -4, 3),
-             ("bl", 4.06, 4.22, 1.2, -3.0, 1.2), ("br", 4.10, 4.26, -1.2, -3.0, 1.2), ("fl", 4.06, 4.28, 0, 2.6, 1.0), ("fr", 4.08, 4.30, 0, 2.6, 1.0),
+             ("bl", 2.24, 2.37, .5, -.6, 1.2, 2.50), ("br", 2.38, 2.51, -.5, -.6, 1.2, 2.66), ("bl", 2.52, 2.65, .7, -.4, 1.4, 2.90), ("br", 2.67, 2.80, -.7, -.2, 1.4, 2.90),
+             ("bl", 3.19, 3.29, 1.3, .6, 1.5), ("bl", 3.31, 3.40, .7, -.2, 1.2), ("br", 3.66, 3.76, -1.4, .8, 1.6), ("br", 3.78, 3.87, -.7, 0, 1.2),        # (scrabbling, a foot at a time)
+             ("fl", 2.22, 2.46, 0, -4, 3), ("fr", 2.26, 2.50, 0, -4, 3),
+             ("bl", 4.08, 4.20, 1.2, -3.0, 1.2, 4.42), ("fl", 4.02, 4.28, 0, 2.6, 0, 4.42), ("fr", 4.06, 4.32, 0, 2.6, 0, 4.42), ("br", 4.22, 4.34, -1.2, -3.0, 1.2, 4.42),
              ("fl", 4.80, 4.98, 0, 0, 1.6), ("fr", 4.84, 5.02, 0, 0, 1.6), ("bl", 4.92, 5.10, 0, 0, 1.8), ("br", 4.94, 5.12, 0, 0, 1.8), ("fl", 5.04, 5.20, .3, -.6, 1.4), ("fr", 5.08, 5.24, -.3, -.6, 1.4),
              ("bl", 6.02, 6.14, .3, 1.0, 1.2), ("br", 6.10, 6.22, -.3, 1.0, 1.2), ("fl", 6.14, 6.26, 0, -1.6, 1.2), ("fr", 6.22, 6.34, 0, -1.6, 1.2), ("bl", 6.24, 6.38, 1.0, .4, 1.4), ("br", 6.32, 6.46, -1.0, .4, 1.4),
              ("fl", 6.36, 6.50, 0, 0, 1.2), ("fr", 6.44, 6.58, 0, 0, 1.2), ("bl", 6.52, 6.66, 1.2, -3.0, 1.0), ("br", 6.58, 6.72, -1.2, -3.0, 1.0), ("fl", 6.60, 6.76, 0, 2.6, .8), ("fr", 6.66, 6.82, 0, 2.6, .8),
              ("fl", 7.14, 7.28, 0, 0, 1.0), ("fr", 7.20, 7.34, 0, 0, 1.0), ("bl", 7.22, 7.36, 0, 0, 1.0), ("br", 7.28, 7.42, 0, 0, 1.0),
-             ("fl", 7.76, 7.98, 0, 0, 2.6), ("fr", 7.77, 7.99, 0, 0, 2.6), ("bl", 7.80, 8.03, 0, 0, 2.2), ("br", 7.81, 8.04, 0, 0, 2.2)]
+             ("fl", 7.76, 7.98, .3, -3.0, 2.6), ("fr", 7.77, 7.99, -.3, -3.0, 2.6), ("bl", 7.80, 8.03, 0, 0, 2.2), ("br", 7.81, 8.04, 0, 0, 2.2),
+             ("fl", 8.36, 8.52, 0, 0, 1.2), ("fr", 8.44, 8.60, 0, 0, 1.2)]
 _MOUTH = [0.0, 15.6, -17.0]                              # where the cub's front teeth meet
 _EDGE = [4.0, 21.6, -11.5]                               # the outer edge of her left ear
 _CHIN = [0.0, 13.95, -16.2]                              # the underside of her jaw
@@ -251,8 +262,15 @@ _PAWS = {"fl": [3.0, 16.4, -9.9], "fr": [3.0, 16.0, -7.3]}     # where its forep
 
 
 def _pester(rig):
+    def flick(t, t0):                                        # her tail, once, annoyed
+        return math.sin(math.pi * (t - t0) / .62) ** 2 if t0 < t < t0 + .62 else 0.0
+
+    def lash(t, t0):
+        return math.sin(2 * math.pi * (t - t0) / .62) * math.sin(math.pi * (t - t0) / .62) if t0 < t < t0 + .62 else 0.0
+
     a = Part(rig, _PA, _PA_PATH, [], lambda t: {"head": [0, 10 * shaken(t, 3.92, 1.0, 6.2, .50), 24 * shaken(t, 3.92, 1.0, 6.2, .50)], "neck": [0, 0, 7 * shaken(t, 3.89, 1.0, 6.2, .50)],
-                                                "ear_l": 24 * shaken(t, 3.98, 1.0, 6.2, .50), "ear_r": 24 * shaken(t, 3.98, 1.0, 6.2, .50)})
+                                                "ear_l": 24 * shaken(t, 3.98, 1.0, 6.2, .50), "ear_r": 24 * shaken(t, 3.98, 1.0, 6.2, .50),
+                                                "tail": [26 * flick(t, 1.02), 14 * flick(t, 1.08), 10 * flick(t, 1.14)], "sway": [34 * lash(t, 1.02), 30 * lash(t, 1.08), 26 * lash(t, 1.14)]})
 
     def lively(t):
         pinned = ramp(t, PRESSED, PRESSED + .15) * (1 - ramp(t, 5.94, 6.10))
@@ -272,16 +290,16 @@ def _pester(rig):
         sa, sb = a.stance(t), b.stance(t)
         pa, pb = a.place(t), b.place(t)
         own = lambda q: [v / CUB for v in off_stage((pb[0] * CUB, pb[1] * CUB, pb[2]), on_stage(pa, q))]  # noqa: E731
-        lies = ramp(t, PRESSED - .24, PRESSED - .04) * (1 - ramp(t, 5.96, 6.14))
+        lies = ramp(t, PRESSED - .24, PRESSED - .04) * (1 - ramp(t, 5.94, 6.12))
         if lies:                                             # her chin on its back
             q = b.point(sb, "body", [0.0, 17.9, -.6])
             q = on_stage((pb[0] * CUB, pb[1] * CUB, pb[2]), q, CUB)
             sa = a.reach(sa, off_stage(pa, [q[0], q[1] + .2 + 2.6 * (1 - ramp(t, PRESSED - .14, PRESSED + .02)) + 5.0 * ramp(t, 5.88, 6.08), q[2]]), lies, _CHIN)
         pose = posed(rig, sa)
-        has = ramp(t, 2.72, 2.90) * (1 - ramp(t, SHAKEN - .04, SHAKEN + .12))
+        has = ramp(t, 2.60, 2.90) * (1 - ramp(t, SHAKEN - .06, SHAKEN + .12))
         if has:                                              # the edge of her ear between its teeth
             sb = b.reach(sb, own(on(a, pose, "ear_l", _EDGE)), has, _MOUTH, at=1.0)
-        up = ramp(t, 2.36, 2.60) * (1 - ramp(t, SHAKEN - .02, SHAKEN + .16))
+        up = ramp(t, 2.36, 2.60) * (1 - ramp(t, SHAKEN - .02, SHAKEN + .28))
         if up:                                               # its forepaws on her neck
             for f, p in _PAWS.items():
                 q = own(on(a, pose, "neck", p))
