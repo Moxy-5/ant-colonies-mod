@@ -64,6 +64,19 @@ Fun first: every number here is a pick. Code: `AfricanElephantEntity` (its body,
   from a hand (only a calm one; it builds trust; filmed already, `apple`), picking figs, waterberries and doum nuts. Later:
   spraying other elephants, carrying branches.
 
+## Its ears and tusks
+
+The user, 2026-12-23: "the new ears are perfect".
+- **The ears are heavy sheets** of four pieces that bend (`ear_l`, `ear_l_outer`, `ear_l_edge`, `ear_l_low`; the same for r). A clip
+  or a scene only turns `ear_l` / `ear_r`: how far the elephant holds the ear out. `tools/ear_kit.py` adds the rest, for clips and
+  scenes alike: lag, whip, the hop of each step, falling forward with the head, the slap on the neck where it stops. Big quick
+  holds whip well (a fan: 54 to 58 degrees in 0.6 s). `still = True` on a scene leaves its ears alone.
+- **After a change** to a clip or the shape: `python tools/african_elephant_models.py game` (or `anims`), then `water_spray.py bake`,
+  then the mud pictures if there are any.
+- **The tusks**: one smooth sweep of short eight-sided pieces to a sharp point, old ivory whose marks run only lengthwise. The old
+  tusker's sweep ahead and up: turned down, they went into the ground whenever his head dipped.
+- Known: stepping up or down a block, the ear still sinks into the shoulder for a moment.
+
 ## How its size is handled
 
 - Its box is under 3 blocks wide (Neon's card says 3.2 for a bull), so its routes need a gap of 3 blocks, not 4.
