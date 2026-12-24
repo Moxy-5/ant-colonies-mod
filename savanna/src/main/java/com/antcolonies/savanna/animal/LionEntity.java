@@ -133,6 +133,8 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
      */
     public static final Duets CUB_DUETS = Duets.of(LionEntity.class, com.antcolonies.savanna.SavannaMod.MODID, "lion_cub");
     private static final EntityDataAccessor<Byte> DATA_MOOD = SynchedEntityData.defineId(LionEntity.class, EntityDataSerializers.BYTE);
+    /** The id of the mate whose hunt it watches ({@link #watched}; 0: none). */
+    private static final EntityDataAccessor<Integer> DATA_WATCHED = SynchedEntityData.defineId(LionEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Byte> DATA_COAT = SynchedEntityData.defineId(LionEntity.class, EntityDataSerializers.BYTE);
     /** The spot of its prey it holds (the prey's spot table's index; -1: none), for the players' screens to place it on. */
     private static final EntityDataAccessor<Byte> DATA_HOLD = SynchedEntityData.defineId(LionEntity.class, EntityDataSerializers.BYTE);
@@ -368,6 +370,7 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
         builder.define(DATA_DOING_ID, 0);
         builder.define(DATA_MOOD, CONTENT);
         builder.define(DATA_COAT, COAT_FIRST);
+        builder.define(DATA_WATCHED, 0);
         builder.define(DATA_HOLD, (byte) -1);
         builder.define(DATA_STRIKE_WORD, (byte) -1);
         builder.define(DATA_TURN, 0);
@@ -670,6 +673,17 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
             case LIONESS -> r < 0.25F ? COAT_SECOND : COAT_FIRST;
             case CUB -> COAT_FIRST;
         });
+    }
+
+    /** The mate whose hunt it watches now, its eyes on her and its neck lifted ({@link LionHunt}; both sides), or null. */
+    @Nullable
+    public LionEntity watched() {
+        int id = entityData.get(DATA_WATCHED);
+        return id != 0 && level().getEntity(id) instanceof LionEntity l ? l : null;
+    }
+
+    void watch(@Nullable LionEntity her) {
+        entityData.set(DATA_WATCHED, her == null ? 0 : her.getId());
     }
 
     /** Its pride mates (lions with the same den), nearest first; looked for anew at most once a second. */
@@ -1081,6 +1095,9 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
             default -> {
             }
         }
+        if (watched() != null) {
+            return isCub() ? CURIOUS : ALERT;
+        }
         byte d = doing();
         if (d == MOOD_FLEHMEN) {
             return FLEHMEN;
@@ -1143,6 +1160,7 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
         }
         creptFor = stalking() ? creptFor + 1 : 0;
         if (level().isClientSide) {
+            attention.keepOn(watched());
             attention.tick(this);
             return;
         }
