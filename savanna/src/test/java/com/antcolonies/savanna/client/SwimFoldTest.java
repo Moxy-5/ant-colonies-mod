@@ -3,6 +3,8 @@ package com.antcolonies.savanna.client;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -50,6 +52,28 @@ class SwimFoldTest {
             assertEquals(left[2], right[2], 0.01, "hind piece " + piece + " z");
             assertTrue(Math.abs(left[2]) > 5.0, "hind piece " + piece + " turns about z: a mirror would turn it the other way");
         }
+    }
+
+    /** A leg not folded at all keeps its clip's turn, and one folded all the way has the swim clip's, for every leg bone. */
+    @Test
+    void aFoldStartsAtTheClipsTurnAndEndsAtTheSwimClips() {
+        Vector3f clip = new Vector3f(0.4F, -0.7F, 0.5F);
+        for (double[][][] pair : FOLD) {
+            for (double[][] side : pair) {
+                for (double[] f : side) {
+                    Vector3f swim = new Vector3f((float) Math.toRadians(-f[0]), (float) Math.toRadians(-f[1]), (float) Math.toRadians(f[2]));
+                    Vector3f start = SwimFold.partWay(clip, swim, 0.0);
+                    assertTrue(start.distance(clip) < 1.0E-5F, "not folded: " + start + ", not " + clip);
+                    // (compared as turns: past a quarter turn two sets of angles are the same turn)
+                    Vector3f end = SwimFold.partWay(clip, swim, 1.0);
+                    assertTrue(turned(end).equals(turned(swim), 1.0E-4F), "folded: " + end + ", not " + swim);
+                }
+            }
+        }
+    }
+
+    private static Matrix4f turned(Vector3f turn) {
+        return new Matrix4f().rotateZ(turn.z).rotateY(turn.y).rotateX(turn.x);
     }
 
     private static void assertMirrored(double[] left, double[] right, String what) {

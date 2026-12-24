@@ -23,7 +23,6 @@ import java.util.function.Function;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
-import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
@@ -376,8 +375,7 @@ public class MonitorModel extends DefaultedEntityGeoModel<MonitorEntity> {
     /**
      * Turns a bone from its clip's pose toward its rest pose plus this turn (degrees), by {@code amount} (0 to 1), along
      * the shortest turn between the two (2026-11-18: easing each of the three angles on its own swung the folding legs
-     * through poses that are neither, a thigh up over the back), leaving the marks as they were. GeckoLib turns a bone
-     * about Z, then Y, then X, as JOML's ZYX order does.
+     * through poses that are neither, a thigh up over the back), leaving the marks as they were ({@link SwimFold#partWay}).
      */
     private static void turnToward(GeoBone bone, double x, double y, double z, double amount) {
         if (bone == null) {
@@ -385,10 +383,9 @@ public class MonitorModel extends DefaultedEntityGeoModel<MonitorEntity> {
         }
         boolean marked = bone.hasRotationChanged() || bone.hasPositionChanged() || bone.hasScaleChanged();
         BoneSnapshot rest = bone.getInitialSnapshot();
-        Quaternionf from = new Quaternionf().rotationZYX(bone.getRotZ(), bone.getRotY(), bone.getRotX());
-        Quaternionf to = new Quaternionf().rotationZYX(rest.getRotZ() + (float) Math.toRadians(z),
-                rest.getRotY() + (float) Math.toRadians(y), rest.getRotX() + (float) Math.toRadians(x));
-        Vector3f turn = from.slerp(to, (float) Mth.clamp(amount, 0.0, 1.0)).getEulerAnglesZYX(new Vector3f());
+        Vector3f turn = SwimFold.partWay(new Vector3f(bone.getRotX(), bone.getRotY(), bone.getRotZ()),
+                new Vector3f(rest.getRotX() + (float) Math.toRadians(x), rest.getRotY() + (float) Math.toRadians(y),
+                        rest.getRotZ() + (float) Math.toRadians(z)), amount);
         bone.setRotX(turn.x);
         bone.setRotY(turn.y);
         bone.setRotZ(turn.z);
