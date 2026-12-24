@@ -12,7 +12,7 @@ import net.minecraft.world.entity.PathfinderMob;
 /**
  * A hungry hunter's way to prey it cannot see yet ({@code docs/plans/real-hunger.md}): it knows of the nearest it may take
  * within {@link #FAR} (its nose and its memory, not its eyes) and walks there in legs ({@link Trip}), until its own hunt sees
- * it. One it finds no way to is left out for a while. It only walks: when to search, and the hunt, are its owner's. Not
+ * it. One it finds no way to is left out for a while, its whole herd with it. It only walks: when to search, and the hunt, are its owner's. Not
  * saved: after a load it looks again. All numbers my picks.
  */
 final class PreySearch<T extends LivingEntity> {
@@ -20,8 +20,9 @@ final class PreySearch<T extends LivingEntity> {
     static final double FAR = 200.0, UP = 40.0;
     /** It looks again after finding none, and sets its way anew to prey that has moved, this often (ticks). */
     static final int LOOK_EVERY = 200, AIM_EVERY = 200;
-    /** Prey it has no way to is left out this long (ticks). */
+    /** Prey it has no way to is left out this long (ticks), and all of its kind this near it (blocks: its herd, behind the same water). */
     static final int LEFT_FOR = 2400;
+    static final double HERD = 24.0;
 
     private final PathfinderMob mob;
     private final Class<T> kind;
@@ -93,6 +94,9 @@ final class PreySearch<T extends LivingEntity> {
             trip.drop();
             return true;
         }
+        if (!mob.onGround() && !mob.isInWater()) {
+            return false;                                    // (no route starts in the air: it would count as no way there)
+        }
         BlockPos at = trip.stand();
         if (at == null || mob.tickCount - aimedAt > AIM_EVERY && HomeGroup.flat(prey.position(), at) > near / 2.0) {
             aim();
@@ -100,7 +104,9 @@ final class PreySearch<T extends LivingEntity> {
         switch (trip.step(mob, pace, near / 2.0, near)) {
             case ARRIVED -> aim();                           // (it has moved on since: after it)
             case CANNOT_REACH, UNLOADED -> {
-                noWay.leave(prey.getUUID(), mob.tickCount, LEFT_FOR);
+                for (T e : mob.level().getEntitiesOfClass(kind, prey.getBoundingBox().inflate(HERD))) {
+                    noWay.leave(e.getUUID(), mob.tickCount, LEFT_FOR);
+                }
                 drop();
             }
             default -> {
