@@ -96,7 +96,7 @@ minutes=$(( ($(date +%s) - start) / 60 ))
     done
     echo
     echo "=== ALL THE HUNTERS ==="
-    echo "  land            hunter            hunts   a day  given up  kills   a day   hunters, start -> end"
+    echo "  land            hunter            hunts   a day   no kill  kills   a day   hunters, start -> end"
     for i in $(seq 1 "$servers"); do
         [ -f "run-wild-soak/$i/wild-soak-report.txt" ] || echo "  server $i STOPPED EARLY; as far as it came:"
         cat "run-wild-soak/$i/wild-soak-table.txt" 2>/dev/null || echo "  server $i: no table (not a day run)"

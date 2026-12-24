@@ -11,7 +11,8 @@ import net.minecraft.world.entity.Mob;
 
 /**
  * Who hunted and killed what in a wildlife count ({@link WildSoak}), as one table at its end. Hunts begun and given up are
- * the hunters' own words ({@link WildTally}); kills are taken from the deaths, whoever says what. It asks nothing of the
+ * the hunters' own words ({@link WildTally}); kills are taken from the deaths, whoever says what; a hunt without one has failed.
+ * It asks nothing of the
  * hunters' classes, so their hunts can be rebuilt under it.
  */
 final class WildHunts {
@@ -26,7 +27,7 @@ final class WildHunts {
 
         private final String words;
         private final Set<String> who;
-        private int begun, failed, kills;
+        private int begun, kills;
         private final Map<String, Integer> why = new TreeMap<>(), killed = new TreeMap<>();
 
         Row(String words, Set<String> who) {
@@ -55,7 +56,8 @@ final class WildHunts {
 
     /** What a hunter says of its hunt ({@link WildTally} has the words); whether it is counted. */
     static boolean told(String hunter, String what, long now) {
-        boolean begun = what.contains("begun"), failed = what.contains("gives up") || what.contains("given up") || what.contains("got away") || what.contains("cut short");
+        boolean begun = what.contains("begun"), failed = what.contains("gives up") || what.contains("given up") || what.contains("got away") || what.contains("cut short")
+                || what.contains("leaves the hunt");
         Row row = LIONS.contains(hunter) ? what.contains("ambush") || what.contains("impala") ? Row.LION_IMPALA : Row.LION_BUFFALO
                 : hunter.equals("cheetah") ? Row.CHEETAH : hunter.equals("spotted_hyena") ? Row.HYENA : null;
         if (row == null || !begun && !failed) {
@@ -68,7 +70,6 @@ final class WildHunts {
         if (begun) {
             row.begun++;
         } else {
-            row.failed++;
             row.why.merge(what, 1, Integer::sum);
         }
         return true;
@@ -95,16 +96,16 @@ final class WildHunts {
         for (Row r : Row.values()) {
             int then = sum(atStart, r.who), left = sum(now, r.who);
             long out = animals.stream().filter(m -> r.who.contains(WildTally.name(m)) && !WildSoak.live(m)).count();
-            if (r.begun + r.failed + r.kills == 0 && (then + left == 0 || r == Row.LION_OTHER)) {
+            if (r.begun + r.kills == 0 && (then + left == 0 || r == Row.LION_OTHER)) {
                 continue;
             }
-            rows.append(String.format(Locale.ROOT, "  %-15s %-17s %5d %7.2f %9d %6d %7.2f   %d -> %d%s%n", land, r.words, r.begun, perDay(r.begun, days), r.failed,
+            rows.append(String.format(Locale.ROOT, "  %-15s %-17s %5d %7.2f %9d %6d %7.2f   %d -> %d%s%n", land, r.words, r.begun, perDay(r.begun, days), Math.max(0, r.begun - r.kills),
                     r.kills, perDay(r.kills, days), then, left, out == 0 ? "" : " (" + out + " of them out of the live land, standing still)"));
             if (!r.killed.isEmpty()) {
                 more.append("    ").append(r.words).append(" killed: ").append(r.killed).append(System.lineSeparator());
             }
             if (!r.why.isEmpty()) {
-                more.append("    ").append(r.words).append(" gave up: ").append(r.why).append(System.lineSeparator());
+                more.append("    ").append(r.words).append(" gave up (each one that says so): ").append(r.why).append(System.lineSeparator());
             }
         }
         StringBuilder prey = new StringBuilder("    prey, start -> end:");

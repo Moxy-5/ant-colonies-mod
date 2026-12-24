@@ -11,7 +11,7 @@ import net.minecraft.world.entity.Entity;
  * ended. Does nothing in a normal game. (Kills are not said here: the count takes them from the deaths themselves.)
  * <p>
  * The words matter, the summary reads them ({@link WildHunts#told}): a hunt that starts says "begun"; one that fails "gives
- * up", "given up", "got away" or "cut short"; a lion's on impala says "ambush" or "impala", any other of hers is on buffalo.
+ * up", "given up", "got away" or "cut short", one of a pride out of it "leaves the hunt"; a lion's on impala says "ambush" or "impala", any other of hers is on buffalo.
  */
 public final class WildTally {
     static final boolean ON = WildSoak.DAYS > 0;
