@@ -727,6 +727,9 @@ public class BullSharkEntity extends WaterAnimal implements GeoEntity {
                 setPos(getX(), cruiseY(c), getZ());      // into the middle of the water
             }
         }
+        if (Hunger.byHand(spawnType)) {
+            makeHungry();
+        }
         return out;
     }
 

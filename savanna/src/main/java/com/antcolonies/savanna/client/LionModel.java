@@ -23,7 +23,7 @@ import software.bernie.geckolib.model.DefaultedEntityGeoModel;
  * its trunk tilted to the ground under its front and hind feet ({@link StandTilt}, the buffalo's).</li>
  * <li>Its head turned toward what caught its eye ({@link LionEntity#attention}), about 35 degrees at most, slowly; only
  * over its plain loops (the clips that carry the head keep it). Its pupils are the clips' own.</li>
- * <li>Lying and watching a player, its neck lifts about 15 degrees (eased): a lying pride raises its heads to stare and
+ * <li>Lying and watching a player, or a mate that hunts ({@link LionEntity#watched}), its neck lifts about 15 degrees (eased): a lying pride raises its heads to stare and
  * stays down.</li>
  * <li>Walking a steered curve (the Motion Studio phase 3, part C step 5 part 3), its neck, head and tail bowed into it
  * as its turn clips bow them at the same curve ({@link Turns.Bowed}); the trunk, which its legs hang from, kept straight.</li>
@@ -108,8 +108,9 @@ public class LionModel extends DefaultedEntityGeoModel<LionEntity> {
         if (!lion.isAlive()) {
             return;
         }
-        // the neck's lift: lying still and watching a player
-        double want = lion.doing() == LionEntity.REST && lion.attention.on() instanceof Player ? NECK_LIFT : 0.0;
+        // the neck's lift: lying still and watching a player or a mate's hunt (a lioness in her cub's scene too: her clip
+        // there is made without it, the cub's own carries its neck)
+        double want = lion.doing() == LionEntity.REST && !(lion.isCub() && lion.duet().on()) && (lion.attention.on() instanceof Player || lion.watched() != null) ? NECK_LIFT : 0.0;
         long now = DrawClock.nanos(lion, pt);
         double dt = lion.neckNanos == 0 ? 1.0 : Mth.clamp((now - lion.neckNanos) / 1.0E9, 0.0, 0.5);
         lion.neckNanos = now;

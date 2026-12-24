@@ -30,8 +30,8 @@ final class VultureGoals {
      * vulture steps back for five seconds, a smaller animal is only hissed at.
      */
     static final class FeedGoal extends Goal {
-        /** It walks to a carcass at most this far off (blocks); farther, it flies. */
-        private static final double WALK_REACH = 14.0;
+        /** It walks to a carcass at most this far off (blocks), a starving one farther; beyond, it flies. */
+        static final double WALK_REACH = 14.0, WALK_REACH_STARVING = 20.0;
         /** Its beak tears this far before its middle (blocks), and at this tick of its clip (Neon's card: 14 to 24). */
         private static final double BEAK = 0.3;
         private static final int BITE_AT = 24;
@@ -52,16 +52,16 @@ final class VultureGoals {
         }
 
         static boolean walksTo(VultureEntity v, RemainsEntity r) {
-            return HomeGroup.flat(v.position(), r.getX(), r.getZ()) < WALK_REACH && Math.abs(r.getY() - v.getY()) < 2.0;
+            return HomeGroup.flat(v.position(), r.getX(), r.getZ()) < (v.starving() ? WALK_REACH_STARVING : WALK_REACH) && Math.abs(r.getY() - v.getY()) < 2.0;
         }
 
         @Override
         public boolean canUse() {
-            if (!v.onItsFeet() || !v.hungry() || v.roosting() || v.tickCount < v.waryUntil || !v.onGround() || v.isInWater()) {
+            if (!v.onItsFeet() || !v.wantsFood() || v.roosting() || v.tickCount < v.waryUntil || !v.onGround() || v.isInWater()) {
                 return false;
             }
             carcass = v.flight.carcass();
-            return carcass != null && walksTo(v, carcass);
+            return carcass != null && walksTo(v, carcass) && !v.flight.kept(carcass);
         }
 
         @Override
@@ -70,7 +70,7 @@ final class VultureGoals {
             if (v.onItsFeet() && (d == VultureEntity.THREATEN_IN || d == VultureEntity.THREATEN || d == VultureEntity.THREATEN_OUT)) {
                 return true;                                 // (its wings folded first)
             }
-            return v.onItsFeet() && v.hungry() && !v.roosting() && v.tickCount >= v.waryUntil && carcass != null && carcass.isAlive() && carcass.bitesLeft() > 0
+            return v.onItsFeet() && !v.stuffed() && !v.roosting() && v.tickCount >= v.waryUntil && carcass != null && carcass.isAlive() && carcass.bitesLeft() > 0
                     && v.tickCount - lastBite < 700;
         }
 
@@ -165,9 +165,9 @@ final class VultureGoals {
             lastBite = v.tickCount;
             v.heal(1.0F);
             v.playSound(SoundEvents.PARROT_EAT, 0.5F, 0.5F);
-            if (++v.ate >= VultureEntity.MEAL) {
-                v.ate = 0;
-                v.hungryAt = v.level().getGameTime() + VultureEntity.FULL_TICKS;
+            v.hunger.ate(v.level().getGameTime(), VultureEntity.BITE);
+            if (v.stuffed()) {
+                com.antcolonies.savanna.watch.WildTally.note(v, "has eaten its fill");
             }
         }
 
@@ -232,7 +232,8 @@ final class VultureGoals {
 
     /**
      * Sitting: through the night, and in the rain; in the morning it spreads its wings to the sun every several seconds,
-     * till its own time to go up; by day it rests a minute or so, or till its flock has a carcass and it is hungry.
+     * till its own time to go up; by day it rests a minute or so (a full one twice as long), or till its flock has a carcass
+     * and it wants food. A starving one that has come down beside a hunter's meal waits there till the hunter is gone.
      */
     static final class SitGoal extends Goal {
         private final VultureEntity v;
@@ -276,7 +277,12 @@ final class VultureGoals {
                 return;
             }
             RemainsEntity r = v.flight.carcass();
-            boolean called = r != null && v.hungry() && v.tickCount >= v.waryUntil && v.doingFor() > 60 && !FeedGoal.walksTo(v, r);
+            if (r != null && v.starving() && v.tickCount >= v.waryUntil && FeedGoal.walksTo(v, r)) {
+                v.faceTo(r.getX(), r.getZ());
+                v.spellUntil = v.tickCount + 100;            // (its own meal begins as soon as nobody keeps it: FeedGoal)
+                return;
+            }
+            boolean called = r != null && v.wantsFood() && v.tickCount >= v.waryUntil && v.doingFor() > 60 && !FeedGoal.walksTo(v, r);
             if (called || v.tickCount >= v.spellUntil) {
                 v.up(null);
                 v.spellUntil = v.tickCount + 120 + v.getRandom().nextInt(120);   // (still down, under a roof: a rest before the next try, R21-47)

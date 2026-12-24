@@ -3,6 +3,7 @@ package com.antcolonies.savanna.gametest;
 import com.antcolonies.animal.Sex;
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.animal.CheetahEntity;
+import com.antcolonies.savanna.animal.Hunger;
 import com.antcolonies.savanna.animal.ImpalaEntity;
 import com.antcolonies.savanna.animal.RemainsEntity;
 import com.antcolonies.savanna.registry.SavannaEntities;
@@ -21,9 +22,10 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * The cheetah ({@code docs/plans/cheetah.md}): what nobody sees by looking. It spawns by itself, only on the gold grass plains;
- * its coat and its hunger outlive a save; a hungry one takes an impala through Neon's duet and eats from its carcass; one
- * that cannot catch its prey gives up when its sprint runs out; a small herd is left alone; a meal outlives a save and load,
- * and a fright in the middle of it.
+ * its coat and its hunger outlive a save; a hungry one takes an impala through Neon's duet and eats from its carcass, and only
+ * that fills it: robbed of its kill it is hungry still; hungry at noon it goes out to prey far off; one that cannot catch
+ * its prey gives up when its sprint runs out; a full one lets a herd be, a hungry one takes from a small herd too; a meal
+ * outlives a save and load, and a fright in the middle of it.
  */
 @GameTestHolder(SavannaMod.MODID)
 @PrefixGameTestTemplate(false)
@@ -58,7 +60,11 @@ public class CheetahTests {
         helper.succeed();
     }
 
-    /** A king cheetah that has eaten loads as one, still full; one the world sends comes with a day's hunger to wait, one from an egg hungry. */
+    /**
+     * A king cheetah that has eaten loads as one, as full as it was; one the world sends is no hungrier than peckish, one from
+     * an egg hungry. Its stomach empties with the world's time, and one saved before it had one loads as full as its old
+     * three days left it.
+     */
     @GameTest(template = "arena", timeoutTicks = 40)
     public static void aCheetahKeepsItsCoatAndHungerOverASaveAndLoad(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
@@ -68,14 +74,27 @@ public class CheetahTests {
         c.finalizeSpawn(level, level.getCurrentDifficultyAt(at), net.minecraft.world.entity.MobSpawnType.SPAWN_EGG, null);
         helper.assertTrue(c.hungry(), "one from an egg is not hungry");
         c.finalizeSpawn(level, level.getCurrentDifficultyAt(at), net.minecraft.world.entity.MobSpawnType.NATURAL, null);
-        helper.assertFalse(c.hungry(), "one the world sent hunts at once");
+        helper.assertTrue(c.mood() == Hunger.Mood.PECKISH || c.mood() == Hunger.Mood.FULL, "one the world sent is " + c.about());
+        c.wildForTests(Hunger.Mood.FULL);
         c.setCoat(CheetahEntity.COAT_KING);
         CompoundTag saved = new CompoundTag();
         c.saveWithoutId(saved);
         CheetahEntity loaded = SavannaEntities.CHEETAH.get().create(level);
         loaded.load(saved);
         helper.assertTrue(loaded.coat() == CheetahEntity.COAT_KING, "the king's coat was lost");
-        helper.assertFalse(loaded.hungry(), "it loaded hungry");
+        helper.assertTrue(!loaded.hungry() && loaded.foodForTests() > 0.99F, "it was full, and loaded " + loaded.about());
+        CompoundTag old = saved.copy();
+        old.putLong("FoodAt", level.getGameTime() - 27000L);  // three quarters of a stomach ago
+        loaded.load(old);
+        helper.assertTrue(loaded.mood() == Hunger.Mood.HUNGRY && Math.abs(loaded.foodForTests() - 0.25F) < 0.01F, "27000 ticks after it was full: " + loaded.about());
+        old.remove("Food");
+        old.remove("FoodAt");
+        old.putLong("HungryAt", level.getGameTime() + 72000L);
+        loaded.load(old);
+        helper.assertTrue(loaded.mood() == Hunger.Mood.FULL, "just fed before it had a stomach: " + loaded.about());
+        old.putLong("HungryAt", 0L);
+        loaded.load(old);
+        helper.assertTrue(loaded.hungry() && loaded.mood() == Hunger.Mood.HUNGRY, "hungry before it had a stomach: " + loaded.about());
         helper.succeed();
     }
 
@@ -102,8 +121,41 @@ public class CheetahTests {
             helper.assertTrue(carcasses.get(0).bitesLeft() <= carcasses.get(0).fullBites() - 8 && c.mealForTests() == 0,
                     carcasses.get(0).bitesLeft() + " bites left on it; " + c.about());
             helper.assertTrue(duet[0], "it killed without a duet, on flat ground");
-            helper.assertFalse(c.hungry(), "it is hungry again");
+            helper.assertTrue(c.mood() == Hunger.Mood.FULL, "its eight bites have not filled it: " + c.about());
         });
+    }
+
+    /** Its kill is gone before it has had a bite (hyenas): it is as hungry as it was, and hunts again after its rest. */
+    @GameTest(template = "arena", timeoutTicks = 400, skyAccess = true, batch = "cheetahrobbed")
+    public static void aCheetahRobbedOfItsKillIsHungryStill(GameTestHelper helper) {
+        com.antcolonies.gametest.TestClock.still(helper, 8.0);
+        LeopardTortoiseTests.field(helper, 0, 0, 24, 24);
+        RemainsEntity body = body(helper, 12, 12);
+        CheetahEntity c = withAMeal(helper, 20, 12);
+        boolean[] robbed = {false};
+        helper.onEachTick(() -> {
+            if (!robbed[0] && c.distanceTo(body) < 5.0F) {
+                robbed[0] = true;
+                body.discard();
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(robbed[0] && c.mealForTests() == 0, "it has not come to its kill, or waits for it still: " + c.about());
+            helper.assertTrue(c.hungry() && c.mood() == Hunger.Mood.HUNGRY, "it is fed by a kill it never ate: " + c.about());
+        });
+    }
+
+    /** Hungry in the midday heat, its rest time, with the only impala 85 blocks off: it sets out and is stalking it. */
+    @GameTest(template = "arena", timeoutTicks = 1600, skyAccess = true, batch = "cheetahsearch")
+    public static void aHungryCheetahGoesOutToPreyFarOffAtNoon(GameTestHelper helper) {
+        com.antcolonies.gametest.TestClock.still(helper, 12.0);
+        LeopardTortoiseTests.field(helper, 0, 0, 64, 64);
+        ImpalaEntity prey = ImpalaTests.impala(helper, 62.5, 62.5, Sex.FEMALE, false, new BlockPos(62, FEET, 62));
+        prey.led = true;
+        CheetahEntity c = helper.spawn(SavannaEntities.CHEETAH.get(), new BlockPos(2, FEET, 2));
+        c.wildAndHungryForTests();
+        helper.assertTrue(c.distanceTo(prey) > 80.0F && c.lyingUp(), "it does not start far off at noon: " + c.about());
+        helper.succeedWhen(() -> helper.assertTrue(c.stalking() && c.distanceTo(prey) < 41.0F, "it has not come to the impala: " + c.distanceTo(prey) + " off, " + c.about()));
     }
 
     /**
@@ -233,20 +285,22 @@ public class CheetahTests {
         });
     }
 
-    /** Hungry in its hunting hours beside a herd of five, a wild cheetah leaves it alone: small herds are spared. */
-    @GameTest(template = "arena", timeoutTicks = 400, skyAccess = true, batch = "cheetahspares")
-    public static void aSmallHerdIsLeftAlone(GameTestHelper helper) {
+    /** Full, it lets a herd of five in its sight be; the same one hungry hunts them: no herd is too small any more. */
+    @GameTest(template = "arena", timeoutTicks = 1200, skyAccess = true, batch = "cheetahspares")
+    public static void aFullCheetahLetsAHerdBeAHungryOneDoesNot(GameTestHelper helper) {
         com.antcolonies.gametest.TestClock.still(helper, 8.0);
         LeopardTortoiseTests.field(helper, 0, 0, 40, 20);
         java.util.List<ImpalaEntity> herd = herd(helper, 28, 10, 5);
+        herd.forEach(i -> i.led = true);
         CheetahEntity c = helper.spawn(SavannaEntities.CHEETAH.get(), new BlockPos(5, FEET, 10));
-        c.wildAndHungryForTests();
-        helper.onEachTick(() -> helper.assertFalse(c.stalking() || c.chasing() || c.duet().on(), "it hunts a herd of five: " + c.about()));
+        c.wildForTests(Hunger.Mood.FULL);
+        boolean[] hungry = {false};
+        helper.onEachTick(() -> helper.assertTrue(hungry[0] || !c.stalking() && !c.chasing() && !c.duet().on(), "full, it hunts: " + c.about()));
         helper.runAtTickTime(300, () -> {
-            helper.assertTrue(c.hungry(), "it is not hungry: the test proves nothing");
-            helper.assertTrue(herd.stream().allMatch(ImpalaEntity::isAlive), "one of the five is dead");
-            helper.succeed();
+            hungry[0] = true;
+            c.wildForTests(Hunger.Mood.HUNGRY);
         });
+        helper.succeedWhen(() -> helper.assertTrue(hungry[0] && (c.stalking() || c.chasing() || c.duet().on()), "hungry, it does not hunt: " + c.about()));
     }
 
     /** A herd of grown impala round a spot: a ram and ewes. */

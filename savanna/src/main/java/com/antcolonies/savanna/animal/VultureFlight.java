@@ -44,6 +44,10 @@ final class VultureFlight {
     private static final double LOOK = 10.0;
     /** Over a carcass the first comes down after this long, each next bird this much later (ticks). */
     static final int WAIT = 300, WAIT_MORE = 120;
+    /** Once a hunter has left its meal the others stay up this much longer (ticks): a starving one goes first. */
+    static final int AFTER_KEPT = 150;
+    /** A starving one waits this much farther off than it gives way to a hunter (blocks). */
+    static final double WAIT_ROOM = 2.5;
     /** The takeoff's push (its clip's tick 6, after the blend); the landing clip starts this long before touchdown. */
     private static final int SPRING = VultureEntity.BLEND + 6, FLARE = VultureEntity.BLEND + 14;
     /** It starts its last curve in from about this high over its spot, circling it at this ring (blocks). */
@@ -73,6 +77,9 @@ final class VultureFlight {
     private final GivenUp noWay = new GivenUp();
     /** In the air it comes down to perch after this (its tick). */
     int boutUntil;
+    /** Whether someone it gives way to is at the carcass, as last looked at, and when it last was so (its ticks). */
+    private boolean kept;
+    private int keptLooked = -100, keptLast = -10000;
 
     /** A takeoff's way; a landing's spot, whether it is for a meal, and its last curve. */
     private Vec3 off = Vec3.ZERO;
@@ -94,6 +101,18 @@ final class VultureFlight {
     @Nullable
     RemainsEntity carcass() {
         return good(carcass) ? carcass : null;
+    }
+
+    /** Whether someone it gives way to is at this carcass (looked at every half second). */
+    boolean kept(RemainsEntity r) {
+        if (v.tickCount - keptLooked >= 10) {
+            keptLooked = v.tickCount;
+            kept = v.threat(r.position()) != null;
+            if (kept) {
+                keptLast = v.tickCount;
+            }
+        }
+        return kept;
     }
 
     private void to(Phase next) {
@@ -294,14 +313,21 @@ final class VultureFlight {
         steer(c.x + Math.cos(a) * ring, y, c.z + Math.sin(a) * ring, speed);
     }
 
-    /** Down to a carcass when it is hungry and its turn has come; down to a perch at night or after its bout. */
+    /**
+     * Down to a carcass when it wants food and its turn has come (a starving one at once, and beside a hunter's meal to wait
+     * there); down to a perch at night or after its bout.
+     */
     private void decide() {
         RemainsEntity r = carcass();
         boolean night = v.roosting();
-        if (!night && r != null && v.hungry()) {
-            if (overSince >= 0 && v.level().getGameTime() >= overSince + WAIT + rank * WAIT_MORE && v.tickCount >= v.waryUntil
-                    && flat(r.position()) < RING + 20.0 && v.threat(r.position()) == null) {
-                comeDown(beside(r), true);
+        if (!night && r != null && v.wantsFood()) {
+            boolean starving = v.starving(), kept = kept(r);
+            if (v.tickCount >= v.waryUntil && flat(r.position()) < RING + 20.0 && (starving || !kept && overSince >= 0
+                    && v.level().getGameTime() >= overSince + WAIT + rank * WAIT_MORE && v.tickCount >= keptLast + AFTER_KEPT)) {
+                comeDown(kept ? waitingPlace(r) : beside(r), true);
+                if (phase == Phase.COMING_DOWN) {
+                    com.antcolonies.savanna.watch.WildTally.note(v, "comes down to a carcass");
+                }
             }
             return;                                          // (else it circles on over it, waiting its turn)
         }
@@ -352,6 +378,19 @@ final class VultureFlight {
             double a = v.getRandom().nextDouble() * Math.PI * 2.0, d = 3.0 + v.getRandom().nextDouble() * 3.0;
             Vec3 at = standAt(r.getX() + Math.cos(a) * d, r.getZ() + Math.sin(a) * d);
             if (at != null && Math.abs(at.y - r.getY()) <= 1.5 && !taken(at)) {
+                return at;
+            }
+        }
+        return null;
+    }
+
+    /** The nearest place to a carcass that is far enough from whoever keeps it, to wait there on foot, or null. */
+    @Nullable
+    private Vec3 waitingPlace(RemainsEntity r) {
+        for (double d = 5.0; d < VultureGoals.FeedGoal.WALK_REACH_STARVING - 1.0; d += 0.5) {
+            double a = v.getRandom().nextDouble() * Math.PI * 2.0;
+            Vec3 at = standAt(r.getX() + Math.cos(a) * d, r.getZ() + Math.sin(a) * d);
+            if (at != null && Math.abs(at.y - r.getY()) <= 1.5 && !taken(at) && v.threat(at, WAIT_ROOM) == null) {
                 return at;
             }
         }
@@ -463,7 +502,7 @@ final class VultureFlight {
             velocity = Vec3.ZERO;
             v.setNoGravity(false);
             v.setDoing(forMeal ? VultureEntity.CALM : VultureEntity.PERCH);
-            v.spellUntil = v.tickCount + (forMeal ? 200 : 900 + v.getRandom().nextInt(900));
+            v.spellUntil = v.tickCount + (forMeal ? 200 : (900 + v.getRandom().nextInt(900)) * (v.wantsFood() ? 1 : 2));
             to(Phase.GROUND);
         }
     }

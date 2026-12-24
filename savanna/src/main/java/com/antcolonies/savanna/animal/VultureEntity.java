@@ -80,8 +80,9 @@ public class VultureEntity extends PathfinderMob implements GeoEntity, com.antco
     /** Its paces on its feet (blocks a second): its strut and its hop. */
     static final double WALK_PACE = 0.45, HOP_PACE = 1.1;
     static final int WALK_HOLD = 3;
-    /** It is full after this many bites, and hungry again half a day later (ticks). */
-    static final int MEAL = 4, FULL_TICKS = 12000;
+    /** Its stomach ({@link Hunger}): empty this long after a full meal (ticks); this many bites fill one that has just grown hungry. */
+    static final int STOMACH = 16000, MEAL = 4;
+    static final float BITE = (1.0F - Hunger.PECKISH_ABOVE) / MEAL;
     /** It roosts from 18:30; in the morning each goes up at its own time from 7:30 to 8:30. */
     static final long NIGHT_FROM = 12500L, NIGHT_TO = 23500L, UP_FROM = 1500L, UP_SPREAD = 1000L;
 
@@ -103,9 +104,7 @@ public class VultureEntity extends PathfinderMob implements GeoEntity, com.antco
     /** Its flock's home (its kettles stand within {@link #range} of it). */
     @Nullable
     BlockPos home;
-    /** The world's time it is hungry again from, and the bites of the meal it is on. */
-    long hungryAt;
-    int ate;
+    final Hunger hunger = new Hunger(STOMACH);
     /** On its feet it goes up after this, and comes down to no meal before this (its ticks). */
     int spellUntil = 100, waryUntil;
     /** Where it was scared off, and when (it perches elsewhere for half a minute). */
@@ -128,6 +127,7 @@ public class VultureEntity extends PathfinderMob implements GeoEntity, com.antco
     public VultureEntity(EntityType<? extends VultureEntity> type, Level level) {
         super(type, level);
         moveControl = new HeavyTurn(this, 30.0F);
+        hunger.set(level.getGameTime(), Hunger.Mood.HUNGRY);  // (one from an egg or a summon; those the world sends roll theirs)
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -206,8 +206,23 @@ public class VultureEntity extends PathfinderMob implements GeoEntity, com.antco
         return !led && flight.phase() == VultureFlight.Phase.GROUND;
     }
 
-    boolean hungry() {
-        return level().getGameTime() >= hungryAt;
+    Hunger.Mood mood() {
+        return hunger.mood(level().getGameTime());
+    }
+
+    /** Whether it comes down to a carcass: always, unless it is full (it never hunts). */
+    boolean wantsFood() {
+        return mood() != Hunger.Mood.FULL;
+    }
+
+    /** Whether it is so hungry that it waits on the ground beside a hunter's meal. */
+    boolean starving() {
+        return mood() == Hunger.Mood.STARVING;
+    }
+
+    /** Whether no more goes in: its meal ends. */
+    boolean stuffed() {
+        return hunger.food(level().getGameTime()) > 1.0F - BITE / 2.0F;
     }
 
     /** The time of day where it is (0 is 6:00, 1000 an hour), from the one shared day clock. */
@@ -273,21 +288,27 @@ public class VultureEntity extends PathfinderMob implements GeoEntity, com.antco
     /** Whoever is too near a place for it to be there, or null. */
     @Nullable
     LivingEntity threat(Vec3 at) {
-        for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(10.0, 6.0, 10.0),
+        return threat(at, 0.0);
+    }
+
+    /** The same, with this much more room to each of them (blocks). */
+    @Nullable
+    LivingEntity threat(Vec3 at, double more) {
+        for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(10.0 + more, 6.0, 10.0 + more),
                 e -> e != this && e.isAlive() && !(e instanceof VultureEntity))) {
             double reach = givesWayTo(e);
-            if (reach > 0.0 && e.distanceToSqr(at) < reach * reach) {
+            if (reach > 0.0 && e.distanceToSqr(at) < (reach + more) * (reach + more)) {
                 return e;
             }
         }
         return null;
     }
 
-    /** Off its feet, away from whoever scares it; with a roof over it, it walks for the open first. */
+    /** Off its feet, away from whoever scares it; with a roof over it, it walks for the open first. A starving one is soon back. */
     void scared(Entity by) {
         scaredAt = by.position();
         scaredTick = tickCount;
-        waryUntil = tickCount + 400;
+        waryUntil = tickCount + (starving() ? 100 : 400);
         up(by.position());
     }
 
@@ -454,6 +475,11 @@ public class VultureEntity extends PathfinderMob implements GeoEntity, com.antco
         SpawnGroupData out = super.finalizeSpawn(level, difficulty, spawnType, data);
         float coat = level.getRandom().nextFloat();
         setCoat(coat < RARE_SHARE ? COAT_BLEACHED : coat < RARE_SHARE * 2.0F ? COAT_GRIFFON : COAT_CRIMSON);
+        if (spawnType == MobSpawnType.NATURAL || spawnType == MobSpawnType.CHUNK_GENERATION) {
+            hunger.set(level.getLevel().getGameTime(), 0.15F + 0.55F * level.getRandom().nextFloat());
+        } else if (Hunger.byHand(spawnType)) {
+            hunger.set(level.getLevel().getGameTime(), Hunger.Mood.STARVING);
+        }
         return out;
     }
 
@@ -474,8 +500,7 @@ public class VultureEntity extends PathfinderMob implements GeoEntity, com.antco
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putByte("Coat", coat());
-        tag.putLong("HungryAt", hungryAt);
-        tag.putInt("Ate", ate);
+        hunger.save(tag, level().getGameTime());
         if (home != null) {
             tag.put("Home", NbtUtils.writeBlockPos(home));
         }
@@ -489,8 +514,10 @@ public class VultureEntity extends PathfinderMob implements GeoEntity, com.antco
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         setCoat(tag.getByte("Coat"));
-        hungryAt = tag.getLong("HungryAt");
-        ate = tag.getInt("Ate");
+        if (!hunger.load(tag)) {                             // saved before 2026-12-23: it knew only when it is hungry again
+            long now = level().getGameTime(), left = Math.max(0L, tag.getLong("HungryAt") - now);
+            hunger.set(now, Hunger.PECKISH_ABOVE + left / (float) STOMACH);
+        }
         home = NbtUtils.readBlockPos(tag, "Home").orElse(null);
         led = tag.getBoolean("Led");
         if (tag.getBoolean("NoGravity") && !led) {
@@ -520,22 +547,19 @@ public class VultureEntity extends PathfinderMob implements GeoEntity, com.antco
         return flight.phase().name();
     }
 
-    public int ateForTests() {
-        return ate;
+    /** How full it is, 0 to 1 ({@link Hunger}). */
+    public float foodForTests() {
+        return hunger.food(level().getGameTime());
     }
 
-    public void ateForTests(int bites, long hungryAt) {
-        this.ate = bites;
-        this.hungryAt = hungryAt;
-    }
-
-    public boolean hungryForTests() {
-        return hungry();
+    /** So full, this long ago (ticks). */
+    public void foodForTests(float food, long ago) {
+        hunger.set(level().getGameTime() - ago, food);
     }
 
     public String about() {
-        return String.format("%s for %d, flight %s, at %.1f %.1f %.1f, ate %d, hungry %s, day %d", DOING_CLIPS[Mth.clamp(doing(), 0, DOING_CLIPS.length - 1)],
-                doingFor(), flight.about(), getX(), getY(), getZ(), ate, hungry(), dayTime());
+        return String.format("%s for %d, flight %s, at %.1f %.1f %.1f, %s, day %d", DOING_CLIPS[Mth.clamp(doing(), 0, DOING_CLIPS.length - 1)],
+                doingFor(), flight.about(), getX(), getY(), getZ(), hunger.about(level().getGameTime()), dayTime());
     }
 
     // --- sounds (vanilla ones, quiet, my picks: a vulture has no song, it hisses) -----------------------------------------

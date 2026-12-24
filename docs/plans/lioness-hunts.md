@@ -5,19 +5,40 @@
 
 ## The impala's in the game (22 December; `LionAmbush.java`, all numbers there, all Claude's picks)
 
-- **Who and when:** the pride's leading lioness, hungry (2 game days), in the pride's hunting hours (dusk once they have drunk, dawn to
-  7:00), when no buffalo in reach may be taken. An impala within 48 blocks, by the cheetah's rule: a herd of 6 grown or more, never its only
-  ram. One from an egg or `/summon` minds neither the hour nor the herd's size till her first kill.
+- **Who and when** (real hunger, 23 December): the pride's leading lioness: peckish in the pride's hunting hours (dusk once they have drunk,
+  dawn to 7:00), hungry at any hour, when no calf or weak buffalo is in reach. Any grown impala within 48 blocks, of any herd; never a
+  player's own, one in water or one caught.
 - **The creep:** a trot to 34 blocks, then crouched. An impala sees her creep only with its head up and turned to her (within 60 degrees, 12
-  blocks, 7 at night: `LionAmbush.seenWithin`, asked by `ImpalaEntity.noticeReach` and `fleeReach`). Watched, she lies flat 3 s, inches on
-  0.7 s, and so on. Noticed once she waits; noticed twice, or the herd off, she has lost it: 200 s till the next try (a fresh one 45 s).
-- **The place:** the scene's own start is 5 blocks in front of the impala. Each second she takes the one of the herd, standing where the scene
-  fits, whose start she is nearest. There she lies frozen till its head comes up.
+  blocks, 7 at night: `LionAmbush.seenWithin`, asked by `ImpalaEntity.noticeReach` and `fleeReach`). Watched, she lies flat 1.8 s, inches on
+  0.9 s, and so on. Noticed once she waits; noticed twice, or the herd off, she rushes from 14 blocks or nearer, else she has lost it: 175 s
+  till the next try (a fresh one 45 s).
+- **The rush** (23 December): also where the scene has no room (none standing where it fits for 12 s, within 12 blocks), with one come within 4 blocks of her, or after 70 s by them. A gallop of
+  6 s at most at the nearest, cutting its corners; a swat on the run (`gallop_swat`) leaves it stumbling for 2 s, a `bite`, or a `pounce` on
+  one that stands, kills. It falls by its own death clip, then lies as a carcass of her pride, who feed at once. With nothing caught she lies
+  down panting where she is. No clip was made for it. Measured with a free herd of six on flat ground (8 hunts): 4 caught, 4 got away.
+- **Round the herd** (23 December, the user): each second she weighs every impala and seven sides of it: the way round, whose face her last
+  blocks cross, how far it must turn, nobody within 4.5 blocks of her spot; she keeps to the one she had unless another is much better. She
+  goes round the herd's middle 1.5 blocks out of all their sight, then straight in from outside. Unwatched she hurries in her crouch (1.2
+  blocks a second), but for the last 2 blocks.
+- **The rustle:** lying the scene's gap (4.9 blocks) from any impala that stands or grazes there, it hears her: its head comes up and it turns,
+  as the scene has it, a little past her, not at her (`facing`). Then she springs.
+- **Measured** with a free, grazing herd of seven on flat ground, 24 hunts each: the scene played in 0 before, 21 after, 17 to 44 seconds into
+  her creep. On real land (`docs/soaks/wild-count-2026-12-23-after-sneak.txt`, four worlds, 6 days): 11 hunts, 6 in the scene, 4 killed after a rush, 1 lost. What had kept it away most: a grazing impala counts as "down" (`ImpalaEntity.down`), so she passed over every one with its head
+  in the grass.
+- **The family watches** (23 December, the user; `LionHunt.watchHunt`, for the pride's buffalo hunts too): those who stay, within 64 blocks,
+  lift their heads one by one and follow her; one turned over 50 degrees from her gets up, turns and settles again. Cubs sit or lie, curious;
+  the male glances 6 s in every 25 and dozes. When she springs all are on their feet. With a male and three cubs by the herd: 23 of 24 hunts
+  in the scene (9 before the impala took a rustle for nearer than the lions they were staring at).
+- **The cub that copies her** (24 December, the user approved the film; `LionCubCopies`, clips `duet_copies_a` / `_b`, made by
+  `tools/lion_cub_copies_duet.py`): while the family watches, one cub in five goes over to a lioness lying there (within 14 blocks, the
+  hunter within 50 degrees of where she looks) and sits by her left paw. When the hunter creeps in her crouch it creeps too; the paw comes
+  down on its back, she never looks; one glance at the end. Cut when she springs. To see it for sure: tag the cubs `play.copies`.
+  The game lifts a watching lioness's neck itself (`LionModel.NECK_LIFT`), so the baked clip leaves that out.
 - **The end:** the impala becomes its body in `dead_limp` (`RemainsEntity.LIMP`), her pride's own; she pants 10 s, then all feed on it by the
   buffalo feast's code. Its feeding spots: `spots` in `body_plans/impala.json` (4; checked offline, bodies 1.2 px into each other at most for a
   lioness). The first bite changes it to Neon's opened body, made for `dead`: the neck straightens a little at that moment.
 - **The warthog, when its scene is made:** "whom", `CATCH` and `over` in `LionAmbush`.
-- Game tests: `LionAmbushTests` (category `lion`), three.
+- Game tests: `LionAmbushTests` (category `lion`), four.
 
 ## What the footage shows (watched muted, never downloaded)
 

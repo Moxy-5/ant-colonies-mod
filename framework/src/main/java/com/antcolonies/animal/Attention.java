@@ -52,8 +52,21 @@ public final class Attention {
         return (player.isSpectator() || !player.isInvisible()) && distance < (player.isCrouching() ? sneakReach : reach);
     }
 
+    /** What its own mind has it watch, however far off and before all else (null: its eyes are its own again). */
+    public void keepOn(@Nullable Entity e) {
+        kept = e;
+    }
+
+    @Nullable
+    private Entity kept;
+
     /** Call every tick on the client. */
     public void tick(Mob self) {
+        if (kept != null && kept.isAlive() && !kept.isRemoved()) {
+            on = kept;
+            held = 20;
+            return;
+        }
         if (held > 0) {
             held--;
         }

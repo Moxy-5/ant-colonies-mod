@@ -1,8 +1,6 @@
 package com.antcolonies.savanna.animal;
 
-import java.util.ArrayList;
 import java.util.EnumSet;
-import java.util.List;
 
 import javax.annotation.Nullable;
 
@@ -19,25 +17,39 @@ import net.minecraft.world.phys.Vec3;
  * The cheetah's hunt ({@code docs/plans/cheetah.md}; every number my pick):
  * <ol>
  * <li><b>Up to the herd</b>: at a trot till {@link #CREEP_FROM} blocks off.</li>
- * <li><b>The stalk</b>: low and slow, frozen in mid step whenever the one it is after stands head up and faces it. With
- * its prey's head down it comes right up; else it bursts out from {@link #BURST} blocks, or when the herd notices it.</li>
+ * <li><b>The stalk</b>: low and slow, frozen in mid step while any head near is up and turned to it ({@link #seenWithin});
+ * watched for long it inches on, as the lioness does. With its prey's head down it comes right up; else it bursts out from
+ * {@link #BURST} blocks. Seen from further off it does not run (it would never get there): it lies flat till they have
+ * lost it again.</li>
  * <li><b>The chase</b>: its sprint builds up over {@link #RAMP_TICKS} and lasts {@link #SPRINT_TICKS}; then it is spent and
- * gives up. An impala runs a little slower but twists off its own way, so many get away.</li>
+ * gives up. An impala runs a little slower but twists off its own way, so more than half get away.</li>
  * <li><b>The catch</b>: one of Neon's three duets by the gait it is in, set on the prey as it runs. A duet needs flat open
  * ground; where none fits, it leaps ({@code pounce}) and the impala falls where it was.</li>
  * </ol>
- * So the herds hold their numbers it takes only grown ones, from a herd with at least {@link #HERD_FLOOR} grown (never its
- * only ram), and after a kill none for {@link #FULL_TICKS}.
+ * When it hunts, and how far off, is its stomach's say ({@link CheetahEntity#hunger}); it takes any grown impala, starving
+ * a fawn too.
  */
 final class CheetahHunt extends Goal {
-    /** A herd with fewer grown impala than this is left alone. */
-    static final int HERD_FLOOR = 6;
-    /** It looks for prey this far off (blocks), creeps from here, bursts out from here, and has lost it past this. */
-    static final double SIGHT = 48.0, CREEP_FROM = 32.0, BURST = 8.0, NOTICED_TOO_FAR = 22.0, LOST = 48.0;
+    /**
+     * It sees prey this far off (blocks), creeps from here (well outside the 32 at which a herd notices one upright: from 32
+     * itself every other hunt was seen as it began, measured 2026-12-23), bursts out from here, runs at a herd that has
+     * noticed it, or that runs already, only within these (it gains some 5 blocks in a sprint; from the 15 to 21 of before, where one
+     * head turning set it off, the wild ones caught one in eight), and has lost prey that is past this (on its way up to
+     * it, and in the chase).
+     */
+    static final double SIGHT = 48.0, CREEP_FROM = 40.0, BURST = 10.0, NOTICED_TOO_FAR = 10.5, RUNS_ALREADY = 13.0, LOST = 72.0, OUTRUN = 48.0;
+    /** An impala with its head up and turned to it sees it creep from this far (blocks); one looking elsewhere, or while it lies still, from this. */
+    static final double SEEN = 16.0, UNSEEN = 4.0;
+    /** Prey in water for so long is safe (ticks): one that splashes through a puddle is not. */
+    static final int WET_TICKS = 60;
+    /** Prey it found no way to is left out this long (ticks). */
+    static final int LEFT_FOR = 2400;
+    /** Legs of its way to the herd that may fail before it has no way (each is walked round for a while). */
+    static final int MISSES = 4;
     /** The stalk's longest, the sprint's build-up and length, the panting after a chase, after a kill (ticks). */
-    static final int STALK_TICKS = 1800, RAMP_TICKS = 40, SPRINT_TICKS = 270, SPENT_TICKS = 600, PANT_TICKS = 300;
-    /** The next try after one that failed (an eager one's sooner), and full after a kill: three days (ticks). */
-    static final int TRY_AGAIN = 4000, TRY_AGAIN_EAGER = 1200, FULL_TICKS = 72000;
+    static final int STALK_TICKS = 1800, RAMP_TICKS = 60, SPRINT_TICKS = 200, SPENT_TICKS = 600, PANT_TICKS = 300;
+    /** The next try after a hunt (an eager one's sooner; ticks). */
+    static final int TRY_AGAIN = 3500, TRY_AGAIN_EAGER = 1200;
     /** Bites in its meal. */
     static final int MEAL = 8;
     /** This near its prey (blocks) with no duet fitting for this long (ticks), it leaps; the leap's clip lands at this tick. */
@@ -46,7 +58,11 @@ final class CheetahHunt extends Goal {
 
     private static final int NEAR_UP = 0, STALK = 1, CHASE = 2, CATCH = 3, OVER = 4;
     private final CheetahEntity c;
-    private int step, since, close, looked;
+    private final Trip trip = new Trip();
+    private final GivenUp noWay = new GivenUp();
+    private int step, since, close, looked, wet, missed, straightOn, frozenSince = -1;
+    /** How far off its prey was as its sprint began, and why it began (for the log). */
+    private String burst = "";
 
     CheetahHunt(CheetahEntity c) {
         this.c = c;
@@ -56,10 +72,10 @@ final class CheetahHunt extends Goal {
     @Override
     public boolean canUse() {
         if (!c.free() || c.frightened() || !c.hungry() || c.tickCount < c.restUntil || c.panting() || !c.onGround() || c.isInWater()
-                || c.lyingUp() && !c.eager || (c.tickCount + c.getId()) % 40 != 0) {
+                || c.lyingUp() && !c.mood().searches() || (c.tickCount + c.getId()) % 40 != 0) {
             return false;
         }
-        c.prey = choose(c);
+        c.prey = choose();
         return c.prey != null;
     }
 
@@ -95,7 +111,9 @@ final class CheetahHunt extends Goal {
     private void go(int next) {
         step = next;
         since = c.tickCount;
-        close = 0;
+        close = wet = missed = straightOn = 0;
+        frozenSince = -1;
+        trip.drop();
         c.setHunt(next == STALK ? 1 : next == CHASE ? 2 : 0);
     }
 
@@ -115,35 +133,34 @@ final class CheetahHunt extends Goal {
 
     // --- whom ---------------------------------------------------------------------------------------------------------
 
-    /** The nearest impala it may take within {@link #SIGHT}, or null. */
+    /** The nearest impala it would take within {@link #SIGHT}, or null. */
     @Nullable
-    static ImpalaEntity choose(CheetahEntity c) {
-        List<ImpalaEntity> seen = new ArrayList<>(c.level().getEntitiesOfClass(ImpalaEntity.class, c.getBoundingBox().inflate(SIGHT, 12.0, SIGHT)));
-        seen.sort(java.util.Comparator.comparingDouble(c::distanceToSqr));
-        for (ImpalaEntity i : seen) {
-            if (mayTake(i, c.eager)) {
-                return i;
+    private ImpalaEntity choose() {
+        ImpalaEntity best = null;
+        double nearest = SIGHT * SIGHT;
+        for (ImpalaEntity i : c.level().getEntitiesOfClass(ImpalaEntity.class, c.getBoundingBox().inflate(SIGHT, 12.0, SIGHT))) {
+            double d = c.distanceToSqr(i);
+            if (d < nearest && wants(c, i) && !noWay.has(i.getUUID(), c.tickCount) && !LiveLand.tooNear(i)
+                    && c.level() instanceof net.minecraft.server.level.ServerLevel level && level.isPositionEntityTicking(i.blockPosition())) {
+                nearest = d;
+                best = i;
             }
         }
-        return null;
+        return best;
     }
 
-    /** Whether this impala may be hunted: grown, no player's own, on dry ground, of a herd that can spare it (an eager one's first hunt minds no herd). */
+    /** Whether this one would take it: a grown one, or starving a fawn too (never one lying hidden). */
+    static boolean wants(CheetahEntity c, ImpalaEntity i) {
+        return mayTake(i, c.eager) || c.mood() == Hunger.Mood.STARVING && !i.grownUp() && !i.hidden() && free(i);
+    }
+
+    /** Whether this impala may be hunted: grown, no player's own, on dry ground, in nobody's jaws ({@code eager} makes no difference any more). */
     static boolean mayTake(ImpalaEntity i, boolean eager) {
-        if (!i.isAlive() || !i.grownUp() || i.caught() || i.isInWater() || com.antcolonies.animal.PlayersOwn.is(i)) {
-            return false;
-        }
-        if (eager) {
-            return true;
-        }
-        int grown = 1, rams = i.life().isMale() ? 1 : 0;
-        for (ImpalaEntity m : i.herd()) {
-            if (m != i && m.isAlive() && m.grownUp()) {
-                grown++;
-                rams += m.life().isMale() ? 1 : 0;
-            }
-        }
-        return grown >= HERD_FLOOR && !(i.life().isMale() && rams == 1 && grown > rams);
+        return i.grownUp() && free(i);
+    }
+
+    private static boolean free(ImpalaEntity i) {
+        return i.isAlive() && !i.caught() && !i.isInWater() && !com.antcolonies.animal.PlayersOwn.is(i);
     }
 
     // --- the hunt -----------------------------------------------------------------------------------------------------
@@ -165,8 +182,13 @@ final class CheetahHunt extends Goal {
             return;
         }
         double dist = c.distanceTo(prey);
-        if (!prey.isAlive() || prey.isRemoved() || prey.isInWater() || dist > LOST) {
-            giveUp(prey.isAlive() ? "its prey is off (" + Math.round(dist) + " blocks)" : "its prey is dead");
+        wet = prey.isInWater() ? wet + 1 : 0;
+        if (!prey.isAlive() || prey.isRemoved() || prey.caught()) {
+            giveUp("another has its prey");
+            return;
+        }
+        if (wet > WET_TICKS || dist > (step == CHASE ? OUTRUN : LOST)) {
+            giveUp(wet > 0 ? "its prey is in the water" : "its prey is off (" + Math.round(dist) + " blocks)");
             return;
         }
         switch (step) {
@@ -174,12 +196,18 @@ final class CheetahHunt extends Goal {
                 if (!c.onFeet()) {
                     return;
                 }
+                if ((c.tickCount - since) % 10 == 0) {
+                    ImpalaEntity near = choose();            // (the herd grazes about: the nearest of them now)
+                    if (near != null) {
+                        c.prey = prey = near;
+                        dist = c.distanceTo(prey);
+                    }
+                }
                 if (dist < CREEP_FROM) {
                     go(STALK);
-                } else if (c.tickCount - since > 1200) {
+                } else if (c.tickCount - since > 1200 || !toward(prey, CheetahEntity.TROT_PACE)) {
+                    noWay.leave(prey.getUUID(), c.tickCount, LEFT_FOR);
                     giveUp("no way to the herd");
-                } else {
-                    follow(prey.position(), CheetahEntity.TROT_PACE, 10);
                 }
             }
             case STALK -> stalk(prey, dist);
@@ -190,42 +218,76 @@ final class CheetahHunt extends Goal {
     }
 
     private void stalk(ImpalaEntity prey, double dist) {
-        if (prey.fleeing() || prey.wary == c) {
-            if (dist < NOTICED_TOO_FAR) {
-                go(CHASE);
-                c.setDoing(CheetahEntity.LAUNCH);
-            } else {
-                giveUp("seen too soon");
-            }
-            return;
-        }
         if (c.tickCount - since > STALK_TICKS) {
             giveUp("no way near unseen");
+            return;
+        }
+        if (prey.fleeing() || prey.wary == c) {
+            if (dist < (prey.fleeing() ? RUNS_ALREADY : NOTICED_TOO_FAR)) {
+                burst(dist, prey.fleeing() ? "they ran" : "seen");
+            } else {
+                c.getNavigation().stop();                    // seen from afar: flat and still till they have lost it again
+                trip.drop();
+            }
             return;
         }
         if (dist < 7.0 && strike(prey, 0.0)) {
             return;
         }
         if (dist < BURST && !prey.headDown()) {
-            go(CHASE);                                       // its head up, near enough: now
-            c.setDoing(CheetahEntity.LAUNCH);
+            burst(dist, "near enough");                      // its head up, near enough: now
             return;
         }
         if (dist < LEAP_NEAR) {
             if (++close > NO_ROOM_TICKS) {
+                burst = "from beside it";
                 go(CHASE);                                   // right at it, but no room for a duet: the leap (chase)
             }
             return;
         }
-        boolean watched = !prey.headDown() && !prey.walking() && !prey.down() && dist < 24.0 && facing(prey, c) < 50.0F;
-        if (watched && (c.tickCount - since) % 100 < 70) {
-            c.getNavigation().stop();                        // frozen in mid step (it creeps on a little even so)
+        if (!watched()) {
+            frozenSince = -1;
+        } else {
+            if (frozenSince < 0) {
+                frozenSince = c.tickCount;
+            }
+            if ((c.tickCount - frozenSince) % (LionAmbush.FROZEN_FOR + LionAmbush.INCH) < LionAmbush.FROZEN_FOR) {
+                c.getNavigation().stop();                    // frozen in mid step; then it inches on, too short a step to be seen
+                return;
+            }
+        }
+        if (dist > Trip.LEG) {
+            if (!toward(prey, CheetahEntity.STALK_PACE)) {
+                noWay.leave(prey.getUUID(), c.tickCount, LEFT_FOR);
+                giveUp("no way to the herd");
+            }
             return;
         }
         // near, it comes round to where its leap begins, behind and beside its prey
         Duets.Duet d = CheetahEntity.DUETS.duet("cheetah_hunt_stalk");
         Vec3 to = dist < 7.0 && d != null ? stage(d, prey, 0).spot(d, false) : prey.position();
         follow(to, CheetahEntity.STALK_PACE, 10);
+    }
+
+    /** Out of the grass and after it. */
+    private void burst(double dist, String why) {
+        burst = String.format(java.util.Locale.ROOT, "from %.1f, %s", dist, why);
+        go(CHASE);
+        c.setDoing(CheetahEntity.LAUNCH);
+    }
+
+    /**
+     * How near an impala sees a cheetah creeping (blocks): only one with its head up and turned to it, and only once it has
+     * crept on for {@link LionAmbush#INCH_SEEN} ticks without a stop. Else only from close by.
+     */
+    static double seenWithin(ImpalaEntity i, CheetahEntity c) {
+        return c.creptFor() < LionAmbush.INCH_SEEN || !LionAmbush.eyesOn(i, c, LionAmbush.EYES) ? UNSEEN : SEEN;
+    }
+
+    /** Whether one near would see it creep now, or as good as (it stops a little before it would be seen). */
+    private boolean watched() {
+        return !c.level().getEntitiesOfClass(ImpalaEntity.class, c.getBoundingBox().inflate(SEEN + 1.0, 6.0, SEEN + 1.0),
+                i -> i.isAlive() && i.distanceTo(c) < SEEN + 1.0 && LionAmbush.eyesOn(i, c, LionAmbush.EYES + 10.0F)).isEmpty();
     }
 
     private void chase(ImpalaEntity prey, double dist) {
@@ -236,7 +298,11 @@ final class CheetahHunt extends Goal {
             return;
         }
         if (run > SPRINT_TICKS) {
-            giveUp("its sprint ran out " + String.format("%.1f", dist) + " blocks short");
+            giveUp("its sprint ran out " + String.format("%.1f", dist) + " blocks short (" + burst + ")");
+            return;
+        }
+        if (run % 10 == 0 && LiveLand.leaving(c, LiveLand.BREAK_OFF)) {
+            giveUp("the edge of the running land");
             return;
         }
         if (dist < 7.0 && strike(prey, speed)) {
@@ -288,7 +354,7 @@ final class CheetahHunt extends Goal {
         prey.hurt(c.damageSources().mobAttack(c), 1000.0F);
         c.playSound(SoundEvents.FOX_BITE, 1.0F, 0.7F);
         if (!prey.isAlive()) {
-            SavannaMod.LOGGER.info("[cheetah] {} leapt on an impala at {}", c.getId(), prey.blockPosition().toShortString());
+            SavannaMod.LOGGER.info("[cheetah] {} leapt on an impala at {} ({})", c.getId(), prey.blockPosition().toShortString(), burst);
             c.killed();
         }
         step = OVER;
@@ -337,7 +403,7 @@ final class CheetahHunt extends Goal {
             c.setDoing(CheetahEntity.CALM);
             c.getNavigation().stop();
             Duets.begin(d, st, c, prey);                     // ... but this one
-            SavannaMod.LOGGER.info("[cheetah] {} takes an impala: {} after a {}", c.getId(), name, step == CHASE ? "chase of " + (c.tickCount - since) + " ticks" : "stalk");
+            SavannaMod.LOGGER.info("[cheetah] {} takes an impala: {} after a {}", c.getId(), name, step == CHASE ? "chase of " + (c.tickCount - since) + " ticks (" + burst + ")" : "stalk");
             go(CATCH);
             return true;
         }
@@ -361,16 +427,32 @@ final class CheetahHunt extends Goal {
 
     // --- small helps --------------------------------------------------------------------------------------------------
 
+    /** A tick on its way to prey far off, in legs ({@link Trip}), aimed anew as it moves; false when there is no way. */
+    private boolean toward(ImpalaEntity prey, double pace) {
+        if (c.tickCount < straightOn) {
+            follow(prey.position(), pace, 20);
+            return true;
+        }
+        if (trip.stand() == null || (c.tickCount - since) % 40 == 0 && HomeGroup.flat(prey.position(), trip.stand()) > 4.0) {
+            trip.to(prey.blockPosition());
+        }
+        Trip.Step on = trip.step(c, c.speedFor(pace), 2.0, 4.0);
+        if (on == Trip.Step.ARRIVED) {
+            trip.to(prey.blockPosition());                   // (it has moved on since)
+        }
+        if (on == Trip.Step.CANNOT_REACH) {
+            // one leg that ends in a thicket is not the end of it: Minecraft's own route toward its prey for a while, then legs again
+            trip.drop();
+            straightOn = c.tickCount + 80;
+            return ++missed <= MISSES;
+        }
+        return true;
+    }
+
     /** Goes there, its route found anew every so many ticks. */
     private void follow(Vec3 to, double pace, int every) {
         if (c.getNavigation().isDone() || (c.tickCount - since) % every == 0) {
             c.getNavigation().moveTo(to.x, to.y, to.z, c.speedFor(pace));
         }
-    }
-
-    /** How far this one's body is turned from facing the other (degrees, 0 to 180). */
-    private static float facing(LivingEntity one, LivingEntity other) {
-        float to = (float) (Mth.atan2(other.getZ() - one.getZ(), other.getX() - one.getX()) * Mth.RAD_TO_DEG) - 90.0F;
-        return Math.abs(Mth.wrapDegrees(to - one.yBodyRot));
     }
 }

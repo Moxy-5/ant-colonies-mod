@@ -1,4 +1,5 @@
 # Each game test's minutes in its last full run (tools/test_times.py writes it; TestFilter.keepShard reads it).
+abadlyhurtlionessleavesthehunt 0.02
 abadlyhurtspiderdivesandpeeksoutwhenallisquiet 1.00
 abaobabholdsahollowfacingout 0.00
 abarbsipsalandedflyoffthewater 0.30
@@ -58,6 +59,7 @@ acalmmatabeleneststandsstillmostofthetime 0.10
 acalmtermiteneststandsstillmostofthetime 0.21
 acarpetovertheholenevercoststhespideritsburrow 0.07
 acarriedharesurvivesasaveineitherorder 0.11
+acatchcutinthemiddleleavesbothfree 0.06
 acatchcutshortletsalivecricketgo 0.30
 acatchsavedinanottersjawsisletgoafteraload 0.03
 acatfishcomesuptogulpair 0.31
@@ -66,10 +68,12 @@ acatfishpassesoverabarbhiddeninthereeds 0.18
 acatfishtakesabarbandtheschoolbursts 0.06
 achargerunsataboutfiveblocksasecondanditshitlands 0.02
 acheetahkeepsitscoatandhungeroverasaveandload 0.00
+acheetahrobbedofitskillishungrystill 0.00
 acheetahthatcannotcatchitspreygivesup 0.06
 achickbegswhenitsmotherlandsandsleepsatnight 0.65
 aclampedanthomeiscaredforintheroomsbyonenestmate 1.40
 aclanfindsacarcassandeatsitbonesandall 0.06
+aclanrunsanimpaladownanditsbodystays 0.01
 aclosedhollowsalarmisfeltfromitsholesmouth 0.13
 acloudwithnobodynearlosesnolandedflies 0.72
 acolonyawayeatsmillsbreadandraisesitsyoungasnumbers 0.55
@@ -111,8 +115,10 @@ acrocodiletakesadistichodus 0.16
 acrocodiletakesanimpalaatthewater 0.06
 acrocodiletakesawarthogatthewater 0.06
 acrouchingplayerbesidethewaterbugisleftbestandingupsendsitoff 0.11
+acubcopiesthehunterunderherpaw 0.04
 acubhopsupanddownablockonitsmoves 0.34
 acubleapsquicklytocover 0.03
+acubscopyingcutinthemiddleleavesbothfree 0.04
 acubstalksitssiblingstailandswatsit 1.12
 acuriousotterskittersinburstsacalmonestrolls 0.23
 acutgoesovertothedeadtree 0.00
@@ -176,7 +182,10 @@ afoundingantqueenraisesherfirstworkerswhileaway 9.18
 afoundingtermitepairraisetheirfirstworkerswhileaway 1.77
 afreshdeadmoundofnewlandstillstands 0.03
 afrightenedfamilyrunsintoitsburrowandwaits 0.36
+afrightinthemiddleofitsmealleavesitfree 0.03
 afterabedtheprideroarsthedawnchorusonce 0.75
+afullcheetahletsaherdbeahungryonedoesnot 0.01
+afullclanletspreybesideitbe 0.03
 afullcolonyofnewlandisawholelivingcolony 0.48
 afullfamilyisnotbredandalitteriscuttotheroom 0.32
 afullfedhiveraisesqueencupsthenswarms 0.01
@@ -258,20 +267,27 @@ ahoneybadgerwarnsthensnapsataplayerwhostays 0.08
 ahungrybullfroglungesatabarb 0.02
 ahungrybullfroglungesatatadpole 0.01
 ahungrycatfishhuntsandswallowsatilapia 0.32
+ahungrycheetahgoesouttopreyfaroffatnoon 0.01
 ahungrycheetahtakesanimpalaandeatsit 0.05
+ahungryclangoesouttogethertopreyoutofsight 0.01
 ahungrycrabpicksremainsbeforealgae 0.40
 ahungrycrocodilegrabsdrownsandrollsitsprey 0.44
+ahungrylionessambushesanimpalaandfeedsonit 0.06
 ahungrymatabelecolonysendsascoutwhofindstermitesandcomeshomewithascentline 0.29
 ahungrymonitorcrushesasnailandbitesremains 0.38
 ahungrymonitordivesforasnailonthebed 0.15
 ahungryottercatchesitspreyandeatsitonthebank 0.35
 ahungryottergulpsdownasmallfishatonce 0.26
+ahungryprideatnoonsetsoutforpreyfaroff 0.01
 ahungrysharkprowlsatnightandswallowsatilapia 0.01
 ahungryspidersearchesatnightandcomeshome 0.33
 ahungryworkereatsoneseedfromthefoodstore 9.13
+ahuntbegunatdawngoesonpastsevenattheherdwithacalf 0.05
 ahurtcubcutstheduetcleanly 0.74
 ahurtmajoratthedooriscarriedinbyabignestmateneverasmallone 0.12
 ahyenafrightenedoffitsmealruns 0.02
+ahyenasavedinahuntloadsfreeandjoinsitagain 0.00
+ahyenasstomachemptiesisfilledbybitesandissaved 0.00
 ahyenastayswhatitisoverasaveandload 0.00
 akeptcowscalfiskepttoo 0.00
 akilledwarthogandimpalaleavebodieseatenpiecebypiece 0.00
@@ -291,9 +307,12 @@ alilybyawallleansawayfromit 0.00
 alimperfollowsthetrailhomeandraiderscalledtodefendrejointheraid 0.07
 alinelaidoutofsightliesontheground 0.12
 alioncubgetsbyarootsteponablock 0.28
+alionessaboveacalfisneversetintothebankandcomesdowntoit 0.02
 alionessgetsbyarootsteponablock 0.26
 alionesshurtbyabuffalobacksoffneveratit 0.31
+alionessknockedintoaraisinbushwalksout 0.05
 alionessliesdownintothefeedandaleaningcownevershovesher 0.28
+alionessloadedinhercreepgoeson 0.07
 alionessshotfightsthemalejoinstherestringandthecubhides 0.16
 alionesswalksupanddownablockonhermoves 0.10
 aliongallopsataboutsevenandahalfblocksasecond 0.15
@@ -302,6 +321,7 @@ alionindeepwaterswimsout 0.27
 aliononacalfbringsitsmotheratonceandherfightendsinaretreat 0.35
 alionpantslyinginthemiddaysunorafterarunandrestsoncecool 0.26
 alionsdeathclipplaysoutbeforeitsbodygoes 0.44
+alionshungersurvivesasave 0.00
 alionwalksataboutoneandafifthblocksasecond 0.47
 alionwalksupanddownablockonitsmoves 0.40
 alittleshepherdstreecutorburnedleavesnothinghanging 0.26
@@ -324,6 +344,7 @@ amatabeleshutinunderthegroundbitesitswayoutbutneverthroughthemound 1.77
 amatabelethatlostlegskeepstheminthenumbersandneverraidsfromthem 0.28
 amatabelewhoseonlywayoutasoldierholdsbitesitswayoutthroughthesoil 0.60
 amaturehivesdronesflyhighoveritintheafternoon 0.27
+amealiseatentoitsendoverasaveandload 0.01
 amisspeltkeyinaspeciesfileisfoundandtheshippedfileshavenone 0.00
 amonitoratanangleturnssquareandclimbs 0.01
 amonitorcomingatthewaterataslantgoesinonitsmove 0.16
@@ -532,6 +553,7 @@ asmackoutofagalloplandsonawalkingcow 0.29
 asmallcrocodilegiveswaytoalongershark 0.00
 asmallerrivaltrotsofffromtheherdram 0.00
 asmallherdisleftalone 0.01
+asmallherdofgrownishuntedbytwonotbyone 0.00
 asmallpanis2deepwithitstrampledring 0.01
 asnailandatadpolegrazedyinghippograss 0.50
 asnailgetsbyarootsteponablock 0.33
@@ -625,6 +647,7 @@ atreeonarockstepstandstillitiscut 0.05
 atreeonastepstandstillitiscut 0.38
 atreeopensitsholeonlyoutofsight 0.00
 atreesawnthroughoveritsfootfalls 0.06
+atugofwarcutshortleavesbothfree 0.03
 atumbleweedisopenedbrokenorburnt 0.14
 atumbleweedrollshopsastepandisheldbyrocksandtrunks 0.27
 avulturekeepsitscoathungerandflightoverasaveandload 0.00
@@ -777,6 +800,7 @@ impalasitescomeabout160blocksapartnearwater 0.26
 insectscomeoutonlywherenoplayercansee 0.53
 insectsnoticemovingplayersbytheirpersonality 0.23
 insectswalktheraidsstaircaseofgrassstepswithoutslidingoff 0.30
+itshungerfallsanditsbitesfillit 0.02
 itwaitsoverthewaterforadiverthengoeshome 0.28
 kopjecavernsspawnacrosstherockysteppeonthesurveymaps 0.28
 kopjesstandfarapartintherockysteppe 0.62
@@ -1070,12 +1094,11 @@ twobachelorssparinplayafterthemiddayrest 0.00
 twocubsboxandflipaduet 0.76
 twocubswrestleaduetandgobacktotheirbeds 1.76
 twofedottersplayaboutahungrypairdoesnot 0.96
+twohyenaspullonalegboneonceandtotheend 0.02
 twolionessesbringacowdownandgodownwithitonitsclock 0.36
 twomalesatonebranchfaceoffandthesmallergivesway 0.80
 twomothsnevershareaholeandneithergoesintoahollow 0.46
-twoottersplaytherearsparduettoitsend 0.33
 twoottersplaytherollandtangleondryground 0.08
-twootterssparintheshallows 0.54
 vulturesspawnbythemselvesonlyonthedeadwoodflats 0.00
 walkingoffinthewarningcalmsit 0.33
 warthogsitescomeabout110blocksapartnearmud 0.20
@@ -1100,6 +1123,7 @@ whatjudgingthesmokecosts 0.00
 whatthebeescost 0.06
 whatthespawnercostsforourgroups 0.02
 wherenonestfitsthefoundersdignoshaft 0.47
+wherethescenehasnoroomsherushesanimpala 0.04
 whetherablockisadoorwayisjudgedinoneplacebytheinsect 0.00
 withnoflowersahiveleavesitscombempty 0.00
 withnoflowersahivethinsthendiesout 0.00

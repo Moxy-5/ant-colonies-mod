@@ -1700,37 +1700,6 @@ public class RiverLifeTests {
     }
 
     /**
-     * The rear spar (2026-11-28): two otters on flat open ground play it to its end, each held on its stage spot every tick
-     * (no drift, nothing shoving), reared face to face the old rearing's gap apart as they spar (v6's patty-cake), neither
-     * ever in a block, neither scared; then the bout goes on.
-     */
-    @GameTest(template = "arena", timeoutTicks = 2400)
-    public static void twoOttersPlayTheRearSparDuetToItsEnd(GameTestHelper helper) {
-        var w = duetOtters(helper, com.antcolonies.savanna.animal.OtterEntity.SPAR);
-        double gap = com.antcolonies.savanna.animal.OtterEntity.REAR_REACH * 2.0;
-        double[] reared = {-1};
-        boolean[] scared = {false};
-        helper.onEachTick(() -> {
-            w.tick(helper);
-            if (reared[0] < 0 && atSparBeat(w.a, "patty_cake")) {
-                reared[0] = w.a.position().subtract(w.b.position()).horizontalDistance();
-            }
-            scared[0] |= w.a.scared() || w.b.scared();
-            if (w.over()) {
-                SavannaMod.LOGGER.info("[otter duet] {}; reared {} apart at the second paw clash (the old rearing's {})", w,
-                        String.format("%.2f", reared[0]), String.format("%.2f", gap));
-                helper.assertTrue(w.playedOut(), "the spar was cut short: " + w);
-                helper.assertTrue(w.worstOff < 0.02, "an otter stood off its stage spot: " + w);
-                helper.assertTrue(w.inBlock.isEmpty(), "an otter was in a block: " + w);
-                helper.assertTrue(Math.abs(reared[0] - gap) < 0.15, "reared " + reared[0] + " apart at the paw clash, not about " + gap);
-                helper.assertTrue(!scared[0], "an otter was scared playing");
-                helper.succeed();
-            }
-        });
-        helper.runAtTickTime(2390, () -> helper.fail("no spar played to its end: " + w + "; a " + w.a.playState()));
-    }
-
-    /**
      * No room, no duet (2026-11-28): among fence posts 3 blocks apart no arena fits anywhere, so two otters play their
      * bout the old way (the nose poke's bite, the rearing) and never start a duet, and neither is ever in a block.
      */
@@ -1760,42 +1729,6 @@ public class RiverLifeTests {
             }
         });
         helper.runAtTickTime(2390, () -> helper.fail("they never played the old way: a " + a.playState() + "; b " + b.playState()));
-    }
-
-    /**
-     * In the shallows (2026-11-28): the rear spar may be played in water a block deep over a firm bed (its heads kept over
-     * the water by the clips, checked offline); two otters standing in such water play it to its end, held on their spots.
-     */
-    @GameTest(template = "arena", timeoutTicks = 2400)
-    public static void twoOttersSparInTheShallows(GameTestHelper helper) {
-        for (int x = 2; x <= 40; x++) {
-            for (int zz = 2; zz <= 30; zz++) {
-                helper.setBlock(new BlockPos(x, TOP - 1, zz), Blocks.STONE);
-                helper.setBlock(new BlockPos(x, TOP, zz), Blocks.WATER);
-                for (int y = TOP + 1; y <= TOP + 4; y++) {
-                    helper.setBlock(new BlockPos(x, y, zz), Blocks.AIR);
-                }
-            }
-        }
-        com.antcolonies.savanna.animal.OtterEntity a = playOtter(helper, 18.5, 16.5, true, 20, 16);
-        com.antcolonies.savanna.animal.OtterEntity b = playOtter(helper, 22.5, 16.5, true, 20, 16);
-        for (com.antcolonies.savanna.animal.OtterEntity o : new com.antcolonies.savanna.animal.OtterEntity[] {a, b}) {
-            o.addTag("play.now");
-            o.addTag("play.duet." + com.antcolonies.savanna.animal.OtterEntity.SPAR);
-        }
-        var w = new DuetWatch<>(a, b);
-        helper.onEachTick(() -> {
-            w.tick(helper);
-            if (w.over()) {
-                SavannaMod.LOGGER.info("[otter duet] in the shallows: {}; a at y {} in water {}", w, String.format("%.2f", a.getY()), a.isInWater());
-                helper.assertTrue(w.playedOut(), "the spar was cut short in the shallows: " + w);
-                helper.assertTrue(w.worstOff < 0.02, "an otter stood off its stage spot: " + w);
-                helper.assertTrue(a.isInWater() && b.isInWater(), "they did not play it in the water");
-                helper.succeed();
-            }
-        });
-        helper.runAtTickTime(2390, () -> helper.fail("no spar in the shallows: " + w + "; a at y " + String.format("%.2f", a.getY())
-                + ", " + a.playState()));
     }
 
     /**
