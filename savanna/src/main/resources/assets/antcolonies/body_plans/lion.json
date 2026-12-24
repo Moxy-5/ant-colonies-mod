@@ -190,6 +190,9 @@
    "rest_stretch_up",
    "pride_greet",
    "groom",
+   "rest_flies",
+   "rest_yawn",
+   "rest_roll",
    "mood_content",
    "mood_alert",
    "mood_curious",
@@ -234,6 +237,9 @@
    "bluff_charge",
    "pride_greet",
    "groom",
+   "rest_flies",
+   "rest_yawn",
+   "rest_roll",
    "mood_content",
    "mood_alert",
    "mood_curious",
@@ -263,6 +269,12 @@
    "hit_recoil": [
     "l1",
     "r1"
+   ],
+   "rest_roll": [
+    "l1",
+    "r1",
+    "l2",
+    "r2"
    ]
   },
   "body_bones": [
@@ -540,6 +552,30 @@
    ],
    [
     "rest",
+    "rest_flies"
+   ],
+   [
+    "rest_flies",
+    "rest"
+   ],
+   [
+    "rest",
+    "rest_yawn"
+   ],
+   [
+    "rest_yawn",
+    "rest"
+   ],
+   [
+    "rest",
+    "rest_roll"
+   ],
+   [
+    "rest_roll",
+    "rest"
+   ],
+   [
+    "rest",
     "rest_stretch_up"
    ],
    [
@@ -778,6 +814,9 @@
    ],
    "clips": [
     "groom",
+    "rest_flies",
+    "rest_yawn",
+    "rest_roll",
     "feed",
     "pant"
    ]

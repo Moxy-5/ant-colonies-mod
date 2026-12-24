@@ -1102,7 +1102,7 @@ public final class LionGoals {
             return false;
         }
 
-        /** Where a cub plays from: a pounce {@link #PLAY_OFF} short of its target; a wrestle beside a sibling; a nuzzle under a lioness's chin, facing her. */
+        /** Where a cub plays from: a pounce {@link #PLAY_OFF} short of its target; a "come and play" (PLAY_WRESTLE: a bow, a hop) before a sibling; a nuzzle under a lioness's chin, facing her. */
         private Vec3 playSpot() {
             if (playClip == LionEntity.NUZZLE) {
                 float yaw = playWith.getYRot() * Mth.DEG_TO_RAD;
@@ -1112,7 +1112,7 @@ public final class LionGoals {
             Vec3 target = playClip == LionEntity.PLAY_POUNCE ? pounceAt() : playWith.position();
             Vec3 from = l.position().subtract(target);
             double len = Math.sqrt(from.x * from.x + from.z * from.z);
-            double off = playClip == LionEntity.PLAY_WRESTLE ? 0.9 : PLAY_OFF;
+            double off = playClip == LionEntity.PLAY_WRESTLE ? 1.4 : PLAY_OFF;
             if (len < 1.0E-3) {
                 return target.add(off, 0, 0);
             }
