@@ -582,8 +582,8 @@ final class AfricanElephantGoals {
                 } else if (t == AfricanElephantEntity.HUFF_AT) {
                     e.playSound(SoundEvents.HORSE_BREATHE, 1.4F, 0.5F);
                     if (e.level() instanceof ServerLevel level) {
-                        Vec3 to = p.getEyePosition().add(e.position().subtract(p.position()).multiply(1, 0, 1).normalize().scale(0.45));
-                        level.sendParticles(ParticleTypes.POOF, to.x, to.y, to.z, 5, 0.06, 0.06, 0.06, 0.015);
+                        Vec3 to = p.getEyePosition().add(e.position().subtract(p.position()).multiply(1, 0, 1).normalize().scale(1.1));      // (nearer, one puff fills their whole view)
+                        level.sendParticles(ParticleTypes.POOF, to.x, to.y - 0.25, to.z, 3, 0.08, 0.04, 0.08, 0.005);
                     }
                 }
                 over = !e.busy();

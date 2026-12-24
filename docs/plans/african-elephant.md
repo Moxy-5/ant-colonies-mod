@@ -50,6 +50,15 @@ Fun first: every number here is a pick. Code: `AfricanElephantEntity` (its body,
   **Trust**: each gift counts, up to 10, saved with that elephant: it comes from farther (to 20 blocks) and from 5 gifts on faster,
   and notices, warns and charges you from nearer, down to half as far. Hurt one and its whole herd forgets your gifts.
   To look at it: `/summon antcolonies:african_elephant ~ ~ ~ {Led:1b,Doing:25b}` reaches for you over and over.
+- **Picking fruit** (`FruitGoal`): while the herd feeds, a grown one looks every 10 to 20 seconds for ripe figs or waterberries within
+  10 blocks that its trunk just reaches (a bull: 4.4 to 6.9 blocks up), stands so that it does, picks one bunch and eats it, then
+  leaves fruit alone for 2 minutes. The bunch bears again as after a player's hand. Not with `mobGriefing` off. Doum nuts hang 7 blocks
+  up and more, out of reach: next, it shoves the palm (`tree_shove`) and eats what falls.
+- **The sniff** (`SniffGoal`): a player who stood in one spot for ten seconds within 16 blocks of a calm herd is smelled by one of it:
+  face, hand, a huff. About every four minutes; walk off and it lets you be. In the running game, all of these:
+  `tools/film/elephant_pick_sniff.film`, `tools/film/elephant_fruit.film`.
+- **Filmed, not in the game yet**: `flinch` (you jump: a fright, it walks back, shakes its head, asks) and `pat` (you crouch: it pats your
+  head), `python tools/elephant_scenes_food.py flinch|pat <folder> cow`. Their legs are planted by `Moving`; the game must move it by `back(t)`.
 - **Agreed next** (the user, 2026-12-23). Family: hello (trunk to the other's mouth), mom's touch, trunk wrestling. Calf and mud:
   "what is this thing on my face?", the baby drink (kneels, drinks by mouth), mud bath. You and food: the sniff, taking any fruit
   from a hand (only a calm one; it builds trust; filmed already, `apple`), picking figs, waterberries and doum nuts. Later:
