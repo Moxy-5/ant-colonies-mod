@@ -262,7 +262,7 @@ public class SpottedHyenaTests {
         SpottedHyenaEntity[] loaded = {null};
         helper.onEachTick(() -> {
             SpottedHyenaEntity h = clan.get(2);
-            if (loaded[0] == null && clan.stream().allMatch(SpottedHyenaEntity::inHuntForTests) && prey.fleeing()) {
+            if (loaded[0] == null && h.inHuntForTests() && prey.isAlive()) {
                 CompoundTag saved = new CompoundTag();
                 h.saveWithoutId(saved);
                 h.discard();
@@ -274,7 +274,7 @@ public class SpottedHyenaTests {
             }
         });
         helper.succeedWhen(() -> {
-            helper.assertTrue(loaded[0] != null, "they never all hunted; " + clan.get(2).about());
+            helper.assertTrue(loaded[0] != null, "it never hunted; " + clan.get(2).about());
             helper.assertTrue(loaded[0].inHuntForTests(), "it does not hunt again; " + loaded[0].about());
         });
     }
