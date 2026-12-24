@@ -59,10 +59,11 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * 2026-12-14, {@code docs/handoff/cheetah.md}): the gold grass plains' lone hunter of impala. Animals are fun first: inspired
  * by the real one, every number my pick.
  * <p>
- * Its hunt ({@link CheetahHunt}): it creeps up low, runs its prey down in a sprint that builds up over two seconds and
- * lasts twelve, and takes it in one of Neon's three hunting duets ({@link #DUETS}, by the gait it is in); on ground too
- * rough for a duet, with a leap. Then it lies panting, eats its fill, and hunts no more for three days. The rest of its
- * day: {@link CheetahGoals}.
+ * Its hunt ({@link CheetahHunt}): it creeps up low, runs its prey down in a sprint that builds up over three seconds and
+ * lasts ten, and takes it in one of Neon's three hunting duets ({@link #DUETS}, by the gait it is in); on ground too
+ * rough for a duet, with a leap. Then it lies panting and eats. When it hunts, and how far it goes for it, is its
+ * stomach's say ({@link #hunger}, {@code docs/plans/real-hunger.md}): only what it eats fills it. The rest of its day:
+ * {@link CheetahGoals}.
  * <p>
  * Its body: what it is doing synced as one byte, whether it stalks or chases as another; its gaits, postures and block
  * moves from Neon's files, as the honey badger's.
@@ -97,9 +98,9 @@ public class CheetahEntity extends PathfinderMob implements GeoEntity, Duets.Dan
     static final double KEEP_NEAR = 96.0;
     /**
      * Its paces on level land (blocks a second): creeping, walking, trotting, running from something, and the sprint's
-     * start and top (its sprint clip plays at most 1.8 times, 8.87 at this size; the impala gallops 7.8).
+     * start and top (its sprint clip plays at most 1.8 times, 8.87 at this size; the impala gallops 7.8. At 8.8 it caught one in two).
      */
-    public static final double STALK_PACE = 1.0, WALK_PACE = 1.0, TROT_PACE = 2.3, FLEE_PACE = 6.5, SPRINT_FROM = 4.5, SPRINT_TOP = 8.8;
+    public static final double STALK_PACE = 1.0, WALK_PACE = 1.0, TROT_PACE = 2.3, FLEE_PACE = 6.5, SPRINT_FROM = 4.5, SPRINT_TOP = 8.3;
     /** It moved within this many ticks: it is drawn on the move. */
     static final int WALK_HOLD = 3;
     /** It turns at most this much a tick (degrees) on the move, and on the spot to face something. */
@@ -143,20 +144,23 @@ public class CheetahEntity extends PathfinderMob implements GeoEntity, Duets.Dan
     /** Drawing only: the doing whose clip was last started. */
     private int shownDoingId = -1;
 
-    /** The world's time it hunts again from (hungry), and from when it may try again after a hunt that failed. */
-    long hungryAt, nextTry;
-    /**
-     * One from an egg or a command has not hunted yet: it is hungry at once, and its first hunt minds neither the hour nor
-     * the herd's size (for whoever wants to see one).
-     */
+    /** Its stomach, empty a day and a half after it was full (ticks), and what each bite puts in: eight fill it from hungry to full. */
+    static final int STOMACH_TICKS = 36000;
+    static final float A_BITE = (1.0F - Hunger.PECKISH_ABOVE) / CheetahHunt.MEAL;
+    final Hunger hunger = new Hunger(STOMACH_TICKS);
+    /** The world's time it may hunt again from, after a hunt (whether it worked or not). */
+    long nextTry;
+    /** One from an egg or a command has not killed yet: it is hungry at once, and soon tries again (for whoever wants to see a hunt). */
     boolean eager = true;
-    /** Bites left of the meal it has killed for (0: none), and until when it lies cooling down after a chase (its tick). */
+    /** Bites it still wants of the impala it has killed (0: none), and until when it lies cooling down after a chase (its tick). */
     int meal, restUntil;
     /** Out of breath from a sprint or a kill: it has its panting ({@code pant}, {@code pant_stand}) still to do (saved). */
     boolean pantDue;
     /** The hunt's prey now, or null. */
     @Nullable
     ImpalaEntity prey;
+    /** On its way to prey out of its sight. */
+    boolean searching;
     /** What it runs from, and until when (its tick). */
     @Nullable
     Entity fright;
@@ -361,17 +365,27 @@ public class CheetahEntity extends PathfinderMob implements GeoEntity, Duets.Dan
         return Math.sqrt(blocksPerSecond / 20.0 * 0.454) / getAttributeValue(Attributes.MOVEMENT_SPEED);
     }
 
-    /** Whether it is hungry enough to hunt, and rested. */
-    public boolean hungry() {
-        long now = level().getGameTime();
-        return meal <= 0 && now >= hungryAt && now >= nextTry;
+    /** What its stomach makes of it now. */
+    public Hunger.Mood mood() {
+        return hunger.mood(level().getGameTime());
     }
 
-    /** It has killed: no more hunting for three days, and a meal of eight bites waits. */
+    /** Whether it would hunt: not full, no kill of its own to eat, and rested from its last hunt. */
+    public boolean hungry() {
+        return meal <= 0 && level().getGameTime() >= nextTry && mood() != Hunger.Mood.FULL;
+    }
+
+    /** Whether it goes out to find prey now, near or far, at any hour. */
+    boolean searches() {
+        return hungry() && mood().searches();
+    }
+
+    /** It has killed: a meal of eight bites waits. That fills nobody: it is as hungry as it was till it has eaten them. */
     void killed() {
+        com.antcolonies.savanna.watch.WildTally.note(this, "killed");
         eager = false;
         meal = CheetahHunt.MEAL;
-        hungryAt = level().getGameTime() + CheetahHunt.FULL_TICKS;
+        nextTry = level().getGameTime() + CheetahHunt.TRY_AGAIN;   // (robbed of it, it has its rest before the next)
         restUntil = tickCount + CheetahHunt.PANT_TICKS;
         pantDue = true;
         playSound(SoundEvents.CAT_PURREOW, 0.8F, 0.7F);
@@ -503,10 +517,10 @@ public class CheetahEntity extends PathfinderMob implements GeoEntity, Duets.Dan
         }
     }
 
-    /** Kept near a player, else removed far away (Minecraft's own rule past 128). */
+    /** Kept near a player, on its way to prey, in its hunt and at its meal; else removed far away (Minecraft's own rule past 128). */
     @Override
     public boolean removeWhenFarAway(double distanceToClosestPlayer) {
-        return distanceToClosestPlayer > KEEP_NEAR * KEEP_NEAR && !hasCustomName() && !led;
+        return distanceToClosestPlayer > KEEP_NEAR * KEEP_NEAR && !hasCustomName() && !led && !searching && prey == null && meal <= 0;
     }
 
     /** Lying, sitting or on its prey, nothing pushes it about. */
@@ -536,10 +550,13 @@ public class CheetahEntity extends PathfinderMob implements GeoEntity, Duets.Dan
             follow.removeModifiers();                        // Minecraft's random bonus off: its reaches are rules
         }
         setCoat(level.getRandom().nextFloat() < KING_SHARE ? COAT_KING : COAT_CLASSIC);
+        long now = level.getLevel().getGameTime();
         if (spawnType == MobSpawnType.NATURAL || spawnType == MobSpawnType.CHUNK_GENERATION) {
-            // one the world sends has eaten one to three days ago: a new one is no quicker a hunter than one that stayed
+            // one the world sends is somewhere between peckish and full
             eager = false;
-            hungryAt = level.getLevel().getGameTime() + 24000 + level.getRandom().nextInt(48000);
+            hunger.set(now, Mth.lerp(level.getRandom().nextFloat(), Hunger.PECKISH_ABOVE + 0.01F, 1.0F));
+        } else {
+            hunger.set(now, Hunger.Mood.HUNGRY);
         }
         return out;
     }
@@ -577,7 +594,7 @@ public class CheetahEntity extends PathfinderMob implements GeoEntity, Duets.Dan
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putByte("Coat", coat());
-        tag.putLong("HungryAt", hungryAt);
+        hunger.save(tag, level().getGameTime());
         tag.putLong("NextTry", nextTry);
         tag.putBoolean("Eager", eager);
         tag.putInt("Meal", meal);
@@ -592,7 +609,12 @@ public class CheetahEntity extends PathfinderMob implements GeoEntity, Duets.Dan
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         setCoat(tag.getByte("Coat"));
-        hungryAt = tag.getLong("HungryAt");
+        if (!hunger.load(tag) && tag.contains("HungryAt")) {
+            // from before the stomach: full for three days after a kill, so as full as it had of them left
+            long now = level().getGameTime();
+            float left = Mth.clamp((tag.getLong("HungryAt") - now) / 72000.0F, 0.0F, 1.0F);
+            hunger.set(now, Mth.lerp(left, Hunger.PECKISH_ABOVE, 1.0F));
+        }
         nextTry = tag.getLong("NextTry");
         eager = !tag.contains("Eager") || tag.getBoolean("Eager");
         meal = tag.getInt("Meal");
@@ -618,8 +640,18 @@ public class CheetahEntity extends PathfinderMob implements GeoEntity, Duets.Dan
 
     /** For game tests: hungry as one the world sent (never eager), from now on. */
     public void wildAndHungryForTests() {
+        wildForTests(Hunger.Mood.HUNGRY);
+    }
+
+    /** For game tests: one the world sent, just come into this mood, and rested. */
+    public void wildForTests(Hunger.Mood mood) {
         eager = false;
-        hungryAt = nextTry = 0;
+        nextTry = 0;
+        hunger.set(level().getGameTime(), mood);
+    }
+
+    public float foodForTests() {
+        return hunger.food(level().getGameTime());
     }
 
     public int mealForTests() {
@@ -634,7 +666,7 @@ public class CheetahEntity extends PathfinderMob implements GeoEntity, Duets.Dan
     public String about() {
         return "doing " + DOING_CLIPS[Mth.clamp(doing(), 0, DOING_CLIPS.length - 1)] + " for " + doingFor() + (stalking() ? ", stalking" : "")
                 + (chasing() ? ", chasing" : "") + ", prey " + (prey == null ? "-" : String.format("%.1f off", distanceTo(prey)))
-                + ", fright " + (frightened() ? fright.getName().getString() : "-") + ", meal " + meal + ", hungry " + hungry()
+                + ", fright " + (frightened() ? fright.getName().getString() : "-") + ", meal " + meal + ", " + hunger.about(level().getGameTime()) + ", hunts " + hungry()
                 + ", duet " + duet.clip() + ", at " + blockPosition() + ", day " + dayTime();
     }
 
