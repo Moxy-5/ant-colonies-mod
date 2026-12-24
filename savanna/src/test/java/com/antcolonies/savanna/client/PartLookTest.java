@@ -64,6 +64,7 @@ class PartLookTest {
                 }
             }
         }
+        Files.createDirectories(Path.of("build")); // (in a new copy of the project it is not there yet)
         Files.write(Path.of("build/bug_parts.txt"), out);
         assertTrue(wrong.isEmpty(), String.join("\n", wrong));
     }
