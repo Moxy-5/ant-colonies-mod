@@ -577,7 +577,7 @@ def under(s, t):
     v = T.ahead(H)
     go = ease(t, 1.35, 1.50) ** 1.5
     n = flow(t, [(0, 7.0), (.5, 7.15), (.68, 7.05), (1.06, 7.7), (1.27, 7.7), (1.52, 6.6), (1.95, 7.0), (3, 7.0)])
-    fl = pulse(t, 1.25, .05, .16) + 1.3 * pulse(t, 1.38, .13, .45)                  # it flinches with the bite, then the whole body goes back and up with the leg
+    fl = .5 * pulse(t, 1.28, .09, .16) + 1.3 * pulse(t, 1.38, .13, .45)                  # it flinches with the bite, then the whole body goes back and up with the leg
     w = plus(hang(n, t + 4), up=.9 + .7 * fl, pitch=5 * fl, roll=-3 * fl, slide=(-1.2 * fl, -1.0 * fl))
     r = Rig(s, H, **w)
     for l, q in spread(s, H, 7).items():
@@ -798,7 +798,7 @@ def curl(r, leg, q, k, kt, high):
 
 @shot
 def fold(s, t):
-    # exactly as `last` leaves it, belly on the ground; nothing till 1.4 (they climb down from its legs). The knees rise first (1.5), then the feet come in over the ground, one after the other, slower and slower: all but r1 are in at 4.3-4.4,
+    # exactly as `last` leaves it, belly on the ground; nothing till .9 (they climb down from its legs). The knees rise first (1.0), then the feet come in over the ground, one after the other, slower and slower: all but r1 are in at 4.3-4.4,
     # r1, the young one's foot, at 4.65. The body stays down all the time and only levels out, very slowly (somebody stands on it). Last sigh: up by a hair 4.75-5.0, sinks lower than before till 5.5. Then nothing moves
     keys = [(0, 0.0), (.16, .10), (.45, .52), (.74, .87), (1, 1.0)]
     w1 = dict(up=-2.45, roll=0.0, pitch=0.0, yaw=0.0, slide=(-.4, 0.0), belly=(2.0, 0.0), palps=((34, -66, -66), (34, -66, -66)), jaws=0.0, spread=0.0, fangs=0.0)
@@ -807,7 +807,7 @@ def fold(s, t):
     w = plus(w, up=.22 * sigh - .16 * ease(t, 5.0, 5.5), belly=(-2.0 * sigh, 0.0))
     r = Rig(s, H, **w)
     for l, q in wide(s).items():
-        a, b = {'l1': (1.45, 4.3), 'l2': (1.55, 4.25), 'l3': (1.62, 4.35), 'l4': (1.75, 4.4), 'r2': (1.5, 4.3), 'r3': (1.66, 4.35), 'r4': (1.8, 4.4), 'r1': (1.9, 4.65)}[l]
+        a, b = {'l1': (.95, 4.3), 'l2': (1.05, 4.25), 'l3': (1.12, 4.35), 'l4': (1.25, 4.4), 'r2': (1.0, 4.3), 'r3': (1.16, 4.35), 'r4': (1.3, 4.4), 'r1': (1.7, 4.65)}[l]
         curl(r, l, q, flow((t - a - .15) / (b - a - .15), keys), flow((t - a) / (.8 * (b - a)), keys), .014)
     return r.pose()
 

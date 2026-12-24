@@ -446,7 +446,7 @@ def jolted(t0, sd):
     return f
 
 
-def fighter(fd, legs, leg, T1, way, come=None, climb=None, off=None, home=None, kind='small', wait=None, start=None, jolt=None):
+def fighter(fd, legs, leg, T1, way, come=None, climb=None, off=None, home=None, kind='small', wait=None, start=None, jolt=None, pace=1.25):
     """One of those at the feet. way: the heading she looks at the foot. come: when she is there (None: she is there already). climb: (when, from the tip, angle): she goes up the leg to this place
     (None: she stays at the foot). off: when the leg throws her off (she must be on it). wait: when the foot goes up under her jaws: she steps back a bit and waits under it, jaws up.
     start: the place in the ring she comes from."""
@@ -458,7 +458,7 @@ def fighter(fd, legs, leg, T1, way, come=None, climb=None, off=None, home=None, 
     if come is not None:
         x1, z1 = foot(come)
         far = start or (x1 - d[0] * .5, z1 - d[2] * .5)
-        run = math.dist(far, (x1, z1)) / (T.GAIT[kind]['speed'] * (1.25 + .3 * r()))
+        run = min(math.dist(far, (x1, z1)) / (T.GAIT[kind]['speed'] * (pace + (.3 if pace < 1.4 else .15) * r())), max(.35, come - .02) if pace > 1.4 else 99)          # (pace over 1.4: the rush; at the start of the shot nobody is under way yet)
         h1 = T.heading((x1 - far[0], 0, z1 - far[1]))
 
     def path(t, end=(wait if wait is not None else 99.0)):
@@ -517,10 +517,11 @@ def fighter(fd, legs, leg, T1, way, come=None, climb=None, off=None, home=None, 
     return Extra(a, P, lies)
 
 
-def count(boss, name, stand, goes, had, more, far, seed, leave=(), foot=6, nerve=None, kinds=('small', 'small', 'medium'), r0=.56, taken=(), bare=(), jolt=None, late=()):
+def count(boss, name, stand, goes, had, more, far, seed, leave=(), foot=6, nerve=None, kinds=('small', 'small', 'medium'), r0=.56, taken=(), bare=(), jolt=None, late=(), pace=1.25, stay=0):
     """The spider with the many at its legs. stand: the legs already up (they wait under them); goes: the one that goes up now; had, more: how many are on every standing leg at the start, and how many
     come on; far: how many stand round it; foot: how many are round every foot; leave: legs under which somebody else's ants wait; nerve: as for `watcher`; bare: legs whose foot stands free: nobody bites it, those on the leg sit about its knee;
-    late: legs nobody is on yet: they climb on from the start of the shot."""
+    late: legs nobody is on yet: they climb on from the start of the shot;
+    pace: how much faster than her walk she runs in; stay: so many keep their hold on the leg that is shaken."""
     T1 = seconds(name)
     legs = Legs(boss, T1)
     fd, L = Field(seed, taken=taken, rooms=rooms(boss, T1)), []
@@ -566,7 +567,7 @@ def count(boss, name, stand, goes, had, more, far, seed, leave=(), foot=6, nerve
                 come = lift - .3 - .3 * r()
             d = T.ahead(h)
             f = legs.foot(l, come or 0)
-            L.append(fighter(fd, legs, l, T1, h, come=come, wait=wait, kind=kind, start=nearest((f[0] - d[0] * .4, f[2] - d[2] * .4)) if come else None))
+            L.append(fighter(fd, legs, l, T1, h, come=come, wait=wait, kind=kind, pace=pace, start=nearest((f[0] - d[0] * .4, f[2] - d[2] * .4)) if come else None))
         shakes = legs.shakes(l, lift + .1, lift + 2.2) if l == goes else []
         slots = [3, 7, 1, 5, 0, 8, 4, 2, 6] if l not in bare else [6, 7, 8]
         for i in range(min(len(slots), had + more)):
@@ -585,10 +586,12 @@ def count(boss, name, stand, goes, had, more, far, seed, leave=(), foot=6, nerve
             off = jolt + .03 + .05 * i / 7 if jolt and l not in ('r1', 'r2') and i in (1, 4) else None
             if l == goes and shakes:
                 off = shakes[i % len(shakes)] + .02 * (r() - .5)
-                if climb[0] > off - .5 and not here:
+                late_one = climb[0] > off - .5
+                off = off if i >= stay else None
+                if late_one and not here:
                     climb = (lift - .7 - .4 * r(), u * .8, ang)
                     come = climb[0] - .02
-            L.append(fighter(fd, legs, l, T1, h, come=come, climb=climb, off=off, jolt=jolt, start=nearest((f[0] - d[0] * .4, f[2] - d[2] * .4)) if come else None))
+            L.append(fighter(fd, legs, l, T1, h, come=come, climb=climb, off=off, jolt=jolt, pace=pace, start=nearest((f[0] - d[0] * .4, f[2] - d[2] * .4)) if come else None))
     for i, (kind, q) in enumerate(ringed):
         if i not in used:
             L.append(watcher(fd, kind, *q, T1, nerve=nerve))
@@ -611,17 +614,17 @@ def waiter(fd, foot, h, T1, off=.118, down=None):
 
 @shot
 def count_a(boss):
-    return count(boss, 'count_a', (), 'l1', 0, 4, 44, 11)
+    return count(boss, 'count_a', (), 'l1', 0, 4, 44, 11, r0=.80, taken=[(.75, .50, .26)], pace=1.45, stay=2)
 
 
 @shot
 def count_b(boss):
-    return count(boss, 'count_b', ('l1',), 'l3', 4, 2, 44, 12)
+    return count(boss, 'count_b', ('l1',), 'l3', 4, 2, 44, 12, taken=[(.73, .51, .25)])
 
 
 @shot
 def count_c(boss):
-    return count(boss, 'count_c', ('l1', 'l3'), 'l2', 6, 3, 50, 13, taken=[(.08, .98, .33), (.40, 1.02, .30)])
+    return count(boss, 'count_c', ('l1', 'l3'), 'l2', 6, 3, 50, 13, taken=[(.08, .98, .33), (.40, 1.02, .30), (.10, .62, .26), (-.10, .90, .28), (.60, .67, .25)], bare=('r1',))
 
 
 @shot
@@ -714,7 +717,7 @@ def fold(boss):
             p = keys([(t0, x, z, h), (t0 + .5, x - d[0] * .05, z - d[2] * .05, h), (t0 + far / pace + .5, *e, T.heading((-e[0], 0, -e[1])))])
             L.append(Extra(a, [(-9, Ground(a, p, 0, T1, words=lambda t, t0=t0: dict(jaws=16 * T.pulse(t, t0 - .2, .15, .3), head=(8 * T.ease(t, 1.5, 3), 0, 0)), seed=sd), 0)]))
     for l in T.LEGS:
-        for i in range(6 if l != 'r1' else 4):          # (next to us: one after the other, to the left and to the right)
+        for i in range(6 if l != 'r1' else 2):          # (next to us: one after the other, to the left and to the right)
             L.append(leaver(fd, legs, l, *slot(legs, l, (3, 7, 1, 5, 0, 8)[i], r), .05 + .7 * r() if l != 'r1' else .35 + .38 * i, T1, side=(40, -40)[i % 2] if l == 'r1' else 0))
     for i in range(80):
         kind = ('small', 'small', 'medium')[int(r() * 3) % 3]
