@@ -125,7 +125,7 @@ _CB_FEET = [
     ("fl", 3.34, 3.52, ("back", 2.0, -4.4), 1.4), ("fr", 3.50, 3.76, ("back", -1.9, -4.4), 2.6), ("br", 3.72, 3.98, ("back", -1.8, 2.2), 2.8), ("fl", 3.92, 4.08, ("back", 1.9, -5.0), 1.0),
     ("bl", 4.02, 4.18, ("back", 1.9, 2.0), 1.0), ("fr", 4.12, 4.28, ("back", -1.9, -5.0), 1.0),
     ("bl", 6.94, 7.38, ("own", .7, -4.8, 7.5), 0), ("br", 6.88, 7.04, ("back", 2.3, 3.6), 1.6), ("br", 7.05, BUMP, ("own", -.7, -4.8, 7.5), .4), ("fr", 6.96, 7.10, ("back", 1.8, -1.6), 1.4),
-    ("fl", 7.12, 7.44, ("own", .2, 0, 7.5), 0), ("fr", 7.14, 7.24, ("side", 7.6, -1.2), .4), ("fr", 7.25, 7.50, ("own", -.2, 0, 7.5), 0),
+    ("fl", 7.12, 7.44, ("own", .2, 0, 7.5), 0), ("fr", 7.11, 7.24, ("side", 7.6, -1.2), .4), ("fr", 7.25, 7.50, ("own", -.2, 0, 7.5), 0),
     ("bl", 8.52, 8.76, ("own", 0, 0, 9.0), .9), ("br", 8.68, 8.88, ("own", 0, 0, 9.0), 1.4), ("fl", 8.84, 8.97, ("own", 0, 0, 9.0), .8), ("fr", 8.92, 9.05, ("own", 0, 0, 9.0), .8),
 ]
 ANKLE = 1.36
@@ -151,7 +151,8 @@ class Resting:
     def _pose(self, t):
         d = _added(t, self.keys, _LATE_A)
         off = 1 - ramp(t, 7.24, 7.70)                                          # her mane lies down under its paws and its belly
-        press = {"mane_neck": 0.0, "mane_chest": .64 * ramp(t, ON - .04, 1.9) * off, "mane_back": .64 * ramp(t, 2.8, 3.3) * off}
+        press = {"mane_neck": .40 * ramp(t, ON - .04, 1.9) * off, "mane_chest": .64 * ramp(t, ON - .04, 1.9) * off, "mane_back": (.30 * ramp(t, ON - .04, 1.9) + .20 * ramp(t, 2.8, 3.3)) * off}
+        down = {"mane_chest": -.35 * ramp(t, ON - .04, 1.9) * off}             # (so its two halves lie equally deep where they meet)
         d["head"] = d.get("head", [0, 0, 0])
 
         def add(pose):
@@ -167,7 +168,7 @@ class Resting:
                 r = pose[e]["rotation"]
                 pose[e]["rotation"] = [r[0] - d.get("ear_back", 0.0), r[1], r[2] + s * d.get(e, 0.0)]
             for b, w in press.items():
-                pose[b] = {"scale": [1.0, 1 - w, 1.0]}
+                pose[b] = {"scale": [1.0, 1 - w, 1.0], "position": [0, down.get(b, 0.0), 0]}
         return self.rest(t, add)
 
     def hide(self, where):

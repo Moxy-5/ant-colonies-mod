@@ -397,7 +397,9 @@ def _off_ground(rig, pose, bone, bones, along, lean=None, most=100.0, clear=.03)
     if low(0) >= clear:
         return pose
     way = 1                                                 # (cross(away, up) as the axis: + lifts what points away)
-    lo, hi = 0.0, most
+    lo, hi = 0.0, 4.0                                       # (the first angle that clears it: farther round it may be in the ground again)
+    while hi < most and low(way * hi) < clear:
+        lo, hi = hi, min(most, hi + 4.0)
     for _ in range(12):
         mid = (lo + hi) / 2
         lo, hi = (lo, mid) if low(way * mid) >= clear else (mid, hi)

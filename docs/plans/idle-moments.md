@@ -66,3 +66,17 @@ it, and the grass tuft, as a `Prop` (`tools/hunt_film.py`).
 
 **For the game, if they are wanted:** `cub_shy` needs a plant in front of the cub, `cub_stick` and `cub_tug` a cub that carries a stick (the drawn stick must
 follow the maker's path while the clip plays), `cub_climb` a grown one at rest, `cub_tug` two cubs (a clan has two at most), `cub_whoop` a small high whoop.
+
+## The model mended (24 December 2026, the user: "look to the fur how it just cuts and the model cuts")
+
+The mane was three stiff combs on three bones and its roots did not reach the back; the trunk was three boxes with a slope each. Bent, both tore apart.
+Mended in `tools/spotted_hyena_models.py`, for all three coats, bone names and joints as they were:
+
+- One straight back line from the shoulders to the rump, the chest, waist and rump boxes hung from it; every tuft of the mane rooted 1.5 px in the back
+  and reaching back inside the next one, so a bent neck fans them apart without showing sky.
+- A thick base between the neck and the chest, the withers as wide as the chest, the belly level; no two boxes' sides or tops in one plane (they flicker).
+- `SOFT` there: the back bends at the chest, the hips and the neck like a hose (`docs/plans/soft-spine.md`). `RIDES`: each tuft keeps its shape and
+  turns with the spot of the back it is rooted in.
+- The films draw both (`Soft` in `tools/hunt_film.py`). **The game does not yet:** it can bend the back once the joints are named in the body plan
+  (`"soft"`, then the golden file), but a mane that rides on it needs a small addition to the shared drawing code (`SoftMesh`; the rule is
+  `SoftBody.riding` in `tools/soft_joints.py`, taken once per tuft, at the middle of its root). To be built together with the idle moments, on the user's yes.

@@ -25,6 +25,8 @@ SoftMesh the same way, and SoftMeshTest (./gradlew build) says whether they agre
     soft = SoftBody(geo_bones, {"chest": 1.2, "hips": 1.2})
     soft.quads(bone)              every face of the bone's boxes as quads of (rest point, weights), sliced near a joint
     soft.points(bone)             their corners and the boxes' middles, (rest point, weights)
+    soft.riding(host, p)          the weights of a point that rides on the back without being of it (a mane, a crest: its
+                                  own bone, its boxes over several of the back's): by where it stands along the body
     soft.place(p, weights, world) the posed point, world(b) -> (P_b, R_b) as a rig gives them: on one bone
                                   P_b + R_b (p - pivot_b); between two, the joint's turn taken part way
 """
@@ -100,6 +102,21 @@ class SoftBody:
                     w = smoothstep(-j.length, j.length, d)
                     return [(b, s) for b, s in ((j.child, w), (j.parent, 1.0 - w)) if s > 1e-9]
         return [(bone, 1.0)]
+
+    def riding(self, host, p):
+        """The weights of a rest point over the back that hangs on the bone host: the back's own at that place along the body,
+        however many joints from host (so a crest over a joint bends as the back under it does)."""
+        for _ in range(len(self.joints) + 1):
+            for j in self.joints:                          # out past a joint, into the child
+                if j.parent == host and _dot(_sub(p, j.pivot), j.way) >= j.length:
+                    host = j.child
+                    break
+            else:
+                w = self.weights(host, p)
+                if len(w) > 1 or w[0][0] == host:
+                    return w
+                host = w[0][0]
+        return [(host, 1.0)]
 
     def near(self, bone, corners):
         """Whether a box with these rest corners reaches into a joint's blend."""
