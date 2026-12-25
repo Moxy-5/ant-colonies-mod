@@ -38,8 +38,6 @@ public final class Catch implements Jaws {
     private static final List<Catch> ALL = new ArrayList<>();
 
     final SmallCreature prey;
-    /** Found near the hole their raid came out of (DriverRaid.isNearHome). */
-    private final boolean nearHome;
     final PreyBug bug;
     private final DriverAntEntity[] at;
     /** Whether she bites at it or has it, and whether her jaws have closed on it. */
@@ -59,9 +57,8 @@ public final class Catch implements Jaws {
     @Nullable
     private BugInPieces body;
 
-    private Catch(SmallCreature prey, @Nullable UUID colony, boolean nearHome) {
+    private Catch(SmallCreature prey, @Nullable UUID colony) {
         this.prey = prey;
-        this.nearHome = nearHome;
         bug = prey.preyBug();
         at = new DriverAntEntity[bug.legs.size()];
         holds = new boolean[at.length];
@@ -72,7 +69,7 @@ public final class Catch implements Jaws {
         smellAt = prey.level().getGameTime();
     }
 
-    /** The catch of this bug: a new one if nobody has found it yet. Null: it is another colony's, or hers has caught enough for now. */
+    /** The catch of this bug: a new one if nobody has found it yet. Null: it is another colony's, or hers has turned home for the day. */
     @Nullable
     static Catch of(SmallCreature prey, DriverAntEntity ant) {
         for (Catch one : ALL) {
@@ -80,19 +77,12 @@ public final class Catch implements Jaws {
                 return one.isHers(ant) ? one : null;
             }
         }
-        DriverRaid raid = DriverRaid.of(ant.getColony()).orElse(null);
-        boolean near = raid != null && raid.isNearHome((ServerLevel) prey.level(), prey.blockPosition());
-        if (raid != null && !raid.mayCatch(near, running(ant, false), running(ant, true))) {
+        if (!DriverRaid.of(ant.getColony()).map(DriverRaid::mayCatch).orElse(true)) {
             return null;
         }
-        Catch one = new Catch(prey, ant.getColonyId(), near);
+        Catch one = new Catch(prey, ant.getColonyId());
         ALL.add(one);
         return one;
-    }
-
-    /** How many bugs her colony is at just now; {@code near}: only those that were found near its hole. */
-    private static int running(DriverAntEntity ant, boolean near) {
-        return (int) ALL.stream().filter(one -> one.isHers(ant) && !one.over() && (!near || one.nearHome)).count();
     }
 
     private boolean isHers(DriverAntEntity ant) {
@@ -315,7 +305,7 @@ public final class Catch implements Jaws {
         looseFor = breaks ? looseFor + 1 : 0;
         if (heldFor >= bug.dies) {
             prey.jaws().caughtBy(one);
-            DriverRaid.of(one.getColony()).ifPresent(raid -> raid.caught((ServerLevel) prey.level(), nearHome));
+            DriverRaid.of(one.getColony()).ifPresent(raid -> raid.caught((ServerLevel) prey.level()));
         } else if (looseFor >= bug.tears + TIRES * tears) {
             tearLoose(enough);
         } else {
