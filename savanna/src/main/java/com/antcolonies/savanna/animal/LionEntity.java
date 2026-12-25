@@ -600,7 +600,7 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
     }
 
     /** Lying (going down, still, a clip played lying: a groom, the feed; or getting up): its clip map's lying posture. */
-    boolean lying() {
+    public boolean lying() {
         return clipMap.touches(clipOf(doing()), "lying");
     }
 
@@ -610,7 +610,7 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
     }
 
     /** Down, and not getting up: lying or sitting, or going down into it (its clip leaves it there). */
-    boolean down() {
+    public boolean down() {
         return !ClipMap.STANDING.equals(clipMap.endsIn(clipOf(doing())));
     }
 

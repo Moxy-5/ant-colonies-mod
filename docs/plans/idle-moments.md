@@ -113,5 +113,9 @@ Lying moments for lion, lioness and cub, each from `rest` to `rest`. Maker: `too
 The cubs' games, same names in the game as before. Maker: `tools/lion_cub_play.py`. `cub_pounce_tumble` 9.0 s, `cub_box_flip` 9.0 s, `cub_tail_stalk` 10.6 s
 (were 3.5 s each); `play_wrestle` 5.0 s is now one cub's "come and play!" before another (a bow, a hop, a bow, a hop, a look).
 
-**Films shown; waiting for the user.** Then: `rest_flies`, `rest_yawn`, `rest_roll` as doings in `LionEntity`, drawn in `LionGoals.atBed`, and the resting events
-closer together (now one in 90 to 200 s for each grown lion).
+**In the game (24 December 2026, the user: "Put them in").** Numbers are Claude's picks. A grown lion lying at its bed does something every 30 to 70 s
+(before: 90 to 200): `LionGoals.restMoment`, by weight flies 6, groom 5, yawn 4, roll 3, a stretch 2, a sit 2, never the same twice running. A cub plays
+every 20 to 40 s and one time in three does a lying moment instead. The roll needs its left side free; with a player it minds near by a lion only shoos its flies.
+Seen on demand, for any lion lying by day with no prey near: the tag `idle.groom`, `idle.rest_flies`, `idle.rest_yawn` or `idle.rest_roll` (`/tag @e[type=antcolonies:lioness,limit=1,sort=nearest] add idle.groom`);
+a cub's game: `play.duet.cub_pounce_tumble`, `play.duet.cub_box_flip`, `play.duet.cub_tail_stalk` on the cubs.
+Making them again: `python tools/lion_idle.py bake`, `python tools/lion_cub_play.py bake`, then `tools/duets.py write` and `tools/spots.py write` for the lions.
