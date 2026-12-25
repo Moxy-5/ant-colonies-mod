@@ -229,8 +229,11 @@ public final class LionGoals {
     /** A stand is looked for this far round its spot (blocks), and its ground at most this far over or under the den's. */
     static final double STAND_REACH = 3.0;
     static final int GROUND_DY = 10;
-    /** Lying at the den, an adult does something every this many ticks (90 to 200 s); a cub plays every 20 to 40 s. */
-    static final int REST_EVENT_LEAST = 1800, REST_EVENT_SPREAD = 2200, PLAY_LEAST = 400, PLAY_SPREAD = 400;
+    /** Lying at the den, an adult does something every this many ticks (30 to 70 s); a cub plays, or does something lying, every 20 to 40 s. */
+    static final int REST_EVENT_LEAST = 600, REST_EVENT_SPREAD = 800, PLAY_LEAST = 400, PLAY_SPREAD = 400;
+    /** A roll on its back needs this much free on its left (blocks at full size; the beds are {@link #ADULT_GAP} apart); a moment asked for by a tag comes again after this rest (ticks). */
+    static final double ROLL_SIDE = 1.65;
+    static final int ASKED_REST = 60;
     /** A sit break while resting lasts this long (ticks). */
     static final int SIT_LEAST = 400, SIT_SPREAD = 400;
     /** A male sniffs a patrol point this long (ticks). */
@@ -283,6 +286,8 @@ public final class LionGoals {
         /** At its place: drinks left, whether a male has sniffed this stop, when it next does something lying, when its sit break ends. */
         private int drinksLeft, nextEventAt, sitUntil = -1, sniffUntil = -1;
         private boolean sniffed, sitBreak;
+        /** What it did last at rest ({@link #restMoment}). */
+        private byte lastMoment = -1;
         /** Waking: its step (0 waiting its turn, 1 choosing whom to greet, 2 going to them, 3 waiting to be greeted, 4 sitting), whom, until when. */
         private int wake, wakeUntil;
         @Nullable
@@ -848,30 +853,27 @@ public final class LionGoals {
         }
 
         /**
-         * At its bed: it lies facing the pride's way; every 90 to 200 s an adult grooms lying, stretches up and lies down
-         * again, or gets up for a sit; a cub gets up to play every 20 to 40 s, and stalks a sibling it sees out on its own.
+         * At its bed: it lies facing the pride's way; every 30 to 70 s an adult does something ({@link #restMoment}); a cub gets
+         * up to play every 20 to 40 s, one time in three it does something lying, and it stalks a sibling it sees out on its own.
          */
         private void atBed(int now, byte d) {
             if ((d == LionEntity.REST || d == LionEntity.SIT || d == LionEntity.CALM) && noticeSibling(now)) {
                 return;
             }
             if (d == LionEntity.REST) {
+                byte asked = askedMoment();
+                if (asked >= 0 && l.doingFor() >= ASKED_REST) {
+                    l.setDoing(asked);
+                    return;
+                }
                 if (now < nextEventAt) {
                     return;
                 }
                 nextEventAt = now + eventDelay();
-                if (l.isCub()) {
+                if (l.isCub() && (l.getRandom().nextInt(3) > 0 || playTagged())) {
                     startPlay(now);
-                    return;
-                }
-                int roll = l.getRandom().nextInt(10);
-                if (roll < 4) {
-                    l.setDoing(LionEntity.GROOM);
-                } else if (roll < 7) {
-                    l.setDoing(LionEntity.STRETCH_UP);         // up with a yawn, then down again
                 } else {
-                    sitBreak = true;
-                    l.setDoing(LionEntity.REST_UP);
+                    restMoment();
                 }
                 return;
             }
@@ -899,6 +901,63 @@ public final class LionGoals {
                 return;
             }
             l.setDoing(LionEntity.REST_DOWN);
+        }
+
+        /**
+         * One of the small things done at rest (2026-12-24, {@code docs/plans/idle-moments.md}; the weights are picks), never the
+         * same twice running. With a player it minds near by it only shoos its flies, its eyes on them.
+         */
+        private void restMoment() {
+            RandomSource r = l.getRandom();
+            boolean minds = l.mood() == LionEntity.ALERT;
+            int[] weights = {minds ? 0 : 5, 6, minds ? 0 : 4, minds || !roomToRoll() ? 0 : 3, minds || l.isCub() ? 0 : 2, minds || l.isCub() ? 0 : 2};
+            byte[] moments = {LionEntity.GROOM, LionEntity.REST_FLIES, LionEntity.REST_YAWN, LionEntity.REST_ROLL, LionEntity.STRETCH_UP, LionEntity.REST_UP};
+            int sum = 0;
+            for (int i = 0; i < weights.length; i++) {
+                if (moments[i] == lastMoment && !minds) {
+                    weights[i] = 0;
+                }
+                sum += weights[i];
+            }
+            int dice = r.nextInt(sum), k = 0;
+            while ((dice -= weights[k]) >= 0) {
+                k++;
+            }
+            lastMoment = moments[k];
+            sitBreak = lastMoment == LionEntity.REST_UP;               // (the stretch: up with a yawn, then down again)
+            l.setDoing(lastMoment);
+        }
+
+        /** Whether its left side is free to roll over on: no block, and nobody of any kind lying or standing there. */
+        private boolean roomToRoll() {
+            float yaw = l.yBodyRot * Mth.DEG_TO_RAD;
+            Vec3 left = new Vec3(Mth.cos(yaw), 0, Mth.sin(yaw)), ahead = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw));
+            double size = l.getScale();
+            BlockPos by = BlockPos.containing(l.position().add(left.scale(ROLL_SIDE * 0.6 * size)).add(0, 0.2, 0));
+            if (!l.level().getBlockState(by).getCollisionShape(l.level(), by).isEmpty()) {
+                return false;
+            }
+            return l.level().getEntitiesOfClass(LivingEntity.class, l.getBoundingBox().inflate(2.0 * size), o -> {
+                Vec3 to = o.position().subtract(l.position());
+                double side = to.dot(left);
+                return o != l && !o.isSpectator() && side > 0.0 && side < ROLL_SIDE * size && Math.abs(to.dot(ahead)) < 2.0 * size;
+            }).isEmpty();
+        }
+
+        /** The lying moment its tag asks for ({@code idle.groom}, {@code idle.rest_flies}, {@code idle.rest_yawn}, {@code idle.rest_roll}), over and over; -1: none. */
+        private byte askedMoment() {
+            for (String tag : l.getTags()) {
+                if (tag.startsWith(IdleMoments.TAG)) {
+                    byte d = LionEntity.doingOf(tag.substring(IdleMoments.TAG.length()));
+                    return d == LionEntity.GROOM || d >= LionEntity.REST_FLIES ? d : -1;
+                }
+            }
+            return -1;
+        }
+
+        /** Whether a tag asks this cub for a game (films, tests). */
+        private boolean playTagged() {
+            return l.getTags().stream().anyMatch(t -> t.startsWith("play."));
         }
 
         // --- a cub's play at the den -----------------------------------------------------------------------------------------

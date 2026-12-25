@@ -268,7 +268,7 @@ public class VultureEntity extends PathfinderMob implements GeoEntity, com.antco
      */
     private double givesWayTo(LivingEntity e) {
         if (e instanceof LionEntity lion) {
-            return lion.isCub() || lion.doing() == LionEntity.REST ? 3.5 : 10.0;
+            return lion.isCub() || lion.down() && lion.lying() ? 3.5 : 10.0;
         }
         if (e instanceof SpottedHyenaEntity hyena) {
             return hyena.isCub() || hyena.down() ? 3.5 : 8.0;

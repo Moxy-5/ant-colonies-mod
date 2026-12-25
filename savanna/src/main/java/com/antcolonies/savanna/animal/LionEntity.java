@@ -106,13 +106,15 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
             // lying at a carcass, its jaw on a feeding spot (the Motion Studio phase 3, step 5)
             FEED = 36,
             // Neon's lion batch 1 (2026-11-29): staggered by a buffalo's horns; rearing on a standing buffalo's haunch, gripping it
-            HIT_RECOIL = 37, CLING = 38;
+            HIT_RECOIL = 37, CLING = 38,
+            // small moments lying at rest (2026-12-24, docs/plans/idle-moments.md): flies, a yawn that ends on a paw, a roll on its back
+            REST_FLIES = 39, REST_YAWN = 40, REST_ROLL = 41;
     /** Each doing's clip, by its number (a cub's roar is its {@code cub_call}). */
     private static final String[] DOING_CLIPS = {"idle", "sit_down", "sit", "sit_up", "rest_down", "rest", "rest_up", "rest_stretch_up",
             "groom", "drink", "roar", "pride_greet", "mama_nuzzle", "cub_groom", "play_pounce", "play_wrestle", "mood_alert", "mood_angry",
             "mood_flehmen", "mood_curious", "bluff_charge", "swipe", "swipe_quick", "swipe_heavy", "swipe_combo", "bite", "pounce", "gallop_swat",
             "stalk", "ambush_freeze", "stalk_leap_bite", "jump_smack", "takedown_pin", "throat_hold", "hold_sink", "hold_down", "feed",
-            "hit_recoil", "cling"};
+            "hit_recoil", "cling", "rest_flies", "rest_yawn", "rest_roll"};
     /** The moods, by number: the face clips {@code face_<mood>}. */
     public static final String[] MOODS = {"content", "alert", "curious", "angry", "fearful", "sleepy", "flehmen"};
     public static final byte CONTENT = 0, ALERT = 1, CURIOUS = 2, ANGRY = 3, FEARFUL = 4, SLEEPY = 5, FLEHMEN = 6;
@@ -1343,7 +1345,7 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
         tag.putLong("Roared", roaredChorus);
         hunt.save(tag, level().getGameTime());
         ambush.save(tag);
-        byte d = doing();
+        byte d = doing() == GROOM || doing() >= REST_FLIES ? REST : doing();
         if (d == REST || d == SIT) {
             tag.putByte("Lying", d);                    // a lying pride comes back lying, not standing up in front of you
         }
