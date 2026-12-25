@@ -23,7 +23,8 @@ film was approved, not that the user played it. **Playing comes before new featu
   steals round the herd first, so the big impala scene is how most of her hunts on impala end. Her family watches, and now
   and then a cub copies her under a lioness's paw (`lioness-hunts.md`).
 - **Idle moments** (`docs/plans/idle-moments.md`, with how to summon each): sixteen small things hyenas, their cubs and gemsbok do by
-  chance while calm, and the hyena's mended model, whose back and mane bend.
+  chance while calm, and the hyena's mended model, whose back and mane bend. Lions at rest lick a paw, shoo flies, yawn and roll over
+  every 30 to 70 s, and the cubs' three games are made anew.
 - **Cheetah, hyena, vulture, gemsbok** (one plan each), **prey bodies** (`prey-carcasses.md`), **a land for each animal**
   (`animal-lands.md`; next is step 4, the steppe river's animals). Lands and herds show in a new world.
 - **Speed work** (`savanna-loading-3.md`) and **look-back fixes, round 1** (`docs/reviews/look-back-2026-12-21.md`). Round 2

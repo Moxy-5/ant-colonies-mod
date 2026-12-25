@@ -1360,6 +1360,7 @@ def _build_body_plan(model_name, raw_bones, meta, kind="male", verify_models=Non
         ["idle", "sit_down"], ["sit_down", "sit"], ["sit", "sit_up"], ["sit_up", "idle"],
         ["idle", "rest_down"], ["rest_down", "rest"], ["rest", "rest_up"], ["rest_up", "idle"],
         ["rest", "groom"], ["groom", "rest"],
+        ["rest", "rest_flies"], ["rest_flies", "rest"], ["rest", "rest_yawn"], ["rest_yawn", "rest"], ["rest", "rest_roll"], ["rest_roll", "rest"],
         ["rest", "rest_stretch_up"], ["rest_stretch_up", "idle"],
         ["idle", "drink"], ["drink", "idle"],
         ["idle", "death"],
@@ -1369,7 +1370,7 @@ def _build_body_plan(model_name, raw_bones, meta, kind="male", verify_models=Non
         "walk", "stalk", "ambush_freeze", "trot", "gallop", "pounce", "play_pounce", "play_wrestle",
         "swipe", "swipe_heavy", "swipe_quick", "swipe_combo", "jump_smack", "stalk_leap_bite",
         "gallop_swat", "takedown_pin", "cling", "hit_recoil", "pant", "bluff_charge", "rest_stretch_up", "pride_greet",
-        "groom", "cub_groom", "cub_call", "mama_nuzzle",
+        "groom", "rest_flies", "rest_yawn", "rest_roll", "cub_groom", "cub_call", "mama_nuzzle",
         "mood_content", "mood_alert", "mood_curious", "mood_angry", "mood_fearful",
         "mood_submissive", "mood_sleepy", "mood_flehmen",
         "sit_down", "sit", "sit_up", "rest_down", "rest", "rest_up", "death",
@@ -1379,7 +1380,7 @@ def _build_body_plan(model_name, raw_bones, meta, kind="male", verify_models=Non
         "sit_down", "sit", "sit_up", "rest_down", "rest", "rest_up", "rest_stretch_up", "death",
         "pounce", "play_pounce", "play_wrestle", "gallop", "stalk", "ambush_freeze",
         "swipe", "swipe_heavy", "swipe_quick", "swipe_combo", "jump_smack", "stalk_leap_bite",
-        "gallop_swat", "takedown_pin", "bluff_charge", "pride_greet", "groom", "cub_groom",
+        "gallop_swat", "takedown_pin", "bluff_charge", "pride_greet", "groom", "rest_flies", "rest_yawn", "rest_roll", "cub_groom",
         "cub_call", "mama_nuzzle",
         "mood_content", "mood_alert", "mood_curious", "mood_angry", "mood_fearful",
         "mood_submissive", "mood_sleepy", "mood_flehmen",
@@ -1388,7 +1389,7 @@ def _build_body_plan(model_name, raw_bones, meta, kind="male", verify_models=Non
     tuck_ok = [c for c in all_tuck_ok if have is None or c in have]
     # the feet a clip holds off the ground on purpose (clip_check's hanging-feet check flags every other still foot
     # that does not reach the ground; review R12-2): the licked paw, the swiping paw, a cub's paws in a wrestle
-    all_feet_up = {"groom": ["r1"], "swipe": ["l1"], "swipe_quick": ["l1"], "play_wrestle": ["l1", "r1"], "cling": ["l1", "r1"], "hit_recoil": ["l1", "r1"]}
+    all_feet_up = {"groom": ["r1"], "rest_roll": ["l1", "r1", "l2", "r2"], "swipe": ["l1"], "swipe_quick": ["l1"], "cling": ["l1", "r1"], "hit_recoil": ["l1", "r1"]}
     feet_up = {c: f for c, f in all_feet_up.items() if have is None or c in have}
     plan = {
         "model": model_name,
@@ -1530,11 +1531,20 @@ def export_clips():
     """Writes only the three forms' clips. Use this when only tools/lion_anims.py changed: 'game' also writes the body
     plans, whose holds, strikes and checks were added after by hand and by other tools and would be lost."""
     import lion_anims
-    out = {}
+    import hunt_kit as hk
+    out, kept = {}, {}
     for stem, member, kind in (("lion", "photo_king", "male"), ("lioness", "lioness", "lioness"), ("lion_cub", "cub", "cub")):
         clips_k, _ = lion_anims.build_all_clips(build_member(member), kind=kind)
         out[f"animations/entity/{stem}.animation.json"] = animations(clips_k)
+        old = json.loads((hk.ASSETS / f"animations/entity/{stem}.animation.json").read_text(encoding="utf-8"))["animations"]
+        kept[stem] = {k: v for k, v in old.items() if k not in clips_k}
     write_assets(out, mod="savanna", faces=True)
+    for stem, more in kept.items():                                    # (made by other tools: lion_idle, lion_cub_play, the hunts' and the family's duets)
+        f = hk.ASSETS / f"animations/entity/{stem}.animation.json"
+        raw = f.read_text(encoding="utf-8")
+        data = json.loads(raw)
+        data["animations"].update(more)
+        hk.write_as(f, raw, data)
 
 
 if __name__ == "__main__":
