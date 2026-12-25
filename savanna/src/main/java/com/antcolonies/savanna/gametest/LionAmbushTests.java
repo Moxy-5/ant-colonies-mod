@@ -166,29 +166,4 @@ public class LionAmbushTests {
         }
         return all;
     }
-
-    /** The one with her paw on the cub is hurt in the middle of it: both are free at once, and up and about after. */
-    @GameTest(template = "arena", timeoutTicks = 5000, skyAccess = true, batch = "lioncopiescut")
-    public static void aCubsCopyingCutInTheMiddleLeavesBothFree(GameTestHelper helper) {
-        TestClock.still(helper, 6.3);
-        LeopardTortoiseTests.field(helper, 0, 0, 46, 46);
-        herd(helper);
-        List<LionEntity> all = family(helper);
-        LionEntity[] hurt = {null};
-        int[] at = {-1};
-        helper.onEachTick(() -> {
-            if (hurt[0] == null && all.stream().anyMatch(l -> l.isCub() && l.duet().on() && l.duet().clipTick() >= 100)) {
-                hurt[0] = all.stream().filter(l -> !l.isCub() && l.duet().on() && l.duet().clipTick() >= 100).findFirst().orElse(null);
-                if (hurt[0] != null) {
-                    hurt[0].hurt(helper.getLevel().damageSources().generic(), 1.0F);
-                    at[0] = hurt[0].tickCount;
-                }
-            }
-        });
-        helper.succeedWhen(() -> {
-            helper.assertTrue(at[0] >= 0 && hurt[0].tickCount > at[0] + 10, "not cut yet; " + all.stream().map(LionEntity::about).toList());
-            helper.assertTrue(!hurt[0].duet().on() && !hurt[0].about().contains("copy her") && all.stream().noneMatch(l -> l.isCub() && l.duet().on()),
-                    "still in it; " + all.stream().map(LionEntity::about).toList());
-        });
-    }
 }

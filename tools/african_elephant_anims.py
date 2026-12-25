@@ -397,7 +397,7 @@ def build_clips(raw_bones, scale=1.0, lid_scale=None):
 
             mats = rig.body_world(p)
             for tag, base_pt, ph_off in (
-                ("bl", bl0, 0.00), ("fl", fl0, 0.25), ("br", br0, 0.50), ("fr", fr0, 0.75),
+                ("bl", bl0, 0.00), ("fl", fl0, 0.81), ("br", br0, 0.50), ("fr", fr0, 0.31),   # (down at 1 minus it: its side's fore 0.19 after)
             ):
                 dz, dy, toe = _step_arc((ph + ph_off) % 1.0, duty, speed_px, L, lift)
                 rig.solve_leg(p, tag, [base_pt[0], base_pt[1] + dy, base_pt[2] + dz], toe, mats)
@@ -444,7 +444,7 @@ def build_clips(raw_bones, scale=1.0, lid_scale=None):
 
             mats = rig.body_world(p)
             for tag, base_pt, ph_off in (
-                ("bl", bl0, 0.00), ("fl", fl0, 0.25), ("br", br0, 0.50), ("fr", fr0, 0.75),
+                ("bl", bl0, 0.00), ("fl", fl0, 0.81), ("br", br0, 0.50), ("fr", fr0, 0.31),   # (down at 1 minus it: its side's fore 0.19 after)
             ):
                 dz, dy, toe = _step_arc((ph + ph_off) % 1.0, duty, speed_px, L, lift)
                 rig.solve_leg(p, tag, [base_pt[0], base_pt[1] + dy, base_pt[2] + dz], toe * 1.25, mats)

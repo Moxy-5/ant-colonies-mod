@@ -190,7 +190,8 @@ GAIT_SPECS = {
     "walk": {
         "length": 1.10, "steps": 24, "stride_px": 14.4,
         "duty_f": 0.68, "duty_h": 0.68, "lift_f": 2.2, "lift_h": 2.0,
-        "phases": {"fl": 0.00, "br": 0.25, "fr": 0.50, "bl": 0.75},
+        # a foot comes down at 1 minus its phase: each fore foot 0.17 after the hind foot of its own side (Spoor: 0.13 to 0.18)
+        "phases": {"fl": 0.00, "br": 0.67, "fr": 0.50, "bl": 0.17},
         "bob_y": 0.28, "drop_y": -0.85, "pitch_amp": 1.4, "roll_amp": 2.2, "yaw_amp": 3.2,
         "neck_pitch": 8.0, "head_pitch": -2.0, "jaw_base": 5.0, "tail_up": 8.0, "ear_back": 2.0,
     },

@@ -20,7 +20,7 @@
   "order": ["walk", "trot", "charge"],
   "walk": {
    "min": 0.4,
-   "max": 2.0,
+   "max": 1.5,
    "young": {
     "clip": "calf_walk",
     "below": 0.72,

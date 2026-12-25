@@ -1080,8 +1080,10 @@ def build_all_clips(raw_bones, kind="male"):
 
     # 2. WALK — Regal patrol lateral-sequence stride (perkier bouncy tail for Cub!)
     walk_L = 0.94 if is_cub else (1.22 if is_lns else 1.35)
+    # (a foot comes down at 1 minus its phase: left hind, left fore 0.17 later, right hind, right fore, as filmed lions
+    # walk, tools/real_strides.py; until 2026-12-25 the other side's fore foot came after each hind one)
     walk_args = dict(
-        phases={"bl": 0.0, "fl": 0.25, "br": 0.50, "fr": 0.75},
+        phases={"bl": 0.0, "fl": 0.83, "br": 0.50, "fr": 0.33},
         duty=0.66, stride_len=17.5, lift_h=3.8 if is_cub else 3.4, bounce=0.72 if is_cub else 0.45,
         suspend_h=0.0, spine_flex=5.2 if is_cub else 4.5,
         body_drop=-0.25, chest_p=0.5, neck_p=1.5, head_p=-2.0, ear_pin=0.0 if is_cub else 2.0,
@@ -1095,7 +1097,7 @@ def build_all_clips(raw_bones, kind="male"):
     stalk_L = 1.20 if is_cub else (1.55 if is_lns else 1.70)
     clips["stalk"] = make_gait(
         "stalk", stalk_L, 36,
-        phases={"bl": 0.0, "fl": 0.25, "br": 0.50, "fr": 0.75},
+        phases={"bl": 0.0, "fl": 0.79, "br": 0.50, "fr": 0.29},
         duty=0.72, stride_len=14.5, lift_h=2.0, bounce=0.22 if is_cub else 0.14, suspend_h=0.0, spine_flex=2.6,
         body_drop=-4.6 if is_cub else (-5.8 if is_lns else -5.2),
         chest_p=7.5 if is_cub else 9.2, neck_p=11.0 if is_cub else 13.0, head_p=-18.0 if is_cub else -21.5,
