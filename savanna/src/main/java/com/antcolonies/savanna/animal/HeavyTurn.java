@@ -32,17 +32,31 @@ public final class HeavyTurn extends MoveControl {
     }
 
     private final float maxTurn;
+    /** How it builds up to a run and slows down out of it, or null: Minecraft's own, at once. */
+    @Nullable
+    private final RunUp runUp;
 
     public HeavyTurn(Mob mob, float maxTurn) {
+        this(mob, maxTurn, null);
+    }
+
+    HeavyTurn(Mob mob, float maxTurn, @Nullable RunUp runUp) {
         super(mob);
         this.maxTurn = maxTurn;
+        this.runUp = runUp;
     }
 
     @Override
     public void tick() {
         float before = mob.getYRot();
         boolean moving = hasWanted();               // (the tick clears it)
+        if (runUp != null && moving) {
+            speedModifier = runUp.toward(speedModifier);   // (whoever sends it on names its pace afresh each tick)
+        }
         super.tick();
+        if (runUp != null && !moving && operation == Operation.WAIT) {
+            runUp.runOut();
+        }
         Handed h = mob instanceof Handed x ? x : null;
         Float handed = h == null ? null : h.handedHeading(moving, before);
         if (handed != null) {

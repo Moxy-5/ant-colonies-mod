@@ -214,6 +214,22 @@ public class BuffaloEntity extends PathfinderMob implements GeoEntity, HasLife, 
     public static final double GRAZE_STEP = 0.59, TRAVEL = 0.76, TROT = 0.96, CHARGE = 1.70;
     /** It turns at most this much a tick (degrees; Minecraft's own is 90). */
     static final float MAX_TURN = 20.0F;
+    /**
+     * How it builds up to a run ({@link RunUp}; blocks a second gained each second): a charge is at its full pace in about
+     * 1.3 s and 4 blocks, a flight from lions a little sooner, a calf sooner still (light, and it starts after its mother);
+     * and how it slows down out of one (from a gallop to a walk in 0.8 s). My picks.
+     */
+    static final double GAINS = 3.0, GAINS_FLEEING = 4.5, GAINS_CALF = 6.0, LOSES = 5.0;
+    private static final double SPEED = 0.2;
+    private final RunUp runUp = new RunUp(this, TRAVEL,
+            () -> RunUp.perTick(!grownUp() ? GAINS_CALF : fleeing() ? GAINS_FLEEING : GAINS, SPEED), RunUp.perTick(LOSES, SPEED),
+            () -> doing() == CALM && holders() == 0 && !isDeadOrDying());
+    private boolean wasHeld;
+
+    /** Whether it still runs out of a run, sent nowhere any more: whoever would have it stand waits for its legs. */
+    boolean runningOut() {
+        return runUp.runningOut();
+    }
     /** In water deeper than this over its feet (blocks, at size 1) it swims up: it floats low, its back and head out. */
     static final double FLOAT_DEPTH = 1.3;
     /** A spawn egg's or a summon's buffalo takes the home of the nearest buffalo this near that has one (blocks). */
@@ -647,12 +663,12 @@ public class BuffaloEntity extends PathfinderMob implements GeoEntity, HasLife, 
         super(type, level);
         setId(ENTITY_COUNTER.getAndAdd(chain.size() + 1) + 1);   // its hit beads take the ids right after its own
         life = new AnimalLife(this, DATA_LIFE);
-        moveControl = new HeavyTurn(this, MAX_TURN);
+        moveControl = new HeavyTurn(this, MAX_TURN, runUp);
         getNavigation().setCanFloat(true);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return PathfinderMob.createMobAttributes().add(Attributes.MAX_HEALTH, 60.0).add(Attributes.MOVEMENT_SPEED, 0.2)
+        return PathfinderMob.createMobAttributes().add(Attributes.MAX_HEALTH, 60.0).add(Attributes.MOVEMENT_SPEED, SPEED)
                 .add(Attributes.ATTACK_DAMAGE, 8.0).add(Attributes.STEP_HEIGHT, 1.0).add(Attributes.FOLLOW_RANGE, 32.0)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.8).add(Attributes.ARMOR, 4.0);
     }
@@ -962,6 +978,10 @@ public class BuffaloEntity extends PathfinderMob implements GeoEntity, HasLife, 
             takeHome();
         }
         breed();
+        if (wasHeld && holders() == 0) {
+            runUp.again();                          // let go: it gathers speed, never off at a full gallop at once
+        }
+        wasHeld = holders() > 0;
         entityData.set(DATA_FLEEING, temper == BuffaloGoals.Temper.FLEE);
         if (rider.play() != null && (hurtTime > 0 || doing() != CALM || isVehicle() || fleeing())) {
             rider.cut();                                // hurt, a doing of its own, a lion on it, running: it stops where it is

@@ -118,7 +118,6 @@ acrouchingplayerbesidethewaterbugisleftbestandingupsendsitoff 0.11
 acubcopiesthehunterunderherpaw 0.04
 acubhopsupanddownablockonitsmoves 0.34
 acubleapsquicklytocover 0.03
-acubscopyingcutinthemiddleleavesbothfree 0.04
 acubstalksitssiblingstailandswatsit 1.12
 acuriousotterskittersinburstsacalmonestrolls 0.23
 acutgoesovertothedeadtree 0.00
