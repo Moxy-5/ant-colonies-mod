@@ -43,6 +43,12 @@ The files are <mod>/src/main/resources/assets/<mod name>/body_plans/<model>.json
             seams and bends between neighbours.
             Families so far (2026-11-20, step A): four_legged_long_body, hopper, fish, crab, shell; the course picks its
             scene set by the family (tools/body_course.py, FAMILY_SETS).
+  soft      (2026-12-12, docs/plans/soft-spine.md) the joints whose boxes bend like a hose where they would hinge apart and
+            crack: {bone: how far either side of its pivot it blends with its parent, model px}. Drawn by the game
+            (client/SoftMesh) and the viewer pages (tools/soft_joints.py has the rule). Keep it short of the pivots of the
+            legs and whatever else hangs from the two bones, or they come loose.
+  rides     (2026-12-24) what stands on a soft back without being of it, a mane or a crest: {bone: the back's bone it hangs on}.
+            Each of its boxes keeps its shape and turns with the spot of the back it is rooted in (SoftBody.riding).
   course    (animals; the Animal Maker Engine step A, 2026-11-20) its entries on the measuring course, one per course
             animal (usually one, named as the plan; the crocodile's young are entries of its plan): "id" (summon id),
             "data" (summon data: its size fixed), "walk" and "dash" (the speeds its goals send it at), "bpt" (blocks a
@@ -578,7 +584,7 @@ def problems(plan, bones):
     for key, chain in plan.legs.items():
         if not re.match(r'[lr]\d+$', key):
             out.append(f'leg key "{key}" should be l or r and a pair number (l1 is the front left leg)')
-        allowed = (2, 3, 4) if 'family' in plan.data else (3,)
+        allowed = (2, 3, 4) if 'family' in plan.data else (3,)  # 2 (Neon, the honey bee's two-bone legs)
         if len(chain) not in allowed:
             out.append(f'leg {key} has {len(chain)} bones; expected {" or ".join(map(str, allowed))}')
     for key in plan.legs:
@@ -719,6 +725,34 @@ def measure(model):
         print(line)
 
 
+def soft_problems(plan, bones):
+    """What is wrong with a plan's soft joints: a bone that is not there or hangs from nothing, a joint turned in the model at
+    rest (the rule in tools/soft_joints.py takes the boxes as they lie, unturned), or a leg hanging inside the blend."""
+    out, by_name = [], {b['name']: b for b in bones}
+    rides = {plan.to_bone.get(k, k): plan.to_bone.get(v, v) for k, v in (plan.data.get('rides') or {}).items()}
+    for bone, host in rides.items():
+        if bone not in by_name or by_name[bone].get('parent') != host:
+            out.append(f'rides: "{bone}" does not hang from "{host}"')
+    for role, length in (plan.data.get('soft') or {}).items():
+        name = plan.to_bone.get(role, role)
+        bone = by_name.get(name)
+        if bone is None or not bone.get('parent'):
+            out.append(f'soft names "{role}", ' + ('the model has no such bone' if bone is None else 'which hangs from no bone'))
+            continue
+        if not bone.get('cubes') or not length > 0:
+            out.append(f'soft "{role}" needs boxes on the bone and a length over 0')
+        if any(abs(v) > 1e-6 for v in bone.get('rotation') or []):
+            out.append(f'soft "{role}" is turned in the model at rest: the soft rule does not know that yet')
+        for other in bones:
+            if other is not bone and other.get('parent') in (name, bone['parent']) and other['name'] not in rides:
+                d = abs(other['pivot'][2] - bone['pivot'][2])
+                # (what hangs there is stiff on its bone: the back round its joint may go by the other bone a tenth at most)
+                t = max(0.0, min(1.0, (length - d) / (2.0 * length)))
+                if t * t * (3.0 - 2.0 * t) > 0.1:
+                    out.append(f'soft "{role}": {other["name"]} hangs {d:.2f} px from it, inside its blend of {length} (it would come loose)')
+    return out
+
+
 def check_all():
     listed = all_plans()
     bad = 0
@@ -731,6 +765,7 @@ def check_all():
         found = game_read_problems(plan)
         found += problems(plan, geo_bones(model))
         found += checks_problems(plan, geo_bones(model))
+        found += soft_problems(plan, geo_bones(model))
         found += [] if found else stale(plan)
         print(f'{model}: ' + ('OK' if not found else f'{len(found)} problem(s)'))
         for p in found:

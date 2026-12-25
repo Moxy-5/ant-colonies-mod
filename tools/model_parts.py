@@ -24,6 +24,7 @@ the game's files.
 import copy
 import json
 import math
+import os
 import struct
 import zlib
 
@@ -276,6 +277,11 @@ def _game_geo(data):
 def geo(name, bones, w, h, bounds):
     """A GeckoLib model file: bounds is (visible width, visible height, [offset x, y, z]) in blocks."""
     bw, bh, offset = bounds
+    # GeckoLib refuses anything but a list of three for the offset, and one bad model file stops the whole mod loading
+    # (BUGS 562: the impala's maker passed a number, in pixels)
+    if not (isinstance(offset, (list, tuple)) and len(offset) == 3):
+        raise ValueError(f"{name}: visible_bounds_offset must be [x, y, z] in blocks, not {offset!r}")
+    offset = list(offset)
     return {'format_version': '1.12.0', 'minecraft:geometry': [{
         'description': {'identifier': f'geometry.{name}', 'texture_width': w, 'texture_height': h,
                         'visible_bounds_width': bw, 'visible_bounds_height': bh, 'visible_bounds_offset': offset},
@@ -284,6 +290,21 @@ def geo(name, bones, w, h, bounds):
 
 def animations(clips):
     return {'format_version': '1.8.0', 'animations': clips}
+
+
+# Clip files written without their indenting spaces (my pick, the spider's dig, 2026-12-05, docs/plans/spider-dig.md step
+# 4 part B): the king baboon spider's holds its burrow, hunt and dig clips, 4 MB smaller so. Every tool writing one goes
+# through dump_json, so none swells it back.
+COMPACT = {'king_baboon_spider.animation.json'}
+
+
+def dump_json(path, data):
+    """Writes a JSON file the tools' way: one space of indent, or none at all for the files named in COMPACT."""
+    with open(path, 'w', encoding='utf-8', newline='\n') as f:
+        if os.path.basename(str(path)) in COMPACT:
+            json.dump(data, f, separators=(',', ':'))
+        else:
+            json.dump(data, f, indent=1)
 
 
 def write_assets(files, mod='savanna', faces=True, draft=False):
@@ -310,8 +331,7 @@ def write_assets(files, mod='savanna', faces=True, draft=False):
         if isinstance(data, bytes):
             path.write_bytes(data)
         else:
-            with open(path, 'w', encoding='utf-8', newline='\n') as f:
-                json.dump(data, f, indent=1)
+            dump_json(path, data)
         print('wrote', path.relative_to(mod_paths.PROJECT))
 
 

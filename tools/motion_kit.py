@@ -415,12 +415,13 @@ def bend_way(pole, dh):
     return unit(mixed) if vlen(mixed) > 1e-6 else second
 
 
-def two_bone(root, l1, l2, target, pole, reach=0.985):
+def two_bone(root, l1, l2, target, pole, reach=0.985, exact_fold=False):
     """A two-piece limb from root reaching target, its joint bending toward pole (any direction; only its part square
     to the root-target line counts). Solved directly (the triangle's sides are known). Returns (joint, end, miss): the
     end is target, or as far toward it as the limb goes (reach: the share of its full length it may straighten to, so
     a joint never locks straight and flips), and miss how far short it fell (0 within reach; a target nearer than the
-    limb can fold to counts as a miss too, the end as near as it folds)."""
+    limb can fold to counts as a miss too, the end as near as it folds; exact_fold=True scales the too-close vector to
+    that fold distance so tucked limbs keep exact segment lengths)."""
     d = vsub(target, root)
     D = vlen(d)
     most = reach * (l1 + l2)
@@ -434,7 +435,11 @@ def two_bone(root, l1, l2, target, pole, reach=0.985):
         miss = least - D                             # left as it always was (the line to the target not stretched to
         if D < 1e-9:                                 # the fold distance, so the pieces come out a little short): the
             d = [0.0, -least, 0.0]                   # hippo's and the otter's approved clips are made this way, and
-        D = least                                    # the right shape changes them (for the animation rework)
+        elif exact_fold:                             # the right shape changes them (opt-in exact_fold=True preserves
+            d = [c * least / D for c in d]           # exact segment lengths on tucked limbs)
+        if exact_fold:
+            target = vadd(root, d)
+        D = least
     dh = [c / D for c in d]
     a = (l1 ** 2 - l2 ** 2 + D * D) / (2 * D)
     h = math.sqrt(max(0.0, l1 ** 2 - a * a))
@@ -442,7 +447,7 @@ def two_bone(root, l1, l2, target, pole, reach=0.985):
     return [root[i] + a * dh[i] + h * way[i] for i in range(3)], target, _missed(miss)
 
 
-def limb(root, lengths, target, pole, ends=None, parallel=False, reach=0.985):
+def limb(root, lengths, target, pole, ends=None, parallel=False, reach=0.985, exact_fold=False):
     """A limb of 2, 3 or 4 pieces from root reaching target, solved directly, never by a search:
     - 2 pieces: two_bone;
     - more, with ends: the last pieces point the given ways (unit directions, root to tip: a foot set flat, a hoof
@@ -453,11 +458,11 @@ def limb(root, lengths, target, pole, ends=None, parallel=False, reach=0.985):
     joint places root first, tip last, and the miss)."""
     n = len(lengths)
     if n == 2:
-        j, e, miss = two_bone(root, lengths[0], lengths[1], target, pole, reach)
+        j, e, miss = two_bone(root, lengths[0], lengths[1], target, pole, reach, exact_fold=exact_fold)
         return [list(root), j, e], miss
     if parallel and n == 3 and not ends:
         l1, l2, l3 = lengths
-        j, e, miss = two_bone(root, l1 + l3, l2, target, pole, reach)
+        j, e, miss = two_bone(root, l1 + l3, l2, target, pole, reach, exact_fold=exact_fold)
         u = unit(vsub(j, root))
         j1 = vadd(root, [c * l1 for c in u])
         j2 = vadd(j1, vsub(e, j))
@@ -467,7 +472,7 @@ def limb(root, lengths, target, pole, ends=None, parallel=False, reach=0.985):
     tail = [0.0, 0.0, 0.0]
     for l, d in zip(lengths[2:], ends):
         tail = vadd(tail, [c * l for c in unit(d)])
-    j, e, miss = two_bone(root, lengths[0], lengths[1], vsub(target, tail), pole, reach)
+    j, e, miss = two_bone(root, lengths[0], lengths[1], vsub(target, tail), pole, reach, exact_fold=exact_fold)
     out = [list(root), j, e]
     for l, d in zip(lengths[2:], ends):
         out.append(vadd(out[-1], [c * l for c in unit(d)]))
@@ -947,6 +952,55 @@ def cached(animal, name, key, build):
     return made
 
 
+# --- keyframe export helpers (Euler shortest-arc unwrap & RDP line thinning) ---------------------------------------------
+def near_turn(a, b):
+    """The Euler triple b written in the equivalent representation nearest to a (checking both direct +-360 deg wraps
+    and the equivalent [x + 180, 180 - y, z + 180] triple, minimizing L1 angular distance)."""
+    best = None
+    for cand in (b, (b[0] + 180.0, 180.0 - b[1], b[2] + 180.0)):
+        r = [x + 360.0 * round((y - x) / 360.0) for x, y in zip(cand, a)]
+        d = sum(abs(x - y) for x, y in zip(r, a))
+        if best is None or d < best[0] - 1e-6:
+            best = (d, r)
+    return best[1]
+
+
+def unwrap_rotations(rows, start=(0.0, 0.0, 0.0)):
+    """Unwrap a sequence of [rx, ry, rz] Euler triples along shortest arcs using near_turn.
+    Pass start=None to keep rows[0] verbatim and unwrap subsequent frames relative to it."""
+    if not rows:
+        return []
+    out = [list(rows[0]) if start is None else near_turn(start, rows[0])]
+    for r in rows[1:]:
+        out.append(near_turn(out[-1], r))
+    return out
+
+
+def thin_keyframes(rows, tol):
+    """Ramer-Douglas-Peucker recursive line thinning over a sequence of vectors (or scalars), returning sorted kept
+    indices [0, ..., n-1] so straight lines between kept keys stay within max deviation <= tol of every row."""
+    n = len(rows)
+    if n <= 2:
+        return list(range(n))
+    is_vec = isinstance(rows[0], (list, tuple))
+    keep, stack = {0, n - 1}, [(0, n - 1)]
+    while stack:
+        a, b = stack.pop()
+        worst, at = tol, None
+        for k in range(a + 1, b):
+            f = (k - a) / (b - a)
+            if is_vec:
+                d = max(abs(rows[k][i] - (rows[a][i] + (rows[b][i] - rows[a][i]) * f)) for i in range(len(rows[a])))
+            else:
+                d = abs(rows[k] - (rows[a] + (rows[b] - rows[a]) * f))
+            if d > worst:
+                worst, at = d, k
+        if at is not None:
+            keep.add(at)
+            stack += [(a, at), (at, b)]
+    return sorted(keep)
+
+
 # --- a self-check: python tools/motion_kit.py (pieces keep their lengths, joints bend toward their poles) -------------------
 if __name__ == '__main__':
     def near(a, b, eps=1e-6):
@@ -1027,5 +1081,32 @@ if __name__ == '__main__':
     assert near(s0['root_offset'][2], s1['root_offset'][2], 1e-4)
     assert near(s0['lead_yaw'], s1['lead_yaw'], 1e-3)
     assert s0['net_forward'] > 50.0
-    print('motion_kit: limbs, digitigrade_leg, quadruped_gait, secondary_lag, wing_cycle, soar_bank, '
-          'head_stabilize, bird_look, biped_bird_gait, duet stage, serpenoid_slither, path chain and stride all check out')
+    # Opt-in exact_fold=True: tucked limbs keep exact segment lengths while default exact_fold=False stays untouched
+    for tgt, exp_miss in (([0.0, -0.5, 0.0], 1.02 - 0.5), ([0.0, 0.0, 0.0], 1.02)):
+        jf, ef, mf = two_bone([0.0, 0.0, 0.0], 3.0, 4.0, tgt, [0.0, 0.0, -1.0], exact_fold=True)
+        assert near(vlen(jf), 3.0) and near(vlen(vsub(ef, jf)), 4.0) and near(vlen(ef), 1.02) and near(mf, exp_miss), (tgt, jf, ef, mf)
+    for lengths, tgt, kw in (([3.0, 4.0], [0.0, -0.3, 0.0], {}),
+                             ([3.0, 4.0, 2.0], [0.0, -0.3, 0.0], {'parallel': True}),
+                             ([3.0, 4.0, 1.0, 1.0], [0.0, -1.3, -1.0], {'ends': [[0, -1, 0], [0, 0, -1]]})):
+        lj, lmiss = limb([0.0, 0.0, 0.0], lengths, tgt, [0.0, 0.0, -1.0], exact_fold=True, **kw)
+        assert all(near(vlen(vsub(b, a)), L) for a, b, L in zip(lj, lj[1:], lengths)) and lmiss > 0.0, (lengths, lj, lmiss)
+    # Keyframe export helpers: near_turn (+360 wrap & equivalent [x+180, 180-y, z+180]), unwrap_rotations, thin_keyframes
+    assert near_turn([170.0, 0.0, 0.0], [-170.0, 0.0, 0.0]) == [190.0, 0.0, 0.0]
+    assert near_turn([10.0, 80.0, 10.0], [-170.0, 100.0, -170.0]) == [10.0, 80.0, 10.0]
+    unwrapped = unwrap_rotations([[170.0, 0.0, 0.0], [-170.0, 0.0, 0.0], [-150.0, 0.0, 0.0]])
+    assert unwrapped == [[170.0, 0.0, 0.0], [190.0, 0.0, 0.0], [210.0, 0.0, 0.0]], unwrapped
+    assert unwrap_rotations([[10.0, 80.0, 10.0], [-170.0, 100.0, -170.0]]) == [[10.0, 80.0, 10.0], [10.0, 80.0, 10.0]]
+    assert unwrap_rotations([]) == []
+    line_rows = [[float(k), -2.0 * k, 0.5 * k] for k in range(20)]
+    assert thin_keyframes(line_rows, 1e-4) == [0, 19]
+    arc_rows = [[math.sin(k / 10.0) * 30.0, math.cos(k / 10.0) * 15.0, float(k)] for k in range(41)]
+    kept = thin_keyframes(arc_rows, 0.25)
+    assert kept[0] == 0 and kept[-1] == 40 and len(kept) < len(arc_rows)
+    for a_i, b_i in zip(kept, kept[1:]):
+        for k in range(a_i + 1, b_i):
+            f = (k - a_i) / (b_i - a_i)
+            err = max(abs(arc_rows[k][c] - (arc_rows[a_i][c] + (arc_rows[b_i][c] - arc_rows[a_i][c]) * f)) for c in range(3))
+            assert err <= 0.25 + 1e-9, (a_i, b_i, k, err)
+    assert thin_keyframes([], 0.1) == [] and thin_keyframes([[1, 2, 3]], 0.1) == [0]
+    print('motion_kit: limbs, exact_fold, digitigrade_leg, quadruped_gait, secondary_lag, wing_cycle, soar_bank, '
+          'head_stabilize, bird_look, biped_bird_gait, duet stage, serpenoid_slither, keyframe helpers, path chain and stride all check out')
