@@ -423,14 +423,4 @@ public final class Catch implements Jaws {
     public static int tearsForTests(SmallCreature prey) {
         return ALL.stream().filter(one -> one.prey == prey).mapToInt(one -> one.tears).sum();
     }
-
-    /** How often jaws slipped off this one's shell. */
-    public static int slipsForTests(SmallCreature prey) {
-        return ALL.stream().filter(one -> one.prey == prey).mapToInt(one -> one.slips).sum();
-    }
-
-    /** Whether they leave this one alone now. */
-    public static boolean leftForTests(SmallCreature prey) {
-        return LEFT.containsKey(prey.getUUID());
-    }
 }

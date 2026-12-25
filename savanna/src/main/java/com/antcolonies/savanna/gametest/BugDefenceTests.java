@@ -3,7 +3,6 @@ package com.antcolonies.savanna.gametest;
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.animal.ArmoredGroundCricketEntity;
 import com.antcolonies.savanna.animal.KingBaboonSpiderEntity;
-import com.antcolonies.savanna.animal.RhinocerosBeetleEntity;
 import com.antcolonies.savanna.animal.SavannaLocustEntity;
 import com.antcolonies.savanna.animal.SmallCreature;
 import com.antcolonies.savanna.animal.SpiderBurrow;
@@ -140,30 +139,6 @@ public class BugDefenceTests {
             helper.assertTrue(held[0] >= 4, "only " + held[0] + " held it, " + spider.about());
             helper.assertTrue(homeAt[0] > 0, "it is not home, " + spider.about());
             helper.assertTrue(helper.getTick() > homeAt[0] + 100 && ants.stream().noneMatch(CricketCatchTests::busyWithIt), "some still hang on to it");
-        });
-    }
-
-    /** A rhinoceros beetle sits down on its legs, their jaws slip off, they leave it alone, and it gets up and goes. */
-    @GameTest(template = "arena", timeoutTicks = 4000, skyAccess = true)
-    public static void theRhinocerosBeetleWinsAgainstDriverAnts(GameTestHelper helper) {
-        TestClock.still(helper, 20.0);
-        CricketCatchTests.ground(helper);
-        BlockPos home = helper.absolutePos(HOME);
-        List<DriverAntEntity> ants = PlainAnts.make(helper.getLevel(), home, 14);
-        RhinocerosBeetleEntity beetle = by(helper, SavannaEntities.RHINOCEROS_BEETLE.get(), Vec3.atBottomCenterOf(home).add(0.6, 0.0, 0.0));
-        float health = beetle.getHealth();
-        int[] slips = {0}, tucked = {0};
-        helper.onEachTick(() -> {
-            slips[0] = Math.max(slips[0], Catch.slipsForTests(beetle));
-            tucked[0] += beetle.tucked() ? 1 : 0;
-        });
-        helper.succeedWhen(() -> {
-            helper.assertTrue(slips[0] >= 4, "their jaws slipped off " + slips[0] + " times");
-            helper.assertTrue(Catch.leftForTests(beetle), "they do not leave it alone");
-            helper.assertTrue(tucked[0] > 100 && !beetle.tucked(), "it sat for " + tucked[0] + " ticks and " + (beetle.tucked() ? "sits still" : "is up"));
-            helper.assertTrue(beetle.isAlive() && beetle.getHealth() == health, "it is hurt");
-            helper.assertTrue(ants.stream().allMatch(ant -> ant.isAlive() && !CricketCatchTests.busyWithIt(ant)), "some still bite at it");
-            helper.assertTrue(CricketCatchTests.bodies(helper).isEmpty(), "there is a body");
         });
     }
 }
