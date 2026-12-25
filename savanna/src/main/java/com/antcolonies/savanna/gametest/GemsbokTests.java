@@ -290,4 +290,30 @@ public class GemsbokTests {
             helper.assertTrue(calf.distanceTo(bull) < 9.0, "the calf is still " + calf.distanceTo(bull) + " blocks from the bull");
         });
     }
+
+    /** A calf in a pool whose edge stands a block above the water climbs out, though its bull stands far off (it bobbed there for good). */
+    @GameTest(template = "arena", timeoutTicks = 400, skyAccess = true)
+    public static void aCalfClimbsOutOfAWalledPool(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        com.antcolonies.gametest.TestClock.still(helper, 9.0);
+        LeopardTortoiseTests.field(helper, 0, 0, 30, 14);
+        for (int x = 0; x <= 30; x++) {
+            for (int z = 0; z <= 14; z++) {
+                boolean pool = x >= 5 && x <= 11 && z >= 4 && z <= 10;
+                level.setBlock(helper.absolutePos(new BlockPos(x, GROUND, z)), (pool ? Blocks.WATER : Blocks.GRASS_BLOCK).defaultBlockState(), 2);
+                level.setBlock(helper.absolutePos(new BlockPos(x, FEET, z)), (pool ? Blocks.AIR : Blocks.GRASS_BLOCK).defaultBlockState(), 2);
+            }
+        }
+        GemsbokEntity calf = helper.spawn(SavannaEntities.GEMSBOK.get(), new BlockPos(8, GROUND, 7));
+        calf.become(GemsbokEntity.Look.CALF);
+        GemsbokEntity bull = helper.spawn(SavannaEntities.GEMSBOK.get(), new BlockPos(26, FEET + 1, 7));
+        bull.become(GemsbokEntity.Look.BULL);
+        bull.setNoAi(true);
+        boolean[] wet = {false};
+        helper.onEachTick(() -> wet[0] |= calf.isInWater());
+        helper.succeedWhen(() -> {
+            helper.assertTrue(wet[0], "it was never in the water");
+            helper.assertTrue(!calf.isInWater() && calf.onGround(), "it is in the pool still");
+        });
+    }
 }

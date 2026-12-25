@@ -263,6 +263,8 @@ public class GemsbokEntity extends PathfinderMob implements GeoEntity, HasLife, 
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
+        // walled in by a pool's edge it climbs out before all else: neither its herd nor a flight gets it out of there
+        goalSelector.addGoal(0, new SwimOutGoal(this, GemsbokGoals.WALK, 0.01, true));
         goalSelector.addGoal(1, new GemsbokGoals.HornAttackGoal(this, 1.35));
         goalSelector.addGoal(2, new GemsbokGoals.FleeGoal(this));
         goalSelector.addGoal(3, new GemsbokGoals.HideGoal(this));
