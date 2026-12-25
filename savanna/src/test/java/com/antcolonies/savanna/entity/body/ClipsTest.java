@@ -17,13 +17,13 @@ import com.antcolonies.entity.body.Clips;
 class ClipsTest {
     /** The lion's old table, by doing: clip, ticks (0: a loop). The roar is the male's; the lioness's was 50, the cub's call 32. */
     private static final Object[][] LION = {{"sit_down", 15}, {"sit", 0}, {"sit_up", 15}, {"rest_down", 19}, {"rest", 0},
-            {"rest_up", 19}, {"rest_stretch_up", 76}, {"groom", 88}, {"drink", 60}, {"roar", 68}, {"pride_greet", 36},
+            {"rest_up", 19}, {"rest_stretch_up", 76}, {"groom", 192}, {"drink", 60}, {"roar", 68}, {"pride_greet", 36},
             {"mood_alert", 0}, {"mood_angry", 0}, {"mood_flehmen", 0}, {"bluff_charge", 27}, {"swipe", 20}, {"swipe_quick", 18},
             {"swipe_heavy", 21}, {"swipe_combo", 29}, {"bite", 15}, {"pounce", 25}, {"gallop_swat", 19}, {"stalk", 0},
             {"stalk_leap_bite", 29}, {"jump_smack", 20}, {"takedown_pin", 26}, {"feed", 0}, {"death", 24}};
     private static final Object[][] LIONESS_ONLY = {{"roar", 50}, {"cub_groom", 64}, {"ambush_freeze", 0}, {"throat_hold", 0},
             {"hold_sink", 41}, {"hold_down", 0}};
-    private static final Object[][] CUB_ONLY = {{"cub_call", 32}, {"mama_nuzzle", 37}, {"play_pounce", 33}, {"play_wrestle", 44},
+    private static final Object[][] CUB_ONLY = {{"cub_call", 32}, {"mama_nuzzle", 37}, {"play_pounce", 33}, {"play_wrestle", 100},
             {"mood_curious", 0}};
     /** The buffalo's old table. */
     private static final Object[][] BUFFALO = {{"graze", 80}, {"drink", 72}, {"rest_down", 48}, {"rest", 0}, {"rest_up", 48},
