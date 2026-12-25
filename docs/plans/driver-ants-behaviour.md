@@ -95,7 +95,9 @@ Later, a piece of its own: moving house. Beside this: soldiers round the waiting
 **Step 4, the dusk raid. (Built, 24 December 2026.)** `driver/life/DriverRaid` for `DriverHunt`; `DriverTrailGoal` goes.
 - At dusk a new trail of smell begins at one open hole, the next night at the next. Nobody plans it: they walk step 1's trail, and what
   they find is caught as in step 2 and carried as in step 3. No crumbs.
-- **Limit on the catch** (my picks): 3 bugs a night, 4 from 60 ants, 5 from 110; at once at most 1, and 1 more for every 25 that are out. It only stops new
+- **Limit on the catch** (my picks): 3 bugs a night, 4 from 60 ants, 5 from 110; at once at most 1, and 1 more for every 25 that are out. Only 1 of them (2 from 60 ants) is taken near the hole, within 0.6 of the raid's
+  way: the others are for the front, so that the road carries something (with crickets everywhere 150 ants had all 5 within three minutes, before the road was 40 long).
+  In the last quarter of the hunting time they take what they find, wherever it is. It only stops new
   bites: nobody is sent home for it, and what is caught is carried home. For the last two ways home before first light they bite nothing new.
 - **The long road** (the user, 24 December 2026: "they just stick outside the area in front of the stairs"). The cause of the short trails was none of the trail's
   rules: `DriverAntEntity.mayGoOut` asked the shared foraging hours, driver ants have none (`forage_at: []`), and so `GoInsideGoal` took every ant on the raid home

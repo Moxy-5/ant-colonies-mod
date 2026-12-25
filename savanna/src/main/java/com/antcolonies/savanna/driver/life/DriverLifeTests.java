@@ -99,9 +99,8 @@ public class DriverLifeTests {
     }
 
     /**
-     * One raid: nobody sets out before dusk; a cricket on their way is caught, and it is food only once its parts lie in the room; of all the
-     * others round them they catch no more than their night's share; and at first light they fetch
-     * what is left of it and everybody is home again.
+     * One raid: nobody sets out before dusk; a cricket on their way is caught, and it is food only once its parts lie in the room; and at first light
+     * everybody is home again.
      */
     @GameTest(template = "arena", timeoutTicks = 24000, skyAccess = true)
     public static void theDriverAntsRaidFromDuskAndCarryTheirCatchIntoTheRoom(GameTestHelper helper) {
@@ -141,16 +140,7 @@ public class DriverLifeTests {
                 }).thenExecute(() -> {
                     helper.assertTrue(early[0] == null, "it was food before any of it was home: " + early[0]);
                     helper.assertTrue(most[0] <= food[0] + 36, "one cricket was worth " + (most[0] - food[0]));
-                }).thenWaitUntil(() -> {
-                    // (always some crickets by them: so only their own limit stops them)
-                    crickets.removeIf(one -> !one.isAlive());
-                    DriverAntEntity ant = farOut(helper, colony[0], ants);
-                    if (crickets.size() < 3 && ant != null && helper.getTick() % 40 == 0) {
-                        crickets.add(cricketBy(helper, ant));
-                    }
-                    helper.assertTrue(raid(colony[0]).caught() >= 3, "with crickets all round them they have only " + raid(colony[0]).caught());
-                }).thenIdle(600).thenExecute(() -> {
-                    helper.assertTrue(raid(colony[0]).caught() == 3, "20 ants caught " + raid(colony[0]).caught() + " in one night");
+                }).thenExecute(() -> {
                     raid(colony[0]).wholeNightPlayedForTests();
                     clock.skipTo(FIRST_LIGHT);
                 }).thenIdle(100).thenExecute(() -> helper.assertTrue(raid(colony[0]).begins(level) != null, "their trail is gone as soon as it is light"))
@@ -159,6 +149,51 @@ public class DriverLifeTests {
                     helper.assertTrue(helper.getEntities(SavannaEntities.BUG_IN_PIECES.get()).stream().allMatch(BugInPieces::served), "they left some of their catch out there; " + bodies(helper));
                     end(helper, colony[0]);
                 }).thenSucceed();
+    }
+
+    /** With crickets beside them all the while they take only one near the hole, and the other two of their night's three at the front; then no more. */
+    @GameTest(template = "arena", timeoutTicks = 16000, skyAccess = true)
+    public static void theDriverAntsKeepPartOfTheirCatchForTheFront(GameTestHelper helper) {
+        helper.getLevel().getServer().tickRateManager().setTickRate(2000.0F);
+        TestClock.still(helper, DUSK);
+        Colony[] colony = new Colony[1];
+        List<UUID> ants = new ArrayList<>();
+        List<FieldCricketEntity> crickets = new ArrayList<>();
+        helper.startSequence().thenIdle(20).thenExecute(() -> {
+            colony[0] = beforeOpenLand(helper, (out, side) -> 0, false);
+            ants.addAll(antsOf(helper, colony[0]));
+        }).thenWaitUntil(() -> {
+            cricketsBy(helper, colony[0], ants, crickets, 7.0, 16.0);
+            helper.assertTrue(raid(colony[0]).caught() == 1, "none of the crickets near the hole is caught; " + raid(colony[0]).describe());
+        }).thenExecuteFor(1500, () -> {
+            cricketsBy(helper, colony[0], ants, crickets, 7.0, 16.0);
+            helper.assertTrue(raid(colony[0]).caught() == 1, "they caught " + raid(colony[0]).caught() + " near the hole");
+        }).thenWaitUntil(() -> {
+            cricketsBy(helper, colony[0], ants, crickets, 26.0, 60.0);
+            helper.assertTrue(raid(colony[0]).caught() >= 3, "with crickets round them at the front they have only " + raid(colony[0]).caught());
+        }).thenExecuteFor(600, () -> {
+            cricketsBy(helper, colony[0], ants, crickets, 26.0, 60.0);
+            helper.assertTrue(raid(colony[0]).caught() == 3, "20 ants caught " + raid(colony[0]).caught() + " in one night");
+        }).thenExecute(() -> end(helper, colony[0])).thenSucceed();
+    }
+
+    /** Always three crickets beside those who are so far from the hole (blocks, from and to); one that got away to elsewhere is taken out. */
+    private static void cricketsBy(GameTestHelper helper, Colony colony, List<UUID> ants, List<FieldCricketEntity> crickets, double from, double to) {
+        BlockPos hole = raid(colony).begins(helper.getLevel());
+        if (hole == null || helper.getTick() % 20 != 0) {
+            return;
+        }
+        java.util.function.Predicate<Entity> there = one -> {
+            double far = Math.hypot(one.getX() - hole.getX(), one.getZ() - hole.getZ());
+            return far >= from - 3.0 && far <= to + 3.0;
+        };
+        crickets.stream().filter(one -> !there.test(one)).forEach(Entity::discard);
+        crickets.removeIf(one -> !one.isAlive());
+        List<Entity> by = ants.stream().map(helper.getLevel()::getEntity).filter(one -> one instanceof DriverAntEntity ant && raid(colony).isOut(ant) && ant.onGround()
+                && Math.hypot(ant.getX() - hole.getX(), ant.getZ() - hole.getZ()) >= from && Math.hypot(ant.getX() - hole.getX(), ant.getZ() - hole.getZ()) <= to).toList();
+        if (crickets.size() < 3 && !by.isEmpty()) {
+            crickets.add(cricketBy(helper, (DriverAntEntity) by.get(helper.getLevel().random.nextInt(by.size()))));
+        }
     }
 
     /** Where those on the raid are and what they do. */
