@@ -1,5 +1,5 @@
 {
-  "_note": "The driver ant, Dorylus (docs/plans/driver-ants-game/nest-plan.md, sections 4.1 and 4.2: every number's reason). One room under a tree, 20 to 150 ants, 80 of them real at most. Its workers do not go hungry (DriverFood), the queen lays a steady stream, about 30 eggs a day.",
+  "_note": "The driver ant, Dorylus (docs/plans/driver-ants-game/nest-plan.md, sections 4.1 and 4.2: every number's reason). One room under a tree, 20 to 150 ants, 120 of them real at most. Its workers do not go hungry (DriverFood), the queen lays a steady stream, about 30 eggs a day.",
   "parts": [
     "driver_home",
     "driver_food",
@@ -9,8 +9,8 @@
   "colony": {
     "numbers_when_far": true,
     "max_workers": 150,
-    "real_cap": 80,
-    "crew": 80,
+    "real_cap": 120,
+    "crew": 120,
     "watch_radius": 48,
     "swaps_per_second": 2,
     "nurses_from_workers": [

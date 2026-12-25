@@ -132,7 +132,7 @@ They belong to `DriverPlan` and to the very first `driver nest`, not to a later 
 
 ### 4.1 Members
 - `DriverAntEntity` and `DriverAntQueenEntity` join a colony the way `MatabeleEntity` does (:315-332, 460-487) [read]: +1 on joining, -1 in `die`.
-- **Real ants: 80** (`real_cap` and `crew` 80, `max_workers` 150). 100 driver ants took 8.0 ms where 100 Matabele took 11.4 (`bodies.md`). `/antcolonies driver real <n>` changes it through `Population.setStress` (Population.java:126) [read]; `driver_life` saves the number and sets it again after a load.
+- **Real ants: 120** (`real_cap` and `crew` 120, `max_workers` 150; 80 until 24 December 2026, raised for a fuller raid). 100 driver ants took 8.0 ms where 100 Matabele took 11.4 (`bodies.md`). `/antcolonies driver real <n>` changes it through `Population.setStress` (Population.java:126) [read]; `driver_life` saves the number and sets it again after a load.
 - The others are numbers: they are the ants "in the curtain".
 - Workers' hunger off: `setHungerOn(false)` where the part is made (the field starts as true and is not saved, Colony.java:56) [read].
 
@@ -445,7 +445,7 @@ Small tunnels, larder, real prey and fights, biting the player, guards, real ant
 2. **`DriverStep` in a half-dug block:** by the code nothing should fight it, but it is not tried. Nor that she always walks out of there in the real game; that was tried only on pretend ground.
 3. **Niches two cubes deep** may be places an ant gets into and not out of. The offline check decides.
 4. **`follow` for 60 ants in both directions** in a slope one block wide. If they clog, fewer hunters or one more joining cell.
-5. **What 80 real ants and the curtain cost together**, with the user's Sodium and shader pack. Not measured.
+5. **What 120 real ants and the curtain cost together**, with the user's Sodium and shader pack. Not measured.
 6. **20 minutes of digging** is a sum. `pace` puts it right.
 7. **QUEEN and NURSERY over the same cells:** I found nothing against it, but nobody has run it.
 8. **How much of the swipe can be seen** on an ant 2 to 6 pixels long, and how many crumbs the game can draw.
@@ -466,13 +466,13 @@ Small tunnels, larder, real prey and fights, biting the player, guards, real ant
 - **Before the room is dug** no ant looks for a way inside: those searches could only fail, and cost the most of all her thinking.
 - **The curtain begins empty** and fills once the queen lies in her place. Its file (a third of a second to read) is read beside the game, not in it.
 - **The curtain knows its room**: once a second it is told how far the room is dug and which holes are open (`LivingCurtain.setRoom`, from `DriverHome.openRoom` and `holeOpen`), as one box; a front row half dug counts as dug.
-- **At dusk** about 68 of the 80 real ants of a big colony go out on one trail, and the curtain thins.
+- **At dusk** about 108 of the 120 real ants of a big colony go out on one trail, and the curtain thins.
 - **In real savanna** (`./gradlew runFilm -PfilmScene=<scene> -PfilmLand=20261223`, a normal world of that seed): of 25 spots, 56 blocks apart, 2 took a nest at once; 16 had no tree on soil within 16 blocks; 7 lay too near another colony. A spot beside a tree and away from the mounds takes one. Under a wild tree at -1910 71 -2146 all of it ran by itself: walking in, digging, the queen lying down, the hunt at dusk.
-- **What it costs.** With 80 real ants the colony takes about 3 of a tick's 50 milliseconds.
+- **What it costs.** On test ground the whole server took 2 to 3 of a tick's 50 milliseconds with 80 real ants on a raid, 2.5 to 3.5 with 120 (more in the first two minutes, as the game warms up). The frame rate with 120 is not measured.
 - **Naps.** With nothing to do she folds her feelers and sinks down (`doze`), one in eight of the real ants at most; dusk wakes them all, a bump some. A soldier turns her head to who goes by (`notice`). Not played yet: turning an egg, feeding a grub mouth to mouth, cleaning a sister, waking a sister on purpose.
 - **Leaving and coming back** was filmed by day and in the middle of the hunt: the same ants, curtain and trail stood there again.
 - **A camera inside a solid block** sees no curtain: it is not drawn when soil hides it from the eye.
-- **Known, open:** a flooded room drowns them; the hunting column is thin, for only 80 of the ants are real.
+- **Known, open:** a flooded room drowns them; at most 120 of the ants are real, so the hunting column is thinner than a real one.
 - **Food.** She walks up to the edge of the grubs' heap, faces it and lays down a small bit of prey (a `SoilPile` of size 0.006: a digger's heap was as big as a soldier). Where the grubs are drawn stands in `client/curtain/BroodHeap`; `DriverTrailGoal` holds the same place: change both.
 - **The film** `Blockbench/Driver-ant-films/films/nest_in_game.mp4`: scenes `tools/film/driver_nest_wild`, `_start` and `_life`, joined by `python tools/driver_nest_film.py`.
 

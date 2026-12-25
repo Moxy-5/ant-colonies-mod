@@ -152,7 +152,7 @@ public class DriverLifeTests {
     }
 
     /** With crickets beside them all the while they take only one near the hole, and the other two of their night's three at the front; then no more. */
-    @GameTest(template = "arena", timeoutTicks = 16000, skyAccess = true)
+    @GameTest(template = "arena", timeoutTicks = 11000, skyAccess = true)
     public static void theDriverAntsKeepPartOfTheirCatchForTheFront(GameTestHelper helper) {
         helper.getLevel().getServer().tickRateManager().setTickRate(2000.0F);
         TestClock.still(helper, DUSK);
