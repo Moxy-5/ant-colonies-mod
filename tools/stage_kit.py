@@ -23,6 +23,12 @@ one body-plan-driven kit with ZERO hardcoded species names or species-specific r
    StageScore (3D stage-space trunk track + quaternion turns + per-bone lag + bake),
    ControlScore (body-language control tracks + anticipation/follow-through LEAD + bake),
    bump, span.
+5. Living Motion & Physical Weight:
+   breath_layer / apply_breath (phase-shifted torso breathing + panting jaw/neck bob),
+   face_life_layer / apply_face_life (asymmetric ear flicks, crisp blinks, micro-gaze drift),
+   impact_recoil (damped directional shockwave propagation down any bone chain),
+   PartnerCoupler / couple_pull (lagged partner reaction coupling for tugs, hunts, handoffs),
+   shift_balance (volumetric CoM shift over planted support hull via anim_lab.centre / support_margin).
 
 Conventions:
 - Stage frame: sixteenths of a block (16 px = 1 block), +X left, +Y up, -Z forward.
@@ -1484,15 +1490,27 @@ class StageScore:
             p.setdefault(b, {})["position"] = tr(t - self.late[b])
         for b, tr in self.scl.items():
             p.setdefault(b, {})["scale"] = tr(t - self.late[b])
-        extra_rot = {b: (r["rotation"] if isinstance(r, dict) else r) for b, r in (extra or {}).items()}
-        for b, r in extra_rot.items():
-            if b != self.tb:
-                add(p, b, rotation=r)
+        extra_rot = {}
+        for b, val in (extra or {}).items():
+            if isinstance(val, dict):
+                if "rotation" in val:
+                    extra_rot[b] = val["rotation"]
+                if b != self.tb:
+                    add(p, b, rotation=val.get("rotation"), position=val.get("position"), scale=val.get("scale"))
+                elif "scale" in val:
+                    add(p, b, scale=val["scale"])
+            else:
+                extra_rot[b] = val
+                if b != self.tb:
+                    add(p, b, rotation=val)
         m = self.turn(t)
         if self.tb in extra_rot:
             m = mat_mul(m, euler(extra_rot[self.tb]))
-        p[self.tb] = {"rotation": list(rot(mat_mul(transpose(self.a.facing(place)), m)))}
+        tb_entry = p.setdefault(self.tb, {})
+        tb_entry["rotation"] = list(rot(mat_mul(transpose(self.a.facing(place)), m)))
         self.a.put(p, place, self.anchor, None, self.pos(t))
+        if isinstance((extra or {}).get(self.tb), dict) and "position" in extra[self.tb]:
+            add(p, self.tb, position=extra[self.tb]["position"])
         parts = self.detached if detached is None else detached
         for part in parts:
             if t >= part.detach_t - 1e-9:
@@ -1636,6 +1654,705 @@ def span(t, a, b, rise=0.15, fall=0.15):
     r = 1.0 if rise <= 1e-9 else mk.ease((t - a) / rise)
     f = 1.0 if fall <= 1e-9 else mk.ease((b - t) / fall)
     return min(r, f)
+
+
+# --- 5. Living motion & physical weight -------------------------------------------------------------------------------
+def _hash01(index, seed):
+    """Deterministic stateless hash of (int index, int seed) into [0.0, 1.0)."""
+    x = ((int(index) * 0x9E3779B9) ^ (int(seed) * 0x85EBCA6B) ^ 0xC2B2AE35) & 0xFFFFFFFF
+    x = ((x ^ (x >> 16)) * 0x45D9F3B) & 0xFFFFFFFF
+    x = ((x ^ (x >> 16)) * 0x45D9F3B) & 0xFFFFFFFF
+    x = x ^ (x >> 16)
+    return x / 4294967296.0
+
+
+def _discover_breath_bones(actor):
+    """Auto-discover torso (chest/waist/hips/body), jaw, neck chain, and head bones from actor plan + geo."""
+    cached = getattr(actor, "_breath_bones", None)
+    if cached is not None:
+        return cached
+    piv = actor.piv
+    names = [b["name"] for b in actor.bones]
+    used = set()
+
+    def _pick(exact, substrings):
+        for cand in exact:
+            if cand in piv and cand not in used:
+                used.add(cand)
+                return cand
+        for bn in names:
+            low = bn.lower()
+            if bn not in used and any(sub in low for sub in substrings):
+                if actor.plan.leg_of(bn) is None and not low.startswith("mane"):
+                    used.add(bn)
+                    return bn
+        return None
+
+    chest = _pick(("chest", "thorax", "ribcage", "upper_body"), ("chest", "thorax", "rib"))
+    waist = _pick(("waist", "mid_body", "abdomen", "belly", "torso", "spine"), ("waist", "abdomen", "belly"))
+    hips = _pick(("hips", "pelvis", "rump", "hindquarters"), ("hip", "pelvis", "rump"))
+    body = actor.trunk_bone if actor.trunk_bone not in used else None
+    jaw = _pick(("jaw", "lower_jaw", "mandible"), ("jaw", "mandible"))
+
+    necks = []
+    if actor.head_bone and actor.head_bone in piv:
+        skip = {actor.root_bone, actor.head_bone} | used
+        if body:
+            skip.add(body)
+        for bn in actor.chain(actor.head_bone):
+            if bn in skip:
+                continue
+            low = bn.lower()
+            if "neck" in low or bn not in actor.body_bones:
+                necks.append(bn)
+
+    info = {
+        "chest": chest,
+        "waist": waist,
+        "hips": hips,
+        "body": body,
+        "jaw": jaw,
+        "necks": tuple(necks),
+        "head": actor.head_bone,
+    }
+    actor._breath_bones = info
+    return info
+
+
+def _breath_wave(u, pant):
+    """Smooth C-inf breathing wave in [-1, 1] whose exhale snap sharpens as pant increases."""
+    a = 2.0 * math.pi * u
+    k = 0.08 + 0.24 * pant
+    return (math.sin(a) + k * math.sin(2.0 * a - 0.45)) / (1.0 + k)
+
+
+def apply_breath(actor, pose, t, rate=0.35, depth=1.0, pant=0.0, phase=0.0):
+    """Add phase-shifted breathing (and optional panting) offsets onto `pose` at time `t` without overwriting.
+
+    - Chest expands first at `phase`, waist follows (`-0.12` cycle), hips settle slightly (`-0.24` cycle).
+    - When `pant > 0` (0..1): accelerates breath cycle, sharpens waveform, adds rhythmic jaw open/close and
+      subtle neck/head bob synced to the exhale.
+    Returns `pose`.
+    """
+    depth = float(depth)
+    if abs(depth) < 1e-12:
+        return pose
+    pant = clamp(float(pant), 0.0, 1.0)
+    bones = _discover_breath_bones(actor)
+    eff_rate = float(rate) * (1.0 + 3.0 * pant)
+    u = float(t) * eff_rate + float(phase)
+
+    w_chest = _breath_wave(u, pant)
+    w_waist = _breath_wave(u - 0.12, pant)
+    w_hips = _breath_wave(u - 0.24, pant)
+    amp = depth * (1.0 + 0.55 * pant)
+
+    chest = bones["chest"]
+    waist = bones["waist"]
+    hips = bones["hips"]
+    body = bones["body"]
+
+    if chest is not None:
+        sc = 0.014 * amp * w_chest
+        add(
+            pose,
+            chest,
+            rotation=[-1.25 * amp * w_chest, 0.0, 0.0],
+            position=[0.0, 0.04 * amp * w_chest, 0.0],
+            scale=[1.0 + sc, 1.0 + 0.85 * sc, 1.0],
+        )
+    if waist is not None:
+        sw = 0.010 * amp * w_waist
+        add(
+            pose,
+            waist,
+            rotation=[0.85 * amp * w_waist, 0.0, 0.0],
+            scale=[1.0 + sw, 1.0 + 0.65 * sw, 1.0],
+        )
+    if hips is not None:
+        add(pose, hips, rotation=[-0.55 * amp * w_hips, 0.0, 0.0])
+
+    if body is not None:
+        if chest is None and waist is None:
+            sb = 0.014 * amp * w_chest
+            add(
+                pose,
+                body,
+                rotation=[-1.05 * amp * w_chest, 0.0, 0.0],
+                position=[0.0, 0.06 * amp * w_chest, 0.0],
+                scale=[1.0 + sb, 1.0 + 0.85 * sb, 1.0],
+            )
+        else:
+            add(
+                pose,
+                body,
+                rotation=[-0.25 * amp * w_chest, 0.0, 0.0],
+                position=[0.0, 0.03 * amp * w_chest, 0.0],
+            )
+
+    if pant > 1e-6:
+        ex = 0.5 * (1.0 - _breath_wave(u - 0.06, pant))
+        jaw = bones["jaw"]
+        if jaw is not None:
+            jaw_open = depth * pant * (7.5 + 8.5 * ex)
+            add(pose, jaw, rotation=[jaw_open, 0.0, 0.0])
+        necks = bones["necks"]
+        bob = depth * pant * (ex - 0.5)
+        if necks:
+            per_neck = 2.0 * bob / len(necks)
+            for nb in necks:
+                add(pose, nb, rotation=[per_neck, 0.0, 0.0])
+        head = bones["head"]
+        if head is not None:
+            add(pose, head, rotation=[0.9 * bob, 0.0, 0.0])
+
+    return pose
+
+
+def breath_layer(actor, rate=0.35, depth=1.0, pant=0.0, phase=0.0):
+    """Return a composable living-breath layer callable `fn(pose, t)`.
+
+    Also works directly as a `StageScore.bake` hook:
+      - `fn(pose, t)`          -> mutates `pose` in place and returns `pose`
+      - `fn(t, pose, place)`   -> `StageScore.bake(post=fn)`
+      - `fn(t)`                -> returns additive pose dict for `StageScore.bake(extra=fn)`
+    """
+    def _breath(pose_or_t, t_or_pose=None, place=None):
+        if isinstance(pose_or_t, dict):
+            return apply_breath(actor, pose_or_t, float(t_or_pose), rate=rate, depth=depth, pant=pant, phase=phase)
+        if isinstance(t_or_pose, dict):
+            return apply_breath(actor, t_or_pose, float(pose_or_t), rate=rate, depth=depth, pant=pant, phase=phase)
+        return apply_breath(actor, {}, float(pose_or_t), rate=rate, depth=depth, pant=pant, phase=phase)
+
+    return _breath
+
+
+def _discover_face_bones(actor):
+    """Auto-discover ear bones (left/right), eyelid bones (upper/lower + travel), and head bone from actor."""
+    cached = getattr(actor, "_face_bones", None)
+    if cached is not None:
+        return cached
+    ears_l, ears_r = [], []
+    upper_lids, lower_lids = [], []
+    for b in actor.bones:
+        bn = b["name"]
+        low = bn.lower()
+        if "ear" in low and actor.plan.leg_of(bn) is None:
+            piv_x = actor.piv[bn][0]
+            if low.endswith("_l") or low.endswith("_left") or "left" in low:
+                ears_l.append(bn)
+            elif low.endswith("_r") or low.endswith("_right") or "right" in low:
+                ears_r.append(bn)
+            elif piv_x >= 0.0:
+                ears_l.append(bn)
+            else:
+                ears_r.append(bn)
+        elif "lid" in low and actor.plan.leg_of(bn) is None:
+            if low.startswith("ulid") or low.startswith("llid") or "lower" in low or "under" in low:
+                lower_lids.append(bn)
+            else:
+                upper_lids.append(bn)
+
+    # Estimate natural vertical blink travel (model px) from lid/pupil geometry so it adapts across species scales
+    lid_travel = {}
+    for bn in upper_lids:
+        travel = 0.65
+        cubes = actor.by_name[bn].get("cubes", [])
+        if cubes:
+            ys = [c["size"][1] for c in cubes if len(c.get("size", ())) >= 2]
+            if ys:
+                travel = clamp(max(ys) * 1.15, 0.45, 0.95)
+        lid_travel[bn] = travel
+
+    info = {
+        "ears_l": tuple(ears_l),
+        "ears_r": tuple(ears_r),
+        "upper_lids": tuple(upper_lids),
+        "lower_lids": tuple(lower_lids),
+        "lid_travel": lid_travel,
+        "head": actor.head_bone,
+    }
+    actor._face_bones = info
+    return info
+
+
+def _ear_signal(t, amp, side, seed):
+    """Deterministic smooth asymmetric ear motion (slow swivel + crisp intermittent flicks)."""
+    if abs(amp) < 1e-12:
+        return (0.0, 0.0, 0.0)
+    # Slow incommensurate ambient swivel
+    ph1 = _hash01(1, seed) * 2.0 * math.pi
+    ph2 = _hash01(2, seed) * 2.0 * math.pi
+    f1 = 0.21 if side > 0 else 0.27
+    f2 = 0.57 if side > 0 else 0.63
+    ambient = 0.22 * amp * (0.65 * math.sin(2.0 * math.pi * f1 * t + ph1) + 0.35 * math.sin(2.0 * math.pi * f2 * t + ph2))
+
+    # Crisp seeded flicks on an irregular slot cadence (~1.7..2.3 s, distinct per ear)
+    slot_len = 1.85 if side > 0 else 2.23
+    slot = math.floor(t / slot_len)
+    flick_p = flick_y = flick_r = 0.0
+    for k in (slot - 1, slot, slot + 1):
+        t0 = k * slot_len
+        offset = (0.15 + 0.65 * _hash01(k * 7 + 1, seed)) * slot_len
+        dur = 0.20 + 0.14 * _hash01(k * 7 + 2, seed)
+        u = (t - (t0 + offset)) / dur
+        if 0.0 < u < 1.0:
+            mag = (0.60 + 0.40 * _hash01(k * 7 + 3, seed)) * amp
+            env = math.sin(math.pi * u) ** 2
+            # Occasional subtle double-twitch on ~30% of flicks
+            if _hash01(k * 7 + 4, seed) > 0.70:
+                env *= 0.75 + 0.35 * math.sin(3.0 * math.pi * u) ** 2
+            dir_y = 1.0 if _hash01(k * 7 + 5, seed) > 0.45 else -0.8
+            flick_p += -0.55 * mag * env
+            flick_y += side * dir_y * 0.90 * mag * env
+            flick_r += side * 0.65 * mag * env
+
+    return (
+        flick_p + 0.30 * ambient,
+        flick_y + side * 0.85 * ambient,
+        flick_r + side * 0.45 * ambient,
+    )
+
+
+def _blink_envelope(t, blink_every, seed, dur=0.14):
+    """Crisp 0.14s natural blink pulse (fast close, gentle open) on jittered intervals of mean `blink_every`."""
+    if blink_every <= 0.0 or dur <= 1e-6:
+        return 0.0
+    slot = math.floor(t / blink_every)
+    val = 0.0
+    for k in (slot - 1, slot, slot + 1):
+        jitter = 0.22 + 0.56 * _hash01(k * 13 + 5, seed + 99)
+        t_start = (k + jitter) * blink_every
+        u = (t - t_start) / dur
+        if 0.0 < u < 1.0:
+            b = mk.ease(u / 0.4) if u < 0.4 else 1.0 - mk.ease((u - 0.4) / 0.6)
+            if b > val:
+                val = b
+    return val
+
+
+def apply_face_life(actor, pose, t, ear_amp=6.0, blink_every=3.8, look_drift=3.0, seed=7):
+    """Add deterministic asymmetric ear flicks, crisp 0.14s blinks, and smooth micro-gaze drift to `pose`."""
+    bones = _discover_face_bones(actor)
+    t = float(t)
+    seed = int(seed)
+
+    # Asymmetric ear flicks (independent left/right schedules)
+    if abs(ear_amp) > 1e-12:
+        el_rot = _ear_signal(t, float(ear_amp), 1.0, seed * 101 + 17)
+        er_rot = _ear_signal(t, float(ear_amp), -1.0, seed * 131 + 53)
+        for bn in bones["ears_l"]:
+            add(pose, bn, rotation=el_rot)
+        for bn in bones["ears_r"]:
+            add(pose, bn, rotation=er_rot)
+
+    # Natural crisp 0.14s blinks (if eyelid bones exist)
+    if blink_every and blink_every > 0.0 and (bones["upper_lids"] or bones["lower_lids"]):
+        b = _blink_envelope(t, float(blink_every), seed, dur=0.14)
+        if b > 1e-6:
+            for bn in bones["upper_lids"]:
+                travel = bones["lid_travel"].get(bn, 0.65)
+                add(pose, bn, position=[0.0, -travel * b, 0.0])
+            for bn in bones["lower_lids"]:
+                add(pose, bn, position=[0.0, 0.16 * b, 0.0])
+
+    # Smooth non-periodic micro-gaze drift on head
+    head = bones["head"]
+    if head is not None and abs(look_drift) > 1e-12:
+        ld = float(look_drift)
+        p0 = _hash01(11, seed) * 2.0 * math.pi
+        p1 = _hash01(12, seed) * 2.0 * math.pi
+        p2 = _hash01(13, seed) * 2.0 * math.pi
+        p3 = _hash01(14, seed) * 2.0 * math.pi
+        p4 = _hash01(15, seed) * 2.0 * math.pi
+        p5 = _hash01(16, seed) * 2.0 * math.pi
+        # Golden-ratio-spaced frequencies avoid robotic repetition
+        yaw = ld * (0.50 * math.sin(0.73 * t + p0) + 0.32 * math.sin(1.18 * t + p1) + 0.18 * math.sin(0.45 * t + p2))
+        pitch = 0.45 * ld * (0.55 * math.sin(0.61 * t + p3) + 0.45 * math.sin(0.99 * t + p4))
+        roll = 0.25 * ld * math.sin(0.52 * t + p5)
+        add(pose, head, rotation=[pitch, yaw, roll])
+
+    return pose
+
+
+def face_life_layer(actor, ear_amp=6.0, blink_every=3.8, look_drift=3.0, seed=7):
+    """Return a composable living-face layer callable `fn(pose, t)` (also works as `StageScore` `post`/`extra`)."""
+    def _face(pose_or_t, t_or_pose=None, place=None):
+        if isinstance(pose_or_t, dict):
+            return apply_face_life(
+                actor, pose_or_t, float(t_or_pose), ear_amp=ear_amp, blink_every=blink_every,
+                look_drift=look_drift, seed=seed,
+            )
+        if isinstance(t_or_pose, dict):
+            return apply_face_life(
+                actor, t_or_pose, float(pose_or_t), ear_amp=ear_amp, blink_every=blink_every,
+                look_drift=look_drift, seed=seed,
+            )
+        return apply_face_life(
+            actor, {}, float(pose_or_t), ear_amp=ear_amp, blink_every=blink_every,
+            look_drift=look_drift, seed=seed,
+        )
+
+    return _face
+
+
+def impact_recoil(pose, t, t_hit, chain, strength=8.0, lag_per_bone=0.045, settle_s=0.35, axis=0, decay=0.78):
+    """Propagate a damped physical shockwave down `chain` starting strictly at `t_i = t_hit + i * lag_per_bone`.
+
+    - Zero before `t_i` for each link `i`, normalized so link `i`'s peak magnitude equals `strength * (decay ** i)`,
+      and smoothly damped over `settle_s`.
+    - `axis`: scalar `0`/`1`/`2` (X/Y/Z rotation) or 3-vector `(dx, dy, dz)` for directional shockwaves.
+    Modifies `pose` additively via `add(...)` and returns `pose`.
+    """
+    if isinstance(axis, int):
+        if axis not in (0, 1, 2):
+            raise ValueError(f"impact_recoil axis must be 0, 1, 2 or a 3-vector, got {axis!r}")
+        ax = [1.0 if j == axis else 0.0 for j in range(3)]
+    else:
+        raw = [float(c) for c in axis]
+        if len(raw) != 3:
+            raise ValueError(f"impact_recoil 3-vector axis must have length 3, got {axis!r}")
+        ax = unit(raw) if vlen(raw) > 1e-12 else [0.0, 0.0, 0.0]
+
+    T = max(1e-6, float(settle_s))
+    omega = 2.0 * math.pi * 1.25 / T
+    zeta = 4.2 / T
+    dt_star = math.atan2(omega, zeta) / omega
+    peak_norm = math.exp(-zeta * dt_star) * math.sin(omega * dt_star)
+    inv_peak = 1.0 / peak_norm if abs(peak_norm) > 1e-12 else 1.0
+
+    t = float(t)
+    t_hit = float(t_hit)
+    strength = float(strength)
+    lag_per_bone = float(lag_per_bone)
+    decay = float(decay)
+
+    for i, bone in enumerate(chain):
+        dt = t - (t_hit + i * lag_per_bone)
+        if dt <= 0.0:
+            continue
+        wave = math.exp(-zeta * dt) * math.sin(omega * dt) * inv_peak
+        mag = strength * (decay ** i) * wave
+        if abs(mag) > 1e-12:
+            add(pose, bone, rotation=[ax[0] * mag, ax[1] * mag, ax[2] * mag])
+
+    return pose
+
+
+def _partner_dofs(actor_b, bone_b):
+    """Auto-discover responsive trunk/chest/neck/shoulder rotation DOFs leading to `bone_b`."""
+    anc = [b for b in actor_b.chain(bone_b) if b != actor_b.root_bone]
+    # Drive all ancestor bones upstream of `bone_b` so pulling `bone_b` bends shoulders, chest, and neck naturally
+    chain = anc[:-1] if len(anc) > 1 else []
+    dofs = []
+    n = len(chain)
+    for idx, b in enumerate(chain):
+        low = b.lower()
+        frac = (idx + 1) / max(1, n)
+        if b == actor_b.trunk_bone:
+            ease, lim = 0.35, 22.0
+        elif "chest" in low or "waist" in low or "torso" in low:
+            ease, lim = 0.65, 32.0
+        elif "neck" in low:
+            ease, lim = 0.95, 42.0
+        else:
+            ease = 0.45 + 0.50 * frac
+            lim = 24.0 + 18.0 * frac
+        dofs.append((b, "rotation", 0, ease, lim))
+        dofs.append((b, "rotation", 1, ease, lim))
+        dofs.append((b, "rotation", 2, ease * 0.55, lim * 0.65))
+    return dofs
+
+
+def couple_pull(actor_b, pose_b, place_b, bone_b, pull_vec, stiffness=0.65, max_pull=4.5,
+                trunk_share=0.35, dofs=None, rounds=10):
+    """Apply a stage-space tug vector `pull_vec` to `actor_b`'s `bone_b`, bending shoulders/neck/trunk via IK.
+
+    Scales `pull_vec` by `stiffness`, caps magnitude at `max_pull`, shifts `actor_b.trunk_bone` by `trunk_share`,
+    and runs `actor_b.reach(...)` on upstream spine/shoulder/neck DOFs. Returns the commanded stage pull `[dx, dy, dz]`.
+    """
+    scaled = [float(c) * float(stiffness) for c in pull_vec]
+    mag = vlen(scaled)
+    if max_pull is not None and max_pull > 0.0 and mag > max_pull:
+        k = float(max_pull) / mag
+        scaled = [c * k for c in scaled]
+        mag = float(max_pull)
+    if mag < 1e-6:
+        return [0.0, 0.0, 0.0]
+
+    cur_b = actor_b.point(pose_b, place_b, bone_b)
+    target_b = vadd(cur_b, scaled)
+    use_dofs = _partner_dofs(actor_b, bone_b) if dofs is None else list(dofs)
+
+    share = 1.0 if not use_dofs else clamp(float(trunk_share), 0.0, 1.0)
+    if share > 1e-6:
+        # Convert stage displacement into trunk_bone's parent local frame
+        o_loc = actor_b.to_local(place_b, [0.0, 0.0, 0.0])
+        d_loc = vsub(actor_b.to_local(place_b, [c * share for c in scaled]), o_loc)
+        par = actor_b.parent.get(actor_b.trunk_bone)
+        if par is not None:
+            _, Rp = actor_b.fk(pose_b, par)
+            d_loc = mat_vec(transpose(Rp), d_loc)
+        add(pose_b, actor_b.trunk_bone, position=d_loc)
+
+    if use_dofs:
+        actor_b.reach(pose_b, place_b, bone_b, None, target_b, use_dofs, rounds=rounds)
+
+    return scaled
+
+
+class PartnerCoupler:
+    """Physical partner reaction coupling: Actor A's bone jerks, and Actor B's shoulders/neck/trunk answer a beat later.
+
+    Supports both incremental frame-by-frame coupling (`step(...)`) and full-sequence coupling (`apply_sequence(...)`
+    using 2nd-order damped `spring` lag).
+    """
+
+    def __init__(self, actor_a, bone_a, actor_b, bone_b, lag_s=0.06, stiffness=0.65, damping=0.72,
+                 max_pull=4.5, trunk_share=0.35, relative=False):
+        self.actor_a = actor_a
+        self.bone_a = bone_a
+        self.actor_b = actor_b
+        self.bone_b = bone_b
+        self.lag_s = float(lag_s)
+        self.stiffness = float(stiffness)
+        self.damping = float(damping)
+        self.max_pull = float(max_pull)
+        self.trunk_share = float(trunk_share)
+        self.relative = bool(relative)
+        self.history = []
+        self.anchor_a = None
+        self.anchor_b = None
+        self._last_t = None
+        self._y = [0.0, 0.0, 0.0]
+        self._v = [0.0, 0.0, 0.0]
+
+    def reset(self, anchor_a=None, anchor_b=None):
+        """Clear recorded history and spring state, optionally pinning explicit rest anchors."""
+        self.history = []
+        self.anchor_a = None if anchor_a is None else [float(c) for c in anchor_a]
+        self.anchor_b = None if anchor_b is None else [float(c) for c in anchor_b]
+        self._last_t = None
+        self._y = [0.0, 0.0, 0.0]
+        self._v = [0.0, 0.0, 0.0]
+        return self
+
+    def _displacement(self, pos_a, pos_b=None):
+        if self.anchor_a is None:
+            self.anchor_a = [float(c) for c in pos_a]
+        if self.relative and pos_b is not None:
+            if self.anchor_b is None:
+                self.anchor_b = [float(c) for c in pos_b]
+            return vsub(vsub(pos_a, pos_b), vsub(self.anchor_a, self.anchor_b))
+        return vsub(pos_a, self.anchor_a)
+
+    def pull_at(self, t, pos_a, pos_b=None):
+        """Advance the 2nd-order damped lag spring to time `t` and return the lagged tug displacement vector."""
+        t = float(t)
+        pos_a = [float(c) for c in pos_a]
+        disp = self._displacement(pos_a, pos_b)
+
+        if self._last_t is None or t < self._last_t - 1e-9:
+            self.history = [(t, pos_a)]
+            self._last_t = t
+            self._y = list(disp)
+            self._v = [0.0, 0.0, 0.0]
+            return list(self._y)
+
+        dt = t - self._last_t
+        if dt <= 1e-9:
+            return list(self._y)
+
+        self.history.append((t, pos_a))
+        self._last_t = t
+        if self.lag_s <= 1e-6:
+            self._y = list(disp)
+            self._v = [0.0, 0.0, 0.0]
+            return list(self._y)
+
+        omega = 2.0 / max(self.lag_s, dt * 1.5)
+        zeta = clamp(self.damping, 0.35, 1.5)
+        sub = max(1, int(math.ceil(dt * omega * 2.5)))
+        h = dt / sub
+        for _ in range(sub):
+            for j in range(3):
+                acc = omega * omega * (disp[j] - self._y[j]) - 2.0 * zeta * omega * self._v[j]
+                self._v[j] += acc * h
+                self._y[j] += self._v[j] * h
+        return list(self._y)
+
+    def step(self, pose_a, place_a, pose_b, place_b, t, dofs=None, rounds=10):
+        """Incrementally sample Actor A's `bone_a`, advance lagged spring to `t`, and pull Actor B's `bone_b`.
+
+        Modifies `pose_b` in place and returns the commanded stage-space pull vector `[dx, dy, dz]`.
+        """
+        pos_a = self.actor_a.point(pose_a, place_a, self.bone_a)
+        pos_b = self.actor_b.point(pose_b, place_b, self.bone_b) if self.relative else None
+        lagged = self.pull_at(t, pos_a, pos_b)
+        return couple_pull(
+            self.actor_b, pose_b, place_b, self.bone_b, lagged,
+            stiffness=self.stiffness, max_pull=self.max_pull,
+            trunk_share=self.trunk_share, dofs=dofs, rounds=rounds,
+        )
+
+    def apply_sequence(self, frames_a, places_a, frames_b, places_b, times=None, dt=None,
+                       loop=False, dofs=None, rounds=10):
+        """Apply 2nd-order `spring`-lagged partner coupling across an entire frame sequence in place.
+
+        `places_a` / `places_b` may be a per-frame list of `(x, z, yaw)` tuples or a single static `(x, z, yaw)`.
+        Returns the list of applied stage-space pull vectors.
+        """
+        n = min(len(frames_a), len(frames_b))
+        if n == 0:
+            return []
+        pls_a = [places_a] * n if (isinstance(places_a, (tuple, list)) and len(places_a) == 3 and isinstance(places_a[0], (int, float))) else list(places_a)
+        pls_b = [places_b] * n if (isinstance(places_b, (tuple, list)) and len(places_b) == 3 and isinstance(places_b[0], (int, float))) else list(places_b)
+        if dt is None:
+            if times is not None and len(times) >= 2:
+                dt = (float(times[-1]) - float(times[0])) / max(1, len(times) - 1)
+            else:
+                dt = 1.0 / 30.0
+        dt = max(1e-6, float(dt))
+
+        pos_a_seq = [self.actor_a.point(frames_a[k], pls_a[k], self.bone_a) for k in range(n)]
+        self.history = [(times[k] if times is not None else k * dt, pos_a_seq[k]) for k in range(n)]
+        anchor_a = self.anchor_a if self.anchor_a is not None else list(pos_a_seq[0])
+
+        if self.relative:
+            pos_b_seq = [self.actor_b.point(frames_b[k], pls_b[k], self.bone_b) for k in range(n)]
+            anchor_b = self.anchor_b if self.anchor_b is not None else list(pos_b_seq[0])
+            rest_off = vsub(anchor_a, anchor_b)
+            disp_seq = [vsub(vsub(pos_a_seq[k], pos_b_seq[k]), rest_off) for k in range(n)]
+        else:
+            disp_seq = [vsub(pos_a_seq[k], anchor_a) for k in range(n)]
+
+        lagged_seq = spring(disp_seq, dt=dt, lag=self.lag_s, damping=self.damping, loop=loop)
+        pulls = []
+        for k in range(n):
+            pulls.append(
+                couple_pull(
+                    self.actor_b, frames_b[k], pls_b[k], self.bone_b, lagged_seq[k],
+                    stiffness=self.stiffness, max_pull=self.max_pull,
+                    trunk_share=self.trunk_share, dofs=dofs, rounds=rounds,
+                )
+            )
+        return pulls
+
+
+def _support_target(com, shape):
+    """Best interior target (x, z) inside convex support `shape` to maximize `lab.support_margin` from `com`."""
+    if not shape:
+        return com
+    if len(shape) == 1:
+        return shape[0]
+    if len(shape) == 2:
+        a, b = shape[0], shape[1]
+        ax, az = b[0] - a[0], b[1] - a[1]
+        f = clamp(((com[0] - a[0]) * ax + (com[1] - a[1]) * az) / max(1e-12, ax * ax + az * az))
+        return (a[0] + ax * f, a[1] + az * f)
+    if len(shape) == 3:
+        # Triangle incenter achieves the exact global maximum of support_margin
+        a, b, c = shape
+        la = math.hypot(b[0] - c[0], b[1] - c[1])
+        lb = math.hypot(c[0] - a[0], c[1] - a[1])
+        lc = math.hypot(a[0] - b[0], a[1] - b[1])
+        per = la + lb + lc
+        if per > 1e-12:
+            return ((la * a[0] + lb * b[0] + lc * c[0]) / per, (la * a[1] + lb * b[1] + lc * c[1]) / per)
+    # General convex polygon: area-weighted centroid (falls back to vertex average if degenerate)
+    area2 = cx = cz = 0.0
+    for (x0, z0), (x1, z1) in zip(shape, shape[1:] + shape[:1]):
+        cr = x0 * z1 - x1 * z0
+        area2 += cr
+        cx += (x0 + x1) * cr
+        cz += (z0 + z1) * cr
+    if abs(area2) > 1e-9:
+        return (cx / (3.0 * area2), cz / (3.0 * area2))
+    return (sum(p[0] for p in shape) / len(shape), sum(p[1] for p in shape) / len(shape))
+
+
+def shift_balance(actor, pose, place, planted_feet, amount=0.65, max_shift=3.5):
+    """Shift `actor.trunk_bone` horizontally toward the support hull of `planted_feet` using volumetric CoM.
+
+    - Uses `actor.model.centre(as_lab(pose))` and the `(x, z)` footprints of `planted_feet` (leg tags like
+      `('fl', 'bl', 'br')` or explicit 2D/3D points).
+    - Shifts `actor.trunk_bone` horizontally by `(dx, 0, dz)` scaled by `amount` (clamped to `max_shift` model px)
+      and keeps planted leg feet pinned to their pre-shift ground positions so support margin genuinely improves.
+    - Returns `(dx, dz, margin_before, margin_after)`.
+    """
+    planted = list(planted_feet)
+    if not planted:
+        return (0.0, 0.0, -1e9, -1e9)
+    place_use = (0.0, 0.0, 0.0) if place is None else place
+    is_tags = all(isinstance(f, str) for f in planted)
+
+    lab_before = as_lab(pose)
+    com_before = actor.model.centre(lab_before)
+
+    keys = []
+    foot_stage = {}
+    foot_rot_stage = {}
+    if is_tags:
+        keys = [actor.resolve_leg(t) for t in planted]
+        tips_before = actor.model.foot_tips(lab_before)
+        feet_xz_before = []
+        for k in keys:
+            if k in tips_before:
+                feet_xz_before.append((tips_before[k][0], tips_before[k][2]))
+            else:
+                loc = actor.local(pose, actor.seg[k][-1])
+                feet_xz_before.append((loc[0], loc[2]))
+            foot_stage[k] = actor.point(pose, place_use, actor.seg[k][-1])
+            foot_rot_stage[k] = actor.turned(pose, place_use, actor.seg[k][-1])
+    else:
+        feet_xz_before = []
+        for pt in planted:
+            if len(pt) == 3:
+                loc = actor.to_local(place_use, pt)
+                feet_xz_before.append((float(loc[0]), float(loc[2])))
+            else:
+                feet_xz_before.append((float(pt[0]), float(pt[1])))
+
+    margin_before = lab.support_margin(com_before, feet_xz_before)
+    shape = lab.hull(feet_xz_before)
+    target = _support_target(com_before, shape)
+    target_margin = lab.support_margin(target, feet_xz_before)
+
+    if target_margin <= margin_before + 1e-9 or amount <= 0.0 or max_shift <= 0.0:
+        return (0.0, 0.0, margin_before, margin_before)
+
+    dx = (target[0] - com_before[0]) * float(amount)
+    dz = (target[1] - com_before[1]) * float(amount)
+    mag = math.hypot(dx, dz)
+    if mag > max_shift:
+        scale = float(max_shift) / mag
+        dx *= scale
+        dz *= scale
+
+    d_local = [dx, 0.0, dz]
+    par = actor.parent.get(actor.trunk_bone)
+    if par is not None:
+        _, Rp = actor.fk(pose, par)
+        d_local = mat_vec(transpose(Rp), d_local)
+    add(pose, actor.trunk_bone, position=d_local)
+
+    if is_tags:
+        for k in keys:
+            actor.steer(pose, place_use, k, foot_stage[k], level=0.0, rounds=8)
+            actor.turn_to(pose, place_use, actor.seg[k][-1], foot_rot_stage[k])
+
+    lab_after = as_lab(pose)
+    com_after = actor.model.centre(lab_after)
+    if is_tags:
+        tips_after = actor.model.foot_tips(lab_after)
+        feet_xz_after = [
+            (tips_after[k][0], tips_after[k][2]) if k in tips_after else (actor.local(pose, actor.seg[k][-1])[0], actor.local(pose, actor.seg[k][-1])[2])
+            for k in keys
+        ]
+    else:
+        feet_xz_after = feet_xz_before
+    margin_after = lab.support_margin(com_after, feet_xz_after)
+    return (dx, dz, margin_before, margin_after)
 
 
 # --- 5. Self-test across 5 real species -------------------------------------------------------------------------------
@@ -1942,6 +2659,229 @@ def _self_test():
         f"  [PASS] DetachedPart hold+drop+StageScore: pos_drift={max_pos_drift:.6f}px, "
         f"ang_drift={max_ang_drift:.5f}deg, drop_xz_drift={drop_xz_drift:.6f}px, landed_y={drop_ys[-1][1]:.4f}"
     )
+
+    # 7) Living motion & physical weight verification across real species (lioness, cheetah, spotted_hyena, impala)
+    living_species = ("lioness", "cheetah", "spotted_hyena", "impala")
+
+    # 7a) breath_layer / apply_breath (calm pant=0.0 vs panting pant=0.8, additive preservation, StageScore hook)
+    breath_summary = []
+    for name in living_species:
+        act = actors[name]
+        calm = breath_layer(act, rate=0.35, depth=1.0, pant=0.0, phase=0.0)
+        pant = breath_layer(act, rate=0.35, depth=1.0, pant=0.8, phase=0.0)
+        ts = [k * 0.05 for k in range(60)]
+        chest_calm, chest_pant, waist_calm, jaw_calm, jaw_pant = [], [], [], [], []
+        for t in ts:
+            p_c = {"chest": {"rotation": [5.0, -3.0, 1.0]}}
+            calm(p_c, t)
+            # Additive check: Y and Z preserved exactly
+            assert abs(p_c["chest"]["rotation"][1] - (-3.0)) < 1e-9
+            assert abs(p_c["chest"]["rotation"][2] - 1.0) < 1e-9
+            chest_calm.append(p_c["chest"]["rotation"][0] - 5.0)
+            if "waist" in act.piv:
+                waist_calm.append(p_c["waist"]["rotation"][0])
+            jaw_calm.append(p_c.get("jaw", {}).get("rotation", [0.0, 0.0, 0.0])[0])
+
+            p_p = {}
+            pant(p_p, t)
+            chest_pant.append(p_p["chest"]["rotation"][0])
+            jaw_pant.append(p_p["jaw"]["rotation"][0])
+
+        c_span = max(chest_calm) - min(chest_calm)
+        p_span = max(chest_pant) - min(chest_pant)
+        j_calm_max = max(abs(v) for v in jaw_calm)
+        j_pant_span = max(jaw_pant) - min(jaw_pant)
+        assert c_span > 1.5, f"{name}: calm chest breath too small ({c_span})"
+        assert p_span > c_span * 1.25, f"{name}: pant chest breath should exceed calm ({p_span} vs {c_span})"
+        assert j_calm_max < 1e-9, f"{name}: calm breath should not open jaw ({j_calm_max})"
+        assert j_pant_span > 4.0 and max(jaw_pant) > 8.0, f"{name}: pant jaw did not oscillate ({j_pant_span})"
+        # Check smoothness (no sudden jumps between 0.05s samples)
+        assert max(abs(b - a) for a, b in zip(chest_calm, chest_calm[1:])) < 1.0
+        assert max(abs(b - a) for a, b in zip(jaw_pant, jaw_pant[1:])) < 4.5
+        if waist_calm:
+            # Verify waist is phase-shifted relative to chest (peak time differs)
+            t_c_min = ts[chest_calm.index(min(chest_calm))]
+            t_w_max = ts[waist_calm.index(max(waist_calm))]
+            assert abs(t_w_max - t_c_min) > 0.10, f"{name}: waist not phase-lagged behind chest"
+        breath_summary.append(f"{name}(c={c_span:.1f},p={p_span:.1f},jaw={max(jaw_pant):.1f})")
+    # Also verify breath_layer works directly as StageScore.bake(post=...) and StageScore.bake(extra=...)
+    ss_breath_post = ss_score.bake(length=1.2, rate=20, post=breath_layer(lion, pant=0.6))
+    ss_breath_extra = ss_score.bake(length=1.2, rate=20, extra=breath_layer(lion, pant=0.6))
+    assert "chest" in ss_breath_post["bones"] and "jaw" in ss_breath_post["bones"]
+    assert "chest" in ss_breath_extra["bones"] and "jaw" in ss_breath_extra["bones"]
+    print(f"  [PASS] breath_layer / apply_breath: {', '.join(breath_summary)}")
+
+    # 7b) face_life_layer (asymmetric ears, crisp 0.14s blinks, bounded micro-gaze drift, deterministic seed)
+    face_summary = []
+    for name in living_species:
+        act = actors[name]
+        face = face_life_layer(act, ear_amp=6.0, blink_every=3.8, look_drift=3.0, seed=7)
+        face2 = face_life_layer(act, ear_amp=6.0, blink_every=3.8, look_drift=3.0, seed=7)
+        bones_f = _discover_face_bones(act)
+        el_name, er_name = bones_f["ears_l"][0], bones_f["ears_r"][0]
+        el_vals, er_vals, head_yaws, lid_drops = [], [], [], []
+        for k in range(200):
+            t = k * 0.04  # 0..8s covers multiple flicks & blinks
+            p1, p2 = {}, {}
+            face(p1, t)
+            face2(p2, t)
+            assert p1 == p2, f"{name}: face_life_layer not deterministic"
+            el_vals.append(p1[el_name]["rotation"])
+            er_vals.append(p1[er_name]["rotation"])
+            hr = p1[act.head_bone]["rotation"]
+            head_yaws.append(hr[1])
+            assert max(abs(c) for c in hr) <= 3.5, f"{name}: head drift blew up ({hr})"
+            assert max(abs(c) for c in el_vals[-1]) <= 12.0, f"{name}: ear_l blew up ({el_vals[-1]})"
+            assert max(abs(c) for c in er_vals[-1]) <= 12.0, f"{name}: ear_r blew up ({er_vals[-1]})"
+            if bones_f["upper_lids"]:
+                lid_drops.append(p1.get(bones_f["upper_lids"][0], {}).get("position", [0.0, 0.0, 0.0])[1])
+        # Asymmetric ears: left and right schedules differ noticeably
+        asym = max(max(abs(a - b) for a, b in zip(l, r)) for l, r in zip(el_vals, er_vals))
+        ear_motion = max(max(abs(c) for c in r) for r in el_vals)
+        drift_span = max(head_yaws) - min(head_yaws)
+        assert ear_motion > 2.5, f"{name}: ears barely moved ({ear_motion})"
+        assert asym > 1.5, f"{name}: ears too symmetric ({asym})"
+        assert 1.5 < drift_span <= 6.2, f"{name}: head drift span out of range ({drift_span})"
+        if bones_f["upper_lids"]:
+            min_lid = min(lid_drops)
+            assert min_lid < -0.35, f"{name}: blink did not drop eyelid ({min_lid})"
+            assert max(lid_drops) == 0.0, f"{name}: eyelid never stayed open"
+            face_summary.append(f"{name}(asym={asym:.1f},drift={drift_span:.1f},lid={min_lid:.2f})")
+        else:
+            face_summary.append(f"{name}(asym={asym:.1f},drift={drift_span:.1f},no_lid)")
+    print(f"  [PASS] face_life_layer: {', '.join(face_summary)}")
+
+    # 7c) impact_recoil (strict 0 before t_hit/t_i, sequential peak timing, decay**i, settle, scalar & 3-vector axis)
+    cheetah = actors["cheetah"]
+    recoil_chain = ["body", "chest", "neck_base", "head", "tail_1", "tail_2"]
+    t_hit = 0.40
+    lag_b = 0.045
+    settle_s = 0.35
+    decay = 0.78
+    strength = 8.0
+    # Strictly zero before t_hit
+    p_pre = {}
+    impact_recoil(p_pre, t_hit - 0.001, t_hit, recoil_chain, strength=strength, lag_per_bone=lag_b, settle_s=settle_s, axis=0, decay=decay)
+    assert p_pre == {}, f"impact_recoil non-zero before t_hit: {p_pre}"
+    # Dense scan to find peak time and peak amplitude for every bone in chain
+    peak_t = []
+    peak_v = []
+    for i, bn in enumerate(recoil_chain):
+        t_i = t_hit + i * lag_b
+        p_before_i = {}
+        impact_recoil(p_before_i, t_i - 1e-4, t_hit, recoil_chain, strength=strength, lag_per_bone=lag_b, settle_s=settle_s, axis=0, decay=decay)
+        assert bn not in p_before_i, f"impact_recoil hit {bn} before t_i={t_i}"
+        best_t, best_v = t_i, 0.0
+        for step in range(400):
+            ts_s = t_hit + step * 0.0025
+            pr = {}
+            impact_recoil(pr, ts_s, t_hit, recoil_chain, strength=strength, lag_per_bone=lag_b, settle_s=settle_s, axis=0, decay=decay)
+            val = pr.get(bn, {}).get("rotation", [0.0, 0.0, 0.0])[0]
+            if val > best_v:
+                best_v, best_t = val, ts_s
+        peak_t.append(best_t)
+        peak_v.append(best_v)
+        exp_peak = strength * (decay ** i)
+        assert abs(best_v - exp_peak) < 0.08, f"impact_recoil {bn} peak {best_v:.3f} != {exp_peak:.3f}"
+        # Settled cleanly after 2 * settle_s
+        p_end = {}
+        impact_recoil(p_end, t_i + 2.0 * settle_s, t_hit, recoil_chain, strength=strength, lag_per_bone=lag_b, settle_s=settle_s, axis=0, decay=decay)
+        assert abs(p_end.get(bn, {}).get("rotation", [0.0, 0.0, 0.0])[0]) < 0.05
+    for i in range(len(recoil_chain) - 1):
+        assert peak_t[i + 1] > peak_t[i] + 0.03, f"impact_recoil peaks not sequential: {peak_t}"
+    # Directional 3-vector axis test (lateral tackle + roll)
+    p_vec = {}
+    impact_recoil(p_vec, peak_t[0], t_hit, ["body", "chest"], strength=10.0, lag_per_bone=lag_b, settle_s=settle_s, axis=(0.0, 3.0, 4.0), decay=decay)
+    r_vec = p_vec["body"]["rotation"]
+    assert abs(r_vec[0]) < 1e-6 and abs(r_vec[1] - 6.0) < 0.15 and abs(r_vec[2] - 8.0) < 0.15
+    print(
+        f"  [PASS] impact_recoil: peaks={[round(x, 3) for x in peak_t]}, "
+        f"amps={[round(x, 2) for x in peak_v]}, 3-vec={[round(x, 2) for x in r_vec]}"
+    )
+
+    # 7d) PartnerCoupler + couple_pull (lioness jerking impala -> lagged pull in jerk direction, capped at max_pull)
+    impala = actors["impala"]
+    pl_a = (0.0, 0.0, 0.0)
+    pl_b = (0.0, -18.0, 180.0)
+    coupler = PartnerCoupler(lion, lion.carry_bone, impala, impala.head_bone, lag_s=0.06, stiffness=0.65, damping=0.72, max_pull=4.5)
+    dt_c = 0.02
+    n_c = 40
+    # Actor A holds calm until t=0.16s, then pulses a strong lateral +X jerk peaking at t=0.26s and returning
+    times_c = [k * dt_c for k in range(n_c)]
+    frames_a = []
+    frames_b_step = []
+    frames_b_seq = []
+    a_xs = []
+    b_xs_step = []
+    b_base_pos = impala.point({}, pl_b, impala.head_bone)
+    a_base_pos = lion.point({}, pl_a, lion.carry_bone)
+    for k, t in enumerate(times_c):
+        jerk = 6.0 * math.sin(math.pi * clamp((t - 0.16) / 0.20)) if 0.16 <= t <= 0.36 else 0.0
+        pa = {lion.trunk_bone: {"position": [jerk, 0.0, 0.0]}}
+        pb1 = {}
+        pb2 = {}
+        frames_a.append(pa)
+        frames_b_seq.append(pb2)
+        pull = coupler.step(pa, pl_a, pb1, pl_b, t)
+        assert vlen(pull) <= 4.5 + 1e-6, f"PartnerCoupler exceeded max_pull: {vlen(pull)}"
+        frames_b_step.append(pb1)
+        a_xs.append(lion.point(pa, pl_a, lion.carry_bone)[0] - a_base_pos[0])
+        b_xs_step.append(impala.point(pb1, pl_b, impala.head_bone)[0] - b_base_pos[0])
+
+    # Also verify max_pull cap cleanly clamps an extreme jerk via couple_pull
+    pb_cap = {}
+    capped = couple_pull(impala, pb_cap, pl_b, impala.head_bone, [20.0, 0.0, 0.0], stiffness=0.65, max_pull=4.5)
+    assert abs(vlen(capped) - 4.5) < 1e-6, f"couple_pull did not cap at max_pull: {vlen(capped)}"
+
+    # Also test batch apply_sequence() using spring()
+    coupler_seq = PartnerCoupler(lion, lion.carry_bone, impala, impala.head_bone, lag_s=0.06, stiffness=0.65, damping=0.72, max_pull=4.5)
+    seq_pulls = coupler_seq.apply_sequence(frames_a, pl_a, frames_b_seq, pl_b, times=times_c)
+    b_xs_seq = [impala.point(frames_b_seq[k], pl_b, impala.head_bone)[0] - b_base_pos[0] for k in range(n_c)]
+
+    t_peak_a = times_c[a_xs.index(max(a_xs))]
+    t_peak_b_step = times_c[b_xs_step.index(max(b_xs_step))]
+    t_peak_b_seq = times_c[b_xs_seq.index(max(b_xs_seq))]
+    assert max(b_xs_step) > 2.0, f"PartnerCoupler step barely pulled B ({max(b_xs_step)})"
+    assert max(b_xs_seq) > 2.0, f"PartnerCoupler apply_sequence barely pulled B ({max(b_xs_seq)})"
+    assert t_peak_b_step > t_peak_a, f"PartnerCoupler step did not lag: A={t_peak_a}, B={t_peak_b_step}"
+    assert t_peak_b_seq > t_peak_a, f"PartnerCoupler seq did not lag: A={t_peak_a}, B={t_peak_b_seq}"
+    assert max(vlen(p) for p in seq_pulls) <= 4.5 + 1e-6
+    # Verify impala's neck/shoulders actually rotated in response
+    k_peak = b_xs_step.index(max(b_xs_step))
+    neck_moved = any(
+        b in frames_b_step[k_peak] and vlen(frames_b_step[k_peak][b].get("rotation", [0, 0, 0])) > 1.0
+        for b in impala.chain(impala.head_bone) if b != impala.root_bone
+    )
+    assert neck_moved, "PartnerCoupler did not bend Actor B's shoulders/neck"
+    print(
+        f"  [PASS] PartnerCoupler (lioness->impala): A_peak={t_peak_a:.2f}s, "
+        f"B_step_peak={t_peak_b_step:.2f}s (+{max(b_xs_step):.2f}px), "
+        f"B_seq_peak={t_peak_b_seq:.2f}s (+{max(b_xs_seq):.2f}px)"
+    )
+
+    # 7e) shift_balance (volumetric CoM + support_margin strictly improves when 1 or 2 feet are lifted)
+    bal_summary = []
+    for name in living_species:
+        act = actors[name]
+        pl = (12.0, -8.0, 28.0)
+        gains = []
+        for planted in (("fl", "bl", "br"), ("fr", "br")):
+            p_bal = {}
+            before_feet = {k: act.point(p_bal, pl, act.seg[k][-1]) for k in planted}
+            dx, dz, m0, m1 = shift_balance(act, p_bal, pl, planted, amount=0.65, max_shift=3.5)
+            shift_mag = math.hypot(dx, dz)
+            assert shift_mag <= 3.5 + 1e-6, f"{name} {planted}: shift {shift_mag} > max_shift"
+            assert m1 > m0 + 0.15, f"{name} {planted}: support_margin did not improve ({m0:.3f} -> {m1:.3f})"
+            # Verify planted feet stayed grounded (within 0.15px of target, accounting for straight-leg reach ceiling)
+            for k in planted:
+                info = act.legs[k]
+                hip_to_foot = vlen(vsub(before_feet[k], act.point(p_bal, pl, info["names"][0])))
+                over = max(0.0, hip_to_foot - sum(info["lengths"]) * act.size)
+                drift = vlen(vsub(act.point(p_bal, pl, act.seg[k][-1]), before_feet[k]))
+                assert drift <= over + 0.15, f"{name} {k}: planted foot drifted {drift:.3f}px (over={over:.3f}px)"
+            gains.append(f"{m0:.2f}->{m1:.2f}")
+        bal_summary.append(f"{name}({', '.join(gains)})")
+    print(f"  [PASS] shift_balance: {', '.join(bal_summary)}")
     print("ALL STAGE_KIT SELF-TESTS PASSED!")
 
 
