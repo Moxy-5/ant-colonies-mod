@@ -9,6 +9,7 @@ import org.jetbrains.annotations.Nullable;
 
 import com.antcolonies.entity.AbstractAntEntity;
 
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import software.bernie.geckolib.animation.Animation;
 import software.bernie.geckolib.animation.AnimationController;
 import software.bernie.geckolib.animation.AnimationProcessor;
@@ -88,6 +89,12 @@ public class AntAnimationController<T extends AbstractAntEntity> extends Animati
     /** The turning clip's reach (read once; NaN: no turning clip), and whether it was read yet. */
     private double turnReach = Double.NaN;
     private boolean turnReachRead;
+    /** The bones it owns ({@link #ownBones}): of which model, out of how many, and when the plans that say so were read. */
+    private Map<String, GeoBone> ownBones = Map.of();
+    @Nullable
+    private GeoBone ownBonesOf;
+    private int ownBonesOutOf;
+    private int ownBonesReads;
 
     public AntAnimationController(T insect, String name, int transitionTicks, AnimationStateHandler<T> handler, Predicate<String> owns) {
         super(insect, name, transitionTicks, handler);
@@ -347,8 +354,29 @@ public class AntAnimationController<T extends AbstractAntEntity> extends Animati
     @Override
     public void process(GeoModel<T> model, AnimationState<T> state, Map<String, GeoBone> bones, Map<String, BoneSnapshot> snapshots,
             double seekTime, boolean crashWhenCantFindBone) {
-        super.process(model, state, bones, snapshots, seekTime, crashWhenCantFindBone);
-        // Let go of the bones this player does not own (GeckoLib makes a fresh set for every bone each frame).
-        boneAnimationQueues.keySet().removeIf(owns.negate());
+        // It is shown only the bones it owns: GeckoLib makes a set of queues for every bone it is shown, each frame, works
+        // out the clip for those and passes over a clip's other bones (unless told to crash on a bone it does not find).
+        super.process(model, state, ownBones(bones), snapshots, seekTime, false);
+    }
+
+    /** The bones this player owns of the model drawn, picked out again when it is drawn with another. */
+    private Map<String, GeoBone> ownBones(Map<String, GeoBone> bones) {
+        if (owns == ALL_BONES || bones.isEmpty()) {
+            return bones;
+        }
+        // (each model has bones of its own, so any one of them tells which model it is)
+        GeoBone one = bones.values().iterator().next();
+        if (one != ownBonesOf || ownBonesOutOf != bones.size() || ownBonesReads != BodyPlans.reads()) {
+            ownBones = new Object2ObjectOpenHashMap<>();
+            bones.forEach((name, bone) -> {
+                if (owns.test(name)) {
+                    ownBones.put(name, bone);
+                }
+            });
+            ownBonesOf = one;
+            ownBonesOutOf = bones.size();
+            ownBonesReads = BodyPlans.reads();
+        }
+        return ownBones;
     }
 }

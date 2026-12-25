@@ -39,6 +39,7 @@
     "WorldGenRegionMixin"
   ],
   "client": [
+    "BlocksChangedMixin",
     "MultiPartMixin"
   ],
   "injectors": {

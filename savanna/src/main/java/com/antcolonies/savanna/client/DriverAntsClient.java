@@ -4,12 +4,14 @@ import com.antcolonies.client.AntRenderer;
 import com.antcolonies.client.CarriedLoadLayer;
 import com.antcolonies.client.InsectModel;
 import com.antcolonies.client.LoadLooks;
+import com.antcolonies.client.OutOfSight;
 import com.antcolonies.entity.load.FrameworkLoads;
 import com.antcolonies.entity.load.LoadKind;
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.driver.nest.SoilPileRenderer;
 import com.antcolonies.savanna.entity.DriverAnt;
 import com.antcolonies.savanna.client.curtain.CurtainRenderer;
+import com.antcolonies.savanna.client.curtain.ShaderPacks;
 import com.antcolonies.savanna.driver.hunt.BugLoads;
 import com.antcolonies.savanna.entity.DriverAntEntity;
 import com.antcolonies.savanna.registry.SavannaEntities;
@@ -78,10 +80,15 @@ public final class DriverAntsClient {
                 };
             }
 
-            /** One who hangs in a living curtain, or the queen under it, is drawn with its other ants ({@code client/curtain}). */
+            /**
+             * One who hangs in a living curtain, or the queen under it, is drawn with its other ants ({@code client/curtain});
+             * one behind solid ground, as all of them are in their nest by day, is not drawn (but for a shader pack: her
+             * shadow may fall in sight).
+             */
             @Override
             public boolean shouldRender(T ant, Frustum frustum, double x, double y, double z) {
-                return !(ant instanceof DriverAntEntity worker && worker.curtain() != 0) && !CurtainRenderer.drawsHer(ant) && super.shouldRender(ant, frustum, x, y, z);
+                return !(ant instanceof DriverAntEntity worker && worker.curtain() != 0) && !CurtainRenderer.drawsHer(ant) && super.shouldRender(ant, frustum, x, y, z)
+                        && (ShaderPacks.on() || !OutOfSight.hides(ant, x, y, z));
             }
         };
         if (far > 0.0F) {
