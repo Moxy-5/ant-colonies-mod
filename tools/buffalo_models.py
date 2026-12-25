@@ -1326,7 +1326,7 @@ WORKSHOP_CLIPS = clips
 WORKSHOP_CLIP_INFO = {
     "notes": {
         "idle": "Heavy savanna breathing with natural blinks, classic buffalo rapid ear flutters, and fly-swatting tail.",
-        "walk": "Heavy 4-beat lateral savanna walk (0.61 b/s, 100% ground-locked hooves) with casual blinks & ear flutter.",
+        "walk": "Heavy plodding walk from real bulls (1 b/s, 1.4 s a stride, ground-locked hooves) with casual blinks & ear flutter.",
         "trot": "Purposeful diagonal-pair herd trot (1.39 b/s).",
         "charge": "Real-speed locomotive bull charge (4.96 b/s at 1.0x): head lowered, helmet boss forward, angry brows.",
         "flee": "Panicked herd flight gallop (4.96 b/s): head strained high, wide alarmed eyes, pinned ears, streaming alarm tail.",

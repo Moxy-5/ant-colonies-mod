@@ -103,7 +103,8 @@ class BodyPlansTest {
             assertEquals(3, g.order().size(), row[0] + ": walk, trot, gallop picked by speed; the stalk only by name");
         }
         Gaits buffalo = BodyPlans.gaitsOf("buffalo");
-        assertEquals(0.6076 * tick, buffalo.of("walk").madeFor(), 0.001 * tick);
+        // remade from real bulls (2026-12-24): made for the block a second a herd travels at, was 0.608 and played 1.65 times over
+        assertEquals(1.0 * tick, buffalo.of("walk").madeFor(), 0.001 * tick);
         assertEquals(1.389 * tick, buffalo.of("trot").madeFor(), 0.001 * tick);
         // the charge remade for real speed by Neon (2026-11-28, buffalo batch 2, asked for on docs/HANDOFF.md: about 5
         // blocks a second, it played at about 2x before): made for 4.96, was 2.447; its top play rate 2.0, was 2.5

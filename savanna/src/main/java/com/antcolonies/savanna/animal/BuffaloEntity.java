@@ -206,7 +206,7 @@ public class BuffaloEntity extends PathfinderMob implements GeoEntity, HasLife, 
     /**
      * Its paces (the move control's share of its speed). Minecraft's walking push goes with the square of the speed:
      * measured 2026-11-25, 1.73 x pace squared blocks a second (2.3 ran 9.23, 1.0 ran 1.73). So: stepping between plants
-     * at the walk clip's own 0.6 blocks a second, travelling about 1.0, trotting to catch up about 1.6, charging about 5
+     * about 0.6 blocks a second, travelling about 1.0 (the walk clip's own pace), trotting to catch up about 1.6, charging about 5
      * (faster than a walking player, 4.3, slower than a sprint, 5.6). Measured in game tests, never trusted as worked out (BUGS 246):
      * {@code BuffaloTests.aChargeRunsAtAboutFiveBlocksASecondAndItsHitLands} (CHARGE, 4.5 to 5.5 blocks a second) and
      * {@code BuffaloTests.aBuffaloTravelsAtAboutOneBlockASecond} (TRAVEL); each logs the pace it measured.

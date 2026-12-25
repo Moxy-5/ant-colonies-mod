@@ -298,6 +298,33 @@ def _bake_clip(rig, length, steps, frame_fn, loop=True, tail_lag=0.08, warm=0, n
     return out
 
 
+TOE = 3.15   # how far the hoof's tip is in front of its ankle joint (px)
+
+
+def walk_foot(ph, duty, stride_len, lift_h, roll, fold, early=1.0):
+    """One hoof of the real buffalo's walk at phase ph (0: it comes down): (dz, dy, toe, heel_z).
+
+    Read off two bulls filmed side on at real speed (Commons, "Cape Buffaloes (Syncerus caffer) bulls", 4.2 to 7.4 s and
+    16.9 to 19.7 s, 25 pictures a second; 2026-12-24). It stands flat and goes back evenly; at the end the heel comes up
+    and the hoof rolls over its tip; then it folds under at the ankle and is carried low, highest just after it leaves,
+    and is laid down stretched out in front. `roll` and `fold` are the degrees of the last two. dz is the step itself
+    (what a turn bends round); heel_z is what the rolling hoof moves its own ankle by, forward."""
+    ph %= 1.0
+    if ph < duty:
+        k = ph / duty
+        toe = roll * ease(_clamp((k - 0.84) / 0.16, 0.0, 1.0))
+        dz, up, held = stride_len * (k - 0.5), 0.0, 1.0
+    else:
+        v = (ph - duty) / (1.0 - duty)
+        dz = stride_len * 0.5 * math.cos(math.pi * v ** early)
+        up = lift_h * math.sin(math.pi * v ** 0.72)
+        toe = roll * (1.0 - ease(v)) + (fold - 0.5 * roll) * math.sin(math.pi * _clamp(v / 0.86, 0.0, 1.0) ** 0.8)
+        held = 1.0 - ease(v)
+    a = math.radians(min(toe, roll))   # rolling over its tip: the ankle goes up and forward, the tip stays where it is
+    rise, ahead = 3.4 * (math.cos(a) - 1.0) + TOE * math.sin(a), 3.4 * math.sin(a) + TOE * (1.0 - math.cos(a))
+    return dz, up + held * rise, toe, -held * ahead
+
+
 def build_clips(raw_bones):
     """Builds the full Batch 2 African Buffalo animation suite + exact walk speeds & BlockMoves metadata."""
     rig = BuffaloRig(raw_bones)
@@ -378,7 +405,8 @@ def build_clips(raw_bones):
     def _make_gait_or_turn(gait_name, L, N, phases, duty, stride_len, lift_h, bounce, spine_flex,
                            hip_drop, hip_rx_off=0.0, chest_rx_off=0.0, neck_rx_base=2.2, head_rx_base=-1.4,
                            tail_pitch_base=8.0, tail_sway_amp=14.0, toe_amp=10.0, ear_base=None,
-                           blink_t=None, flutter_t=None, turn=None, clip_name=None):
+                           blink_t=None, flutter_t=None, turn=None, clip_name=None,
+                           centre=None, roll=0.0, fold=0.0, body_sway=1.0, nod=0.0):
         speed = stride_len / (duty * L)
         cname = clip_name or gait_name
         steps = None
@@ -395,7 +423,8 @@ def build_clips(raw_bones):
                 "tail": BUFFALO_TURN_BOW["tail_1"],
             }
             path = TurnPath(turn["angle"], reach["head"], reach["head"] + speed * turn["over"] * L)
-            homes = {tag: (rig.legs[tag]["p3"][0], rig.legs[tag]["p3"][2]) for tag in ("fl", "fr", "bl", "br")}
+            homes = {tag: (rig.legs[tag]["p3"][0], rig.legs[tag]["p3"][2] + (centre or {}).get(tag[0], 0.0))
+                     for tag in ("fl", "fr", "bl", "br")}
             hp_x, hp_z = rig.piv["hips"][0], rig.piv["hips"][2]
             cp_x, cp_z = rig.piv["chest"][0], rig.piv["chest"][2]
 
@@ -437,6 +466,17 @@ def build_clips(raw_bones):
             ph = 2.0 * math.pi * u
             g = quadruped_gait(u, phases, duty, stride_len, lift_h=lift_h, bounce=bounce,
                                spine_flex=spine_flex, cycle_s=L)
+            if gait_name == "walk":
+                for tag in ("fl", "fr", "bl", "br"):
+                    dz, dy, toe, heel_z = walk_foot(
+                        u + phases[tag], duty, stride_len, lift_h, roll, fold if tag[0] == "f" else 0.75 * fold,
+                        early=0.86 if tag[0] == "f" else 1.0)   # (a foreleg's knee comes forward first, still folded)
+                    g["feet"][tag].update(dz=dz, dy=dy, toe=toe, heel_z=heel_z)
+                # when a foot comes down (u) is 1 less its phase: the body follows the feet, not the clock
+                lh, lf = 2.0 * math.pi * (1.0 - phases["bl"]), 2.0 * math.pi * (1.0 - phases["fl"])
+                half_swing = math.pi * (1.0 - duty)
+                # it sinks a little as each foot takes the weight, twice a stride
+                g["body_y"] = -bounce * math.cos(2.0 * (ph - lf - 0.5))
             hip_dy = hip_drop + g["body_y"]
             hip_rz = (1.4 if gait_name == "walk" else 1.6) * math.sin(ph)
             hip_ry = (1.6 if gait_name == "walk" else 1.4) * math.cos(ph)
@@ -453,6 +493,18 @@ def build_clips(raw_bones):
                 "head":  {"rotation": [head_rx_base + (1.0 if gait_name == "walk" else 1.8) * math.cos(2.0 * ph), hd_ry,
                                        -hip_rz * (0.20 if gait_name == "walk" else 0.0)]},
             }
+            if gait_name == "walk":
+                # each side of the body goes forward with its own foot and sinks while that foot is in the air (the hip
+                # with the hind foot, the shoulder with the fore); the head stays pointing ahead, nodding as each fore
+                # foot takes the weight
+                hip_ry, hip_rz = 2.6 * body_sway * math.cos(ph - lh), 2.3 * body_sway * math.cos(ph - lh + half_swing)
+                ch_ry, ch_rz = 3.0 * body_sway * math.cos(ph - lf), 1.9 * body_sway * math.cos(ph - lf + half_swing)
+                dip = nod * math.cos(2.0 * (ph - lf) - 0.9)
+                p["hips"]["rotation"] = [hip_rx_off, hip_ry, hip_rz]
+                p["chest"]["rotation"] = [chest_rx_off, ch_ry - hip_ry, ch_rz - hip_rz]
+                p["neck"]["rotation"] = [neck_rx_base + dip, -0.65 * ch_ry, -0.7 * ch_rz]
+                p["head"]["rotation"] = [head_rx_base - 0.55 * nod * math.cos(2.0 * (ph - lf) - 1.5), -0.35 * ch_ry,
+                                         -0.3 * ch_rz]
             if ear_base is not None:
                 rig.set_face(p, ear_l=(ear_base[0] + 4.5 * math.sin(2.0 * ph), ear_base[1], ear_base[2]))
             else:
@@ -466,6 +518,10 @@ def build_clips(raw_bones):
             for tag in ("fl", "fr", "bl", "br"):
                 sp = rig.legs[tag]
                 ft = g["feet"][tag]
+                if gait_name == "walk":
+                    z = sp["p3"][2] + centre[tag[0]] + ft["dz"] + ft["heel_z"]
+                    targs[tag] = {"pos": [sp["p3"][0], sp["rest_y"] + ft["dy"], z], "toe": ft["toe"]}
+                    continue
                 targs[tag] = {
                     "pos": [sp["p3"][0], sp["rest_y"] + ft["dy"], sp["p3"][2] + ft["dz"]],
                     "toe": toe_amp * ft["lift"],
@@ -481,16 +537,19 @@ def build_clips(raw_bones):
                     (fx, fz), _, hoof_yaw = steps.foot(tag, t, g["feet"][tag]["dz"])
                     side = rig.legs[tag]["side"]
                     fore = tag in ("fl", "fr")
-                    targs[tag]["pos"][0], targs[tag]["pos"][2] = fx, fz
+                    targs[tag]["pos"][0], targs[tag]["pos"][2] = fx, fz + g["feet"][tag].get("heel_z", 0.0)
                     targs[tag]["yaw"] = -hoof_yaw
-                    px_, py_, pz_ = ([0.34 * side, 0.0, -1.0] if fore else rig.legs[tag]["pole"])
+                    # (a walk's elbows come back in by the turn's end, as its loop holds them)
+                    splay = 0.42 * turn_k if gait_name == "walk" else 0.34
+                    px_, py_, pz_ = ([splay * side, 0.0, -1.0] if fore else rig.legs[tag]["pole"])
                     a = math.radians(b["chest_w"] if fore else b["hips_w"])
                     targs[tag]["pole"] = [px_ * math.cos(a) - pz_ * math.sin(a), py_, px_ * math.sin(a) + pz_ * math.cos(a)]
                 for bone in ("hips", "chest", "neck", "head"):
                     p[bone]["rotation"][1] -= b[bone]
                 tail_y = -b["tail"] * 0.70
 
-            rig.solve_legs(p, targs)
+            # a walking leg stretched out takes its shoulder blade or hip with it, as a real one glides under the skin
+            rig.solve_legs(p, targs, slide=gait_name == "walk")
             sway = tail_sway_amp * math.sin(ph - 0.45) + (5.0 * math.sin(2.0 * ph) if gait_name == "walk" else 0.0)
             tp = tail_pitch_base + (2.5 if gait_name == "walk" else 5.0) * math.sin(2.0 * ph)
             return p, tp, sway, tail_y
@@ -505,12 +564,16 @@ def build_clips(raw_bones):
         made["timeline"] = {"0.0": arc_note(length, path, speed)}
         return made
 
+    # One stride 1.4 s and 22.4 px: right at the 1 block a second a herd travels at. A real one takes 1.27 to 1.56 s
+    # (tools/real_strides.py buffalo), the two bulls filmed 1.6 s. The old walk took 0.73 s there: tiny quick steps.
+    # A foot comes down at 1 less its phase: left hind 0, left fore 0.23, right hind 0.50, right fore 0.73.
     walk_cfg = dict(
-        gait_name="walk", L=1.20, N=36,
-        phases={"bl": 0.00, "fl": 0.25, "br": 0.50, "fr": 0.75},
-        duty=0.72, stride_len=8.4, lift_h=2.2, bounce=0.22, spine_flex=1.6,
-        hip_drop=-0.58, hip_rx_off=0.0, chest_rx_off=0.0, neck_rx_base=2.2, head_rx_base=-1.4,
-        tail_pitch_base=8.0, tail_sway_amp=14.0, toe_amp=10.0, blink_t=0.52, flutter_t=0.72,
+        gait_name="walk", L=1.40, N=42,
+        phases={"bl": 0.00, "fl": 0.77, "br": 0.50, "fr": 0.27},
+        duty=0.74, stride_len=22.4 * 0.74, lift_h=2.0, bounce=0.24, spine_flex=0.0,
+        hip_drop=-1.05, hip_rx_off=0.0, chest_rx_off=0.0, neck_rx_base=15.0, head_rx_base=-5.0,
+        tail_pitch_base=8.0, tail_sway_amp=14.0, blink_t=0.60, flutter_t=0.84,
+        centre={"f": -1.5, "b": 0.2}, roll=20.0, fold=46.0, body_sway=1.15, nod=2.6,
     )
     trot_cfg = dict(
         gait_name="trot", L=0.72, N=24,
@@ -527,7 +590,7 @@ def build_clips(raw_bones):
     for side, angle in (("left", 90.0), ("right", -90.0)):
         for tag, entry, strides in (("0", 0.0, 3.0), ("25", 0.25, 3.75), ("50", 0.5, 3.5), ("75", 0.75, 3.25)):
             clips[f"walk_turn_{side}_{tag}"] = _make_gait_or_turn(
-                **walk_cfg, turn={"angle": angle, "entry": entry, "over": 2.4, "strides": strides},
+                **walk_cfg, turn={"angle": angle, "entry": entry, "over": 1.5, "strides": strides - 1.0},
                 clip_name=f"walk_turn_{side}_{tag}",
             )
         for tag, entry, strides in (("0", 0.0, 3.0), ("25", 0.25, 3.75), ("50", 0.5, 3.5), ("75", 0.75, 3.25)):
@@ -636,11 +699,13 @@ def build_clips(raw_bones):
             return p, tail_p + 6.0 * math.sin(2.0 * ph), 18.0 * math.sin(ph - 0.35)
         return _bake_clip(rig, L, N, frame, loop=True, tail_lag=0.055, name=cname)
 
-    clips["calf_walk"] = make_calf_gait(
-        "calf_walk", L=0.72, N=24,
-        phases={"bl": 0.00, "fl": 0.25, "br": 0.50, "fr": 0.75},
-        duty=0.66, stride_len=9.2, lift_h=2.8, bounce=0.38, suspend_h=0.0, spine_flex=2.4,
-        hip_drop=-0.65, z_hind_off=0.0, neck_rx=-2.0, head_rx=1.0, tail_p=18.0, ear_bounce=7.0,
+    # The calf's: the same order and hooves as its mother's, quicker for its size (1.1 s a stride at 0.6 blocks a
+    # second; faster than that it trots to keep up), head up, tail up, more bounce.
+    clips["calf_walk"] = _make_gait_or_turn(
+        gait_name="walk", clip_name="calf_walk", L=1.10, N=36,
+        phases=walk_cfg["phases"], duty=0.66, stride_len=22.4 * 0.66, lift_h=2.8, bounce=0.42, spine_flex=0.0,
+        hip_drop=-0.95, neck_rx_base=-2.0, head_rx_base=1.0, tail_pitch_base=18.0, tail_sway_amp=18.0,
+        ear_base=(2.0, 4.0, -4.0), centre=walk_cfg["centre"], roll=20.0, fold=50.0, body_sway=1.25, nod=3.4,
     )
     clips["calf_trot"] = make_calf_gait(
         "calf_trot", L=0.48, N=20,
