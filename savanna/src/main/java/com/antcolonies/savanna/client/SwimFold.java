@@ -10,6 +10,10 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
+import org.joml.Matrix4f;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
 /**
  * A swim clip's legs folded back along the body, read from the clip itself (code review R12-70, 2026-11-26): the first
  * pose of each leg bone, both sides as the clip file has them. {@link MonitorModel} holds a pair of legs at it while
@@ -63,6 +67,19 @@ final class SwimFold {
         } catch (Exception e) {
             throw new IllegalStateException("cannot read the fold from " + clip + " in " + file, e);
         }
+    }
+
+    /**
+     * The turn {@code amount} (0 to 1) of the way from one turn of a bone to another, along the shortest way between them
+     * (radians; x, y, z in each vector). GeckoLib turns a bone about Z, then Y, then X, as JOML's ZYX order does.
+     * <p>
+     * The angles are read back from a matrix, never from the quaternion: in JOML 1.10.5, the one Minecraft 1.21.1 ships,
+     * {@code Quaternionf.getEulerAnglesZYX} gives other angles than the quaternion was made of.
+     */
+    static Vector3f partWay(Vector3f from, Vector3f to, double amount) {
+        Quaternionf turn = new Quaternionf().rotationZYX(from.z, from.y, from.x)
+                .slerp(new Quaternionf().rotationZYX(to.z, to.y, to.x), (float) Math.clamp(amount, 0.0, 1.0));
+        return new Matrix4f().rotation(turn).getEulerAnglesZYX(new Vector3f());
     }
 
     /** A bone's first turn: the one turn of a bone held still, or its earliest key's (a key's "post" or "vector" if it has them). */
