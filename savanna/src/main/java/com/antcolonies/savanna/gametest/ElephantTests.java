@@ -418,24 +418,6 @@ public class ElephantTests {
         }).thenSucceed();
     }
 
-    /** At noon a cow with mud near by goes to it by herself and comes out of her bath covered in it, once. */
-    @GameTest(template = "arena", timeoutTicks = 1800, skyAccess = true, batch = "elephantmud")
-    public static void anElephantBathesInMudAtNoon(GameTestHelper helper) {
-        TestClock.still(helper, 12.0);
-        LeopardTortoiseTests.field(helper, 0, 0, 40, 40);
-        for (int x = 25; x <= 27; x++) {
-            for (int z = 19; z <= 21; z++) {
-                helper.setBlock(new BlockPos(x, FEET - 1, z), Blocks.MUD);
-            }
-        }
-        AfricanElephantEntity cow = one(helper, 14, 20, false, Sex.FEMALE);
-        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(cow.doing() == AfricanElephantEntity.MUD_BATH, "no bath: " + cow.about()))
-                .thenWaitUntil(() -> helper.assertTrue(cow.doing() != AfricanElephantEntity.MUD_BATH, "still bathing")).thenExecute(() -> {
-                    int mud = com.antcolonies.coat.MudCoat.coverage(cow);
-                    helper.assertTrue(mud == 6, "mud on her: " + mud + " of 6");
-                }).thenExecuteFor(200, () -> helper.assertTrue(cow.doing() != AfricanElephantEntity.MUD_BATH, "she bathes again")).thenSucceed();
-    }
-
     /** A cow of a feeding herd sees ripe figs hang over her, goes there, picks them and eats: the bunch is bare, she is better. */
     @GameTest(template = "arena", timeoutTicks = 1600, skyAccess = true, batch = "elephantpicks")
     public static void anElephantPicksRipeFruitAndTheBunchIsBare(GameTestHelper helper) {

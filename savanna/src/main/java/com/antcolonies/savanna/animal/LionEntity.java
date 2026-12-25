@@ -292,7 +292,8 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
         setId(ENTITY_COUNTER.getAndAdd(chain.size() + 1) + 1);   // its hit beads take the ids right after its own
         life = new AnimalLife(this, DATA_LIFE);
         hunt.hunger.set(level.getGameTime(), Hunger.Mood.FULL);  // (a start of its own comes with its spawn or its save)
-        moveControl = new HeavyTurn(this, MAX_TURN);
+        moveControl = new HeavyTurn(this, MAX_TURN, new RunUp(this, 1.2, () -> hunting() ? 9.5 : 5.2, 7.0,
+                () -> doing() == CALM && !duet.on()));   // (a real lion's, measured; on a hunt its burst off the mark)
         getNavigation().setCanFloat(true);
     }
 
@@ -1603,8 +1604,8 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
             return state.setAndContinue(clips().anim(clipOf(d)));   // (looped or held as its clip file says)
         }
         if (walking()) {
-            // its gait by how fast it goes, each clip's pace following its stride (its body plan's gaits), changed on the
-            // matching footfall when the old gait can carry the speed (GaitShift); turning in place: a slow walk at half
+            // its gait by how fast it goes, each clip's pace following its stride (its body plan's gaits), changed with
+            // its legs still going (GaitShift); turning in place: a slow walk at half
             // its pace, its feet never skating (its stride still holds the last run's speed: a turn is judged by its own)
             boolean turning = tickCount - movedTick > WALK_HOLD;
             // (a cub plays a gait's young clip where its plan names one: Gait.at)

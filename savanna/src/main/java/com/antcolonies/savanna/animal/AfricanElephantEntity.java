@@ -304,7 +304,8 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
     public AfricanElephantEntity(EntityType<? extends AfricanElephantEntity> type, Level level) {
         super(type, level);
         life = new AnimalLife(this, DATA_LIFE);
-        moveControl = new HeavyTurn(this, MAX_TURN);
+        moveControl = new HeavyTurn(this, MAX_TURN, new RunUp(this, 1.4, () -> 2.5, 4.0,
+                () -> doing() == CALM));   // (picks: tonnes of it, it gathers speed over some 1.5 s)
         refreshDimensions();
     }
 

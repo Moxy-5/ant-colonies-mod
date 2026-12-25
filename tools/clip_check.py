@@ -51,20 +51,13 @@ the game draws it, then in the game frame by frame.
                head on the hide is its bite): <holder>/video/vid_pair_<hold>_<prey><size>_<clip>.mp4; with --scene
                everyone round the prey, one form a spot (the forms in turn) and round a carcass the full lions lying
                by it: <prey>/video/vid_scene_<pose>[_size<s>].mp4. The cameras round the holder (a scene: the prey)
-               take in everyone. Not yet with --hold or --gait-changes.
+               take in everyone. Not yet with --hold.
   --video --ref <video> --cycle <start>,<end>  (phase 3 part B step 3, idea 62, 2026-11-28; tools/clip_video.py's
                Footage) one looping clip's video with a real animal's footage beside the cameras: the video the user
                gives, one stride marked in it by its start and end in seconds, stretched to the clip's loop so at
                every moment both are at the same point of the stride (in the slowed pass too); the bar's footage line
                says how much it was stretched. Checked every time: frames read back out of the mp4 show the footage
                frame of their stride point. references/anim_lab/<animal>/video/vid_<model>_<clip>_ref.mp4
-  --gait-changes [--write]  (the Motion Studio, phase 2, step 3, 2026-11-25) for each change between two of the plan's
-               gaits (its "gaits.order"), the moment of the old clip whose pose is nearest the new clip's first frame (the
-               farthest any box corner is from its place in the other, model px), against the worst moment; --write
-               puts the moments into the plan ("gaits.<old>.change.<new>", seconds of the old clip), where the game
-               reads them: it changes gait only as the old clip passes that moment, as a real animal changes gait at
-               a set point of its stride (GeckoLib always blends into a clip's first frame). Never written by hand.
-               With --switches, a gait change is then judged at its moment.
   --hold <prey>:<clip>  (2026-11-22) the clips with a catch in the animal's jaws, as the game draws it (the animal's
                plan's "carry", the prey's "held", the same numbers the game reads in savanna animal/HeldCatch): the
                prey posed by its own clip, gripped at the carry bone, the jaw opened round it. --caught a,b,...: the
@@ -1208,16 +1201,14 @@ SPIN_WASTE = 45.0            # degrees a bone may turn past the real turn throug
 
 def check_switch(animal, a, b, ticks, lift=0.0):
     """One clip change: how far apart the two clips' poses are, and how hard the blend jumps against the clips' own
-    moves (a loop left at the worst of four moments; a gait change at its moment from the plan, the one the game
-    changes at). lift: clip a played that high over clip b's start (Blend). Returns (lines, flagged, the moment of clip
+    moves (a loop left at the worst of four moments). A gait into a gait is not one of these: the game steps into it with
+    its legs still going (the framework's StrideFade; the savanna's StridesTest plays them all). lift: clip a played that high over clip b's start (Blend). Returns (lines, flagged, the moment of clip
     a judged: the one a picture of it must show)."""
     model = animal.model
     lines = []
     phases = [None]
     ca_loop = animal.data[a].get('loop') in (True, 'loop', 'true')
-    moment = gait_change_at(animal, a, b)
-    if moment is None:
-        moment = turn_change_at(animal, a, b, ticks)
+    moment = turn_change_at(animal, a, b, ticks)
     if moment is not None:
         phases = [moment]
     elif ca_loop:
@@ -1264,7 +1255,7 @@ def check_switch(animal, a, b, ticks, lift=0.0):
     # written two ways (an angle, and the same plus a turn) spins a whole turn through the blend, however long it is
     spins = [f'{bn} {d:.0f} further' for bn, d in sorted(far.items(), key=lambda kv: -kv[1])]
     flag = jump > max(2.0 * own, 3.0) or turn > 90 or bool(spins)
-    when = (f' (at its gait change moment, {ph:.2f} s)' if moment is not None
+    when = (f' (at the turn clip\'s moment, {ph:.2f} s)' if moment is not None
             else f' (left at {ph:.2f} s of the loop)' if ph is not None else '')
     big = [f'{bn} {d:.0f}' for d, bn in gap if d > 0.5][:6]
     lines.append(f'  {a} -> {b}{when}: angles apart ' + (', '.join(big) if big else 'the same')
@@ -1275,12 +1266,7 @@ def check_switch(animal, a, b, ticks, lift=0.0):
     return lines, flag, ph
 
 
-# --- gait changes on the matching footfall (the Motion Studio, phase 2, step 3) ----------------------------------------
-def gait_change_at(animal, a, b):
-    """The plan's moment (seconds of clip a) the game changes from gait a to gait b at, or None."""
-    return animal.plan_data.get('gaits', {}).get(a, {}).get('change', {}).get(b)
-
-
+# --- gaits and their turns ----------------------------------------------------------------------------------------
 def gait_pairs(animal):
     order = animal.plan_data.get('gaits', {}).get('order', [])
     return [(a, b) for a in order for b in order if a != b]
@@ -1312,50 +1298,6 @@ def turn_change_at(animal, a, b, ticks):
         return None
     L = float(animal.data[a].get('animation_length', 1.0))
     return (phase * L - ticks / 20.0) % L
-
-
-def pose_gap(animal, pa, pb):
-    """How far apart two poses are: the farthest any box corner is from its place in the other (model px)."""
-    a = {bn: cs for bn, cs, _ in animal.model.posed(pa)}
-    b = {bn: cs for bn, cs, _ in animal.model.posed(pb)}
-    return max((max(math.dist(p, q) for p, q in zip(cs, b[bn])) for bn, cs in a.items() if bn in b), default=0.0)
-
-
-def gait_moment(animal, a, b, step=0.01):
-    """The moment of loop a (seconds, to the hundredth) whose pose is nearest clip b's first frame; the gap there and
-    the worst moment's gap (model px)."""
-    plan = animal.model.plan
-    ca = lab.Clip(a, plan.clip_to_roles(animal.data[a]) if plan else animal.data[a])
-    cb = lab.Clip(b, plan.clip_to_roles(animal.data[b]) if plan else animal.data[b])
-    ca.path = cb.path = None
-    goal = cb.pose(0.0)
-    n = max(1, round(ca.length / step))
-    gaps = [(pose_gap(animal, ca.pose(round(ca.length * i / n, 2)), goal), round(ca.length * i / n, 2)) for i in range(n)]
-    best, worst = min(gaps), max(gaps)
-    return best[1], best[0], worst[0]
-
-
-def gait_changes(animal, write):
-    """Finds each gait change's moment; with write, puts them into the plan (the game reads them there)."""
-    todo = gait_pairs(animal)
-    if not todo:
-        print('  the plan has no gaits ("gaits.order")')
-        return 0
-    print(f'== gait changes ({len(todo)}): the moment of the old clip nearest the new clip\'s first frame')
-    found = {}
-    for a, b in todo:
-        at, gap, worst = gait_moment(animal, a, b)
-        old = gait_change_at(animal, a, b)
-        found[(a, b)] = at
-        print(f'  {a} -> {b}: at {at:.2f} s of {a}, poses {gap:.1f} px apart (the worst moment {worst:.1f})'
-              + (f'; the plan has {old:.2f}' if old is not None and abs(old - at) > 1e-9 else ''))
-    if write:
-        def put(data):
-            for (a, b), at in found.items():
-                data['gaits'][a].setdefault('change', {})[b] = at
-        animal.plan_data = body_plan.rewrite_plan(animal.name, put)
-        print(f'  wrote them into {os.path.relpath(body_plan.plan_path(animal.name), PROJECT)}')
-    return 0
 
 
 def pairs(animal, names):
@@ -2626,7 +2568,7 @@ def main(argv):
         return 1
     animal_name, args = argv[0], argv[1:]
     times, views, model, out_dir, names, switches = None, ('side', 'three', 'front'), None, None, [], False
-    changes, write, fresh = False, False, False
+    fresh = False
     hold, angles = None, [90.0, 25.0, 155.0]
     pair_with, spots_wanted, size, scene, duet_mode = None, [], 1.0, None, False
     video, cams, slow, plays, fixed, no_paths = False, ['side', 'front', 'above'], 4.0, 2, False, False
@@ -2651,12 +2593,6 @@ def main(argv):
             i += 1
         elif a == '--fresh':
             fresh = True
-            i += 1
-        elif a == '--gait-changes':
-            changes = True
-            i += 1
-        elif a == '--write':
-            write = True
             i += 1
         elif a == '--hold':
             hold = args[i + 1]
@@ -2711,17 +2647,17 @@ def main(argv):
             i += 1
     animal = Animal(animal_name, model, size)
     out_dir = out_dir or os.path.join(PROJECT, 'references', 'anim_lab', animal_name + ('' if size == 1.0 else f'_size{size:g}'))
-    if video and (hold or changes):
+    if video and hold:
         print('--video is made for clips, clip changes (--switches), pairs (--pair) and scenes (--scene); not yet with '
-              '--hold or --gait-changes')
+              '--hold')
         return 1
     if ref or cycle:
         if not (ref and cycle and len(cycle) == 2):
             print('--ref <video> and --cycle <start>,<end> (the marked stride, in seconds) go together')
             return 1
-        if not video or switches or changes or hold or pair_with or scene or duet_mode or len(names) != 1:
+        if not video or switches or hold or pair_with or scene or duet_mode or len(names) != 1:
             print("--ref is made for one looping clip's --video (a walk, a trot): name one clip, with no --switches, "
-                  '--pair, --scene, --duet, --hold or --gait-changes')
+                  '--pair, --scene, --duet or --hold')
             return 1
         ref = (ref, cycle[0], cycle[1])
     filmed = None
@@ -2736,11 +2672,6 @@ def main(argv):
     if duet_mode:
         return run_duets(animal, names, times, views, out_dir, filmed)
     every = list(animal.data)
-    if changes:
-        print(f'{animal_name}, clips of {animal.anim_stem}')
-        gait_changes(animal, write)
-        if not switches:
-            return 0
     chosen = [n for n in every if any(fnmatch.fnmatch(n, p) for p in names)] if names else ([] if switches else every)
     if names and not chosen:
         print(f'no clip of {animal.anim_stem} matches {" ".join(names)}')
@@ -2788,7 +2719,7 @@ def main(argv):
     if switches:
         ticks, source = animal.blend_ticks()
         todo = pairs(animal, every)
-        todo += [ab for ab in gait_pairs(animal) if ab not in todo]      # every gait change is one the game makes
+        todo = [ab for ab in todo if ab not in gait_pairs(animal)]       # (a gait into a gait is stepped into, never blended)
         todo += [ab for ab in turn_pairs(animal) if ab not in todo]      # and every turn's way in and out
         if names:
             todo = [(a, b) for a, b in todo if a in chosen or b in chosen]

@@ -221,8 +221,7 @@ public class BuffaloEntity extends PathfinderMob implements GeoEntity, HasLife, 
      */
     static final double GAINS = 3.0, GAINS_FLEEING = 4.5, GAINS_CALF = 6.0, LOSES = 5.0;
     private static final double SPEED = 0.2;
-    private final RunUp runUp = new RunUp(this, TRAVEL,
-            () -> RunUp.perTick(!grownUp() ? GAINS_CALF : fleeing() ? GAINS_FLEEING : GAINS, SPEED), RunUp.perTick(LOSES, SPEED),
+    private final RunUp runUp = new RunUp(this, 1.05, () -> !grownUp() ? GAINS_CALF : fleeing() ? GAINS_FLEEING : GAINS, LOSES,
             () -> doing() == CALM && holders() == 0 && !isDeadOrDying());
     private boolean wasHeld;
 
