@@ -268,7 +268,8 @@ public class GemsbokEntity extends PathfinderMob implements GeoEntity, HasLife, 
         goalSelector.addGoal(3, new GemsbokGoals.HideGoal(this));
         goalSelector.addGoal(4, IdleMoments.goal(this));
         goalSelector.addGoal(5, new GemsbokGoals.FollowHerdGoal(this));
-        goalSelector.addGoal(6, new GemsbokGoals.LeaveWaterGoal(this));
+        // calm in any water at all it goes ashore: its day does not run there, and a leader's herd stands with it (R14-1)
+        goalSelector.addGoal(6, new SwimOutGoal(this, GemsbokGoals.WALK, 0.01));
         goalSelector.addGoal(6, new GemsbokGoals.DayGoal(this));
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 10.0F) {
             @Override

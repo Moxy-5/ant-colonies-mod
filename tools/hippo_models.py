@@ -20,7 +20,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from model_parts import cube, curve, mix, paint_faces, png, geo, animations, clip, write_assets  # noqa: E402
-from motion_kit import two_bone, stride, ease, pulse, ramp  # noqa: E402
+from motion_kit import two_bone, stride, walk_feet, ease, pulse, ramp  # noqa: E402
 
 # --- workshop sliders (the main shape numbers, editable in tools/workshop.py serve hippo) -----------------------------
 LENGTH = 80.0           # 5.0 blocks
@@ -734,10 +734,11 @@ def _clip_idle():
 
 
 def _clip_walk():
-    # Classic lateral-sequence four-legged mammal walk (Hildebrand 1965): BL -> FL -> BR -> FR
+    # A hippo trots at every pace, the slowest plod too: diagonal feet together, the fore foot a moment before the hind
+    # one across from it (169 strides of 32 hippos, Hutchinson & Pringle 2024, PeerJ 12:e17675)
     # Heavy graviportal hippo stride: tall sturdy column legs with smooth gentle knee flex, zero belly clipping!
     L, duty, sweep = WALK_LEN, WALK_DUTY, WALK_SWEEP
-    phases = {"leg_bl": 0.00, "leg_fl": 0.25, "leg_br": 0.50, "leg_fr": 0.75}
+    phases = {f"leg_{k}": walk_feet(0.46)[k] for k in ("bl", "fl", "br", "fr")}
     def tail_drive(ts):
         ph = 2.0 * math.pi * ts / L
         # Pendulum inertia trailing hips sway + relaxed hippo stride whip
@@ -747,8 +748,9 @@ def _clip_walk():
         u = t / L
         ph = 2.0 * math.pi * u
         # Gentle weight-bearing heave: slightly lower at stride extremes so all 4 planted feet stay 100% locked to y=0!
-        hip_dy = -0.56 - 0.06 * math.cos(4.0 * ph)
-        hip_rz = 1.1 * math.sin(ph)
+        # (a pair of feet lands twice a stride, and the body is lowest then)
+        hip_dy = -0.54 - 0.10 * math.cos(2.0 * ph)
+        hip_rz = -1.1 * math.sin(ph)                 # the rump sags on the side whose hind foot is in the air
         hip_ry = 1.3 * math.cos(ph)
         chest_ry = -2.0 * math.cos(ph)
         chest_rx = 0.4 * math.sin(2.0 * ph)
@@ -761,9 +763,10 @@ def _clip_walk():
             targets[prefix] = (dz, y_ank, toe)
         p = {
             "hips": {"position": [0.0, hip_dy, 0.0], "rotation": [0.35 * math.sin(2.0 * ph), hip_ry, hip_rz]},
-            "chest": {"rotation": [chest_rx, chest_ry, -hip_rz * 0.4]},
-            "neck": {"rotation": [1.8 - 0.4 * math.sin(2.0 * ph), 1.0 * math.cos(ph), -hip_rz * 0.4]},
-            "head": {"rotation": [-1.5 + 0.4 * math.cos(2.0 * ph), -0.4 * math.cos(ph), -hip_rz * 0.2]},
+            # the shoulders sag the other way: across from the hind foot in the air is the fore one
+            "chest": {"rotation": [chest_rx, chest_ry, -hip_rz * 1.7]},
+            "neck": {"rotation": [1.8 - 0.4 * math.sin(2.0 * ph), 1.0 * math.cos(ph), hip_rz * 0.4]},
+            "head": {"rotation": [-1.5 + 0.4 * math.cos(2.0 * ph), -0.4 * math.cos(ph), hip_rz * 0.25]},
             "ear_left": {"rotation": [-4.0 + 3.0 * math.sin(2.0 * ph), 0.0, 0.0]},
             "ear_right": {"rotation": [-4.0 + 3.0 * math.sin(2.0 * ph), 0.0, 0.0]},
         }

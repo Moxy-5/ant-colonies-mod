@@ -33,6 +33,7 @@ SOURCES = {
     'Hudson': 'Hudson, Corr & Wilson 2012, J Exp Biol 215:2425: cheetahs at 9 to 18 m/s',
     'Basu': 'Basu et al. 2019, PeerJ 7:e6312 (CC BY 4.0): wild giraffes running, 3.4 to 6.9 m/s',
     'Hutchinson': 'Hutchinson et al. 2006, J Exp Biol 209:3812: elephants from slow walk to fastest',
+    'Hutchinson 2024': 'Hutchinson & Pringle 2024, PeerJ 12:e17675 (CC BY 4.0): hippos on land, 32 animals',
     'Heglund': 'Heglund & Taylor 1988, J Exp Biol 138:301: trot and gallop from weight (no cat, hyena or pig in it)',
 }
 
@@ -82,6 +83,7 @@ FORE_AFTER_HIND = {
     'giraffe': (.14, 'Usherwood'), 'african elephant': (.17, 'Usherwood'), 'blue wildebeest': (.18, 'Usherwood'),
     'buffalo': (.23, 'two bulls read off film: 1.6 s a stride, a fore foot down 75% of it; footage syncerus_caffer'),
     'warthog': (.26, 'a pig\'s: no warthog was measured'),
+    'hippo': (.46, 'Hutchinson 2024, 169 strides: it trots at every pace, the slowest too'),
 }
 
 # a gallop: which kind, then when the second hind, first fore and second fore foot land, and the share a foot is down
@@ -108,6 +110,8 @@ NOTES = {
 SMALL = """Low and small animals (poorer sources, some far relatives):
   savannah monitor   slow walk 1.5 to 1.85 s a stride (Cieri 2020); hind foot down 69%, the fore 40% after the hind;
                      running: down 41%, diagonal feet together (McElroy 2008). The Nile monitor: nobody measured it.
+  tortoise           the fore foot 0.39 after the hind, close before the other hind; a foot down 80%; a giant one 3.1 to
+                     5.0 s a stride (Zani 2005, J Exp Biol 208:1489); Hermann's in the same order (Schmidt 2016)
   wood ant           0.086 s a stride at about 11 cm/s; three feet at a time: left front, right middle, left hind, then the
                      others half a stride later; the middle foot lands a little before its two (Reinhardt & Blickhan 2014)
   big-headed workers step slower and longer than small ones: 0.056 s against 0.040 s at full run (Tross 2022, Camponotus)
@@ -174,7 +178,8 @@ def landings(model: str, clip: str = 'walk', steps: int = 120) -> dict[str, floa
 
 
 def tell_order(models: list[str]) -> None:
-    """Ours beside the real order: the fore foot 0.1 to 0.3 of a stride after the hind foot of its own side."""
+    """Ours beside the real order: the fore foot 0.1 to 0.3 of a stride after the hind foot of its own side (a tortoise's 0.39,
+    a hippo's 0.46: it trots)."""
     for model in models:
         plan = json.loads((PLANS / f'{model}.json').read_text(encoding='utf-8'))
         for clip in plan.get('checks', {}).get('walks', {}):
@@ -183,7 +188,7 @@ def tell_order(models: list[str]) -> None:
                 if down:
                     after = down['left fore']
                     print(f'{model:18} {clip:16} ' + ', '.join(f'{k} {v:.2f}' for k, v in sorted(down.items(), key=lambda i: i[1]))
-                          + ('' if .08 <= after <= .35 else '   <- not how a four-legged animal walks'))
+                          + ('' if .08 <= after <= .48 else '   <- not how a four-legged animal walks'))
 
 
 def tell(asked: str, pace: float | None, size: float) -> None:

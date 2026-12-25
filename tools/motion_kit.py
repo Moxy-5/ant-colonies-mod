@@ -744,6 +744,24 @@ def stride(ph, duty):
     return -1.0 + 2.0 * (0.5 - 0.5 * math.cos(math.pi * u)), math.sin(math.pi * u)
 
 
+def walk_feet(fore_after):
+    """The phases for stride() of a walk whose fore foot lands this share of the stride after the hind foot of its own side
+    (tools/real_strides.py says how much; 0 left hind, then left fore, right hind, right fore). A foot lands at 1 MINUS its
+    phase: typed in by hand the other way round, eleven animals walked with the wrong fore foot until 2026-12-25."""
+    fl, fr = (1.0 - fore_after) % 1.0, (0.5 - fore_after) % 1.0
+    return {"bl": 0.0, "hl": 0.0, "br": 0.5, "hr": 0.5, "fl": fl, "fr": fr}
+
+
+def walk_sway(u, fore_after, yaw, roll, down):
+    """How the shoulders and the rump swing in that walk at u of the stride: ((yaw, roll) of the shoulders, of the rump),
+    degrees in the world. Each goes forward with its own foot and sags on the side whose foot is in the air. yaw, roll: how
+    far (shoulders, rump); down: the share of the stride a foot is on the ground. (+ yaw: the left side goes forward; + roll:
+    the left side goes down.)"""
+    def swing(at, y, r):
+        return y * math.cos(2.0 * math.pi * (u - at)), -r * math.cos(2.0 * math.pi * (u - at - 0.5 * down))
+    return swing(fore_after, yaw[0], roll[0]), swing(0.0, yaw[1], roll[1])
+
+
 def foot_at(t, plan, lift, reach=False):
     """Where a foot's wrist or ankle is at time t on its plan (its first place, then its steps: lift time, land time,
     place), how far it is lifted (0 to 1) and how far the foot is turned toes up (degrees, a place's fourth value). A
