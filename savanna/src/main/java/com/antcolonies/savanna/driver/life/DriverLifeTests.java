@@ -56,6 +56,9 @@ public class DriverLifeTests {
     /** A raid of twenty ants goes 38 blocks out; so far it must get, and so many ants must be this far out at once. */
     private static final double LONG = 30.0, FAR_OUT = 25.0;
     private static final int THERE = 3;
+    /** So long, and the last fight is over (ticks; the alarm smell lasts 200). */
+    private static final int SETTLED = 400;
+    private static final int BESIDE = 14;
 
     /** A queen and 20 workers are put down as one colony; saved and loaded it is the same colony, plan and food too. */
     @GameTest(template = "arena", timeoutTicks = 200, skyAccess = true)
@@ -151,29 +154,37 @@ public class DriverLifeTests {
                 }).thenSucceed();
     }
 
-    /** With crickets beside them all the while they take only one near the hole, and the other two of their night's three at the front; then no more. */
-    @GameTest(template = "arena", timeoutTicks = 11000, skyAccess = true)
-    public static void theDriverAntsKeepPartOfTheirCatchForTheFront(GameTestHelper helper) {
-        helper.getLevel().getServer().tickRateManager().setTickRate(2000.0F);
-        TestClock.still(helper, DUSK);
+    /**
+     * No limit on the catch (the user, 24 December 2026): after more than five bugs a cricket that comes to the middle of the road is caught as the first was; and
+     * though it is caught just before first light, every part of every bug comes home.
+     */
+    @GameTest(template = "arena", timeoutTicks = 24000, skyAccess = true)
+    public static void theDriverAntsCatchWhateverCrossesTheirRoadAllNight(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        level.getServer().tickRateManager().setTickRate(2000.0F);
+        TestClock clock = TestClock.still(helper, DUSK);
         Colony[] colony = new Colony[1];
         List<UUID> ants = new ArrayList<>();
         List<FieldCricketEntity> crickets = new ArrayList<>();
+        int[] before = new int[1];
         helper.startSequence().thenIdle(20).thenExecute(() -> {
             colony[0] = beforeOpenLand(helper, (out, side) -> 0, false);
             ants.addAll(antsOf(helper, colony[0]));
         }).thenWaitUntil(() -> {
-            cricketsBy(helper, colony[0], ants, crickets, 7.0, 16.0);
-            helper.assertTrue(raid(colony[0]).caught() == 1, "none of the crickets near the hole is caught; " + raid(colony[0]).describe());
-        }).thenExecuteFor(1500, () -> {
-            cricketsBy(helper, colony[0], ants, crickets, 7.0, 16.0);
-            helper.assertTrue(raid(colony[0]).caught() == 1, "they caught " + raid(colony[0]).caught() + " near the hole");
-        }).thenWaitUntil(() -> {
-            cricketsBy(helper, colony[0], ants, crickets, 26.0, 60.0);
-            helper.assertTrue(raid(colony[0]).caught() >= 3, "with crickets round them at the front they have only " + raid(colony[0]).caught());
-        }).thenExecuteFor(600, () -> {
-            cricketsBy(helper, colony[0], ants, crickets, 26.0, 60.0);
-            helper.assertTrue(raid(colony[0]).caught() == 3, "20 ants caught " + raid(colony[0]).caught() + " in one night");
+            cricketsBy(helper, colony[0], ants, crickets, 7.0, 60.0);
+            helper.assertTrue(raid(colony[0]).caught() > 5, "with crickets round them all the while they caught only " + raid(colony[0]).caught() + "; " + raid(colony[0]).describe() + where(helper, colony[0], ants));
+        }).thenExecute(() -> {
+            crickets.forEach(Entity::discard);
+            crickets.clear();
+        }).thenIdle(SETTLED).thenExecute(() -> before[0] = raid(colony[0]).caught()).thenWaitUntil(() -> {
+            cricketsBy(helper, colony[0], ants, crickets, 12.0, 25.0);
+            helper.assertTrue(raid(colony[0]).caught() > before[0], "after " + before[0] + " bugs they leave a cricket on the middle of their road alone; " + where(helper, colony[0], ants));
+        }).thenExecute(() -> {
+            crickets.forEach(Entity::discard);
+            clock.skipTo(FIRST_LIGHT);
+        }).thenIdle(100).thenWaitUntil(() -> {
+            helper.assertTrue(nothingOut(helper, colony[0]), "not all of their catch is home: " + raid(colony[0]).describe() + "; " + bodies(helper) + loads(helper, colony[0]));
+            allAreHome(helper, colony[0], ants);
         }).thenExecute(() -> end(helper, colony[0])).thenSucceed();
     }
 
@@ -190,6 +201,7 @@ public class DriverLifeTests {
         crickets.stream().filter(one -> !there.test(one)).forEach(Entity::discard);
         crickets.removeIf(one -> !one.isAlive());
         List<Entity> by = ants.stream().map(helper.getLevel()::getEntity).filter(one -> one instanceof DriverAntEntity ant && raid(colony).isOut(ant) && ant.onGround()
+                && !colony.nest().isInside(helper.getLevel(), ant.blockPosition()) // (the room lies as far from the hole as the middle of the road)
                 && Math.hypot(ant.getX() - hole.getX(), ant.getZ() - hole.getZ()) >= from && Math.hypot(ant.getX() - hole.getX(), ant.getZ() - hole.getZ()) <= to).toList();
         if (crickets.size() < 3 && !by.isEmpty()) {
             crickets.add(cricketBy(helper, (DriverAntEntity) by.get(helper.getLevel().random.nextInt(by.size()))));
@@ -238,8 +250,8 @@ public class DriverLifeTests {
     }
 
     /**
-     * Over ground with steps of one block the raid becomes one long road, out one way only; at first light a dead cricket lies at its far end, and
-     * every part of it is still fetched, and everybody comes home that long way.
+     * Over ground with steps of one block the raid becomes one long road, out one way only; at first light a dead cricket lies by its far end, farther
+     * beside it than they smell a fresh one, and every part of it is still fetched, and everybody comes home that long way.
      */
     @GameTest(template = "arena", timeoutTicks = 20000, skyAccess = true)
     public static void theDriverAntsRaidGoesFarOutOverStepsAndEverythingComesHome(GameTestHelper helper) {
@@ -262,7 +274,7 @@ public class DriverLifeTests {
             tag.putFloat("size", 1.0F);
             tag.putInt("parts", 0b111111111);
             body.load(tag);
-            Vec3 at = Vec3.atBottomCenterOf(farthest.blockPosition());
+            Vec3 at = Vec3.atBottomCenterOf(farthest.blockPosition().relative(farthest.getZ() < helper.getBounds().getCenter().z ? Direction.SOUTH : Direction.NORTH, BESIDE)); // (as high as there)
             body.moveTo(at.x, at.y, at.z, 0.0F, 0.0F);
             level.addFreshEntity(body);
             cricket[0] = body;

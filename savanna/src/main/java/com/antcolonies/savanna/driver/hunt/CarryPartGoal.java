@@ -27,6 +27,8 @@ public class CarryPartGoal extends Goal {
     private static final int CREEPS = 25;
     /** Not there after so long, or something in her way so long: she lets it be, and looks at none for a while (ticks). */
     private static final int TRIES = 300, BLOCKED = 15, GIVES_UP = 200;
+    /** And so much longer for every block she has to go to it (ticks). */
+    private static final int A_BLOCK = 20;
 
     private final DriverAntEntity ant;
     @Nullable
@@ -66,7 +68,7 @@ public class CarryPartGoal extends Goal {
 
     @Override
     public void start() {
-        tries = 0;
+        tries = -(int) (ant.distanceTo(body) * A_BLOCK);
         blocked = 0;
         fails = 0;
         plannedAt = -PLANS;

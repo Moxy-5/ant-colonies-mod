@@ -83,7 +83,7 @@ Later, a piece of its own: moving house. Beside this: soldiers round the waiting
   armored crickets eat them. Which bug has which legs and parts, and what each is worth, is `PreyBug`.
 - `BugLoads`: a load row of its own, so nurses never take it for bread. Which part it is stands in the item's data, the number of items is what
   it is worth: a small part 2, a medium one 4, one for two ants 8 (a cricket is 36).
-- `CarryPartGoal`: whoever holds a leg tugs till it comes off, 3 to 8 seconds, each for herself. What lies free smells, and others come for it:
+- `CarryPartGoal`: whoever holds a leg tugs till it comes off, 3 to 8 seconds, each for herself. What lies free smells 10 blocks far, and a block farther for every 5 seconds it lies there, to 30 (else what ran off the road before it died was never found); others come for it:
   legs and head first, then the chest, then the belly. The way home is the trail's (`SmellTrailGoal`: with a part in her jaws she only goes home).
   On a slope there may be no flat ground to stand on beside it: then she creeps up as near as she gets, bites, and it is hers without the tugging.
 - `LayPartGoal`: at home she lays it down; there it lies half a minute and is eaten. One who cannot get home lays it down where she is after two minutes.
@@ -95,10 +95,10 @@ Later, a piece of its own: moving house. Beside this: soldiers round the waiting
 **Step 4, the dusk raid. (Built, 24 December 2026.)** `driver/life/DriverRaid` for `DriverHunt`; `DriverTrailGoal` goes.
 - At dusk a new trail of smell begins at one open hole, the next night at the next. Nobody plans it: they walk step 1's trail, and what
   they find is caught as in step 2 and carried as in step 3. No crumbs.
-- **Limit on the catch** (my picks): 3 bugs a night, 4 from 60 ants, 5 from 110; at once at most 1, and 1 more for every 25 that are out. Only 1 of them (2 from 60 ants) is taken near the hole, within 0.6 of the raid's
-  way: the others are for the front, so that the road carries something (with crickets everywhere 150 ants had all 5 within three minutes, before the road was 40 long).
-  In the last quarter of the hunting time they take what they find, wherever it is. It only stops new
-  bites: nobody is sent home for it, and what is caught is carried home. For the last two ways home before first light they bite nothing new.
+- **No limit on the catch** (the user, 24 December 2026: "they should be able to catch as many bugs as they want"). They bite whatever they come upon from dusk to first light,
+  by the hole as at the front, however much they have. From first light (22300) they bite nothing new and only fetch what still lies out there, for three ways home at most.
+  Until then there was a number a night with a share for the front: it made a whole raid walk past a cricket on its own road. If there is ever too much going on at once,
+  slow down how fast bugs come back near a raid (`InsectStock`), never the catch.
 - **The long road** (the user, 24 December 2026: "they just stick outside the area in front of the stairs"). The cause of the short trails was none of the trail's
   rules: `DriverAntEntity.mayGoOut` asked the shared foraging hours, driver ants have none (`forage_at: []`), and so `GoInsideGoal` took every ant on the raid home
   about once a second. Measured: 9 blocks before, 22 with that alone, on flat ground and over steps alike. Then, after the real ones:

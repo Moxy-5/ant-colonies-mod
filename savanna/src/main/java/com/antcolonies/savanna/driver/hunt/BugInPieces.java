@@ -35,6 +35,12 @@ import java.util.List;
 public class BugInPieces extends Entity implements GeoEntity, JawHeld {
     /** Free parts smell so far (blocks), and lie this long at most; at home a part lies this long till it is eaten (ticks). My picks. */
     static final double SMELLS = 10.0;
+    /**
+     * What still lies there smells one block farther every so many ticks, up to so far: a cricket that ran before they had it lay 11 to 15 blocks beside their road, nobody
+     * smelt it all night, and the whole raid stayed out for it till long after sunrise (measured 24 December 2026).
+     */
+    private static final int SPREADS = 100;
+    private static final double SMELLS_MOST = 30.0;
     private static final int LIES = 24000, EATEN_AFTER = 600;
 
     private static final EntityDataAccessor<String> DATA_LOOK = SynchedEntityData.defineId(BugInPieces.class, EntityDataSerializers.STRING);
@@ -163,10 +169,10 @@ public class BugInPieces extends Entity implements GeoEntity, JawHeld {
     @Nullable
     static BugInPieces smelt(DriverAntEntity ant) {
         BugInPieces nearest = null;
-        double least = SMELLS * SMELLS;
+        double least = Double.MAX_VALUE;
         for (BugInPieces one : LYING) {
-            double far = one.distanceToSqr(ant);
-            if (far < least && one.level() == ant.level() && !one.served && !one.isRemoved() && one.pick(ant) != null) {
+            double far = one.distanceToSqr(ant), smells = Math.min(SMELLS_MOST, SMELLS + (double) one.age / SPREADS);
+            if (far < least && far < smells * smells && one.level() == ant.level() && !one.served && !one.isRemoved() && one.pick(ant) != null) {
                 least = far;
                 nearest = one;
             }
