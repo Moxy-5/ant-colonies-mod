@@ -80,7 +80,7 @@ FORE_AFTER_HIND = {
     'lion': (.15, 'Usherwood'), 'cheetah': (.18, 'Usherwood'), 'impala': (.19, 'Usherwood'),
     'spotted hyena': (.15, 'Spoor, 15 walks: 0.13 to 0.18'), 'plains zebra': (.24, 'Usherwood'),
     'giraffe': (.14, 'Usherwood'), 'african elephant': (.17, 'Usherwood'), 'blue wildebeest': (.18, 'Usherwood'),
-    'buffalo': (.18, 'the wildebeest\'s: no buffalo was measured'),
+    'buffalo': (.23, 'two bulls read off film: 1.6 s a stride, a fore foot down 75% of it; footage syncerus_caffer'),
     'warthog': (.26, 'a pig\'s: no warthog was measured'),
 }
 
