@@ -46,6 +46,9 @@ was made alone, to be glued to any hunter later. Its trunk was one stiff block, 
 1. **Look at the real animal.** `python tools/ref_fetch.py "<scientific name>"` brings photos and free videos; hunts and other rare moments are
    mostly on YouTube (in the browser pane, muted first, never downloaded). Read a video's real frames with `tools/ref_sheet.py`. Much footage is
    slowed down and does not say so: the order and the share of the stride come from the video, its length in seconds from a source on the animal.
+   For a walk or a run that source is `python tools/real_strides.py <animal> --pace <blocks a second>`: the seconds a real stride takes beside what a
+   player sees of ours (the game speeds a clip up and down, so the clip's own length says nothing), and `--order` shows which foot our walks set down
+   after which. A walk is left hind, left fore, right hind, right fore. In every maker's `phases` a foot comes down at 1 minus its number.
    Take the idea, the order of events, the weight and the real timing. Do not copy every small movement: that is what turned twisted on box models. Timing and
    acting may bend the facts, the events may not.
 2. **Write the story** in a few sentences. What should the watcher feel? Who wants what? When does it nearly go wrong? How does it end? Then ask
@@ -108,7 +111,7 @@ slower. Real coats, the camera close and following. Two plain sentences, and wha
 
 ## The tools
 
-On `master`: `clip_check.py`, `duets.py`, `motion_kit.py`, `feel_report.py`, `ref_fetch.py` and `ref_sheet.py` (real photos and video frames). Still on the branches of 22 December, to be taken from there until they are merged:
+On `master`: `clip_check.py`, `duets.py`, `motion_kit.py`, `feel_report.py`, `ref_fetch.py` and `ref_sheet.py` (real photos and video frames), `real_strides.py` (real timings and foot order). Still on the branches of 22 December, to be taken from there until they are merged:
 
 | For | Tool | Branch |
 |---|---|---|

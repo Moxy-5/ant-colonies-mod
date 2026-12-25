@@ -3,12 +3,14 @@
     python tools/ref_fetch.py "spotted hyena"                       photos and videos into references/footage/spotted_hyena/
     python tools/ref_fetch.py "cheetah running" --videos 4 --photos 0
     python tools/ref_fetch.py "lion" --get "Lions (Panthera leo) on the move ....webm"      one more video from its list
+    python tools/ref_fetch.py "buffalo" --get Flickr-31534284443    the same, from the Internet Archive's part of the list
     python tools/ref_fetch.py --drive "<search, link or file id>"   from Google Drive (needs the `gdrive` program)
     python tools/ref_fetch.py --veo "<motion prompt>"               an AI clip (needs GEMINI_API_KEY); not a real animal
     python tools/ref_fetch.py --self-test                           checks itself without the internet
 
-Photos come from iNaturalist and Wikimedia Commons, videos from Commons only (iNaturalist has none). Then look at a
-video's real frames with tools/ref_sheet.py.
+Photos come from iNaturalist and Wikimedia Commons, videos from Commons and the Internet Archive (its copies of
+Flickr's holiday clips: short, sharp and at real speed). Then look at a video's real frames with tools/ref_sheet.py, and
+how long a real stride takes with tools/real_strides.py.
 
 Good to know:
 - It prints which animal iNaturalist's name search was taken to mean. Wrong animal: use the scientific name.
@@ -461,7 +463,73 @@ def fetch_wikimedia_videos(searches: list[str], species: str, want: int) -> tupl
 
 
 # ---------------------------------------------------------------------------
-# 3. Google Drive (via Antigravity's `gdrive` CLI)
+# 3. Internet Archive: videos (its copies of Flickr's; the rest of it is mostly television, without a licence)
+# ---------------------------------------------------------------------------
+
+ARCHIVE_LOOK = 6  # each video found costs one more question, for its files: ask about no more than this
+
+
+def archive_query(name: str) -> str:
+    """People tag as one word: "Syncerus caffer" is tagged synceruscaffer."""
+    words = re.findall(r'\w+', name)
+    phrase, joined = ' '.join(words), ''.join(words).lower()
+    return (f'identifier:Flickr-* AND mediatype:movies AND licenseurl:* AND '
+            f'(title:"{phrase}" OR subject:"{phrase}" OR subject:{joined})')
+
+
+def _archive_names(query: str, taxon: dict[str, Any] | None) -> list[str]:
+    """The scientific name first, then the full common one: a plain "buffalo" is also a city and a bison."""
+    if not taxon:
+        return [query]
+    names = [taxon.get('name'), taxon.get('preferred_common_name')]
+    return list(dict.fromkeys(n for n in names if n))
+
+
+def _licence(url: str) -> str:
+    m = re.search(r'/(licenses|publicdomain)/([a-z-]+)/([\d.]+)', url or '')
+    if not m:
+        return url or 'unknown'
+    return f'{"CC0" if m.group(2) == "zero" else "CC " + m.group(2).upper()} {m.group(3)}'
+
+
+def parse_archive_item(payload: dict[str, Any]) -> dict[str, Any] | None:
+    """One Archive video as the sharpest file that is a small download, or None when it has none."""
+    meta = payload.get('metadata') or {}
+    ident = meta.get('identifier') or ''
+    copies = []
+    for f in payload.get('files') or []:
+        ext = os.path.splitext(f.get('name') or '')[1].lower()
+        if ext in ('.mov', '.mp4', '.avi', '.ogv', '.webm') and f.get('height'):
+            copies.append({'url': f'https://archive.org/download/{ident}/' + urllib.parse.quote(f['name']),
+                           'height': int(f['height']), 'size': int(f.get('size') or 0), 'ext': ext,
+                           'copy': f.get('source') or '', 'seconds': round(float(f.get('length') or 0), 1)})
+    copies = [c for c in copies if 0 < c['size'] <= MAX_VIDEO_BYTES]
+    if not ident or not copies:
+        return None
+    best = max(copies, key=lambda c: (min(c['height'], 1080), -c['size']))
+    who = meta.get('creator') or ''
+    return {'source': 'archive', 'kind': 'video', 'title': _strip_html(meta.get('title') or ident), 'id': ident,
+            'attribution': ', '.join(who) if isinstance(who, list) else who, 'license': _licence(meta.get('licenseurl')),
+            'page_url': f'https://archive.org/details/{ident}', **best}
+
+
+def fetch_archive_videos(names: list[str], want: int) -> tuple[list[dict[str, Any]], int]:
+    """(videos, how many more there are that were not looked at)."""
+    found: list[str] = []
+    for name in names:
+        if len(found) < max(want, ARCHIVE_LOOK):
+            answer = _http_get_json('https://archive.org/advancedsearch.php?' + urllib.parse.urlencode(
+                {'q': archive_query(name), 'fl[]': 'identifier', 'rows': 100, 'output': 'json'}), timeout=40)
+            found += [d['identifier'] for d in answer['response']['docs'] if d['identifier'] not in found]
+    look = max(want, ARCHIVE_LOOK)
+    items = [parse_archive_item(_http_get_json(f'https://archive.org/metadata/{i}', timeout=40)) for i in found[:look]]
+    # the sharp ones first, each kind in the order found
+    items = sorted((i for i in items if i), key=lambda i: i['height'] < CLEAR_HEIGHT)
+    return items, max(0, len(found) - look)
+
+
+# ---------------------------------------------------------------------------
+# 4. Google Drive (via Antigravity's `gdrive` CLI)
 # ---------------------------------------------------------------------------
 
 def parse_drive_target(query_or_id: str) -> tuple[str, str]:
@@ -569,7 +637,7 @@ def fetch_drive(query_or_id: str, out_dir: str | Path, max_files: int = 5) -> li
 
 
 # ---------------------------------------------------------------------------
-# 4. Optional Gemini Veo Hook
+# 5. Optional Gemini Veo Hook
 # ---------------------------------------------------------------------------
 
 def fetch_veo(prompt: str, out_dir: str | Path, seconds: int = 6,
@@ -630,7 +698,7 @@ def fetch_veo(prompt: str, out_dir: str | Path, seconds: int = 6,
 
 
 # ---------------------------------------------------------------------------
-# 5. Reference Contact Board
+# 6. Reference Contact Board
 # ---------------------------------------------------------------------------
 
 def _load_font(size: int) -> ImageFont.ImageFont:
@@ -752,7 +820,7 @@ def fetch_references(query: str, out_dir: str | Path, photos: int = 6, videos: i
     """Finds, downloads and lists the photos and videos, and makes the board of the photos."""
     out_path = Path(out_dir)
     out_path.mkdir(parents=True, exist_ok=True)
-    src = {s.strip().lower() for s in (sources or ['wikimedia', 'inat'])}
+    src = {s.strip().lower() for s in (sources or ['wikimedia', 'inat', 'archive'])}
     use_wiki = bool(src & {'wikimedia', 'wiki', 'commons'})
     use_inat = bool(src & {'inat', 'inaturalist'})
 
@@ -788,6 +856,15 @@ def fetch_references(query: str, out_dir: str | Path, photos: int = 6, videos: i
             if trouble:
                 busy.append(f'Commons video search: {trouble}')
 
+    archive_videos: list[dict[str, Any]] = []
+    not_looked = 0
+    if videos > 0 and 'archive' in src:
+        archive_videos, not_looked = attempt(
+            'Internet Archive videos', lambda: fetch_archive_videos(_archive_names(query, taxon), videos)) or ([], 0)
+    all_videos: list[dict[str, Any]] = []
+    for i in range(max(len(wiki_videos), len(archive_videos))):
+        all_videos += wiki_videos[i:i + 1] + archive_videos[i:i + 1]
+
     # one from each site in turn; but only Commons can search for what the animal does ("cheetah running")
     mixed: list[dict[str, Any]] = []
     if taxon and not match_strength(taxon, query):
@@ -819,7 +896,7 @@ def fetch_references(query: str, out_dir: str | Path, photos: int = 6, videos: i
         return got
 
     got_photos = download(mixed, photos, 'photo')
-    got_videos = download(wiki_videos, videos, 'video')
+    got_videos = download(all_videos, videos, 'video')
 
     board_path: Path | None = None
     if got_photos and board_name:
@@ -834,8 +911,10 @@ def fetch_references(query: str, out_dir: str | Path, photos: int = 6, videos: i
         'board': board_path.name if board_path else None,
         'photos': got_photos,
         'videos': got_videos,
-        'more_videos': [{k: v[k] for k in ('title', 'seconds', 'height', 'page_url')} for v in wiki_videos
-                        if v['title'] not in {g['title'] for g in got_videos}],
+        'more_videos': [{'get': v.get('id') or v['title'],
+                         **{k: v[k] for k in ('title', 'seconds', 'height', 'page_url')}} for v in all_videos
+                        if v['page_url'] not in {g['page_url'] for g in got_videos}],
+        'archive_not_looked_at': not_looked,
         'too_big': too_big,
         'busy': busy,
         'errors': errors,
@@ -845,19 +924,26 @@ def fetch_references(query: str, out_dir: str | Path, photos: int = 6, videos: i
 
 
 def fetch_one_video(title: str, out_dir: str | Path) -> dict[str, Any]:
-    """One video by its Commons title, added to the folder's sources.json."""
+    """One video by its Commons title or its Internet Archive name (Flickr-123), added to the folder's sources.json."""
     title = re.sub(r'^File:', '', title.strip(), flags=re.IGNORECASE)
-    found, too_big = parse_wikimedia_videos(_ask_commons(titles=f'File:{title}', **VIDEO_INFO))
-    if not found:
-        raise SystemExit(f'"{title}" is too big, even its smallest copy' if too_big
-                         else f'Commons has no video called "{title}"')
+    if re.fullmatch(r'Flickr-\d+', title):
+        item = parse_archive_item(_http_get_json(f'https://archive.org/metadata/{title}', timeout=40))
+        if not item:
+            raise SystemExit(f'the Internet Archive has no video {title} of a size to fetch')
+        name = f'{item["id"]}_{item["title"]}'
+    else:
+        found, too_big = parse_wikimedia_videos(_ask_commons(titles=f'File:{title}', **VIDEO_INFO))
+        if not found:
+            raise SystemExit(f'"{title}" is too big, even its smallest copy' if too_big
+                             else f'Commons has no video called "{title}"')
+        item = found[0]
+        name = os.path.splitext(item['title'])[0]
     out_path = Path(out_dir)
-    item = found[0]
-    item['filename'] = _safe_filename(f'video_{os.path.splitext(item["title"])[0]}{item["ext"]}')
+    item['filename'] = _safe_filename(f'video_{name}'.replace('.', '_') + item['ext'])
     _download_file(item['url'], out_path / item['filename'], timeout=90, max_bytes=MAX_VIDEO_BYTES)
     listing = out_path / 'sources.json'
     manifest = json.loads(listing.read_text(encoding='utf-8')) if listing.exists() else {}
-    manifest['videos'] = [v for v in manifest.get('videos', []) if v['title'] != item['title']] + [item]
+    manifest['videos'] = [v for v in manifest.get('videos', []) if v['page_url'] != item['page_url']] + [item]
     listing.write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding='utf-8')
     return item
 
@@ -969,11 +1055,23 @@ def _self_test() -> int:
         sys.stderr.close()
         _open, time.sleep, urllib.request.urlopen, sys.stderr = real_open, real_sleep, real_urlopen, real_err
 
-    # 5. Google Drive's links, and no AI clip without a key
+    # 5. The Internet Archive: tags are one word, the sharp original is taken, its licence is read
+    assert 'subject:synceruscaffer' in archive_query('Syncerus caffer')
+    assert _archive_names('buffalo', taxon('Syncerus caffer', 'African Buffalo', '', 1)) == ['Syncerus caffer', 'African Buffalo']
+    clip = {'metadata': {'identifier': 'Flickr-1', 'title': 'Buffalo', 'creator': 'A. Person',
+                         'licenseurl': 'https://creativecommons.org/licenses/by-sa/2.0/'},
+            'files': [{'name': 'a b.mov', 'height': '720', 'size': str(19 * mb), 'length': '35.52', 'source': 'original'},
+                      {'name': 'a b.mp4', 'height': '360', 'size': str(3 * mb), 'length': '35.55'},
+                      {'name': 'huge.avi', 'height': '1080', 'size': str(900 * mb)}, {'name': 'thumb.jpg', 'height': '90'}]}
+    got = parse_archive_item(clip)
+    assert got and got['url'].endswith('/Flickr-1/a%20b.mov') and got['license'] == 'CC BY-SA 2.0', got
+    assert parse_archive_item({'metadata': {'identifier': 'Flickr-2'}, 'files': clip['files'][2:]}) is None
+
+    # 6. Google Drive's links, and no AI clip without a key
     assert parse_drive_target('https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQr/view') == ('file_id', '1AbCdEfGhIjKlMnOpQr')
     assert parse_drive_target('cheetah sprint') == ('query', 'cheetah sprint')
 
-    # 6. The board shows whole pictures
+    # 7. The board shows whole pictures
     with tempfile.TemporaryDirectory(prefix='ref_fetch_test_') as td:
         tall = Path(td) / 'tall.jpg'
         Image.new('RGB', (600, 1200), (200, 160, 90)).save(tall)
@@ -990,8 +1088,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument('--out', help='folder for the files (default: references/footage/<search>)')
     parser.add_argument('--photos', type=int, default=6)
     parser.add_argument('--videos', type=int, default=2)
-    parser.add_argument('--get', metavar='TITLE', help='one more video, by its title in the list of a search before')
-    parser.add_argument('--sources', default='wikimedia,inat', help='wikimedia, inat or both (default)')
+    parser.add_argument('--get', metavar='TITLE', help='one more video, by its name in the list of a search before')
+    parser.add_argument('--sources', default='wikimedia,inat,archive', help='which sites: wikimedia, inat, archive (default: all)')
     parser.add_argument('--board', default='reference_board.png', help='name of the picture board; empty for none')
     parser.add_argument('--cols', type=int, default=3, help='pictures in a row on the board')
     parser.add_argument('--drive', metavar='SEARCH_OR_ID', help='files from Google Drive instead')
@@ -1041,9 +1139,11 @@ def main(argv: list[str] | None = None) -> int:
     for v in res['videos']:
         print(f'Video: {v["filename"]}  {v["seconds"]} s, {v["height"]}p, {v["size"] / 1048576:.1f} MB, {v["license"]}')
     if res['more_videos']:
-        print(f'{len(res["more_videos"])} more videos (all in sources.json); bring one with --get "<title>":')
+        print(f'{len(res["more_videos"])} more videos (all in sources.json); bring one with --get "<name>":')
         for v in res['more_videos'][:25]:
-            print(f'  {v["seconds"]:6.1f} s  {v["title"]}')
+            print(f'  {v["seconds"]:6.1f} s  {v["height"]}p  {v["get"]}' + (f'  ({v["title"]})' if v['get'] != v['title'] else ''))
+    if res['archive_not_looked_at']:
+        print(f'{res["archive_not_looked_at"]} more in the Internet Archive were not looked at (more come with --videos <n>)')
     short = len(res['photos']) < args.photos or len(res['videos']) < args.videos
     if res['too_big'] and len(res['videos']) < args.videos:
         print(f'Too big even as the smallest copy: {", ".join(res["too_big"])}')

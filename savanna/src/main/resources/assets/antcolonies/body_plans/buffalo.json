@@ -28,8 +28,8 @@
     "max": 2.2
    },
    "change": {
-    "trot": 0.85,
-    "charge": 1.1
+    "trot": 0.81,
+    "charge": 0.12
    }
   },
   "trot": {
@@ -43,7 +43,7 @@
     "max": 2.0
    },
    "change": {
-    "walk": 0.55,
+    "walk": 0.47,
     "charge": 0.6
    }
   },
@@ -170,11 +170,11 @@
   },
   "body_bones": ["hips", "chest"],
   "walks": {
-   "walk": 9.722,
+   "walk": 16.0,
    "trot": 22.222,
    "charge": 79.365,
    "flee": 79.365,
-   "calf_walk": 19.36,
+   "calf_walk": 20.364,
    "calf_trot": 43.981,
    "calf_charge": 130.208,
    "retreat_lookback": 22.222
