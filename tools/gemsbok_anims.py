@@ -41,7 +41,9 @@ OLD = {'clips': {'death': '9a3694801d44',
            'rest_start': '8016de629b66',
            'sleep_loop': 'd067fc4ebe45',
            'trot': '2aabd21d098e',
-           'walk': '5f55dc6546ea'},
+           # (2026-12-25: Neon's walk with its front legs, neck and head 0.375 of a stride later, solved again on the same
+           # hoof places: the right fore foot came after the left hind one, as no antelope walks. Was 5f55dc6546ea)
+           'walk': '6b0b44fb4b4e'},
  'models': {'gemsbok': 'a0e90447259b', 'gemsbok_baby': 'c155f7d50499', 'gemsbok_female': 'ec69e291b1cd'}}
 
 

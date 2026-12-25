@@ -27,6 +27,7 @@ film was approved, not that the user played it. **Playing comes before new featu
   every 30 to 70 s, and the cubs' three games are made anew.
 - **Run-ups** (`RunUp`, `StrideFade`): the buffalo, lions, cheetah, hyena, impala, warthog, honey badger, elephant, gemsbok and
   hippo build up to a run and slow out of it, their legs never stopping. Chase one on foot, or hit a buffalo, and watch.
+  Every four-legged animal now walks with its feet in the real order (`python tools/real_strides.py --order`).
 - **Cheetah, hyena, vulture, gemsbok** (one plan each), **prey bodies** (`prey-carcasses.md`), **a land for each animal**
   (`animal-lands.md`; next is step 4, the steppe river's animals). Lands and herds show in a new world.
 - **Speed work** (`savanna-loading-3.md`) and **look-back fixes, round 1** (`docs/reviews/look-back-2026-12-21.md`). Round 2

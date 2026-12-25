@@ -25,7 +25,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from model_parts import (cube, pitch, mix, shade, paint_faces, png, geo,  # noqa: E402
                          animations, clip, write_assets, rot, euler, mat_vec, vsub, vadd, vlen, unit)
-from motion_kit import two_bone, stride, ease, pulse, ramp  # noqa: E402
+from motion_kit import two_bone, stride, walk_feet, walk_sway, ease, pulse, ramp  # noqa: E402
 
 # --- workshop sliders (editable live in tools/workshop.py serve leopard_tortoise) -----------------------------------
 TOTAL_LEN = 38.0       # working length in model px (2.38 model blocks -> ~1.48 blocks in-game at MODEL_SCALE=0.62!)
@@ -1114,16 +1114,20 @@ def _clip_idle():
 
 
 def _clip_walk():
-    # Authentic heavy tortoise lateral-sequence 4-beat plod (BL -> FL -> BR -> FR), duty=0.78, zero foot slip!
+    # A tortoise's plod: BL, FL, BR, FR, the fore foot close before the hind one across from it (0.11 of a stride: giant
+    # tortoises, Zani 2005, J Exp Biol 208:1489; Hermann's do the same, Schmidt 2016), a foot down 0.78 of it
+    after = 0.39
     L, duty, sweep = WALK_LEN, WALK_DUTY, WALK_SWEEP
-    phases = {"leg_bl": 0.00, "leg_fl": 0.25, "leg_br": 0.50, "leg_fr": 0.75}
+    phases = {f"leg_{k}": walk_feet(after)[k] for k in ("bl", "fl", "br", "fr")}
     def pose_at(t):
         u = t / L
         ph = 2.0 * math.pi * u
-        sh_dy = -0.22 + 0.08 * math.cos(4.0 * ph)
-        sh_rz = 2.0 * math.sin(ph)
-        sh_ry = 1.6 * math.cos(ph)
-        sh_rx = 0.45 * math.sin(2.0 * ph)
+        # the stiff shell takes the middle of what its two ends would do, and tips onto each fore foot as it lands
+        fore, hind = walk_sway(u, after, yaw=(3.0, 3.0), roll=(4.0, 4.0), down=duty)
+        sh_ry, sh_rz = 0.5 * (fore[0] + hind[0]), 0.5 * (fore[1] + hind[1])
+        land = math.cos(2.0 * (ph - 2.0 * math.pi * after))
+        sh_dy = -0.22 - 0.07 * land
+        sh_rx = 0.8 * land
         targets = {}
         for prefix, *_ in _LEG_SPECS:
             sw, lift = stride(u + phases[prefix], duty)
@@ -1135,10 +1139,10 @@ def _clip_walk():
             "root": {"position": [0.0, 0.0, 0.0]},
             "shell": {"position": [0.0, sh_dy, 0.0], "rotation": [sh_rx, sh_ry, sh_rz]},
             "neck_1": {"position": [0.0, 0.0, 0.0],
-                       "rotation": [1.4 * math.sin(2.0 * ph), -2.2 * math.cos(ph), -sh_rz * 0.45]},
+                       "rotation": [-1.2 * land, -sh_ry * 1.1, -sh_rz * 0.45]},
             "neck_2": {"position": [0.0, 0.0, 0.0],
-                       "rotation": [-1.0 * math.sin(2.0 * ph - 0.4), -1.4 * math.cos(ph), -sh_rz * 0.35]},
-            "head": {"rotation": [-1.2 * math.sin(2.0 * ph - 0.6), -1.0 * math.cos(ph), -sh_rz * 0.20]},
+                       "rotation": [0.8 * math.cos(2.0 * (ph - 2.0 * math.pi * after) - 0.5), -sh_ry * 0.6, -sh_rz * 0.35]},
+            "head": {"rotation": [1.0 * math.cos(2.0 * (ph - 2.0 * math.pi * after) - 0.9), -sh_ry * 0.4, -sh_rz * 0.20]},
             "jaw": {"rotation": [0.0, 0.0, 0.0]},
             "tail_1": {"rotation": [0.0, 8.0 * math.sin(ph - 0.4), 0.0]},
             "tail_2": {"rotation": [0.0, 10.0 * math.sin(ph - 0.9), 0.0]},

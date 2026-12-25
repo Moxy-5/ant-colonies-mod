@@ -26,7 +26,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from model_parts import (cube, pitch, mix, shade, paint_faces, png, geo, animations, clip,  # noqa: E402
                          write_assets, euler, mat_mul, mat_vec, vadd, vsub, block_moves, write_block_moves)
-from motion_kit import (two_bone, stride, ease, pulse, ramp, spline,  # noqa: E402
+from motion_kit import (two_bone, stride, walk_feet, walk_sway, ease, pulse, ramp, spline,  # noqa: E402
                         stage_note, stage_to_world, world_to_stage, surface_target)
 
 # --- workshop sliders (editable live in tools/workshop.py serve otter) -----------------------------------------------
@@ -839,6 +839,7 @@ def plain_colour(c, face, px, py, pz):
 # Built for the approved 2.6-block v5 rig (BODY_EXTRA = 6.4, LENGTH = 41.6 px, 16 px = 1 block).
 # Clip-matched base speeds (computed from stride & cycle length):
 WALK_LEN = 0.80           # 4-beat sleek otter stroll
+OTTER_FORE_AFTER = 0.22   # the fore foot lands this share of a stride after its side's hind one (the size is a pick)
 WALK_STEP = 4.6           # half-stride travel (px); full stance = 9.2 px over 0.64 duty -> 17.969 px/s (1.123 b/s)
 WALK_DUTY = 0.64
 WALK_SPEED = round((2.0 * WALK_STEP) / (WALK_LEN * WALK_DUTY), 3)
@@ -1065,23 +1066,24 @@ def _clip_idle():
 # --- 2. WALK (0.80 s, loop — sleek 4-beat otter prowl with exact planted paws!) --------------------------------------
 def _clip_walk():
     L = WALK_LEN
-    phases = {"leg_bl": 0.00, "leg_fl": 0.25, "leg_br": 0.50, "leg_fr": 0.75}
+    phases = {f"leg_{k}": walk_feet(OTTER_FORE_AFTER)[k] for k in ("bl", "fl", "br", "fr")}
 
     def at(t):
         u = (t % L) / L
         w = 2.0 * math.pi * u
         bob = -0.42 + 0.24 * math.cos(2.0 * w)
-        sway_y = 0.9 * math.sin(w)
-        roll = 1.4 * math.sin(w)
+        fore, hind = walk_sway(u, OTTER_FORE_AFTER, yaw=(2.6, 2.4), roll=(1.2, 1.4), down=WALK_DUTY)
+        sway_y, roll = 0.5 * (fore[0] + hind[0]), 0.5 * (fore[1] + hind[1])
+        bend, twist = fore[0] - sway_y, fore[1] - roll      # the long back carries the shoulders' share, bone by bone
 
         p = {
-            "body":  {"position": [0.0, bob, 0.0], "rotation": [1.0 * math.sin(2.0 * w), 0.0, roll]},
-            "hips":  {"rotation": [1.2 * math.sin(2.0 * w + 0.6), -sway_y * 0.6, -roll * 0.3]},
-            "waist": {"rotation": [-1.4 * math.cos(2.0 * w), sway_y * 0.5, 0.0]},
-            "ribs":  {"rotation": [1.4 * math.cos(2.0 * w), sway_y * 0.5, 0.0]},
-            "chest": {"rotation": [-0.8 * math.sin(2.0 * w), -sway_y * 0.3, -roll * 0.4]},
-            "neck":  {"rotation": [3.0 + 1.2 * math.cos(2.0 * w), -sway_y * 0.3, -roll * 0.3]},
-            "head":  {"rotation": [-3.0 - 1.2 * math.cos(2.0 * w), -sway_y * 0.5, -roll * 0.3]},
+            "body":  {"position": [0.0, bob, 0.0], "rotation": [1.0 * math.sin(2.0 * w), sway_y, roll]},
+            "hips":  {"rotation": [1.2 * math.sin(2.0 * w + 0.6), hind[0] - sway_y, hind[1] - roll]},
+            "waist": {"rotation": [-1.4 * math.cos(2.0 * w), bend * 0.35, twist * 0.35]},
+            "ribs":  {"rotation": [1.4 * math.cos(2.0 * w), bend * 0.35, twist * 0.35]},
+            "chest": {"rotation": [-0.8 * math.sin(2.0 * w), bend * 0.30, twist * 0.30]},
+            "neck":  {"rotation": [3.0 + 1.2 * math.cos(2.0 * w), -fore[0] * 0.4, -fore[1] * 0.5]},
+            "head":  {"rotation": [-3.0 - 1.2 * math.cos(2.0 * w), -fore[0] * 0.5, -fore[1] * 0.4]},
             "jaw":   {"rotation": [1.0, 0.0, 0.0]},
         }
         _set_lids(p, 0.0)
@@ -1801,7 +1803,7 @@ def _clip_skid_stop():
 
 def _clip_sniff_walk():
     L = SNIFF_LEN
-    phases = {"leg_bl": 0.00, "leg_fl": 0.25, "leg_br": 0.50, "leg_fr": 0.75}
+    phases = {f"leg_{k}": walk_feet(OTTER_FORE_AFTER)[k] for k in ("bl", "fl", "br", "fr")}
 
     def at(t):
         u = (t % L) / L
