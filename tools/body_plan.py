@@ -546,10 +546,6 @@ def game_read_problems(plan):
                 out.append(f'gaits.{name} has no number "{key}" (its clip\'s play-speed limit)' + say)
         if 'from' in g and not number(g['from']):
             out.append(f'gaits.{name}.from is not a number' + say)
-        for part, table in (('', g), ('.young', young if isinstance(young, dict) else {})):
-            change = table.get('change')
-            if change is not None and not (isinstance(change, dict) and all(number(v) for v in change.values())):
-                out.append(f'gaits.{name}{part}.change is not a table of seconds by gait' + say)
         if young is not None:
             if not isinstance(young, dict) or 'clip' not in young or not number(young.get('below')):
                 out.append(f'gaits.{name}.young needs its "clip" and the size it is played "below"' + say)
@@ -844,7 +840,7 @@ def keep_sections(path, data, say=True):
     Studio, the new phase 2, ideas 56 and 58, 2026-11-27; it grew from keep_gaits, 2026-11-25).
 
     A model maker writes what it knows of an animal (its bones, legs, chain, its own checks and clip changes). Other
-    tools and Claude add the rest to the same file: the gait table (clip_check.py --gait-changes --write), the spots,
+    tools and Claude add the rest to the same file: the spots,
     holds and strikes (tools/spots.py reads them), checks.controller and checks.drawn_ahead (read from the Java), the
     course, the verify films, clip changes the game makes. The game cannot do without some of them, and rerunning a
     maker wiped them (lion_models.py game, buffalo_models.py game). The rule, for every maker alike: the maker's sections

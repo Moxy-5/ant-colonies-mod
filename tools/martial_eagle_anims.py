@@ -15,7 +15,6 @@ Dual-Wing Scale-Switching Architecture:
 Run from C:\\Ant Mod\\neon-studio:
     python tools/martial_eagle_anims.py
     python tools/body_plan.py check
-    python tools/clip_check.py martial_eagle --gait-changes --write
     python tools/clip_check.py martial_eagle --switches
 """
 import json
@@ -2052,7 +2051,6 @@ def build_body_plan(bones):
             'pupil_left', 'pupil_right', 'ulid_left', 'ulid_right', 'lid_left', 'lid_right',
         ],
         # Motion Studio Phase 2 single source of truth for ground locomotion gaits
-        # (clip_check.py martial_eagle --gait-changes --write populates exact `change` moments!)
         'gaits': {
             'order': ['walk', 'hop'],
             'walk': {'from': 0.0, 'min': 0.5, 'max': 1.6},

@@ -134,18 +134,12 @@
   ],
   "slither": {
    "min": 0.4,
-   "max": 1.5,
-   "change": {
-    "slither_fast": 0.04
-   }
+   "max": 1.5
   },
   "slither_fast": {
    "from": 40.0,
    "min": 0.7,
-   "max": 1.6,
-   "change": {
-    "slither": 1.23
-   }
+   "max": 1.6
   },
   "slither_prowl": {
    "min": 0.4,

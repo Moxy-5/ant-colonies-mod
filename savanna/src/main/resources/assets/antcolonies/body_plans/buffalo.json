@@ -26,10 +26,6 @@
     "below": 0.72,
     "min": 0.4,
     "max": 2.2
-   },
-   "change": {
-    "trot": 0.81,
-    "charge": 0.12
    }
   },
   "trot": {
@@ -41,10 +37,6 @@
     "below": 0.72,
     "min": 0.6,
     "max": 2.0
-   },
-   "change": {
-    "walk": 0.47,
-    "charge": 0.6
    }
   },
   "charge": {
@@ -56,10 +48,6 @@
     "below": 0.72,
     "min": 0.6,
     "max": 2.2
-   },
-   "change": {
-    "walk": 0.3,
-    "trot": 0.28
    }
   },
   "flee": {
