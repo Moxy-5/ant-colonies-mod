@@ -11,23 +11,32 @@ CLI:
                                     [--close <bone>] [--radius <px>] [--zoom <k>]
     python tools/clip_look.py video <what> [<what2> ...] [--slow 4] [--views hero,side]
                                     [--out look.mp4] [--size 1280x720] [--name <label>]
+                                    [--sound <t:snd,...|auto>] [--ref <video> --cycle <s0,s1>]
     python tools/clip_look.py duet  <animal> <duet_name> [--out duet.mp4|duet.png] [--times ...] [--views hero,side]
                                     [--slow 3] [--looks tex_a,tex_b] [--close [bone|beats]] [--radius <px>]
+                                    [--sound <t:snd,...|auto>] [--ref <video> --cycle <s0,s1>]
     python tools/clip_look.py close <what> [<what2> ...] --bone <bone> [--times 0,0.3,0.6]
                                     [--views side,other,under] [--out close.png] [--cell 480x360] [--radius <px>]
     python tools/clip_look.py close <animal> --duet <duet_name> [--bone <bone>|beats] [--views side,other,under]
+    python tools/clip_look.py interactive <what> [<what2> ...] [--duet <animal>:<duet>]
+                                    [--compare <what_b> | --compare-duet <animal>:<duet>]
+                                    [--out review.html] [--fps 24] [--view hero] [--title <title>]
 
   <what>   <animal>:<clip>[+<clip>...]   clips chained & blended as the game does (<clip>*3 loops 3x; <clip>*0.5 half),
-           or <model> alone for a static prop/carcass; append @x,z[,yaw] to place an actor on stage (px, deg + left).
+           or <model> alone for a static prop/carcass, or <path/to/file.bbmodel>[:<anim>] (read-only Blockbench load);
+           append @x,z[,yaw] to place an actor on stage (px, deg + left).
   views    hero (3/4 front), side (left), other (right), front, back, rear (3/4 behind), above, low, under (looking
            up with ground hidden and soft underside fill light so paw pads, jaws, and cheeks are crystal clear).
   --close  tight centered close-up on <bone> or <actor>:<bone> (or 'beats' on a duet: each contact beat's bone pair).
+  --sound  mix real mod .ogg sounds or procedural foley (step,thud,snap,whoosh,click,drum) onto exact timestamps,
+           e.g. "0.35:spotted_hyena_bite,0.85:thud" or "auto" on a duet.
+  --ref    place real wildlife footage side-by-side synced to the clip via --cycle <start_s,end_s>.
   --plain  no labels      --black  plain silhouette on light background
 
 Python API:
-    Actor, Still, Soft, Prop, Stage, Look,
-    of_clip, duet_actors, duet, on_stage, sheet, video, stills, film, board, close_look, as_lab, clip_pose,
-    VIEWS, CAMS, STAGE_CAMS.
+    Actor, Still, BBModelActor, Soft, Prop, Stage, Look,
+    of_clip, bbmodel_actor, duet_actors, duet, on_stage, sheet, video, interactive,
+    stills, film, board, close_look, as_lab, clip_pose, VIEWS, CAMS, STAGE_CAMS.
 
 Needs Edge or Chrome (as tools/viewer_shot.py) and, for video, ffmpeg.
 """
@@ -686,6 +695,69 @@ class Actor:
             'h': geo['description']['texture_height'],
             'texture': 'data:image/png;base64,' + base64.b64encode(path.read_bytes()).decode(),
         }
+
+
+class BBModelActor(Actor):
+    """Read-only Blockbench .bbmodel actor (embedded texture + optional embedded animation), never modifies the file."""
+
+    def __init__(self, path, clip_name=None, *, texture=None, size=1.0, place=(0.0, 0.0, 0.0),
+                 lift=0.0, hidden=(), label=None):
+        import bbmodel_io
+        bb = bbmodel_io.load_bbmodel(path, texture=texture)
+        self._bb = bb
+        self.kind = 'rig'
+        self.animal = None
+        self.name = bb['name']
+        self.model_name = bb['name']
+        self.model = lab.Model(bb['name'], bones=bb['bones'])
+        self.label = label or bb['name']
+        self.size = float(size)
+        self._place = tuple(float(v) for v in place)
+        self.at = (self._place[0], self._place[1])
+        self.yaw = self._place[2]
+        self.lift = float(lift)
+        self.yaw_right = False
+        self.hidden = set(bb.get('hidden', ())) | set(hidden)
+        self.look = bb['name']
+        self.scene = None
+        self._bone_fn = None
+        self._yaw_fn = None
+        anims = bb.get('animations') or {}
+        self._bb_clip = None
+        if clip_name:
+            if clip_name == '*' and anims:
+                clip_name = next(iter(anims))
+            if clip_name not in anims:
+                avail = ', '.join(sorted(anims)) or '(none)'
+                raise SystemExit(f'.bbmodel {path} has no animation {clip_name!r} (available: {avail})')
+            self._bb_clip = lab.Clip(clip_name, anims[clip_name])
+        self.plays = bool(self._bb_clip)
+        self.length = self._bb_clip.length if self._bb_clip else 0.0
+
+    def pose(self, t):
+        if self._bb_clip is None:
+            return {}, 0.0, 0.0
+        u = (t % self._bb_clip.length) if self._bb_clip.loop else min(t, self._bb_clip.length)
+        return self._bb_clip.pose(u), 0.0, 0.0
+
+    def data(self):
+        by = _prepare_cubes(self._bb['bones'])
+        bones = [{'name': b['name'], 'cubes': by[b['name']].get('cubes', [])} for b in self.model.bones]
+        return {
+            'kind': 'rig',
+            'label': self.label,
+            'bones': bones,
+            'w': self._bb['tw'],
+            'h': self._bb['th'],
+            'texture': self._bb['png_data_uri'],
+        }
+
+
+def bbmodel_actor(path, clip_name=None, *, texture=None, size=1.0, place=(0.0, 0.0, 0.0),
+                  lift=0.0, hidden=(), label=None):
+    """Load any Blockbench .bbmodel read-only as a clip_look Actor."""
+    return BBModelActor(path, clip_name=clip_name, texture=texture, size=size, place=place,
+                        lift=lift, hidden=hidden, label=label)
 
 
 class Still(Actor):
@@ -1425,12 +1497,18 @@ def sheet(actors, times, views=('hero',), out='look.png', cell=(480, 360), cols=
     return out
 
 
-def video(actors, views=('hero', 'side'), out='look.mp4', size=(1280, 720), slow=4.0, name='', follow=0):
-    """The move at real speed, then slowed: first view large, the others beside it."""
+def video(actors, views=('hero', 'side'), out='look.mp4', size=(1280, 720), slow=4.0, name='', follow=0, *,
+          sound=None, ref=None, cycle=None, ref_label=None, duet_obj=None):
+    """The move at real speed, then slowed: first view large, the others beside it.
+    Optional post-processing:
+      sound:  cue string ("0.35:spotted_hyena_bite,0.85:thud"), list of (t, sound, gain), or "auto" (duet beats)
+      ref:    real wildlife reference video path synced side-by-side via cycle=(start_s, end_s)
+    """
     if isinstance(actors, Actor):
         actors = [actors]
     length = max((a.length for a in actors), default=1.0)
     fps, times = 60, []
+    n_normal = int(length * 1.0 * fps) + 1 + int(0.35 * fps)
     for rate in ([1.0, slow] if slow > 1 else [1.0]):
         times += [(min(length, k / fps / rate), rate) for k in range(int(length * rate * fps) + 1 + int(0.35 * fps))]
     look = Look(actors, [t for t, _ in times], follow=follow)
@@ -1453,6 +1531,28 @@ def video(actors, views=('hero', 'side'), out='look.mp4', size=(1280, 720), slow
         look.close()
     if pipe.wait():
         raise SystemExit('ffmpeg could not make the video')
+    slow_gap = max(0.0, n_normal / fps - length)
+    if sound:
+        import film_media
+        if isinstance(sound, str):
+            if sound.strip().lower() == 'auto':
+                if duet_obj is None:
+                    raise SystemExit('--sound auto requires a duet (or pass explicit "t:sound,..." cues)')
+                cues = film_media.cues_from_beats(duet_obj.a.name, duet_obj.name)
+            else:
+                cues = film_media.parse_sound_cues(sound)
+        else:
+            cues = list(sound)
+        if cues:
+            film_media.mix_sound(out, out, cues, slow=slow if slow > 1 else 1, normal_dur=length, slow_gap=slow_gap)
+    if ref:
+        import film_media
+        if cycle is None:
+            raise SystemExit('--ref requires --cycle <start_s,end_s>')
+        cyc = tuple(float(v) for v in cycle.split(',')) if isinstance(cycle, str) else tuple(cycle)
+        film_media.side_by_side_ref(out, ref, out, cycle=cyc, clip_length=length,
+                                    slow=slow if slow > 1 else 1, normal_dur=length, slow_gap=slow_gap,
+                                    label=ref_label)
     return out
 
 
@@ -1568,14 +1668,63 @@ def duet(animal, name, path, looks=(None, None), more=(), **kw):
     return film([*actors, *more], d.length, path, **kw)
 
 
+def _sample_scene(actors, fps=24, follow=0):
+    if isinstance(actors, Actor):
+        actors = [actors]
+    length = max((a.length for a in actors), default=0.0)
+    if length <= 1e-6:
+        times = [0.0]
+    else:
+        n = max(2, round(length * fps))
+        times = [length * k / n for k in range(n + 1)]
+    data, _ = build_scene_data(actors, times, black=False, follow=follow)
+    data['times'] = [round(t, 4) for t in times]
+    data['length'] = round(length, 4)
+    return data
+
+
+def interactive(actors, out='review.html', *, fps=24, title='Animation Studio Review', name=None,
+                beats=None, duet_obj=None, compare_actors=None, compare_labels=None,
+                default_view='hero', follow=0, chapters=None):
+    """Write a self-contained interactive 3D HTML review viewer (single scene, duet with contact beats,
+    multi-chapter reel, or synchronized A/B take comparison) usable directly in Antigravity's sidebar."""
+    import review_html
+    if chapters is not None:
+        return review_html.write_review_html(out, chapters, title=title, default_view=default_view)
+    if isinstance(actors, Actor):
+        actors = [actors]
+    scene_a = _sample_scene(actors, fps=fps, follow=follow)
+    if beats is None and duet_obj is not None:
+        beats = review_html.beats_from_duet(duet_obj, actors)
+    if compare_actors is not None:
+        if isinstance(compare_actors, Actor):
+            compare_actors = [compare_actors]
+        scene_b = _sample_scene(compare_actors, fps=fps, follow=follow)
+        la, lb = compare_labels or (name or actors[0].label, compare_actors[0].label)
+        ch = review_html.chapter_from_scene(name or f'{la} vs {lb}', scene_a, beats=beats,
+                                            compare={'label_a': la, 'scene_a': scene_a, 'label_b': lb, 'scene_b': scene_b})
+        return review_html.write_review_html(out, [ch], title=title, default_view=default_view)
+    ch = review_html.chapter_from_scene(name or (duet_obj.name if duet_obj else actors[0].label), scene_a, beats=beats)
+    return review_html.write_review_html(out, [ch], title=title, default_view=default_view)
+
+
 # --- CLI parsing --------------------------------------------------------------------------------------------------------
 def actor_of(words, model=None, speed=None, look=None, size=None, hidden=()):
-    """Parse '<animal>:<clip>[+<clip>*n][@x,z[,yaw]]' or static '<model>[@x,z[,yaw]]' into an Actor."""
+    """Parse '<animal>:<clip>[+<clip>*n][@x,z[,yaw]]', static '<model>[@x,z[,yaw]]', or
+    '<path/to/file.bbmodel>[:<anim>][@x,z[,yaw]]' into an Actor."""
     place = (0.0, 0.0, 0.0)
     if '@' in words:
         words, loc = words.rsplit('@', 1)
         nums = [float(v) for v in loc.split(',')]
         place = (nums[0], nums[1] if len(nums) > 1 else 0.0, nums[2] if len(nums) > 2 else 0.0)
+    low = words.lower()
+    if '.bbmodel' in low:
+        idx = low.index('.bbmodel') + len('.bbmodel')
+        bb_path = words[:idx]
+        rest = words[idx:]
+        clip_name = rest[1:] if rest.startswith(':') else None
+        return bbmodel_actor(bb_path, clip_name=clip_name, texture=look, size=size if size is not None else 1.0,
+                             place=place, hidden=hidden)
     if ':' not in words:
         return Actor(words, plays=None, model=model, place=place, look=look, size=size, hidden=hidden)
     animal, plays = words.split(':', 1)
@@ -1628,7 +1777,7 @@ def _resolve_duet_spec(pos, opt):
 
 
 def main(argv):
-    if len(argv) < 2 or argv[0] not in ('sheet', 'video', 'duet', 'close'):
+    if len(argv) < 2 or argv[0] not in ('sheet', 'video', 'duet', 'close', 'interactive'):
         print(__doc__)
         return 1
     cmd = argv[0]
@@ -1641,6 +1790,34 @@ def main(argv):
     radius = float(opt['radius']) if 'radius' in opt else None
     zoom = float(opt.get('zoom', 1.0))
     align = not opt.get('no_align', False)
+
+    if cmd == 'interactive':
+        d = None
+        if 'duet' in opt:
+            d, actors = _resolve_duet_spec(pos, opt)
+        else:
+            if not pos:
+                raise SystemExit('interactive needs at least one <animal>:<clip> (or --duet <animal>:<name>)')
+            actors = [actor_of(w, opt.get('model') if idx == 0 else None, speed,
+                               opt.get('look') if idx == 0 else None, size_scale if idx == 0 else None,
+                               hidden if idx == 0 else ())
+                      for idx, w in enumerate(pos)]
+        comp_actors, comp_labels = None, None
+        if 'compare_duet' in opt:
+            ca, cd = opt['compare_duet'].split(':', 1)
+            _, comp_actors = duet_actors(ca, cd)
+            comp_labels = (d.name if d else pos[0], cd)
+        elif 'compare' in opt:
+            comp_actors = [actor_of(opt['compare'], opt.get('model'), speed, opt.get('look'), size_scale, hidden)]
+            comp_labels = (d.name if d else pos[0], opt['compare'])
+        follow = 0 if (d is None and len(actors) == 1) else False
+        out = opt.get('out', f'{d.name}_review.html' if d else 'review.html')
+        print(interactive(actors, out=out, fps=int(opt.get('fps', 24)),
+                          title=opt.get('title', d.name if d else 'Animation Studio Review'),
+                          name=opt.get('name', d.name if d else None),
+                          duet_obj=d, compare_actors=comp_actors, compare_labels=comp_labels,
+                          default_view=opt.get('view', 'hero'), follow=follow))
+        return 0
 
     if cmd == 'duet':
         d, actors = _resolve_duet_spec(pos, opt)
@@ -1664,7 +1841,9 @@ def main(argv):
         else:
             views = opt.get('views', 'hero,side').split(',')
             print(video(actors, views, out, pair(opt.get('size', '1280x720')) if 'x' in opt.get('size', '1280x720') else (1280, 720),
-                        float(opt.get('slow', 3)), opt.get('name', d.name), follow=False))
+                        float(opt.get('slow', 3)), opt.get('name', d.name), follow=False,
+                        sound=opt.get('sound'), ref=opt.get('ref'), cycle=opt.get('cycle'),
+                        ref_label=opt.get('ref_label'), duet_obj=d))
         return 0
 
     if cmd == 'close':
@@ -1724,7 +1903,9 @@ def main(argv):
         follow = 0 if (d is None and len(actors) == 1) else False
         vsize = pair(opt['size']) if ('size' in opt and 'x' in opt['size']) else (1280, 720)
         print(video(actors, opt.get('views', 'hero,side').split(','), opt.get('out', 'look.mp4'),
-                    vsize, float(opt.get('slow', 4)), opt.get('name', d.name if d else ''), follow=follow))
+                    vsize, float(opt.get('slow', 4)), opt.get('name', d.name if d else ''), follow=follow,
+                    sound=opt.get('sound'), ref=opt.get('ref'), cycle=opt.get('cycle'),
+                    ref_label=opt.get('ref_label'), duet_obj=d))
     return 0
 
 

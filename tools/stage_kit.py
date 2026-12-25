@@ -17,7 +17,8 @@ one body-plan-driven kit with ZERO hardcoded species names or species-specific r
    Driven solely by body_plans/<name>.json + geo geometry. Discovers trunk_bone, legs
    (2/3/4-bone chains with rest pivots, lengths, parent trunk bones, anatomical rest poles),
    tail_chain + tip, head_bone, and carry_bone. Provides exact FK, stage transforms,
-   aim, look_at, head_world, put, pin_jaw, rope, reach, steer, leg, and Feet.
+   aim, look_at, head_world, put, pin_jaw, rope, reach, steer, leg, Feet, and world-pinned
+   detached parts (detach_bone, detach_at, DetachedPart).
 4. Unified Scoring:
    StageScore (3D stage-space trunk track + quaternion turns + per-bone lag + bake),
    ControlScore (body-language control tracks + anticipation/follow-through LEAD + bake),
@@ -1322,18 +1323,132 @@ class Feet:
             self.palm(pose, place, tag, nxt, other, e)
 
 
+# --- World-pinned detached parts (shed wings, dropped prey, torn chunks) ---------------------------------------------
+def _as_mat3(m):
+    """Accept a 3x3 rotation matrix or an [rx, ry, rz] Euler triplet (degrees) and return a 3x3 matrix."""
+    if m is None:
+        return None
+    if isinstance(m[0], (int, float)):
+        return euler(m)
+    return [[float(c) for c in row] for row in m]
+
+
+def detach_bone(actor, pose, place, bone, world_pos, world_mat=None, prev_rot=None):
+    """Counter-transform bone's local position and rotation relative to its moving parent so its pivot stays pinned
+    at stage-space `world_pos` and (optionally) stage-space orientation `world_mat` (3x3 matrix or Euler deg).
+
+    Works for any bone in the hierarchy (including nonzero rest rotations, actor.size != 1, or actor.da != 0).
+    Modifies `pose[bone]` in place and returns `pose[bone]`.
+    """
+    local_pos = actor.to_local(place, world_pos)
+    par = actor.parent[bone]
+    if par is not None:
+        P_par, R_par = actor.fk(pose, par)
+        piv_par = actor.piv[par]
+    else:
+        P_par, R_par = [0.0, 0.0, 0.0], IDENT
+        piv_par = [0.0, 0.0, 0.0]
+
+    # actor.fk places bone pivot at: P_par + R_par * ((piv[bone] - piv_par) + pos_anim)
+    rel_local = mat_vec(transpose(R_par), vsub(local_pos, P_par))
+    rest_offset = vsub(actor.piv[bone], piv_par)
+    pos_anim = vsub(rel_local, rest_offset)
+
+    entry = pose.setdefault(bone, {})
+    entry["position"] = [float(c) for c in pos_anim]
+
+    if world_mat is not None:
+        m = _as_mat3(world_mat)
+        P_stage = mat_mul(actor.facing(place), R_par) if par is not None else actor.facing(place)
+        r_tot = list(rot(mat_mul(transpose(P_stage), m)))
+        rr = actor.rest_rot[bone]
+        ref_anim = prev_rot if prev_rot is not None else entry.get("rotation", [0.0, 0.0, 0.0])
+        ref_tot = [ref_anim[i] + rr[i] for i in range(3)]
+        tot = nearest_turn(r_tot, ref_tot)
+        entry["rotation"] = [tot[i] - rr[i] for i in range(3)]
+
+    return entry
+
+
+class DetachedPart:
+    """Stateful world-pinned bone detachment with optional ballistic gravity drop and landing orientation settle.
+
+    - For t < detach_t: does nothing (part stays naturally attached to its parent bone).
+    - At t == detach_t (or explicit capture(pose, place)): records exact stage-space pivot `p0` and matrix `R0`.
+    - For t >= detach_t: pins the bone in stage space (drift < 0.001 px) even as the actor walks, turns, or shakes;
+      if `land_y` is given and `fall_s > 0`, drops along `fall(t, detach_t, p0[1], init_vy, detach_t + fall_s, land_y)`
+      and optionally slerps orientation toward `rest_mat` as it settles.
+    """
+
+    def __init__(self, actor, bone, detach_t, land_y=None, fall_s=0.0, init_vy=0.0, rest_mat=None):
+        self.actor = actor
+        self.bone = bone
+        self.detach_t = float(detach_t)
+        self.land_y = None if land_y is None else float(land_y)
+        self.fall_s = float(fall_s)
+        self.init_vy = float(init_vy)
+        self.rest_mat = _as_mat3(rest_mat)
+        self.p0 = None
+        self.R0 = None
+        self._last_rot = None
+
+    def reset(self):
+        """Clear captured detachment world transform so this DetachedPart can be reused cleanly."""
+        self.p0 = None
+        self.R0 = None
+        self._last_rot = None
+        return self
+
+    def capture(self, pose, place):
+        """Record the bone's exact stage-space pivot position `p0` and orientation matrix `R0`."""
+        self.p0 = [float(c) for c in self.actor.point(pose, place, self.bone)]
+        self.R0 = [[float(c) for c in row] for row in self.actor.turned(pose, place, self.bone)]
+        self._last_rot = list(pose.get(self.bone, {}).get("rotation", [0.0, 0.0, 0.0]))
+        return self.p0, self.R0
+
+    def state_at(self, t):
+        """Return `(world_pos, world_mat)` for time `t >= detach_t` (requires capture() first)."""
+        if self.p0 is None or self.R0 is None:
+            raise RuntimeError(f"DetachedPart({self.bone!r}) has not captured its detachment transform yet")
+        pos = list(self.p0)
+        mat = self.R0
+        if self.land_y is not None and self.fall_s > 0.0:
+            pos[1] = fall(t, self.detach_t, self.p0[1], self.init_vy, self.detach_t + self.fall_s, self.land_y)
+        if self.rest_mat is not None and self.fall_s > 0.0:
+            w = ss(self.detach_t, self.detach_t + self.fall_s, t)
+            mat = qmat(slerp(quat(self.R0), quat(self.rest_mat), w))
+        return pos, mat
+
+    def apply(self, pose, place, t):
+        """Apply world-pinning (and optional gravity fall) at time `t`. Returns True once detached, else False."""
+        if t < self.detach_t - 1e-9:
+            return False
+        if self.p0 is None:
+            self.capture(pose, place)
+        world_pos, world_mat = self.state_at(t)
+        detach_bone(self.actor, pose, place, self.bone, world_pos, world_mat, prev_rot=self._last_rot)
+        self._last_rot = list(pose[self.bone]["rotation"])
+        return True
+
+
+def detach_at(actor, bone, detach_t, land_y=None, fall_s=0.0, init_vy=0.0, rest_mat=None):
+    """Convenience constructor returning a `DetachedPart` for `bone` detaching at `detach_t`."""
+    return DetachedPart(actor, bone, detach_t, land_y=land_y, fall_s=fall_s, init_vy=init_vy, rest_mat=rest_mat)
+
+
 # --- 4. Unified Scoring -----------------------------------------------------------------------------------------------
 class StageScore:
     """3D stage-space motion score: trunk moves smoothly through keys in stage space (track + quaternion turns),
     every other joint follows its own quaternion/vector spline with optional per-bone lag, and bake() outputs
     a thinned GeckoLib clip with a stage_note timeline."""
 
-    def __init__(self, actor, keys, path, lag=None, anchor=None):
+    def __init__(self, actor, keys, path, lag=None, anchor=None, detached=None):
         self.a = actor
         self.path = path if callable(path) else track(path)
         self.lag = dict(lag or {})
         self.tb = actor.trunk_bone
         self.anchor = anchor or self.tb
+        self.detached = list(detached or [])
         self.pos = track({t: actor.point(p, pl, self.anchor) for t, (p, pl) in keys.items()})
         self.turn = turns({t: actor.turned(p, pl, self.tb) for t, (p, pl) in keys.items()})
         bones = {b for p, _ in keys.values() for b in p}
@@ -1357,8 +1472,9 @@ class StageScore:
     def place(self, t):
         return tuple(self.path(t))
 
-    def pose(self, t, place=None, extra=None):
-        """Pose at time t; extra {bone: [rx, ry, rz] or {"rotation": ...}} adds secondary motion before anchoring."""
+    def pose(self, t, place=None, extra=None, detached=None):
+        """Pose at time t; extra {bone: [rx, ry, rz] or {"rotation": ...}} adds secondary motion before anchoring.
+        Optional `detached` (list of DetachedPart; defaults to self.detached) pins detached bones in stage space."""
         if place is None:
             place = self.place(t)
         p = {}
@@ -1377,21 +1493,41 @@ class StageScore:
             m = mat_mul(m, euler(extra_rot[self.tb]))
         p[self.tb] = {"rotation": list(rot(mat_mul(transpose(self.a.facing(place)), m)))}
         self.a.put(p, place, self.anchor, None, self.pos(t))
+        parts = self.detached if detached is None else detached
+        for part in parts:
+            if t >= part.detach_t - 1e-9:
+                if part.p0 is None and abs(t - part.detach_t) > 1e-6:
+                    pl_det = self.place(part.detach_t)
+                    p_det = self.pose(part.detach_t, pl_det, extra=extra, detached=())
+                    part.capture(p_det, pl_det)
+                part.apply(p, place, t)
         return p
 
     def bake(self, length=None, rate=30, loop=False, slack=(0.12, 0.012, 0.002), post=None,
-             extra=None, stage_root=None, tick_snap=False):
+             extra=None, stage_root=None, tick_snap=False, detached=None):
         """Sample the score and export a thinned GeckoLib clip dict with its stage_note timeline."""
         L = float(self.pos.t[-1] if length is None else length)
         n = max(1, round(L * rate))
+        parts = list(self.detached if detached is None else detached)
+        for part in parts:
+            if part.p0 is None:
+                dt_t = part.detach_t
+                pl_det = tuple(stage_line(self.place, dt_t)) if tick_snap else self.place(dt_t)
+                ex_det = extra(dt_t) if callable(extra) else extra
+                p_det = self.pose(dt_t, pl_det, extra=ex_det, detached=())
+                if post is not None:
+                    post(dt_t, p_det, pl_det)
+                part.capture(p_det, pl_det)
         frames = []
         for k in range(n + 1):
             t = L * k / n
             pl = tuple(stage_line(self.place, t)) if tick_snap else self.place(t)
             ex = extra(t) if callable(extra) else extra
-            p = self.pose(t, pl, extra=ex)
+            p = self.pose(t, pl, extra=ex, detached=())
             if post is not None:
                 post(t, p, pl)
+            for part in parts:
+                part.apply(p, pl, t)
             frames.append(p)
         if loop:
             frames[-1] = copy_pose(frames[0])
@@ -1733,6 +1869,78 @@ def _self_test():
     print(
         f"  [PASS] ControlScore bake+thin: {ctrl_keys} keys (vs {len(ctrl_raw) * 3} raw, "
         f"{100.0 * (1.0 - ctrl_keys / (len(ctrl_raw) * 3)):.1f}% smaller), max_err={max_ctrl_err:.4f}deg"
+    )
+
+    # 6) World-pinned DetachedPart / detach_bone verification (stationary hold + ballistic drop + StageScore)
+    det_bone = lion.tail_chain[0]
+    det_static = detach_at(lion, det_bone, detach_t=0.2)
+    max_pos_drift = 0.0
+    max_ang_drift = 0.0
+    p0_ref, R0_ref = None, None
+    for k in range(21):
+        t = k * 0.05  # 0.0 .. 1.0
+        # Walk forward 15 px (along -Z) and turn 45 deg, with body pitch/roll shake
+        frac = t / 1.0
+        pl = (4.0 * frac, -15.0 * frac, 45.0 * frac)
+        pose_d = {
+            lion.trunk_bone: {
+                "rotation": [12.0 * math.sin(t * 6.0), -18.0 * frac, 9.0 * math.cos(t * 5.0)],
+                "position": [0.8 * frac, 1.5 * math.sin(t * 4.0), -0.6 * frac],
+            },
+            det_bone: {"rotation": [8.0, -14.0, 5.0]},
+        }
+        attached = not det_static.apply(pose_d, pl, t)
+        if t < 0.2 - 1e-9:
+            assert attached, f"DetachedPart triggered early at t={t}"
+            continue
+        cur_p = lion.point(pose_d, pl, det_bone)
+        cur_R = lion.turned(pose_d, pl, det_bone)
+        if p0_ref is None:
+            p0_ref, R0_ref = list(cur_p), [list(row) for row in cur_R]
+        pos_err = vlen(vsub(cur_p, p0_ref))
+        # Geodesic rotation angle error via trace((R0^T R))
+        dR = mat_mul(transpose(R0_ref), cur_R)
+        tr = clamp((dR[0][0] + dR[1][1] + dR[2][2] - 1.0) * 0.5, -1.0, 1.0)
+        ang_err = math.degrees(math.acos(tr))
+        max_pos_drift = max(max_pos_drift, pos_err)
+        max_ang_drift = max(max_ang_drift, ang_err)
+        # Also verify exact match against anim_lab.Model.world (GeckoLib forward transform)
+        lab_p = lion.to_stage(pl, list(lion.model.world(det_bone, tuple(lion.piv[det_bone]), as_lab(pose_d))))
+        assert vlen(vsub(lab_p, p0_ref)) < 1e-3, f"anim_lab world drift {vlen(vsub(lab_p, p0_ref))}"
+    assert max_pos_drift < 1e-3, f"DetachedPart position drift {max_pos_drift} >= 0.001 px"
+    assert max_ang_drift < 1e-2, f"DetachedPart orientation drift {max_ang_drift} >= 0.01 deg"
+
+    # Ballistic drop test: land_y=0.5, fall_s=0.3 + rest_mat settle + StageScore.bake(detached=[...])
+    rest_flat = euler([0.0, 20.0, 0.0])
+    det_drop = DetachedPart(lion, det_bone, detach_t=0.2, land_y=0.5, fall_s=0.3, init_vy=2.0, rest_mat=rest_flat)
+    drop_ys = []
+    drop_xz_drift = 0.0
+    for k in range(21):
+        t = k * 0.05
+        pl = (0.0, -15.0 * t, 45.0 * t)
+        pose_d = {lion.trunk_bone: {"rotation": [8.0 * t, -15.0 * t, 4.0 * t], "position": [0.0, 1.0, 0.0]}}
+        if det_drop.apply(pose_d, pl, t):
+            cur_p = lion.point(pose_d, pl, det_bone)
+            exp_y = fall(t, 0.2, det_drop.p0[1], 2.0, 0.5, 0.5)
+            assert abs(cur_p[1] - exp_y) < 1e-3, f"drop y mismatch at t={t}: {cur_p[1]} vs {exp_y}"
+            drop_xz_drift = max(drop_xz_drift, math.hypot(cur_p[0] - det_drop.p0[0], cur_p[2] - det_drop.p0[2]))
+            drop_ys.append((t, cur_p[1]))
+            if t >= 0.5 - 1e-9:
+                assert abs(cur_p[1] - 0.5) < 1e-3, f"rest y != 0.5 at t={t}: {cur_p[1]}"
+                cur_R = lion.turned(pose_d, pl, det_bone)
+                dR = mat_mul(transpose(rest_flat), cur_R)
+                ang = math.degrees(math.acos(clamp((dR[0][0] + dR[1][1] + dR[2][2] - 1.0) * 0.5, -1.0, 1.0)))
+                assert ang < 1e-2, f"rest_mat angle err {ang}"
+    assert drop_xz_drift < 1e-3, f"drop horizontal drift {drop_xz_drift}"
+    # Verify StageScore.pose(..., detached=...) and StageScore.bake(..., detached=...)
+    ss_det = detach_at(lion, det_bone, detach_t=0.3, land_y=0.5, fall_s=0.3)
+    det_clip = ss_score.bake(length=1.2, rate=30, detached=[ss_det])
+    assert det_bone in det_clip["bones"] and "position" in det_clip["bones"][det_bone]
+    p_at_end = ss_score.pose(1.0, detached=[ss_det])
+    assert abs(lion.point(p_at_end, ss_score.place(1.0), det_bone)[1] - 0.5) < 1e-3
+    print(
+        f"  [PASS] DetachedPart hold+drop+StageScore: pos_drift={max_pos_drift:.6f}px, "
+        f"ang_drift={max_ang_drift:.5f}deg, drop_xz_drift={drop_xz_drift:.6f}px, landed_y={drop_ys[-1][1]:.4f}"
     )
     print("ALL STAGE_KIT SELF-TESTS PASSED!")
 
