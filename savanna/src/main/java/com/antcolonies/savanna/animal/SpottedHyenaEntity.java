@@ -241,7 +241,8 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
     public SpottedHyenaEntity(EntityType<? extends SpottedHyenaEntity> type, Level level) {
         super(type, level);
         life = new AnimalLife(this, DATA_LIFE);
-        moveControl = new HeavyTurn(this, MAX_TURN);
+        moveControl = new HeavyTurn(this, MAX_TURN, new RunUp(this, 1.0, () -> 5.0, 6.5,
+                () -> doing() == CALM && !duet.on()));   // (picks: a runner over distance, no sprinter)
         hunger.set(level.getGameTime(), Hunger.Mood.HUNGRY);  // (one from an egg or a command; the world's own and a saved one get theirs after)
     }
 

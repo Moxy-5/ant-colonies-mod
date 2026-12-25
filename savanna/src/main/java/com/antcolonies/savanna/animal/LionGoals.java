@@ -1369,10 +1369,11 @@ public final class LionGoals {
     static final double RUN_AWAY = 0.25, RUN_AWAY_REACH = 12.0;
     /**
      * A player who only came near, or ran, gets this many strikes (a lioness with cubs one more), or this long at a gallop
-     * (ticks: 4 s; a lion gains about 1.7 blocks a second on a sprinting player, so one who ran from 6.5 is caught in
-     * about 3 s and one from 9.5 gets away; real lions give up a charge after a few seconds).
+     * (ticks: 6 s; a lion gains about 1.7 blocks a second on a sprinting player once she has built up to her gallop, which
+     * costs her some 3.6 blocks ({@link RunUp}), so one who ran from 6.5 is caught in about 5 s and one from 9.5 gets
+     * away; real lions give up a charge after a few seconds).
      */
-    static final int STRIKES_NEAR = 1, CHASE_TICKS = 80;
+    static final int STRIKES_NEAR = 1, CHASE_TICKS = 120;
     /** Hurt, it is angry at whoever did it this long from the last hurt (ticks: 8 s). */
     public static final int REVENGE_TICKS = 160;
     /** Its head bead this near its target it strikes; this near at the hit's moment the hit lands (blocks). */

@@ -281,6 +281,8 @@ public class HippoEntity extends PathfinderMob implements GeoEntity, HasLife {
         super(type, level);
         setId(ENTITY_COUNTER.getAndAdd(chain.size() + 1) + 1);   // its hit boxes take the ids right after its own
         life = new AnimalLife(this, DATA_LIFE);
+        moveControl = new HeavyTurn(this, 90.0F, new RunUp(this, 1.6, () -> 3.0, 5.0,
+                () -> doing() == CALM));                // (Minecraft's own turn; the run-up picks, the buffalo's)
         setPathfindingMalus(PathType.WATER, 0.0F);
         setPathfindingMalus(PathType.WATER_BORDER, 0.0F);
         getNavigation().setCanFloat(false);           // heavy: it walks the bed, never swims the surface on a route

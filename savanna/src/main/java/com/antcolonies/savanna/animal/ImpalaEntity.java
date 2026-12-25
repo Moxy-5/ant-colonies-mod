@@ -298,7 +298,8 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, D
     public ImpalaEntity(EntityType<? extends ImpalaEntity> type, Level level) {
         super(type, level);
         life = new AnimalLife(this, DATA_LIFE);
-        moveControl = new HeavyTurn(this, MAX_TURN);
+        moveControl = new HeavyTurn(this, MAX_TURN, new RunUp(this, 1.3, () -> 5.7, 6.3,
+                () -> doing() == CALM && !duet.on()));   // (a real impala's, measured)
     }
 
     public static AttributeSupplier.Builder createAttributes() {

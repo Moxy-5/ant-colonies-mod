@@ -117,8 +117,9 @@ looks and fun, fewer rules, 2026-11-25); their changes are in it.
   scurried), and each fore foot after the hind foot of its own side (before, the other side's: a monkey's walk).
 - It builds up to a run and slows down out of it (`RunUp`, plugged into `HeavyTurn`; the user, 2026-12-24: "so sudden"):
   3 blocks a second gained each second in a charge (full pace after about 1.2 s and 4 blocks), 4.5 fleeing lions, 6 for a
-  calf; 5 lost each second when a run is given up. Any animal steered by `HeavyTurn` can be given one. The run-up butt
-  starts only near full pace; from nearer it butts standing.
+  calf; 5 lost each second when a run is given up. The run-up butt starts only near full pace; from nearer it butts
+  standing. Since 25 December the lions, cheetah, hyena, impala, warthog, honey badger, elephant, gemsbok and hippo have
+  one each too: the numbers and their sources are in `RunUp`'s comment and each entity's constructor.
 
 ### Steps
 - No block moves in step 1 (the Animal Maker Engine's step 5, "or a reason it needs none"): the shared `MoveRider` was

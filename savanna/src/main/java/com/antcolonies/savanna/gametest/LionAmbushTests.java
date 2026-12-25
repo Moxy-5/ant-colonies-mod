@@ -149,21 +149,4 @@ public class LionAmbushTests {
             helper.assertTrue(she[0].duet().on() && herd.stream().anyMatch(ImpalaEntity::caught), "no catch yet; " + she[0].about());
         });
     }
-
-    /**
-     * Two hungry lionesses and two cubs of one pride by each other, the herd across the field: one hunts, the others watch, and
-     * a cub made keen on it copies her beside the one that stays (either lioness may be the one that goes).
-     */
-    private static List<LionEntity> family(GameTestHelper helper) {
-        List<LionEntity> all = new ArrayList<>();
-        all.add(lioness(helper, 5.5, 38.5));
-        all.add(lioness(helper, 10.5, 38.5));
-        for (int k = 0; k < 2; k++) {
-            LionEntity cub = LionScenes.lion(helper.getLevel(), helper.absolutePos(BlockPos.ZERO), SavannaEntities.LION_CUB.get(), 5.5 + 5.0 * k, 42.5,
-                    helper.absolutePos(new BlockPos(5, FEET, 41)), 3000);
-            cub.addTag("play.copies");
-            all.add(cub);
-        }
-        return all;
-    }
 }

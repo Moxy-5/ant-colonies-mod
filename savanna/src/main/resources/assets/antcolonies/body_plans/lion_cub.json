@@ -58,7 +58,7 @@
   ],
   "walk": {
    "min": 0.4,
-   "max": 2.0,
+   "max": 1.65,
    "change": {
     "trot": 0.41,
     "gallop": 0.89
@@ -67,7 +67,7 @@
   "trot": {
    "from": 23.2784,
    "min": 0.6,
-   "max": 1.8,
+   "max": 1.5,
    "change": {
     "walk": 0.43,
     "gallop": 0.21

@@ -559,7 +559,7 @@ public class LionTests {
         runAway(helper, 6.5, true);
     }
 
-    /** The chase reflex gives up after 3 s: a player warned at 9.5 who sprints away gets away unhurt. */
+    /** The chase reflex gives up after 6 s: a player warned at 9.5 who sprints away gets away unhurt. */
     @GameTest(template = "arena", timeoutTicks = 600, skyAccess = true)
     public static void aPlayerRunningFromNineAndAHalfGetsAway(GameTestHelper helper) {
         runAway(helper, 9.5, false);

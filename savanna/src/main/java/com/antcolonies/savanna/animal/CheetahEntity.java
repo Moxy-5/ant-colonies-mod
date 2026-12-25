@@ -176,7 +176,8 @@ public class CheetahEntity extends PathfinderMob implements GeoEntity, Duets.Dan
 
     public CheetahEntity(EntityType<? extends CheetahEntity> type, Level level) {
         super(type, level);
-        moveControl = new HeavyTurn(this, MAX_TURN);
+        moveControl = new HeavyTurn(this, MAX_TURN, new RunUp(this, 1.1, () -> 8.3, 10.6,
+                () -> doing() == CALM && !duet.on()));   // (a real cheetah's, measured)
     }
 
     public static AttributeSupplier.Builder createAttributes() {

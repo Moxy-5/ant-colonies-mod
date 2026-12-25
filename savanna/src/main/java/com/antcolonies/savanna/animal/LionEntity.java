@@ -292,7 +292,8 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
         setId(ENTITY_COUNTER.getAndAdd(chain.size() + 1) + 1);   // its hit beads take the ids right after its own
         life = new AnimalLife(this, DATA_LIFE);
         hunt.hunger.set(level.getGameTime(), Hunger.Mood.FULL);  // (a start of its own comes with its spawn or its save)
-        moveControl = new HeavyTurn(this, MAX_TURN);
+        moveControl = new HeavyTurn(this, MAX_TURN, new RunUp(this, 1.2, () -> hunting() ? 9.5 : 5.2, 7.0,
+                () -> doing() == CALM && !duet.on()));   // (a real lion's, measured; on a hunt its burst off the mark)
         getNavigation().setCanFloat(true);
     }
 

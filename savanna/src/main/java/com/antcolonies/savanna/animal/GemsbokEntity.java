@@ -229,6 +229,8 @@ public class GemsbokEntity extends PathfinderMob implements GeoEntity, HasLife, 
     public GemsbokEntity(EntityType<? extends GemsbokEntity> type, Level level) {
         super(type, level);
         life = new AnimalLife(this, DATA_LIFE);
+        moveControl = new HeavyTurn(this, 90.0F, new RunUp(this, 1.7, () -> 4.5, 5.0,
+                () -> doing() == CALM && !duet.on()));   // (Minecraft's own turn; the run-up picks, a little over a zebra's)
         fitHealth();
         refreshDimensions();
     }
