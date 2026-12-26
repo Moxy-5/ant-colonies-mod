@@ -1055,15 +1055,60 @@ def still(g):
     return g
 
 
-@clip('guard', 'soldier')
-def guard(name):
-    """She stands at her post, head low, each feeler looking about for itself."""
-    a, w = da.Ant('soldier'), gd.Guard()
+# Three of the same quiet stand, so that no two who guard side by side move alike: each its own length, breaths in it, the side she
+# leans to and when, where she turns her head: (from which part of the loop, degrees to her left, for how long), and where each feeler goes:
+# (from which part of the loop, up, outwards). My picks, all of it.
+POSTS = {
+    'guard': (12.0, 3, 1, .50, ((.14, 17, 2.4), (.80, -13, 1.2)), ((0, 12, 20), (.13, 3, 30), (.24, 16, 12), (.45, 9, 26), (.58, -2, 14), (.74, 18, 24), (.88, 8, 16)),
+              ((0, 6, 28), (.18, 18, 16), (.36, 12, 32), (.52, 1, 20), (.66, 14, 10), (.83, 10, 24))),
+    'guard_b': (13.6, 3, -1, .18, ((.03, -15, 1.0), (.60, 18, 2.8)), ((0, 4, 16), (.16, 15, 30), (.33, 19, 14), (.47, 7, 22), (.70, 13, 34), (.86, 0, 24)),
+                ((0, 15, 14), (.11, 9, 26), (.28, -2, 18), (.40, 12, 30), (.61, 18, 20), (.78, 5, 12), (.90, 11, 22))),
+    'guard_c': (10.8, 3, 1, .74, ((.30, -18, 2.6),), ((0, 17, 26), (.20, 7, 12), (.35, 1, 24), (.55, 14, 18), (.72, 10, 32)),
+                ((0, 2, 22), (.14, 13, 12), (.31, 17, 28), (.50, 6, 34), (.64, 11, 16), (.85, 19, 24)))}
 
-    def pose(t):                                    # the film before anything stirs, for ever
-        f, tips = gd.feel(t)
-        return a.pose(**w.kw(t % gd.LOOP if t % gd.LOOP < gd.STOP else (t % gd.LOOP) - gd.LOOP), feelers=f, tips=tips)
-    return Take(a, pose, gd.LOOP, True)
+
+def posted(name, clip_):
+    """She stands on guard and nothing is wrong: all six feet planted, legs under her, head a little up, jaws a little open. A slow breath,
+    each feeler searches the air for itself, now and then the heavy head turns slowly to one side, stays, and turns back, and once in the
+    loop she leans her weight over to one side, stays so, and back."""
+    a = da.Ant(name)
+    length, breaths, side, leans, looks, left, right = POSTS[clip_]
+    turn = 2 * math.pi
+
+    def feeler(keys, u, k):                         # it goes to a spot, tries the air there, and goes on to the next one
+        u %= 1
+        n = len(keys)
+        i = max(j for j in range(n) if keys[j][0] <= u)
+        (a0, *old), (_, *now) = keys[i], keys[(i + 1) % n]
+        a1 = keys[i + 1][0] if i + 1 < n else 1.0
+        w = smooth((u - a1 + .9 / length) / (.9 / length))      # (.9 s on the way, the rest of the time there)
+        up, out = (p + (q - p) * w for p, q in zip(old, now))
+        try_ = math.sin(math.pi * (u - a0) / (a1 - a0)) ** 2     # still as she sets off and as she comes
+        return up + 2.4 * k * try_ * math.sin(turn * round(length * 1.1) * u), out + 1.5 * try_ * math.sin(turn * round(length * .7) * u + 1)
+
+    def looking(u, late=0.0):                       # .8 s to turn it, a little longer to bring it back
+        out = 0.0
+        for a0, angle, stays in looks:
+            v = (u - a0) % 1.0 * length - late
+            out += angle * (smooth(v / .8) - smooth((v - .8 - stays) / 1.0))
+        return out
+
+    def pose(t):
+        u = t / length
+        breath = math.sin(turn * breaths * u)
+        v = (u - leans) % 1.0 * length               # seconds since she began to lean
+        lean = side * (smooth(v / 1.1) - smooth((v - 4.2) / 1.3))
+        late = side * (smooth((v - .25) / 1.2) - smooth((v - 4.5) / 1.4))
+        lag = .11 / length
+        return a.pose(up=.25 + .12 * breath - .3 * abs(lean), slide=(.85 * lean, 0), roll=-2.2 * lean, yaw=.1 * looking(u, .2), pitch=1.5, chest=(3 + .5 * breath, .15 * looking(u, .12), 0),
+                      head=(5 + .6 * math.sin(turn * breaths * u - .8), looking(u) + 2.0 * late, 1.2 * late), jaws=11 + .8 * breath,
+                      waist=(-1.2 * breath, -1.0 * late, 0), belly=(2.6 * breath, 0, 0),
+                      feelers=(feeler(left, u, .5), feeler(right, u, .5)), tips=tuple((up_, .35 * out_) for up_, out_ in (feeler(left, u - lag, 1), feeler(right, u - lag, 1))))
+    return Take(a, pose, length, True)
+
+
+for post_ in POSTS:
+    MAKERS['soldier', post_] = lambda name, clip_=post_: posted(name, clip_)
 
 
 @clip('guard_up', 'soldier')
@@ -1426,7 +1471,7 @@ def checks(who):
 
 # clips in which feet leave the ground on purpose, by her true sides: a foot at a feeler, on the wall, against the load, or reared up
 AIR = {'dig': ('l1', 'r1'), 'pull': ('l1', 'r1'), 'load': ('l1', 'r1'), 'drop_wipe': ('l1',), 'clean_l': ('l1',), 'clean_r': ('r1',), 'groom_antenna_l': ('l1',), 'groom_antenna_r': ('r1',), 'groom_antenna_both': ('l1', 'r1'),
-       'guard_*': ('l1', 'r1'), 'clamp_lifted': ('l1', 'r1', 'l2', 'r2'), 'limp': ('l1',), 'egg_take': ('l1', 'r1', 'l2', 'r2', 'l3', 'r3')}
+       **dict.fromkeys(('guard_up', 'guard_hold', 'guard_down', 'guard_ask', 'guard_asked'), ('l1', 'r1')), 'clamp_lifted': ('l1', 'r1', 'l2', 'r2'), 'limp': ('l1',), 'egg_take': ('l1', 'r1', 'l2', 'r2', 'l3', 'r3')}
 
 
 SCENES = {'greet': (('medium', 'greet'), ('small', 'greet')), 'greet_last': (('medium', 'greet'), ('small', 'greet_last')), 'guard_ask': (('soldier', 'guard_ask'), ('small', 'guard_asked')),

@@ -122,12 +122,22 @@ A stranger's smell at the first touch leads to an alarm, never to one of these.
 
 | Clip | Who: seconds | | Reason to play | What happens, before and after |
 |---|---|---|---|---|
-| `guard` | So 3.6 | loop | she stands at her post, all is calm | head low, each feeler looks about for itself |
+| `guard`, `guard_b`, `guard_c` | So 12, 13.6, 10.8 | loop | **played by `DriverGuardGoal`:** the queen waits outside while the first room is dug | six feet planted, head a little up, jaws a little open, a slow breath, each feeler goes from spot to spot for itself, once in a loop she leans her weight to one side for 4 s, and once or twice she slowly turns her head to a side and back. Three of the same stand, unlike in length, breath and feelers, so that no two side by side move alike |
 | `guard_up` | So 2.35 | once | something that is not family comes near her post, or a sister's alarm | feelers stop dead 0.05, feet apart from 0.57, she rises from 0.83, jaws open at 2.0. Then `guard_hold` |
 | `guard_hold` | So 1.8 | loop | it is still there | up, quite still but for the breath in her back end |
 | `guard_ask` | So 5.5 | once | a colony ant bumps into her, or passes close by, while she is up | her left feeler comes down by 0.8, waits, touches the small one's forehead at 3.16 and 3.6, and goes up again. From `guard_hold` to `guard_hold`; `guard_down` fits after it too |
 | `guard_asked` | S 1.45 | once | she is that ant | **begins 2.6 s after `guard_ask`**. Stretches up, is touched at 0.56 and 1.0, comes down and goes on |
-| `guard_down` | So 2.55 | once | it has been gone for a few seconds | jaws shut by 0.75, body down by 1.45, head last, feet home by 2.45. Then `guard` |
+| `guard_down` | So 2.55 | once | it has been gone for a few seconds | jaws shut by 0.75, body down by 1.45, head last, feet home by 2.45. Then `guard`. (Made for the film's stand, head low and jaws shut; `guard` is plainer since 23 December: the blend has to bridge about 14 degrees of the head) |
+
+**The watch round the waiting queen (23 December).** `DriverGuardGoal`, for soldiers only, from the moment the queen stands at her waiting place until the
+room is ready. Each takes a block 1.4 to 2.3 away from the queen's, as far as can be from the other guards, never on the queen's way to the hole, the slope, its
+mouth, the carriers' way out or beside the mouth toward the tree (the first soil is let go there), and faces outward (up to 20 degrees off). They stay when the queen is moved a step aside and walks back. She herself stands still once she is there: the others make room for her, never she for them (`DriverQueenGoal.await`). No way there: she strolls on and asks again 10 seconds later. She stands 1 to 3 minutes, strolls a
+moment, and takes a place anew. **An ant who plays a clip is never called to dig or carry** (`isActing` in those goals), so she looks herself every 2 seconds: when every small and
+medium ant is at work and there is still something to do, she leaves her post and helps. Struck, she flinches and her watch is over. A quiet loop is held by asking for the same clip
+again a tick before it ends: its name does not change, so the players' games never start it anew. Film: `python tools/driver_ants_queen_guard.py film OUT.mp4`.
+*Read:* army ants' guards stand at the edge of the column facing outward, a high share of them big ones, for seconds to over an hour; the longer the queen is held up the more there
+are; they rear up only when much excited (Rettenmeyer 1961, on *Eciton*, not on ours). Driver ants' guards hold the head up and the jaws wide (Braendle 2003 citing Gotwald 1995),
+and bigger ones are commoner near the nest (Braendle 2003). Nobody seems to have described the guards of a waiting *Dorylus* queen. *Ours:* the ring, its distance, all times, jaws only a little open while all is calm, three soldiers of twenty.
 
 ### Biting
 

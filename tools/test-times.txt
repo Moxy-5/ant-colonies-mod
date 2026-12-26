@@ -959,6 +959,7 @@ smallcreatureswalkattheirclipspaces 0.42
 smokepartsthewallandcalmsit 0.35
 snailsmeetlayatthewaterlineandhatch 0.01
 soldiersfindnowayintotermitetunnels 0.01
+soldiersguardthewaitingqueenandshestillgetsin 0.10
 soldiersstandguardandanursefeedsahungrysoldier 0.34
 soldierswalkbeatsatafeedingplacebyday 0.03
 soldierswithinearshotcometoaraidsbreaktaketheirownplacesandbite 0.04
