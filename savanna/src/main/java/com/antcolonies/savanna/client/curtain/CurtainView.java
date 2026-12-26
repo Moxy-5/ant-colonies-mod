@@ -93,6 +93,7 @@ final class CurtainView {
     void tick(Level level, Vec3 eye) {
         if ((curtain.tickCount & 7) == 0) {
             readLight();
+            curtain.lookAtSoil();
         }
         brood = counted ? Mth.approach(brood, broodWanted(), BROOD_A_TICK) : broodWanted(); // (made before the curtain has heard its number)
         counted = true;
