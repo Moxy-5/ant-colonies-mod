@@ -34,6 +34,7 @@ abuffaloseesacrouchedliononlyinitsviewandafrozenoneonlynearintheopen 0.01
 abuffalostampsatalionesscomingnearandagainonlynearer 0.37
 abuffalostopsandfacesalionwalkingpast 0.36
 abuffalotravelsataboutoneblockasecond 0.45
+abuginpiecesandacarriedpartaresaved 0.01
 abullcrossesastepandacrownandleavesabody 0.03
 abullfrogclimbsoutofthewaterontothebank 0.58
 abullfrogdigsinatmiddayandcomesoutforaplayer 0.27
@@ -132,6 +133,7 @@ adigistakenupwhereitsblocksstand 0.08
 adistichodusbitesonlytheouteredgeofhippograss 0.69
 adistichodusleapsclearofthewaterwhenhit 0.00
 adriedpanisdugasitisplannedwithitsbones 0.00
+adriverantcolonyappearsunderatreeofnewlandbyitself 0.05
 adriverantcolonyisonecolonyandsurvivesasave 0.02
 adriverantfaroutwithnosmellleftcomeshome 0.03
 adriverantnesthasonecurtainalsoafterasaveandnonewhenthecolonyends 0.10
@@ -448,6 +450,7 @@ antwalksfromthequeensroomdowntotherefusechamberandback 0.54
 antwalksfromthesurfacedowntothedeepestroom 0.36
 anymphthatisnotfedstarves 0.03
 apanhasawallowatoneend 0.00
+apartwhosecarrierdiesistakenupagain 0.05
 apennedsonmakeshisownhome 0.03
 aperchedeaglefliesofffromaplayertoonear 0.16
 apicassoshieldbuggetsbyarootsteponablock 0.33
@@ -553,6 +556,7 @@ aspiderdigsawholeburrow 0.45
 aspideronsparsegrassstillhunts 0.04
 aspideronsparsegrassstillsearches 0.30
 aspidersavedinitsshaftcomesbackwhereitwas 0.39
+aspiderwithaburrowgetshomefromdriverants 0.18
 aspiderwithnoburroweatsitscatchathome 0.10
 aspiderwithnoburrowsearchesatnightandcomeshome 0.49
 aspiderwithnoburrowwalkstocoverbyday 0.22
@@ -706,11 +710,17 @@ dragonflyfliesbeatsoveritswaterandperchesbyit 0.63
 dragonflypointsitstailatthesunatmidday 0.12
 dragonflyroostsstillatnight 0.62
 driedpanslieonthedeadwoodflats 5.03
+driverantscatchacricketandeverypartgoeshome 0.14
 driverantscatchacrickettogetherandgobacktotheirtrail 0.03
+driverantscatchalocustbyitshindlegs 0.12
+driverantscatchanarmoredcricketonceitsbloodisgone 0.11
+driverantsgostraightoutoftheirhole 0.16
 driverantshatchfromtheireggsandkeeptheirsizeoverasave 0.01
 driverantsloadedinthemiddleofahuntallcomehome 0.07
+driverantsloadedinthemiddleofaraidallcomehome 0.24
 driverantsmakeatrailandfinditagainpastawall 0.08
 driverantsofeverysizeclimbapillarandcomedown 0.04
+driverantstakedeadbugsapartonaslope 0.15
 drygrassdriesoutandtermitesonlyeatitdry 0.00
 drygrasseatenbyaholeleavesbaregroundandgrowsback 0.43
 drywallowsitescomeabout150blocksapartonopensavanna 0.11
@@ -809,6 +819,7 @@ lonegiantsstandovertheredthornveld 0.26
 lonetreesstandfarapartonthegoldplains 0.48
 malesseerivalsofftheirwater 0.41
 manyantswithpelletsandonegapdonotjam 5.54
+manydriverantscatchaspiderwithnoburrow 0.11
 matabeledefendtheirnestagainstaplayer 0.21
 matabelemajorbitesthemudopenoveratermite 0.48
 matabelemajorsandminorsclimbapillarandcomedown 0.37
@@ -995,6 +1006,7 @@ thebeetlefliesupastepanddownagain 0.44
 thebeetlewalksatitsclipspace 0.41
 thecapoftennearaplayerwithstingersfirst 0.00
 thechaseendspast50blocksandthewallfillsathometouchy 0.05
+thecicadafallstothegroundunderacrown 0.01
 thecicadafliestoanothertree 0.25
 thecicadahushesandsingsagainforwhoeverkeepsstill 0.92
 thecicadaisstillatnightandleavesadeadtree 0.46
@@ -1012,7 +1024,11 @@ thedigginggoesonafterasaveinthemiddleofit 0.50
 thedigsmarksfallonitsblocks 0.00
 thedriverantqueenisnotcaughtbyasmalltunnel 0.02
 thedriverantqueenlaysaneggthatbecomesaworker 0.09
+thedriverantscatchwhatevercrossestheirroadallnight 0.41
 thedriverantshuntfromduskandallcomehomewithfood 0.06
+thedriverantsraidfromduskandcarrytheircatchintotheroom 0.34
+thedriverantsraidgoesfaroutoverstepsandeverythingcomeshome 0.32
+thedriverantsraidheadspastalake 0.21
 thedrygroundsaresoilandonlytheturfisgrassground 0.00
 thedrysavannagrowsonlyitsowngrass 0.00
 thedrysavannaisthebiggerhalfanditsriversend 1.22
@@ -1064,6 +1080,7 @@ thepairbuildstheirneststickbystick 0.44
 thepairholdsoffthenestwhileaplayerstandsbyit 2.14
 theplantsstandwheretheirrockandshadesay 0.02
 therainwakesthebushandthelily 0.08
+therhinocerosbeetlewinsagainstdriverants 0.05
 theriverstreesgrowup 0.00
 theriverstreesstandforgood 0.01
 theroomisdonewhentheplayercomesback 0.12
@@ -1101,6 +1118,7 @@ twentydigthefirstroomandthequeenliesinit 0.37
 twobachelorssparinplayafterthemiddayrest 0.00
 twocubsboxandflipaduet 0.76
 twocubswrestleaduetandgobacktotheirbeds 1.76
+twodriverantscarryaheavyparttogether 0.10
 twofedottersplayaboutahungrypairdoesnot 0.96
 twolionessesbringacowdownandgodownwithitonitsclock 0.36
 twomalesatonebranchfaceoffandthesmallergivesway 0.80
