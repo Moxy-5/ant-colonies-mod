@@ -30,8 +30,8 @@ public final class DriverDigGoal extends Goal {
         WALK, STEP, STRIKE, ASIDE, CALL, OUT
     }
 
-    /** Ticks a walk or a few steps may take before she gives this place up. */
-    private static final int WALK_MOST = 900, STEP_MOST = 160;
+    /** Ticks she may walk without coming nearer ({@link DriverHeadway}), and ticks a few steps may take, before she gives this place up. */
+    private static final int WALK_MOST = 300, STEP_MOST = 160;
     /** Side steps as in the film (blocks a tick), a cube forward, and backing out. */
     private static final double ASIDE = 0.0047, FORWARD = 0.018, OUT = 0.03;
     /** One look in so many she asks for a place to dig; a small one more seldom, for they are the ones who clear the soil away. */
@@ -40,6 +40,7 @@ public final class DriverDigGoal extends Goal {
     private static final int SHAKES_ONE_IN = 9;
 
     private final DriverAntEntity ant;
+    private final DriverHeadway headway = new DriverHeadway();
     @Nullable
     private DriverHome home;
     @Nullable
@@ -113,6 +114,7 @@ public final class DriverDigGoal extends Goal {
     private void go(Do next) {
         now = next;
         ticks = 0;
+        headway.begins();
     }
 
     private void walkUp() {
@@ -142,7 +144,7 @@ public final class DriverDigGoal extends Goal {
                 if (near(cell) && DriverStep.rests(ant) && !ant.isClimbing() && (ant.getNavigator().isDone() || Math.hypot(ant.getX() - cell.getX() - 0.5, ant.getZ() - cell.getZ() - 0.5) < 0.35)) {
                     ant.getNavigator().stop();
                     next(level);
-                } else if (ticks > WALK_MOST) {
+                } else if (headway.isLost(ant, WALK_MOST)) {
                     over = true;
                 } else if (ant.getNavigator().isDone() && ticks % 20 == 0) {
                     walkUp();

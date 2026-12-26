@@ -27,7 +27,7 @@ hundred ants do it. Small idle moments may come by chance; the big things never 
 3. **Every part goes home**, alone or by two. Food counts when it arrives, not at the kill.
 4. **The dusk raid** in place of `DriverHunt` and `DriverTrailGoal`, whose crumbs are made from nothing. A limit on the catch.
 5. **The other bugs**, each with its own defence: locust, armored cricket, tarantula. The rhinoceros beetle wins.
-6. **Into the normal game:** colonies that appear by themselves (built, 25 December 2026, in the ants' own copy only); then `master`.
+6. **Into the normal game:** colonies that appear by themselves, the queen's guards and the scooping brought in (built, 25 December 2026, in the ants' own copy only); then `master`.
 
 Later, a piece of its own: moving house. Beside this: soldiers round the waiting queen, `driver-ants-queen-guard`.
 
@@ -147,3 +147,12 @@ and the bug does its own part in `inJaws` and `breaksFree`. No bug notices an an
 - Measured in new worlds (`tools/flight.sh`): 7 nests along 990 blocks of dry savanna (seed 4242); 20 to 75 ms to put one in, the first of a game 130 to 340. It was 60 to 490 till
   `DriverHeap.lowest` kept what each column should bear, where it had worked it out anew some 300 times for each nest.
 - `/antcolonies driver find` tells where the nearest colony is.
+
+## Step 6, the queen's guards and the scooping brought in (25 December 2026)
+
+- **Guards** (`DriverGuardGoal`, from `driver-ants-play`; how it works: `driver-ants-game/clips.md`, "The watch round the waiting queen"): only while a colony that has just arrived digs its first
+  room. The colonies of new land have their room already, so no guards are seen there.
+- **Scooping and calling** (`DriverScoop`, from `claude/swipe-real-bits-8f1cf0`; how it works: `driver-ants-game/nest-plan.md`, "Scooping"): wherever they dig, so also when a colony of new land grows.
+- **A growing nest no longer stops being dug** (`DriverHeadway`): the way from the room to the second hole goes out by the first and over the soil heap, over 1000 ticks for a small one, and
+  her walk was cut off after 900: she turned back, so did the next one, for ever. It was so before these two pieces came in (2 of 3 runs). Now a digger or carrier gives up only
+  when she has come no nearer for 300 ticks. The test's nest is done after about 6000 ticks in 6 of 6 runs.

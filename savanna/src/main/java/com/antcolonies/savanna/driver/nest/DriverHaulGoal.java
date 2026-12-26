@@ -30,13 +30,15 @@ public final class DriverHaulGoal extends Goal {
         WALK, STEP, PACK, DUCK, BACK, CARRY, EDGE, DROP, LEAVE
     }
 
-    private static final int WALK_MOST = 1200, STEP_MOST = 160;
+    /** Ticks she may walk without coming nearer ({@link DriverHeadway}), and ticks a few steps may take. */
+    private static final int WALK_MOST = 300, STEP_MOST = 160;
     /** No place at the heap: she asks again after so many ticks, so many times. */
     private static final int ASK_AGAIN = 40, ASKS = 6;
     /** Her steps (blocks a tick), and how much quicker than others one comes who was called. */
     private static final double STEP = 0.028, HURRIES = 1.3;
 
     private final DriverAntEntity ant;
+    private final DriverHeadway headway = new DriverHeadway();
     @Nullable
     private DriverHome home;
     @Nullable
@@ -140,6 +142,7 @@ public final class DriverHaulGoal extends Goal {
     private void go(Do next) {
         now = next;
         ticks = 0;
+        headway.begins();
     }
 
     /** The finished cell she comes to a pile from: the pile's own, or the one before the half dug block it lies in. */
@@ -175,7 +178,7 @@ public final class DriverHaulGoal extends Goal {
                 if (near(cell) && DriverStep.rests(ant) && !ant.isClimbing() && (ant.getNavigator().isDone() || ant.blockPosition().equals(cell))) {
                     ant.getNavigator().stop();
                     go(Do.STEP);
-                } else if (ticks > WALK_MOST) {
+                } else if (headway.isLost(ant, WALK_MOST)) {
                     over = true;
                 } else if (ticks % 20 == 0) {
                     if (ant.getNavigator().isDone()) {
@@ -276,7 +279,7 @@ public final class DriverHaulGoal extends Goal {
                         noWay.add(heapAt);
                         toHeap(level);
                     }
-                } else if (ticks > WALK_MOST) {
+                } else if (headway.isLost(ant, WALK_MOST)) {
                     noWay.add(heapAt);
                     toHeap(level);
                 }

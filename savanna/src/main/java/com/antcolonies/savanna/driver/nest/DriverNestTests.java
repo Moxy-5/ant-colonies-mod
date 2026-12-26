@@ -250,7 +250,7 @@ public class DriverNestTests {
                 helper.assertTrue(liesHome(helper, colony), "the queen lies in her place no more");
                 nothingLost(helper, colony);
                 end(helper, colony);
-            } else if (helper.getTick() > MOST - 200) {
+            } else if (helper.getTick() > 12000) { // (it takes about 6000; the way to the second hole is over a thousand, DriverHeadway)
                 helper.fail(home.describe(helper.getLevel()));
             }
         });
