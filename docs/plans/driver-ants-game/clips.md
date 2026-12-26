@@ -96,6 +96,7 @@ The reason is something she senses. **Never a random roll.**
 | `dig` | So 5.0 | loop | the same, but only now and then | knocks twice with her shut jaws at 0.15 and 0.45, **bites 1.25** up to her face, wrenches at 1.67, 2.09 and 2.53, **a chunk of four cubes cracks out at 3.20** |
 | `dig_shake` | S, M 1.12, So 1.3 | once | a clod came down on her head: only when a cube was dug from under another one, and rare | after `dig`. She is still, a feeler goes up to it, **it flies off at 0.67 (soldier 0.73)** |
 | `load` | S, M 3.45 | once | loose soil lies behind a digger, and her jaws are empty | feels the pile, five hugs 0.95 to 2.07, **jaws shut 2.68, the load comes up from 2.76**. Then she turns, and walks with `carry` |
+| `call` | S, M, So 2.6 | once | she digs, and more soil lies behind her than those who come can take | made in `tools/driver_ants_nest_moves.py`. She stops, a feeler goes back to the soil 0.2 to 0.4, rears up by 0.72, jaws open, waves both feelers out of step, **others hear it at 0.95**, down again at 2.3. Then she digs on |
 | `duck` | S, M 1.2 | once | crumbs hit her at the pile while a digger throws | **they hit her at 0.1**: down, feelers back; one feeler forward again from 0.5. After `load`, before she turns |
 | `pull` | S, M 3.95 | once | rare: the soil is hard, or there are roots | feels, **jaws shut 1.36**, three pulls, **it gives at 3.42**. She ends a small step back, the crumb in her jaws |
 

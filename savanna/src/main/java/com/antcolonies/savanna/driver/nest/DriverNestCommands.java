@@ -157,17 +157,17 @@ public final class DriverNestCommands {
         return 1;
     }
 
-    /** Names one who digs "Digger" and one who carries "Carrier", for a film camera to follow, and says where they are. */
+    /** Names one who digs "Digger", one who carries "Carrier" and one who scoops "Scooper", for a film camera to follow, and says where they are. */
     private static int point(CommandSourceStack source) {
         DriverHome home = nearest(source);
         if (home == null) {
             return none(source);
         }
-        String[] names = {"Digger", "Carrier"};
+        String[] names = {"Digger", "Carrier", "Scooper"};
         StringBuilder where = new StringBuilder("Driver ants:");
         java.util.List<java.util.UUID> who = home.atWork();
         for (net.minecraft.world.entity.Entity e : source.getLevel().getAllEntities()) {
-            for (int i = 0; i < 2; i++) {
+            for (int i = 0; i < names.length; i++) {
                 if (e.getUUID().equals(who.get(i))) {
                     e.setCustomName(Component.literal(names[i]));
                     where.append(String.format(java.util.Locale.ROOT, " %s %.2f %.2f %.2f", names[i], e.getX(), e.getY(), e.getZ()));

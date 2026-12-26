@@ -74,7 +74,7 @@ public final class DriverAntsClient {
 
                     @Override
                     protected LoadLooks.Look lookOf(LoadKind kind, EntityRendererProvider.Context c) {
-                        return kind == FrameworkLoads.SOIL ? (pose, carrier, load, buffers, light, overlay) -> SoilPileRenderer.clod(pose, buffers, load.block(), light)
+                        return kind == FrameworkLoads.SOIL ? (pose, carrier, load, buffers, light, overlay) -> SoilPileRenderer.clod(pose, buffers, load.block(), light, SoilPileRenderer.bigness(carrier))
                                 : super.lookOf(kind, c);
                     }
                 };

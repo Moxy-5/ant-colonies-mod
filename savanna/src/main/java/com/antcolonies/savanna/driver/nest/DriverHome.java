@@ -54,9 +54,9 @@ import net.minecraft.world.phys.Vec3;
  * may lie, and the piles.
  */
 public final class DriverHome {
-    /** A load is this many cubes: just one layer of 2 pixels over a whole block. */
+    /** A pile smaller than this many cubes still moves on with its digger; 8 are one layer of 2 pixels over a whole block. */
     static final int LOAD = 8;
-    /** A pile this big is in the way: the digger clears it herself before she digs on. */
+    /** A pile this big is in the way: if nobody comes when she calls, the digger clears it herself before she digs on. */
     static final int PILE_FULL = 24;
     /** The pile's middle is this far behind the digger's (blocks; in the film 4 pixels). */
     static final double BEHIND = 0.25;
@@ -79,10 +79,10 @@ public final class DriverHome {
         Vec3 at;
         int cubes;
         BlockState soil;
-        /** Who comes for it, and until when that holds. */
-        @Nullable
-        UUID carrier;
-        long carrierUntil;
+        /** Who comes for it ({@link DriverScoop}). Never saved: what they have in their arms still counts here. */
+        final List<DriverScoop.Comer> comers = new ArrayList<>();
+        /** Its digger has called for help; until then she does not again. */
+        long calledUntil;
         /** Nobody found a way to it just now: until then nobody tries again. */
         long restUntil;
         /** What the players see of it. Never saved. */
@@ -100,6 +100,21 @@ public final class DriverHome {
             this.at = at;
             this.cubes = cubes;
             this.soil = soil;
+        }
+
+        @Nullable
+        DriverScoop.Comer comer(UUID ant) {
+            return comers.stream().filter(c -> c.ant.equals(ant)).findFirst().orElse(null);
+        }
+
+        /** Cubes that lie there still: not those in somebody's arms. */
+        int lying() {
+            return cubes - comers.stream().mapToInt(c -> c.taken).sum();
+        }
+
+        /** Cubes nobody comes for. */
+        int free() {
+            return cubes - comers.stream().mapToInt(c -> c.load).sum();
         }
     }
 
@@ -153,6 +168,7 @@ public final class DriverHome {
     /** Cubes dug and cubes laid on the heap, ever (for the command, and a test that no soil is lost). */
     /** How many ants were caught down in the nest and set free since the world was opened (a test's eye: it should stay 0). */
     private int freed;
+    private int helped;
     /** The latest stage they ever dug at, or that was cut by command. Saved. */
     private int cut;
     /** It lies in the bank behind glass that a command made ({@link DriverShow}). Saved. */
@@ -313,9 +329,7 @@ public final class DriverHome {
         noWayTo.values().removeIf(until -> until < now);
         noWayToPile.values().removeIf(until -> until < now);
         for (Pile pile : piles) {
-            if (pile.carrier != null && pile.carrierUntil < now) {
-                pile.carrier = null;
-            }
+            pile.comers.removeIf(c -> c.until < now || !(level.getEntity(c.ant) instanceof DriverAntEntity ant && ant.isAlive()));
         }
         look(level);
         widenRoots(level);
@@ -498,7 +512,7 @@ public final class DriverHome {
                     continue;
                 }
                 Pile pile = pileAt(j, half);
-                if (pile != null && pile.cubes >= PILE_FULL && pile.carrier != null) {
+                if (pile != null && pile.cubes >= PILE_FULL && !pile.comers.isEmpty()) {
                     continue;
                 }
                 Place place = new Place(j, half, ant.getUUID(), now + KEPT);
@@ -769,7 +783,7 @@ public final class DriverHome {
         return null;
     }
 
-    /** The fullest pile nobody comes for, hers from now on; null if none has a load. */
+    /** The pile with most that nobody comes for, a load of it hers from now on; null if there is none for her. */
     @Nullable
     Pile takePile(ServerLevel level, DriverAntEntity ant) {
         long now = level.getGameTime();
@@ -778,26 +792,75 @@ public final class DriverHome {
         }
         Pile best = null;
         for (Pile pile : piles) {
-            if (ant.getUUID().equals(pile.carrier)) {
-                best = pile;
-                break;
+            if (pile.comer(ant.getUUID()) != null) {
+                return pile;
             }
+            int free = pile.free();
             boolean over = pile.half >= Pile.LEFT_BEHIND || states[pile.job] != State.OPEN || jobs.get(pile.job).stage() > stage();
-            if (pile.carrier == null && pile.restUntil < now && (pile.cubes >= LOAD || over && pile.cubes > 0) && (best == null || pile.cubes > best.cubes)) {
+            if (pile.comers.size() < DriverScoop.MOST_AT_ONE && pile.restUntil < now && (DriverScoop.unasked(ant, pile) || over && free > 0) && (best == null || free > best.free())) {
                 best = pile;
             }
         }
         if (best != null) {
-            best.carrier = ant.getUUID();
-            best.carrierUntil = now + KEPT;
+            comes(level, ant, best, false);
         }
         return best;
     }
 
-    /** The digger clears the pile in her way herself. */
-    void takePileOf(ServerLevel level, DriverAntEntity ant, Pile pile) {
-        pile.carrier = ant.getUUID();
-        pile.carrierUntil = level.getGameTime() + KEPT;
+    /** She comes for a load of it. */
+    void comes(ServerLevel level, DriverAntEntity ant, Pile pile, boolean called) {
+        pile.comers.removeIf(c -> c.ant.equals(ant.getUUID()));
+        pile.comers.add(new DriverScoop.Comer(ant.getUUID(), DriverScoop.load(ant.build()) * pace, called, level.getGameTime() + KEPT));
+    }
+
+    /** Its digger has called: the nearest who are free come for it. How many. */
+    int calls(ServerLevel level, DriverAntEntity ant, Pile pile) {
+        pile.calledUntil = level.getGameTime() + DriverScoop.CALLS_AGAIN;
+        List<DriverAntEntity> come = colony == null ? List.of() : DriverScoop.hear(level, colony, this, ant, pile.free(), DriverScoop.MOST_AT_ONE - pile.comers.size());
+        come.forEach(helper -> comes(level, helper, pile, true));
+        helped += come.size();
+        return come.size();
+    }
+
+    /** How many came because a digger called, since the world was opened (a test's eye). */
+    int helped() {
+        return helped;
+    }
+
+    /** One who has soil in her arms, not lifted yet, comes for it no more (a test's hand). */
+    boolean callsAScooperAway() {
+        return piles.stream().anyMatch(p -> p.comers.stream().filter(c -> c.taken > 0).findFirst().map(p.comers::remove).orElse(false));
+    }
+
+    /** She draws some of it to her: so many cubes more in her arms, those that lie nearest to {@code mouth}. False: nothing lies there any more. */
+    boolean scoops(ServerLevel level, Pile pile, DriverAntEntity ant, int upTo, Vec3 mouth) {
+        DriverScoop.Comer hers = pile.comer(ant.getUUID());
+        int more = hers == null ? 0 : Math.min(Math.min(upTo, hers.load) - hers.taken, pile.lying());
+        if (more <= 0) {
+            return false;
+        }
+        hers.taken += more;
+        pile.dirt.takeFrom(mouth);
+        if (pile.shown != null) {
+            pile.shown.scoops(ant, (float) hers.taken / hers.load);
+        }
+        show(level, pile);
+        pile.dirt.takeFrom(null);
+        return true;
+    }
+
+    /** Where those stand who dig or load here, but her. */
+    List<Vec3> inTheWay(ServerLevel level, Pile pile, DriverAntEntity ant) {
+        List<Vec3> all = new ArrayList<>();
+        for (Pile other : piles) {
+            other.comers.stream().filter(c -> c.stand != null && !c.ant.equals(ant.getUUID())).forEach(c -> all.add(c.stand));
+        }
+        for (Place place : places) {
+            if (place.job == pile.job && level.getEntity(place.digger) instanceof DriverAntEntity digger && digger != ant) {
+                all.add(digger.position());
+            }
+        }
+        return all;
     }
 
     boolean isAtPlace(UUID ant) {
@@ -805,7 +868,7 @@ public final class DriverHome {
     }
 
     boolean isComingForAPile(UUID ant) {
-        return piles.stream().anyMatch(p -> ant.equals(p.carrier));
+        return piles.stream().anyMatch(p -> p.comer(ant) != null);
     }
 
     /** Which open hole is nearer from here. */
@@ -837,18 +900,31 @@ public final class DriverHome {
     }
 
     boolean isFor(Pile pile, DriverAntEntity ant) {
-        return piles.contains(pile) && ant.getUUID().equals(pile.carrier);
+        return piles.contains(pile) && pile.comer(ant.getUUID()) != null;
     }
 
-    void givesUp(Pile pile, DriverAntEntity ant) {
-        if (ant.getUUID().equals(pile.carrier)) {
-            pile.carrier = null;
+    /** She does not come for it any more; what she had scooped lies there again. */
+    void givesUp(ServerLevel level, Pile pile, DriverAntEntity ant) {
+        DriverScoop.Comer hers = pile.comer(ant.getUUID());
+        if (hers != null) {
+            pile.comers.remove(hers);
+            if (hers.taken > 0 && piles.contains(pile)) {
+                show(level, pile);
+            }
         }
     }
 
+    /** She found no way to a pile a moment ago: it is no use to call her. */
+    boolean knowsNoWay(ServerLevel level, UUID ant) {
+        return noWayToPile.getOrDefault(ant, 0L) > level.getGameTime();
+    }
+
     /** She is still on her way to it: it stays hers. */
-    void stillComing(ServerLevel level, Pile pile) {
-        pile.carrierUntil = level.getGameTime() + KEPT;
+    void stillComing(ServerLevel level, Pile pile, DriverAntEntity ant) {
+        DriverScoop.Comer hers = pile.comer(ant.getUUID());
+        if (hers != null) {
+            hers.until = level.getGameTime() + KEPT;
+        }
     }
 
     /** She has found no way to it from where she is: another may, she does not ask again for a while. */
@@ -872,12 +948,13 @@ public final class DriverHome {
         }
     }
 
-    /** She lifts a load off the pile. How many cubes it is. */
+    /** She lifts what she has scooped. How many cubes it is. */
     int lift(ServerLevel level, Pile pile, DriverAntEntity ant) {
         fencedIn.remove(ant.getUUID());
-        int load = Math.min(LOAD * pace, pile.cubes);
+        DriverScoop.Comer hers = pile.comer(ant.getUUID());
+        int load = hers == null ? 0 : Math.min(hers.taken, pile.cubes);
+        pile.comers.remove(hers);
         pile.cubes -= load;
-        pile.carrier = null;
         show(level, pile);
         if (pile.cubes <= 0 && places.stream().noneMatch(p -> p.job == pile.job && p.half == pile.half)) {
             piles.remove(pile);
@@ -942,6 +1019,7 @@ public final class DriverHome {
         if (fell < cubes) { // (that place was fuller than it looked: the rest rolls on to the next)
             fell += cubes - fell - heap.pourAll(level, base, DriverSoil.loose(soil), cubes - fell, level.random);
         }
+        lost += cubes - fell;
         laid += fell;
         changed(level);
     }
@@ -952,7 +1030,7 @@ public final class DriverHome {
             Vec3 stand = pile.at.add(Vec3.directionFromRotation(0, DriverFace.facing(jobs.get(pile.job)).toYRot()).scale(BEHIND));
             pile.lane = lane(pile.job, pile.half, stand, DriverSwipe.back(DriverAntEntity.Build.MEDIUM));
         }
-        int[] came = pile.dirt.fit(LyingSoil.Ground.of(level), pile.lane, piles.stream().map(p -> p.dirt).toList(), pile.cubes);
+        int[] came = pile.dirt.fit(LyingSoil.Ground.of(level), pile.lane, piles.stream().map(p -> p.dirt).toList(), pile.lying());
         if (pile.shown == null || pile.shown.isRemoved()) {
             pile.shown = SoilPile.put(level, pile.at, pile.soil, 0.0F, 0);
             pile.shownAs = -1;
@@ -1077,12 +1155,12 @@ public final class DriverHome {
         if (plan == null || !(ant.level() instanceof ServerLevel level) || !loaded(level)) {
             return false;
         }
-        return isWorking(ant.getUUID()) || !openJobs(level).isEmpty() || piles.stream().anyMatch(p -> p.cubes >= LOAD);
+        return isWorking(ant.getUUID()) || !openJobs(level).isEmpty() || piles.stream().anyMatch(p -> DriverScoop.unasked(ant, p));
     }
 
     /** Whether she digs or carries now. */
     public boolean isWorking(UUID ant) {
-        return carrying.containsKey(ant) || places.stream().anyMatch(p -> p.digger.equals(ant)) || piles.stream().anyMatch(p -> ant.equals(p.carrier));
+        return carrying.containsKey(ant) || places.stream().anyMatch(p -> p.digger.equals(ant)) || isComingForAPile(ant);
     }
 
     /** The nearest place of the nest where one can stand and get out from; before there is any, the ground before the first hole. */
@@ -1191,7 +1269,7 @@ public final class DriverHome {
     }
 
     private boolean isAtWall(UUID ant) {
-        return places.stream().anyMatch(p -> p.digger.equals(ant)) || piles.stream().anyMatch(p -> ant.equals(p.carrier));
+        return places.stream().anyMatch(p -> p.digger.equals(ant)) || isComingForAPile(ant);
     }
 
     /** Finishes the jobs that are open now, for {@code /antcolonies driver hurry}. How many. */
@@ -1230,15 +1308,16 @@ public final class DriverHome {
             }
         }
         return "stage " + (stage + 1) + " of 4: " + done + " pieces dug, " + todo + " to dig" + (blocked > 0 ? ", " + blocked + " blocked by something they cannot dig" : "")
-                + "; " + places.size() + " dig, " + piles.stream().filter(p -> p.carrier != null).count() + " come for a load, " + carrying.size() + " carry, " + piles.stream().mapToInt(p -> p.cubes).sum() + " cubes loose; dug " + dug + " cubes, on the heap " + laid
+                + "; " + places.size() + " dig, " + piles.stream().mapToInt(p -> p.comers.size()).sum() + " come for a load, " + carrying.size() + " carry, " + helped + " came when called, " + piles.stream().mapToInt(p -> p.cubes).sum() + " cubes loose; dug " + dug + " cubes, on the heap " + laid
                 + (roomReady() ? "; the room is ready" : "");
     }
 
-    /** One digger and one carrier, for a camera to follow: those who are at work now. */
+    /** One digger, one carrier and one who scoops, for a camera to follow: those who are at work now. */
     public List<UUID> atWork() {
         List<UUID> all = new ArrayList<>();
         all.add(places.stream().filter(p -> p.side >= 0).map(p -> p.digger).findFirst().orElse(null)); // (she has struck already)
         all.add(carrying.entrySet().stream().max(java.util.Comparator.comparingLong(e -> e.getValue().until)).map(Map.Entry::getKey).orElse(null)); // (who loaded last has the longest way before her)
+        all.add(piles.stream().flatMap(p -> p.comers.stream()).filter(c -> c.stand != null).map(c -> c.ant).findFirst().orElse(null));
         return all;
     }
 
@@ -1328,6 +1407,7 @@ public final class DriverHome {
         home.putBoolean("Shown", shown);
         home.putInt("Dug", dug);
         home.putInt("Laid", laid);
+        home.putInt("Lost", lost);
         ListTag list = new ListTag();
         for (Pile pile : piles) {
             CompoundTag t = new CompoundTag();
@@ -1385,6 +1465,7 @@ public final class DriverHome {
         shown = home.getBoolean("Shown");
         dug = home.getInt("Dug");
         laid = home.getInt("Laid");
+        lost = home.getInt("Lost");
         piles.clear();
         for (Tag t : home.getList("Piles", Tag.TAG_COMPOUND)) {
             CompoundTag p = (CompoundTag) t;

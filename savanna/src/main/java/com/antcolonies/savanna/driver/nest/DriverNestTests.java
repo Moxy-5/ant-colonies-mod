@@ -73,7 +73,7 @@ public class DriverNestTests {
         int[] soil = home(colony).soilCount();
         long carried = colony.population().realMembers(helper.getLevel()).stream().filter(a -> a instanceof DriverAntEntity ant && ant.getCarriedBlock() != null).count();
         int away = soil[0] - soil[1] - soil[2] - soil[3];
-        helper.assertTrue(away >= 0 && away <= carried * DriverHome.LOAD * PACE, "dug " + soil[0] + " cubes, " + soil[1] + " on piles, " + soil[2] + " on the heap, " + soil[3]
+        helper.assertTrue(away >= 0 && away <= carried * DriverScoop.load(DriverAntEntity.Build.SOLDIER) * PACE, "dug " + soil[0] + " cubes, " + soil[1] + " on piles, " + soil[2] + " on the heap, " + soil[3]
                 + " lost, and " + carried + " ants carry");
         helper.assertTrue(soil[3] <= soil[0] / 20, soil[3] + " of " + soil[0] + " cubes found no way to the heap");
         helper.assertTrue(home(colony).freed() == 0, home(colony).freed() + " ants were caught in the ground and had to be set free");
@@ -175,6 +175,24 @@ public class DriverNestTests {
             nothingLost(helper, c);
             int ragged = home(c).raggedLeft(helper.getLevel());
             helper.assertTrue(ragged == 0, ragged + " cubes of ragged edge still stand at finished pieces");
+            end(helper, c);
+        });
+    }
+
+    /** A digger with too much soil behind her calls and others come; again and again one is called away with her arms half full: no soil is lost. */
+    @GameTest(template = "arena", timeoutTicks = MOST, skyAccess = true)
+    public static void whoCallsIsHelpedAndHalfALoadIsNeverLost(GameTestHelper helper) {
+        Colony colony = arrive(helper, 21L, 20);
+        int[] stopped = {0};
+        helper.onEachTick(() -> {
+            if (helper.getTick() % 90 == 0 && !liesHome(helper, colony)) {
+                stopped[0] += home(colony).callsAScooperAway() ? 1 : 0;
+            }
+        });
+        untilHome(helper, colony, c -> {
+            helper.assertTrue(home(c).helped() > 0, "nobody was called");
+            helper.assertTrue(stopped[0] > 0, "nobody was called away with her arms half full");
+            nothingLost(helper, c);
             end(helper, c);
         });
     }

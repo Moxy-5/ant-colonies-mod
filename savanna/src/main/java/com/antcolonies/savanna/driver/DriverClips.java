@@ -23,6 +23,8 @@ public final class DriverClips {
         DIG_BREAK("dig", null, "break"),
         /** The cubes break out of the ground in front of her. */
         DIG_DOWN_BREAK("dig_down", "dig", "break"),
+        /** She has reared up and waves: from now on others come. */
+        CALL_HEARD("call", "look", "heard"),
         /** The load of loose soil leaves the ground. */
         LOAD_UP("load", null, "up"),
         /** Her jaws let the load go. */

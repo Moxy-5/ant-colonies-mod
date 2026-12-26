@@ -468,6 +468,26 @@ def notice(name, side='l'):
     return t
 
 
+def call(name):
+    """Too much soil behind her. She stops short, a feeler goes back to it; then she rears up on her hind legs, jaws open, both feelers high, waves them out of step
+    while her head goes to one side and the other and her belly quivers; comes down, and one feeler asks the ground whether anybody comes."""
+    S = STAND
+    high = (0, 6.6, 6.6)
+    T = {'jaw': [(0, S['jaw']), (.22, (.4, 1.3, 7.8)), (.42, (0, 1.0, 7.9)), (.72, (0, 7.0, 6.4), .7), (.86, high), (1.16, (1.1, 6.9, 6.4)), (1.52, (-1.1, 6.6, 6.5)), (1.84, (.5, 6.8, 6.5)), (2.02, high), (2.30, (0, 1.2, 8.2), 1.4), (2.42, (0, 1.7, 8.2))],
+         'pitch': [(.42, -2), (.72, 15, .7), (.86, 13), (2.02, 13), (2.30, -1, 1.4), (2.44, 0)],
+         'chest': [(.42, -5), (.74, 9, .7), (.90, 7), (2.02, 7), (2.32, -5, 1.4), (2.46, -3)],
+         'head': [(0, S['head']), (.22, (-10, 9, -5)), (.42, (-14, 0, 0)), (.74, (16, 0, 0), .7), (.88, (12, 0, 0)), (1.16, (13, 17, -7)), (1.52, (12, -17, 7)), (1.84, (14, 7, -3)), (2.02, (12, 0, 0)), (2.32, (-14, 0, 0), 1.4), (2.48, (-9, 0, 0))],
+         'waist': [(.42, 3), (.78, -8), (2.02, -7), (2.36, 3), (2.52, 0)],
+         'belly': [(0, 2), (.42, 5), (.80, -4), *[(.95 + .08 * i, -4 + (3.2 if i % 2 else -1.2)) for i in range(12)], (2.02, -3), (2.38, 6), (2.54, 2)],
+         'jaws': [(.44, 2), (.70, 40), (1.10, 34), (1.35, 42), (1.98, 36), (2.24, 2)],
+         'feel_l': [(0, S['feel_l']), (.20, (6.2, 2.6, 3.4)), (.34, (6.6, 1.8, 2.2)), (.46, (5.4, 2.4, 5.4)), (.76, (3.6, 12.6, 7.4), .7), (.98, (8.6, 9.2, 5.0)), (1.20, (2.2, 12.4, 8.6)), (1.44, (9.0, 8.4, 5.8)), (1.64, (1.8, 12.2, 9.2)), (1.88, (8.0, 10.2, 5.2)),
+                    (2.06, (4.4, 12.0, 7.8)), (2.34, (3.4, .9, 9.0)), (2.42, (3.4, .9, 9.0))],
+         'feel_r': [(0, S['feel_r']), (.30, (-3.6, 1.2, 7.0)), (.46, (-4.6, 2.2, 6.2)), (.82, (-7.8, 9.8, 5.4), .7), (1.06, (-1.8, 12.6, 8.8)), (1.32, (-9.0, 8.6, 5.4)), (1.54, (-2.4, 12.4, 8.8)), (1.76, (-8.6, 9.4, 5.0)), (1.98, (-3.0, 12.2, 8.2)),
+                    (2.32, (-4.4, 2.8, 8.0))]}
+    w = mover(name, S, T, (2.56, S))
+    return take(w, 2.6, marks={'heard': .95})
+
+
 # --- the queen at home ------------------------------------------------------------------------------------------------------------------------
 def queen_touched(name, side='l'):
     """Somebody touches her side: the breath stops short, one feeler goes round, and then the heavy head, late and only half way; she breathes out and lies as before."""
@@ -507,7 +527,7 @@ WHO = {'dig_down': (dig_down, 'small', 'medium'), 'pick_up': (pick_up,), 'lay_do
        'press_clean': (press_clean, 'small', 'medium'), 'press_foot': (press_foot, 'small', 'medium'),
        'pass_loaded': (pass_loaded,), 'pass_smell': (pass_smell,), 'doze': (doze,), 'doze_down': (doze_down,), 'wake_up': (wake_up,), 'wake_other': (wake_other, 'small', 'medium'),
        'groom_sister': (groom_sister, 'small', 'medium'), 'groomed': (groomed,), 'notice_l': (notice, 'soldier'), 'notice_r': (lambda name: notice(name, 'r'), 'soldier'),
-       'touched_l': (queen_touched, 'queen'), 'touched_r': (lambda name: queen_touched(name, 'r'), 'queen')}
+       'call': (call,), 'touched_l': (queen_touched, 'queen'), 'touched_r': (lambda name: queen_touched(name, 'r'), 'queen')}
 AIR = {'dig_down': ('l1', 'r1'), 'press_foot': ('l1',)}
 
 

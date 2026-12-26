@@ -1,5 +1,8 @@
 package com.antcolonies.savanna.driver.nest;
 
+import com.antcolonies.savanna.entity.DriverAnt;
+import com.antcolonies.savanna.entity.DriverAntEntity;
+import com.antcolonies.savanna.species.InsectSizes;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -15,6 +18,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -83,8 +87,20 @@ public final class SoilPileRenderer extends EntityRenderer<SoilPile> {
                 poses.popPose();
             }
         }
+        pile.arms.forEach((id, arm) -> {
+            if (pile.level().getEntity(id) instanceof DriverAnt ant && arm.shown > 0) {
+                float full = Mth.lerp(part, arm.shownO, arm.shown), big = bigness(ant) * (float) Math.cbrt(full) * InsectSizes.DRIVER_ANT_DRAWN * ant.getScale(); // (just as it is drawn in her jaws)
+                Vec3 there = SoilPile.mouth(ant, part).subtract(at);
+                poses.pushPose();
+                poses.translate(there.x, there.y + 0.06 * big, there.z);
+                poses.mulPose(Axis.YP.rotationDegrees(-ant.yBodyRot + 140 * full)); // (it rolls together)
+                poses.scale(big, big, big);
+                clod(poses, buffers, pile.look(), light, 1.0F);
+                poses.popPose();
+            }
+        });
         SwipeBits bits = pile.bits(part);
-        if (bits != null || pile.lies().length > 0) {
+        if (bits != null || pile.lies().length > 0 || !pile.scooped.isEmpty()) {
             LOOSE.draw(pile, bits, pile.clock() + part, at, poses, buffers, light);
         }
     }
@@ -97,16 +113,21 @@ public final class SoilPileRenderer extends EntityRenderer<SoilPile> {
         return 0xFFFFFFFF;
     }
 
-    /** A clod in an ant's jaws: a few lumps like those of the heap, round the pose's middle. */
-    public static void clod(PoseStack poses, MultiBufferSource buffers, BlockState soil, int light) {
+    /** How big a load is in her jaws, for her body: the bigger she is, the more she takes on top of being bigger. */
+    public static float bigness(Entity ant) {
+        return ant instanceof DriverAntEntity worker ? DriverScoop.drawn(worker.build()) : 1.0F;
+    }
+
+    /** A clod in an ant's jaws: a few lumps like those of the heap, round the pose's middle. {@code big}: {@link #bigness}. */
+    public static void clod(PoseStack poses, MultiBufferSource buffers, BlockState soil, int light, float big) {
         VertexConsumer solid = buffers.getBuffer(RenderType.entitySolid(InventoryMenu.BLOCK_ATLAS));
         TextureAtlasSprite sprite = sprite(soil);
         for (float[] l : CLOD) {
             poses.pushPose();
-            poses.translate(l[0], l[1], l[2]);
+            poses.translate(l[0] * big, l[1] * big, l[2] * big);
             poses.mulPose(Axis.YP.rotationDegrees(l[4]));
             poses.mulPose(Axis.XP.rotationDegrees(l[4] * 0.6F));
-            lump(solid, poses, l[3], sprite, (int) l[5], light, 0xFFFFFFFF);
+            lump(solid, poses, l[3] * big, sprite, (int) l[5], light, 0xFFFFFFFF);
             poses.popPose();
         }
     }

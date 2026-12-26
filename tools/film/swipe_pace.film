@@ -1,0 +1,65 @@
+# How fast a wild colony digs, and how often a digger is helped: words in the log only.
+cmd time set 2500
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd gamerule doMobSpawning false
+view 8
+lens 60
+camera -1905 76 -2138 135 30
+wait 300
+camera -1914.2 70.8 -2146.3 66 20
+wait 10
+seed 7
+cmd execute positioned -1910 71 -2140 run antcolonies driver colony
+cmd tick freeze
+cmd fill -1920 71 -2149 -1912 73 -2143 minecraft:air
+cmd kill @e[type=item]
+wait 3
+cmd tick unfreeze
+cmd tick sprint 1000
+wait 420
+cmd time query gametime
+cmd execute positioned -1910 71 -2140 run antcolonies driver digging
+wait 4
+cmd tick sprint 1000
+wait 420
+cmd time query gametime
+cmd execute positioned -1910 71 -2140 run antcolonies driver digging
+wait 4
+cmd tick sprint 1000
+wait 420
+cmd time query gametime
+cmd execute positioned -1910 71 -2140 run antcolonies driver digging
+wait 4
+cmd tick sprint 1000
+wait 420
+cmd time query gametime
+cmd execute positioned -1910 71 -2140 run antcolonies driver digging
+wait 4
+cmd tick sprint 1000
+wait 420
+cmd time query gametime
+cmd execute positioned -1910 71 -2140 run antcolonies driver digging
+wait 4
+cmd tick sprint 1000
+wait 420
+cmd time query gametime
+cmd execute positioned -1910 71 -2140 run antcolonies driver digging
+wait 4
+cmd tick sprint 1000
+wait 420
+cmd time query gametime
+cmd execute positioned -1910 71 -2140 run antcolonies driver digging
+wait 4
+cmd tick sprint 1000
+wait 420
+cmd time query gametime
+cmd execute positioned -1910 71 -2140 run antcolonies driver digging
+wait 4
+cmd tick sprint 1000
+wait 420
+cmd time query gametime
+cmd execute positioned -1910 71 -2140 run antcolonies driver digging
+wait 4
+shot end
+quit

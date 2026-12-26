@@ -15,6 +15,8 @@ import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 
+import org.jetbrains.annotations.Nullable;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -157,6 +159,13 @@ final class LyingSoil {
     private int fresh;
     /** Goes up whenever something lies otherwise than before. */
     private int version;
+    /** Somebody scoops here: what goes, goes from there. Null: from the top, where most lies. */
+    @Nullable
+    private Vec3 scoop;
+
+    void takeFrom(@Nullable Vec3 there) {
+        scoop = there;
+    }
 
     BlockPos base() {
         return base;
@@ -253,7 +262,7 @@ final class LyingSoil {
         gone.forEach(i -> lies.removeInt(i));
     }
 
-    /** One is taken off: from the top where most lies, and rather far behind her. Which it was. */
+    /** One is taken off: from the top where most lies, and rather far behind her; or nearest to who scoops. Which it was. */
     private int takesOne(Lane lane, IntOpenHashSet taken) {
         int best = -1;
         double most = -Double.MAX_VALUE;
@@ -263,7 +272,7 @@ final class LyingSoil {
                 continue;
             }
             Vec3 middle = middle(base, e);
-            double much = y(e) + 0.15 * lane.behind(middle.x, middle.z) - (i >= lies.size() - fresh ? 1000 : 0);
+            double much = (scoop != null ? 0.7 * y(e) - 8 * Math.hypot(middle.x - scoop.x, middle.z - scoop.z) : y(e) + 0.15 * lane.behind(middle.x, middle.z)) - (i >= lies.size() - fresh ? 1000 : 0);
             if (much > most) {
                 most = much;
                 best = i;
