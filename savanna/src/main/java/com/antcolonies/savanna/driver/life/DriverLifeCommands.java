@@ -35,7 +35,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * The driver ant colony by command: {@code /antcolonies driver colony} (20 arrive under the nearest tree and dig),
  * {@code driver colony 20..150} (that nest is cut and lived in), {@code add <n>}, {@code real <n>}, {@code look}; and
  * {@code driver plain [n]}: so many ants with no nest, who make a trail of smell from a spot before the player (0: they go);
- * {@code driver cricket}: a cricket right before the plain ant nearest to the player.
+ * {@code driver cricket}: a cricket right before the plain ant nearest to the player; {@code driver find}: where the nearest colony is, however far.
  */
 @EventBusSubscriber(modid = SavannaMod.MODID)
 public final class DriverLifeCommands {
@@ -65,6 +65,7 @@ public final class DriverLifeCommands {
                         .then(Commands.literal("armored_cricket").executes(c -> bug(c.getSource(), "armored cricket", SavannaEntities.ARMORED_GROUND_CRICKET.get())))
                         .then(Commands.literal("spider").executes(c -> bug(c.getSource(), "king baboon spider", SavannaEntities.KING_BABOON_SPIDER.get())))
                         .then(Commands.literal("beetle").executes(c -> bug(c.getSource(), "rhinoceros beetle", SavannaEntities.RHINOCEROS_BEETLE.get())))
+                        .then(Commands.literal("find").executes(c -> find(c.getSource())))
                         .then(Commands.literal("look").executes(c -> tell(c.getSource(), colony -> { })))));
     }
 
@@ -86,6 +87,22 @@ public final class DriverLifeCommands {
         source.sendSuccess(() -> Component.literal(ants == 0
                 ? "Driver ants: a queen and " + ARRIVE + " workers arrive at the tree at " + plan.ground().toShortString() + " and will dig their nest under it."
                 : "Driver ants: a colony of " + ants + " lives under the tree at " + plan.ground().toShortString() + "."), true);
+        return 1;
+    }
+
+    /** The nearest colony of the land made so far. */
+    private static int find(CommandSourceStack source) {
+        BlockPos at = BlockPos.containing(source.getPosition());
+        Colony colony = ColonyManager.get(source.getLevel()).getColonies().stream().filter(one -> one.getSpecies().equals(SavannaSpecies.DORYLUS))
+                .min(java.util.Comparator.comparingDouble(one -> one.getCenter().distSqr(at))).orElse(null);
+        if (colony == null) {
+            source.sendFailure(Component.literal("Driver ants: no colony in the land made so far. They live under big savanna trees; go on into new land."));
+            return 0;
+        }
+        BlockPos nest = colony.getCenter();
+        source.sendSuccess(() -> Component.literal("Driver ants: the nearest colony, " + colony.getCount(Caste.WORKER) + " ants, is " + (int) Math.sqrt(nest.distSqr(at)) + " blocks away. ")
+                .append(Component.literal("[" + nest.toShortString() + "]").withStyle(style -> style.withColor(net.minecraft.ChatFormatting.GREEN)
+                        .withClickEvent(new net.minecraft.network.chat.ClickEvent(net.minecraft.network.chat.ClickEvent.Action.SUGGEST_COMMAND, "/tp @s " + nest.getX() + " " + (nest.getY() + 1) + " " + nest.getZ())))), false);
         return 1;
     }
 

@@ -51,6 +51,10 @@ final class DriverHeap {
     /** So many cubes higher everywhere, once it was full: soil always finds a place. */
     private int higher;
     private static final int HIGHER_MOST = 8 - HIGHEST;
+    /** What each column should bear and how much fits on it, kept in the order of {@link #bases}: a whole nest's soil asks for them some 300 times over. */
+    private double[] weights;
+    private int[] rooms;
+    private int roomsAt = -1;
 
     DriverHeap(DriverPlan plan, Collection<BlockPos> bases) {
         this.plan = plan;
@@ -200,18 +204,25 @@ final class DriverHeap {
 
     @Nullable
     private BlockPos lowest(ServerLevel level, BlockPos from, Predicate<BlockPos> may) {
+        if (weights == null) {
+            weights = bases.stream().map(plan::local).mapToDouble(at -> weight(plan, at[0], at[2])).toArray();
+        }
+        if (roomsAt != higher) {
+            rooms = bases.stream().mapToInt(this::room).toArray();
+            roomsAt = higher;
+        }
         BlockPos best = null;
         double least = Double.MAX_VALUE;
-        for (BlockPos base : bases) {
+        for (int i = 0; i < bases.size(); i++) {
+            BlockPos base = bases.get(i);
             if (!LandReady.at(level, base) || !may.test(base) || !DriverSite.isLand(level.getBlockState(base.below()))) { // (a path laid there since)
                 continue;
             }
-            int[] at = plan.local(base);
             int there = cubesOn(level, base);
-            if (there >= room(base) - 6) {
+            if (there >= rooms[i] - 6) {
                 continue;
             }
-            double score = (there + 8) / (16.0 * weight(plan, at[0], at[2]) + 1.0) + Math.sqrt(base.distSqr(from)) * 0.22;
+            double score = (there + 8) / (16.0 * weights[i] + 1.0) + Math.sqrt(base.distSqr(from)) * 0.22;
             if (score < least) {
                 least = score;
                 best = base;

@@ -10,6 +10,7 @@ import java.util.UUID;
 import com.antcolonies.colony.Caste;
 import com.antcolonies.colony.Colony;
 import com.antcolonies.colony.ColonyManager;
+import com.antcolonies.colony.LandReady;
 import com.antcolonies.entity.AbstractAntEntity;
 import com.antcolonies.gametest.AwayKit;
 import com.antcolonies.gametest.TestClock;
@@ -450,6 +451,52 @@ public class DriverLifeTests {
                     end(helper, colony[0]);
                 }).thenIdle(2)
                 .thenExecute(() -> helper.assertTrue(curtains(helper).isEmpty(), "a curtain still hangs, but the colony is gone")).thenSucceed();
+    }
+
+    /**
+     * Under a tree of new land a colony appears by itself: not before the land round it is made, still after the world was closed in between, only one
+     * though a second tree near it rolled one too; its queen lies in her room, and its ants come out of the numbers.
+     */
+    @GameTest(template = "arena", timeoutTicks = 1200, skyAccess = true, batch = "wild_driver_nests")
+    public static void aDriverAntColonyAppearsUnderATreeOfNewLandByItself(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        TestClock.still(helper, 10.0);
+        BlockPos middle = new BlockPos(32, SURFACE, 32), foot = helper.absolutePos(middle), second = foot.east(12);
+        TestScenes.shapeGround(helper, WIDE, (x, z) -> 0);
+        for (int y = 0; y < 4; y++) {
+            level.setBlockAndUpdate(foot.above(y), Blocks.ACACIA_LOG.defaultBlockState());
+            level.setBlockAndUpdate(second.above(y), Blocks.ACACIA_LOG.defaultBlockState());
+        }
+        LandReady.pretendNotReadyForTests(foot, 1, true);
+        WildDriverNests.lay(level, foot);
+        WildDriverNests.closing(level); // (the world closes before the book was looked at)
+        WildDriverNests.lay(level, second);
+        helper.startSequence().thenIdle(40).thenExecute(() -> {
+            LandReady.pretendNotReadyForTests(foot, 1, false);
+            helper.assertTrue(wild(helper) == null, "a colony in land that is not made yet");
+            WildDriverNests book = WildDriverNests.load(WildDriverNests.get(level).save(new CompoundTag(), level.registryAccess()), level.registryAccess());
+            helper.assertTrue(book.waitsFor(foot) && book.waitsFor(second), "a place is lost when the world is saved");
+        }).thenWaitUntil(() -> helper.assertTrue(wild(helper) != null && !WildDriverNests.get(level).waitsFor(second), "no colony under the tree")).thenExecute(() -> {
+            Colony colony = wild(helper);
+            int ants = colony.getCount(Caste.WORKER);
+            helper.assertTrue(ants >= WildDriverNests.FEWEST && ants <= WildDriverNests.MOST, ants + " ants");
+            helper.assertTrue(DriverHome.of(colony).orElseThrow().roomReady(), "its room is not dug");
+            colony.population().setOnForTests(true); // (as in a game: the numbers come out as real ants)
+        }).thenWaitUntil(() -> {
+            Colony colony = wild(helper);
+            helper.assertTrue(colony.getQueen(level) instanceof DriverAntQueenEntity queen && DriverQueenGoal.liesAt(queen, DriverHome.of(colony).orElseThrow().plan()), "the queen does not lie in her place");
+            helper.assertTrue(antsOf(helper, colony).size() >= 10, antsOf(helper, colony).size() + " real ants came out");
+        }).thenExecute(() -> {
+            long colonies = ColonyManager.get(level).getColonies().stream().filter(one -> one.getCenter().closerThan(foot, 48)).count();
+            helper.assertTrue(colonies == 1, colonies + " colonies, not 1");
+            end(helper, wild(helper));
+        }).thenSucceed();
+    }
+
+    @Nullable
+    private static Colony wild(GameTestHelper helper) {
+        BlockPos foot = helper.absolutePos(new BlockPos(32, SURFACE, 32));
+        return ColonyManager.get(helper.getLevel()).getColonies().stream().filter(one -> one.getCenter().closerThan(foot, 30)).findFirst().orElse(null);
     }
 
     // --- what the tests share ---

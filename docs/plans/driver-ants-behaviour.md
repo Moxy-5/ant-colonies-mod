@@ -27,7 +27,7 @@ hundred ants do it. Small idle moments may come by chance; the big things never 
 3. **Every part goes home**, alone or by two. Food counts when it arrives, not at the kill.
 4. **The dusk raid** in place of `DriverHunt` and `DriverTrailGoal`, whose crumbs are made from nothing. A limit on the catch.
 5. **The other bugs**, each with its own defence: locust, armored cricket, tarantula. The rhinoceros beetle wins.
-6. **Into the normal game:** colonies that appear by themselves; then `master`.
+6. **Into the normal game:** colonies that appear by themselves (built, 25 December 2026, in the ants' own copy only); then `master`.
 
 Later, a piece of its own: moving house. Beside this: soldiers round the waiting queen, `driver-ants-queen-guard`.
 
@@ -134,3 +134,16 @@ and the bug does its own part in `inJaws` and `breaksFree`. No bug notices an an
   in all they leave that beetle alone for 5 minutes. It gets up and walks on. No food, nobody dead, nothing off the raid's limit.
 - The locust's and the beetle's clips: `tools/driver_prey_clips.py`. The other two use clips they had.
 - `/antcolonies driver locust`, `armored_cricket`, `spider`, `beetle`: one before the driver ant nearest to the player. Every number is Claude's pick.
+
+## Step 6, colonies that appear by themselves, how it is built (25 December 2026)
+
+- `driver/life/WildDriverNests`: every second living tree of new land past its young years rolls a nest (a dice from its foot, asked in `GiantTreePiece`). The place
+  waits in a saved book till the land 32 blocks round it is made; then `DriverSite` looks whether a nest fits, and the nest is cut and lived in at once. Only new
+  land: an old world gets them where nobody has been yet. The figs of the floodplain roll none.
+- 40 to 150 ants, none nearer than 200 blocks to the next nest (a raid goes up to 64 out). They are numbers till a player is near, then real ants.
+- **No termite mound is lost to them:** a mound keeps 40 blocks from any colony, so no nest goes within 48 of a place where new land has a mound, living or dead, its
+  land made yet or not (`MoundPlaces`).
+- The colonies are all grown ones. One that arrives and digs would be finished by the numbers before anybody came to see it.
+- Measured in new worlds (`tools/flight.sh`): 7 nests along 990 blocks of dry savanna (seed 4242); 20 to 75 ms to put one in, the first of a game 130 to 340. It was 60 to 490 till
+  `DriverHeap.lowest` kept what each column should bear, where it had worked it out anew some 300 times for each nest.
+- `/antcolonies driver find` tells where the nearest colony is.

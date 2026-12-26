@@ -25,7 +25,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-/** A whole driver ant colony made at once, by the command: on the march to its new home, or living in a finished nest. */
+/** A whole driver ant colony made at once, by the command or by new land ({@link WildDriverNests}): on the march to its new home, or living in a finished nest. */
 public final class DriverColonies {
     private DriverColonies() {
     }
@@ -33,6 +33,12 @@ public final class DriverColonies {
     /** {@code nestCut} false: they arrive and dig. True: the nest of this many ants is cut and everybody is at home. */
     @Nullable
     public static Colony make(ServerLevel level, Vec3 queenAt, DriverPlan plan, int workers, boolean nestCut) {
+        return make(level, queenAt, plan, workers, workers, nestCut);
+    }
+
+    /** The same with at most {@code mostReal} of them real ants from the start: the others are numbers, and come out when somebody is near. */
+    @Nullable
+    static Colony make(ServerLevel level, Vec3 queenAt, DriverPlan plan, int workers, int mostReal, boolean nestCut) {
         DriverAntQueenEntity queen = SavannaEntities.DRIVER_ANT_QUEEN.get().create(level);
         if (queen == null) {
             return null;
@@ -54,7 +60,7 @@ public final class DriverColonies {
         queen.becomeQueenOf(colony);
         level.addFreshEntity(queen);
         long now = level.getGameTime(), oldest = Math.round(colony.profile().worker().lifespanTicks() * 0.6);
-        int real = Math.min(workers, colony.profile().colony().realCap());
+        int real = Math.min(mostReal, Math.min(workers, colony.profile().colony().realCap()));
         RandomSource random = colony.random();
         List<BlockPos> way = inside ? List.of() : way(level, plan, BlockPos.containing(at));
         for (int i = 0; i < workers; i++) {

@@ -278,10 +278,13 @@ public class SavannaEvents {
             long dead = System.nanoTime();
             com.antcolonies.savanna.colony.NewLandMounds.tick(level);
             long newLand = System.nanoTime();
+            com.antcolonies.savanna.driver.life.WildDriverNests.tick(level);
+            com.antcolonies.debug.Perf.other("new-land driver ants", System.nanoTime() - newLand);
+            long view = System.nanoTime();
             com.antcolonies.savanna.command.RaidView.tick(level);
             com.antcolonies.debug.Perf.other("dead mounds", dead - started);
             com.antcolonies.debug.Perf.other("new-land mounds", newLand - dead);
-            com.antcolonies.debug.Perf.other("raid view", System.nanoTime() - newLand);
+            com.antcolonies.debug.Perf.other("raid view", System.nanoTime() - view);
         }
     }
 
@@ -357,6 +360,7 @@ public class SavannaEvents {
             com.antcolonies.savanna.colony.NewLandMounds.closing(level);
             com.antcolonies.savanna.tree.Forest.closing(level);
             com.antcolonies.savanna.bee.HiveBook.closing(level);
+            com.antcolonies.savanna.driver.life.WildDriverNests.closing(level);
             com.antcolonies.savanna.tree.TreeHoles.closing(level);
         }
     }
@@ -381,6 +385,7 @@ public class SavannaEvents {
         com.antcolonies.savanna.worldgen.BigSavanna.forget();
         com.antcolonies.savanna.worldgen.SiteBiomes.forget();
         com.antcolonies.savanna.bee.HiveBook.forgetAll();
+        com.antcolonies.savanna.driver.life.WildDriverNests.forgetAll();
         com.antcolonies.savanna.tree.TreeHoles.forgetAll();
         com.antcolonies.savanna.bee.HiveBees.clear();
         com.antcolonies.savanna.bee.HiveDefence.clear();
