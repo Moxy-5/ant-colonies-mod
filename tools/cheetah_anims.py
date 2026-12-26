@@ -28,6 +28,7 @@ from model_parts import (  # noqa: E402
     animations, write_assets, block_moves, write_block_moves,
 )
 from motion_kit import (  # noqa: E402
+    walk_feet,
     clip_now, digitigrade_leg, ease, on_path, path_note, pulse, ramp,
     secondary_lag, stride, travel, two_bone,
 )
@@ -357,7 +358,7 @@ GAIT_SPECS = {
     # 1. STALK: Low crouched stealth glide (shoulders stay sleek, eyes dead-locked!)
     "stalk": {
         "cycle": 1.32, "steps": 28, "duty": 0.72, "stride": 10.2, "lift": 1.85,
-        "phases": {"bl": 0.00, "fl": 0.26, "br": 0.50, "fr": 0.76},
+        "phases": walk_feet(0.20),
         "body_y": -3.10, "bounce": 0.18, "sway_x": 0.24, "sway_yaw": 2.4, "roll": 1.4,
         "waist_pitch": 3.5, "chest_pitch": -2.5, "hips_pitch": -4.0,
         "neck_base": 24.0, "neck_upper": 14.0, "head_pitch": -1.5,
@@ -368,7 +369,7 @@ GAIT_SPECS = {
     # 2. WALK: Relaxed, confident golden-plains patrol (100% reach-verified, 0.00 miss!)
     "walk": {
         "cycle": 0.90, "steps": 24, "duty": 0.66, "stride": 10.0, "lift": 2.35,
-        "phases": {"bl": 0.00, "fl": 0.25, "br": 0.50, "fr": 0.75},
+        "phases": walk_feet(0.18),                    # as filmed cheetahs walk (tools/real_strides.py)
         "body_y": -1.85, "bounce": 0.28, "sway_x": 0.28, "sway_yaw": 2.8, "roll": 1.8,
         "waist_pitch": 0.0, "chest_pitch": 0.0, "hips_pitch": 0.0,
         "neck_base": 3.5, "neck_upper": 2.0, "head_pitch": 0.0,
@@ -546,6 +547,8 @@ def _build_gait_clip(rig, name):
             bx = math.sin(tau) * g["sway_x"]
             yaw_sh = (f_eval["fr"]["sw"] - f_eval["fl"]["sw"]) * g["sway_yaw"]
             yaw_hp = (f_eval["br"]["sw"] - f_eval["bl"]["sw"]) * g["sway_yaw"]
+            if name != "trot":                            # a shoulder goes forward with its own leg, not against it
+                yaw_sh, yaw_hp = -yaw_sh, -yaw_hp
             roll_b = (f_eval["fl"]["lf"] - f_eval["fr"]["lf"]) * g["roll"]
 
             pose["body"]  = {"position": [bx, by, 0.0], "rotation": [0.0, 0.0, roll_b]}

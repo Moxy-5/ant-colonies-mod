@@ -24,7 +24,7 @@ class DuetTablesTest {
     @Test
     void theOttersAndTheCubsDuetsAreRead() {
         assertEquals(List.of("otter_rear_spar", "otter_roll_tangle"), OTTER.all().stream().map(Duets.Duet::name).sorted().toList());
-        assertEquals(List.of("cub_box_flip", "cub_pounce_tumble", "cub_tail_stalk"), CUB.all().stream().map(Duets.Duet::name).sorted().toList());
+        assertEquals(List.of("cub_box_flip", "cub_copies_her", "cub_pounce_tumble", "cub_tail_stalk"), CUB.all().stream().map(Duets.Duet::name).sorted().toList());
         assertNotNull(OTTER.duet("otter_rear_spar"), "the otters' bout opens with it (OtterEntity.SPAR)");
         assertTrue(OTTER.duet("otter_rear_spar").waterOk(), "the spar may be played in the shallows");
         assertTrue(!OTTER.duet("otter_roll_tangle").waterOk(), "the roll and tangle only on dry ground");

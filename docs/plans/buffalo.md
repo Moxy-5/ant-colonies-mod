@@ -109,9 +109,17 @@ looks and fun, fewer rules, 2026-11-25); their changes are in it.
   never answers). Its herd's bull joins the charge; the cows stop, bunch round the hurt one and face the attacker
   (`mood_angry`), each by seeing that a mate has a target, never by being told.
 - Speeds are measured in a game test, never computed (BUGS 246): Minecraft's push goes about with the square of the speed
-  setting, so 5 blocks a second is about 1.7 x a 0.2 base, the walk clip's 0.61 about 0.6 x. The clips' rate follows the
-  measured stride (`charge` made for 2.45 b/s plays about 2x; walk for grazing steps, walk at about 1.6x for travel, trot
-  to catch up).
+  setting, so 5 blocks a second is about 1.7 x a 0.2 base, the 0.6 of its grazing steps about 0.6 x. The clips' rate follows the
+  measured stride (`charge` made for 2.45 b/s plays about 2x; the walk made for the 1 block a second of travel, so slower in
+  grazing steps; trot to catch up).
+- The walk was remade from real bulls (2026-12-24, `walk_foot` in `tools/buffalo_anims.py` says which film): one stride
+  1.4 s at travelling pace, as real ones take (`python tools/real_strides.py buffalo --pace 1`; before, 0.73 s: it
+  scurried), and each fore foot after the hind foot of its own side (before, the other side's: a monkey's walk).
+- It builds up to a run and slows down out of it (`RunUp`, plugged into `HeavyTurn`; the user, 2026-12-24: "so sudden"):
+  3 blocks a second gained each second in a charge (full pace after about 1.2 s and 4 blocks), 4.5 fleeing lions, 6 for a
+  calf; 5 lost each second when a run is given up. The run-up butt starts only near full pace; from nearer it butts
+  standing. Since 25 December the lions, cheetah, hyena, impala, warthog, honey badger, elephant, gemsbok and hippo have
+  one each too: the numbers and their sources are in `RunUp`'s comment and each entity's constructor.
 
 ### Steps
 - No block moves in step 1 (the Animal Maker Engine's step 5, "or a reason it needs none"): the shared `MoveRider` was

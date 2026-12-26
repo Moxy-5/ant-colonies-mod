@@ -12,6 +12,9 @@ import com.antcolonies.animal.LifeStage;
 import com.antcolonies.animal.Sex;
 import com.antcolonies.animal.TrueFloors;
 import com.antcolonies.colony.Colony;
+import com.antcolonies.entity.body.Clips;
+import com.antcolonies.entity.body.Duets;
+import com.antcolonies.entity.body.Placement;
 import com.antcolonies.entity.body.SteadyController;
 
 import net.minecraft.core.BlockPos;
@@ -70,7 +73,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * with a bull near carry and drop a calf at the midday rest ({@link #breed}); the newborn lies hidden for a while, its
  * mother keeping near.
  */
-public class GemsbokEntity extends PathfinderMob implements GeoEntity, HasLife {
+public class GemsbokEntity extends PathfinderMob implements GeoEntity, HasLife, IdleMoments.Idler<GemsbokEntity> {
     public static final float MODEL_SCALE = 1.0F;
     public static final int BLEND = 5;
     private static final double DRAW_DISTANCE = 96.0;
@@ -105,6 +108,23 @@ public class GemsbokEntity extends PathfinderMob implements GeoEntity, HasLife {
     /** Synced activity states driving the non-locomotion GeckoLib clips. */
     public static final byte CALM = 0, GRAZE = 1, DRINK = 2, REST_START = 3, REST_LOOP = 4,
             SLEEP_LOOP = 5, REST_END = 6, HORN_THREAT = 7, HORN_GORE = 8;
+    /** Its idle moments that it has alone, from this doing on, each its clip ({@link IdleMoments}). */
+    private static final byte MOMENT = 9;
+    private static final List<String> MOMENT_CLIPS = List.of("flies", "shake", "scratch_horn", "calf_play");
+    /**
+     * Those and its one with another ({@code docs/plans/idle-moments.md}; every number my pick): a calm pause has one in it
+     * about one time in four, so long at least after the last (ticks), each with this much flat open room (blocks).
+     */
+    static final float MOMENT_CHANCE = 0.25F;
+    private static final int MOMENT_REST = 240;
+    private static final double MOMENT_ROOM = 1.3;
+    private static final List<IdleMoments.Moment<GemsbokEntity>> MOMENTS = List.of(
+            IdleMoments.Moment.alone("flies", 7, g -> IdleMoments.room(g, 0.7)),
+            IdleMoments.Moment.alone("shake", 3, g -> IdleMoments.room(g, 0.7)),
+            IdleMoments.Moment.alone("scratch_horn", 2, g -> g.grown() && IdleMoments.room(g, MOMENT_ROOM)),
+            IdleMoments.Moment.alone("calf_play", 5, g -> g.isCalf() && IdleMoments.room(g, MOMENT_ROOM)),
+            new IdleMoments.Moment<>("nudge", 3, GemsbokEntity::grown, IdleMoments.Stays.B, false,
+                    o -> o.grown() && o.doing() == CALM && !o.walking()));
 
     /**
      * Its looks: each model, the share of a grown one's size the model is made at (the calf's small model 0.63), and its
@@ -141,6 +161,15 @@ public class GemsbokEntity extends PathfinderMob implements GeoEntity, HasLife {
     private static final EntityDataAccessor<Integer> DATA_DOING_ID =
             SynchedEntityData.defineId(GemsbokEntity.class, EntityDataSerializers.INT);
 
+    /** Its half of the duet it plays now (synced, never saved: after a load it is simply free). */
+    private static final EntityDataAccessor<net.minecraft.nbt.CompoundTag> DATA_DUET =
+            SynchedEntityData.defineId(GemsbokEntity.class, EntityDataSerializers.COMPOUND_TAG);
+    /** Its duets: one makes the other move over. */
+    public static final Duets DUETS = Duets.of(GemsbokEntity.class, com.antcolonies.savanna.SavannaMod.MODID, "gemsbok");
+
+    private final Placement placement = new Placement(this);
+    private final Duets.Player duet = new Duets.Player(this, DUETS, DATA_DUET, placement);
+    private final IdleMoments<GemsbokEntity> idles = new IdleMoments<>(this, MOMENT_REST, MOMENTS);
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private final AnimalLife life;
     private final Wariness wariness = new Wariness();
@@ -179,7 +208,7 @@ public class GemsbokEntity extends PathfinderMob implements GeoEntity, HasLife {
     private UUID mother;
     private int hidden;
 
-    private static final Map<String, RawAnimation> FILM_CLIPS = new ConcurrentHashMap<>();
+    private static final Map<String, RawAnimation> FILM_CLIPS = new ConcurrentHashMap<>(), MOMENT_ANIMS = new ConcurrentHashMap<>();
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.gemsbok.idle");
     private static final RawAnimation WALK = RawAnimation.begin().thenLoop("animation.gemsbok.walk");
     private static final RawAnimation TROT = RawAnimation.begin().thenLoop("animation.gemsbok.trot");
@@ -200,6 +229,8 @@ public class GemsbokEntity extends PathfinderMob implements GeoEntity, HasLife {
     public GemsbokEntity(EntityType<? extends GemsbokEntity> type, Level level) {
         super(type, level);
         life = new AnimalLife(this, DATA_LIFE);
+        moveControl = new HeavyTurn(this, 90.0F, new RunUp(this, 1.7, () -> 4.5, 5.0,
+                () -> doing() == CALM && !duet.on()));   // (Minecraft's own turn; the run-up picks, a little over a zebra's)
         fitHealth();
         refreshDimensions();
     }
@@ -226,24 +257,29 @@ public class GemsbokEntity extends PathfinderMob implements GeoEntity, HasLife {
         AnimalLife.define(builder, DATA_LIFE);
         builder.define(DATA_DOING, CALM);
         builder.define(DATA_DOING_ID, 0);
+        Duets.Player.define(builder, DATA_DUET);
     }
 
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
+        // walled in by a pool's edge it climbs out before all else: neither its herd nor a flight gets it out of there
+        goalSelector.addGoal(0, new SwimOutGoal(this, GemsbokGoals.WALK, 0.01, true));
         goalSelector.addGoal(1, new GemsbokGoals.HornAttackGoal(this, 1.35));
         goalSelector.addGoal(2, new GemsbokGoals.FleeGoal(this));
         goalSelector.addGoal(3, new GemsbokGoals.HideGoal(this));
-        goalSelector.addGoal(4, new GemsbokGoals.FollowHerdGoal(this));
-        goalSelector.addGoal(5, new GemsbokGoals.LeaveWaterGoal(this));
-        goalSelector.addGoal(5, new GemsbokGoals.DayGoal(this));
-        goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 10.0F) {
+        goalSelector.addGoal(4, IdleMoments.goal(this));
+        goalSelector.addGoal(5, new GemsbokGoals.FollowHerdGoal(this));
+        // calm in any water at all it goes ashore: its day does not run there, and a leader's herd stands with it (R14-1)
+        goalSelector.addGoal(6, new SwimOutGoal(this, GemsbokGoals.WALK, 0.01));
+        goalSelector.addGoal(6, new GemsbokGoals.DayGoal(this));
+        goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 10.0F) {
             @Override
             public boolean canUse() {
                 return !isSleeping() && super.canUse();
             }
         });
-        goalSelector.addGoal(7, new RandomLookAroundGoal(this) {
+        goalSelector.addGoal(8, new RandomLookAroundGoal(this) {
             @Override
             public boolean canUse() {
                 return !isResting() && super.canUse();
@@ -446,6 +482,70 @@ public class GemsbokEntity extends PathfinderMob implements GeoEntity, HasLife {
         return getTarget() == null && !fleeing() && wary <= 0 && hidden <= 0;
     }
 
+    // --- its idle moments ({@link IdleMoments}) -------------------------------------------------------------------------
+
+    @Override
+    public Duets.Player duet() {
+        return duet;
+    }
+
+    @Override
+    public IdleMoments<GemsbokEntity> idles() {
+        return idles;
+    }
+
+    /** For game tests: the idle moment's clip it plays now (a pair's without its part), or "", and how long one lasts (ticks). */
+    public String momentClip() {
+        String part = duet.clip();
+        return part != null ? part.replaceAll("_[ab]$", "") : doing() >= MOMENT ? "animation.gemsbok." + MOMENT_CLIPS.get(doing() - MOMENT) : "";
+    }
+
+    public int momentTicks(String moment) {
+        Duets.Duet pair = DUETS.duet(moment);
+        return pair != null ? pair.ticks() : Clips.of(GemsbokEntity.class, com.antcolonies.savanna.SavannaMod.MODID, "gemsbok").ticks("animation.gemsbok." + moment);
+    }
+
+    /** For game tests: whether it is in an idle moment. */
+    public boolean inMomentForTests() {
+        return idles.on();
+    }
+
+    @Override
+    public boolean atEase() {
+        return isAlive() && calm() && !isResting() && hurtTime == 0 && !isInWater() && !isPassenger();
+    }
+
+    @Override
+    public boolean toFeet() {
+        if (doing() == GRAZE || doing() == DRINK) {
+            setDoing(CALM);
+        }
+        return !isResting();
+    }
+
+    @Override
+    public void act(String clip) {
+        setDoing((byte) (MOMENT + MOMENT_CLIPS.indexOf(clip)));
+    }
+
+    @Override
+    public boolean acts(String clip) {
+        return doing() == MOMENT + MOMENT_CLIPS.indexOf(clip) && doingTicks < Clips.of(GemsbokEntity.class, com.antcolonies.savanna.SavannaMod.MODID, "gemsbok")
+                .ticks("animation.gemsbok." + clip) + BLEND;
+    }
+
+    @Override
+    public void stopActing() {
+        if (doing() >= MOMENT) {
+            setDoing(CALM);
+        }
+    }
+
+    @Override
+    public double stroll(boolean far) {
+        return walkSpeed(GemsbokGoals.WALK);
+    }
+
     /** Water within {@code reach} blocks of its feet, or null. */
     @Nullable
     BlockPos waterNear(int reach) {
@@ -466,6 +566,8 @@ public class GemsbokEntity extends PathfinderMob implements GeoEntity, HasLife {
     @Override
     public void tick() {
         super.tick();
+        duet.tick();                                         // (on its spot this tick: before the placement)
+        placement.afterTick();
         double dx = getX() - xo;
         double dz = getZ() - zo;
         double moved = Math.sqrt(dx * dx + dz * dz);
@@ -477,6 +579,11 @@ public class GemsbokEntity extends PathfinderMob implements GeoEntity, HasLife {
             return;
         }
         doingTicks++;
+        idles.check();
+        Duets.Beat beat = duet.beat();
+        if (beat != null && duet.show() != null && beat.name().equals(duet.show().asB() ? "horns" : "push")) {
+            playSound(SoundEvents.HORSE_BREATHE, 0.6F, getVoicePitch());
+        }
         if (goreTimer > 0) {
             goreTimer--;
             if (goreTimer == 0 && doing() == HORN_GORE) {
@@ -927,7 +1034,14 @@ public class GemsbokEntity extends PathfinderMob implements GeoEntity, HasLife {
 
     @Override
     public boolean isPushable() {
-        return !isResting() && super.isPushable();
+        return !isResting() && !placement.placed() && doing() < MOMENT && super.isPushable();
+    }
+
+    @Override
+    protected void doPush(Entity other) {
+        if (!placement.placed()) {
+            super.doPush(other);
+        }
     }
 
     @Override
@@ -1042,7 +1156,7 @@ public class GemsbokEntity extends PathfinderMob implements GeoEntity, HasLife {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new SteadyController<>(this, "body", BLEND, this::animate));
+        controllers.add(new SteadyController<>(this, "body", BLEND, this::animate).clock((g, clip, tick) -> g.duet.clock(clip, tick)));
     }
 
     private double loopRate() {
@@ -1065,6 +1179,11 @@ public class GemsbokEntity extends PathfinderMob implements GeoEntity, HasLife {
             return state.setAndContinue(isCalf() ? DEATH_ANIM : DEATH_GROWN_ANIM);
         }
 
+        String part = duet.clip();
+        if (part != null) {
+            return state.setAndContinue(MOMENT_ANIMS.computeIfAbsent(part, n -> RawAnimation.begin().thenPlayAndHold(n)));
+        }
+
         byte d = doing();
         int id = entityData.get(DATA_DOING_ID);
         if (id != shownDoingId) {
@@ -1074,6 +1193,9 @@ public class GemsbokEntity extends PathfinderMob implements GeoEntity, HasLife {
             }
         }
 
+        if (d >= MOMENT && d < MOMENT + MOMENT_CLIPS.size()) {
+            return state.setAndContinue(MOMENT_ANIMS.computeIfAbsent("animation.gemsbok." + MOMENT_CLIPS.get(d - MOMENT), n -> RawAnimation.begin().thenPlayAndHold(n)));
+        }
         if (d == HORN_GORE) {
             return state.setAndContinue(HORN_GORE_ANIM);
         }

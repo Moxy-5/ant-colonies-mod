@@ -1,0 +1,74 @@
+# You and food (2026-12-23): elephants with their own minds pick ripe figs off a young sycamore fig (a cow, a bull, an old tusker), then a cow
+# comes and smells a player who stands still, seen through that player's own eyes.
+#   ./gradlew runFilm -PfilmScene=tools/film/elephant_pick_sniff.film   pictures in run-film/screenshots/elephant_pick_sniff/
+cmd time set 1000
+cmd weather clear
+cmd gamerule doMobSpawning false
+cmd kill @e[type=!player]
+cmd fill -24 -61 -24 24 -50 24 minecraft:air
+cmd fill -24 -64 -24 24 -63 24 minecraft:dirt
+cmd fill -24 -62 -24 24 -62 24 minecraft:grass_block
+lens 60
+wait 40
+cmd gamemode spectator
+cmd execute positioned 0 -61 0 run antcolonies trees fig young 1
+wait 20
+cmd fill -14 -58 -14 14 -52 14 antcolonies:fig_bunch[stage=3] replace antcolonies:fig_bunch
+camera 9 -58 -13 35 -2
+cmd summon antcolonies:african_elephant 7.5 -61 5.5 {sex:"female",young:0b,Rotation:[90f,0f]}
+cmd summon antcolonies:african_elephant -8.5 -61 -5.5 {sex:"male",young:0b,Rotation:[270f,0f]}
+cmd summon antcolonies:african_elephant 7.5 -61 -7.5 {sex:"male",young:0b,tusker:1b,Rotation:[0f,0f]}
+wait 2
+cmd tick freeze
+burst pick 40 8
+cmd tick unfreeze
+# a cow under a low bunch, and a tusker who stands a block lower than his
+cmd kill @e[type=!player]
+wait 5
+cmd kill @e[type=!player]
+cmd fill -14 -61 -14 14 -42 14 minecraft:air
+wait 20
+cmd setblock 0 -55 0 minecraft:oak_log
+cmd setblock 0 -56 0 antcolonies:fig_bunch[stage=3]
+camera 0.5 -58 -9.5 0 0
+cmd summon antcolonies:african_elephant 8.5 -61 0.5 {sex:"female",young:0b,Rotation:[90f,0f]}
+wait 2
+cmd tick freeze
+burst cow 60 8
+cmd tick unfreeze
+cmd kill @e[type=!player]
+wait 5
+cmd kill @e[type=!player]
+cmd fill 3 -62 -14 14 -62 14 minecraft:air
+cmd fill 3 -63 -14 14 -63 14 minecraft:grass_block
+cmd setblock 0 -56 0 antcolonies:fig_bunch[stage=3]
+cmd summon antcolonies:african_elephant 9.5 -62 0.5 {sex:"male",young:0b,tusker:1b,Rotation:[90f,0f]}
+wait 2
+cmd tick freeze
+burst tusker 60 8
+cmd tick unfreeze
+# the sniff: the player on level ground, then a block over her
+cmd kill @e[type=!player]
+wait 5
+cmd kill @e[type=!player]
+cmd fill -14 -61 -14 14 -50 14 minecraft:air
+cmd fill -14 -62 -14 14 -62 14 minecraft:grass_block
+cmd gamemode survival
+cmd effect give @s minecraft:resistance 1000 4 true
+camera 0.5 -61 -9.5 0 -8
+cmd summon antcolonies:african_elephant 0.5 -61 4.5 {sex:"female",young:0b,Rotation:[180f,0f]}
+wait 2
+cmd tick freeze
+burst sniff 80 10
+cmd tick unfreeze
+cmd kill @e[type=!player]
+wait 5
+cmd kill @e[type=!player]
+cmd fill -3 -61 -12 3 -61 -8 minecraft:grass_block
+camera 0.5 -60 -8.9 0 6
+cmd summon antcolonies:african_elephant 0.5 -61 4.5 {sex:"female",young:0b,Rotation:[180f,0f]}
+wait 2
+cmd tick freeze
+burst sniffhigh 80 10
+cmd tick unfreeze
+quit

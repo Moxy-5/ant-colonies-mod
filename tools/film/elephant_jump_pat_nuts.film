@@ -1,0 +1,47 @@
+# You and food (2026-12-23): a cow smells a player who stands still. They crouch: she pats them; they jump: she gets a fright and walks back.
+# Seen through that player's own eyes. Then a cow and an old tusker shove ripe nuts off a doum palm and eat them.
+#   ./gradlew runFilm -PfilmScene=tools/film/elephant_jump_pat_nuts.film   pictures in run-film/screenshots/elephant_jump_pat_nuts/
+cmd time set 1000
+cmd weather clear
+cmd gamerule doMobSpawning false
+cmd kill @e[type=!player]
+cmd fill -24 -61 -24 24 -51 24 minecraft:air
+cmd fill -24 -50 -24 24 -40 24 minecraft:air
+cmd fill -24 -64 -24 24 -63 24 minecraft:dirt
+cmd fill -24 -62 -24 24 -62 24 minecraft:grass_block
+lens 60
+wait 40
+cmd gamemode survival
+cmd effect give @s minecraft:resistance 1000 4 true
+camera 0.5 -61 -9.5 0 -12
+cmd summon antcolonies:african_elephant 0.5 -61 4.5 {sex:"female",young:0b,Rotation:[180f,0f]}
+until doing=sniff 1500
+wait 75
+sneak on
+burst pat 45 4
+sneak off
+# the jump, at another one
+cmd kill @e[type=!player]
+wait 5
+cmd kill @e[type=!player]
+camera 0.5 -61 -9.5 0 -12
+cmd summon antcolonies:african_elephant 0.5 -61 4.5 {sex:"male",young:0b,tusker:1b,Rotation:[180f,0f]}
+until doing=sniff 1500
+wait 75
+cmd tp @s ~ ~0.6 ~
+burst jump 40 4
+# the doum palm
+cmd kill @e[type=!player]
+wait 5
+cmd kill @e[type=!player]
+cmd gamemode spectator
+cmd execute positioned 0 -61 0 run antcolonies trees doum grown 3
+wait 20
+cmd fill -10 -58 -10 10 -40 10 antcolonies:doum_nut_bunch[stage=3] replace antcolonies:doum_nut_bunch
+cmd fill -10 -61 -10 10 -61 10 minecraft:air replace antcolonies:fallen_doum_nuts
+camera -12.5 -58 12.5 -135 -8
+cmd summon antcolonies:african_elephant -8.5 -61 -5.5 {sex:"female",young:0b,Rotation:[270f,0f]}
+until doing=tree_shove 1500
+burst shove 30 2
+burst eat 45 8
+quit

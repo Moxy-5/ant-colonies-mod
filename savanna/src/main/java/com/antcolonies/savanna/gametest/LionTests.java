@@ -484,7 +484,7 @@ public class LionTests {
             hold(helper, watcher[0], wx[0], 32.5);
             for (int i = 0; i < pride.size(); i++) {
                 LionEntity l = pride.get(i);
-                helper.assertTrue(l.doing() == LionEntity.REST || l.doing() == LionEntity.GROOM || l.isCub(), "a lying lion got up for a player 16 off: " + l.about());
+                helper.assertTrue(l.lying() && l.down() || l.isCub(), "a lying lion got up for a player 16 off: " + l.about());
                 helper.assertTrue(l.temper() == LionGoals.Temper.NONE || l.isCub(), "a lying lion's temper went to " + l.temper());
                 stared[i] |= l.mood() == LionEntity.ALERT || l.isCub();
             }
@@ -559,7 +559,7 @@ public class LionTests {
         runAway(helper, 6.5, true);
     }
 
-    /** The chase reflex gives up after 3 s: a player warned at 9.5 who sprints away gets away unhurt. */
+    /** The chase reflex gives up after 6 s: a player warned at 9.5 who sprints away gets away unhurt. */
     @GameTest(template = "arena", timeoutTicks = 600, skyAccess = true)
     public static void aPlayerRunningFromNineAndAHalfGetsAway(GameTestHelper helper) {
         runAway(helper, 9.5, false);

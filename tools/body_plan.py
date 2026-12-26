@@ -47,6 +47,8 @@ The files are <mod>/src/main/resources/assets/<mod name>/body_plans/<model>.json
             crack: {bone: how far either side of its pivot it blends with its parent, model px}. Drawn by the game
             (client/SoftMesh) and the viewer pages (tools/soft_joints.py has the rule). Keep it short of the pivots of the
             legs and whatever else hangs from the two bones, or they come loose.
+  rides     (2026-12-24) what stands on a soft back without being of it, a mane or a crest: {bone: the back's bone it hangs on}.
+            Each of its boxes keeps its shape and turns with the spot of the back it is rooted in (SoftBody.riding).
   course    (animals; the Animal Maker Engine step A, 2026-11-20) its entries on the measuring course, one per course
             animal (usually one, named as the plan; the crocodile's young are entries of its plan): "id" (summon id),
             "data" (summon data: its size fixed), "walk" and "dash" (the speeds its goals send it at), "bpt" (blocks a
@@ -544,10 +546,6 @@ def game_read_problems(plan):
                 out.append(f'gaits.{name} has no number "{key}" (its clip\'s play-speed limit)' + say)
         if 'from' in g and not number(g['from']):
             out.append(f'gaits.{name}.from is not a number' + say)
-        for part, table in (('', g), ('.young', young if isinstance(young, dict) else {})):
-            change = table.get('change')
-            if change is not None and not (isinstance(change, dict) and all(number(v) for v in change.values())):
-                out.append(f'gaits.{name}{part}.change is not a table of seconds by gait' + say)
         if young is not None:
             if not isinstance(young, dict) or 'clip' not in young or not number(young.get('below')):
                 out.append(f'gaits.{name}.young needs its "clip" and the size it is played "below"' + say)
@@ -727,6 +725,10 @@ def soft_problems(plan, bones):
     """What is wrong with a plan's soft joints: a bone that is not there or hangs from nothing, a joint turned in the model at
     rest (the rule in tools/soft_joints.py takes the boxes as they lie, unturned), or a leg hanging inside the blend."""
     out, by_name = [], {b['name']: b for b in bones}
+    rides = {plan.to_bone.get(k, k): plan.to_bone.get(v, v) for k, v in (plan.data.get('rides') or {}).items()}
+    for bone, host in rides.items():
+        if bone not in by_name or by_name[bone].get('parent') != host:
+            out.append(f'rides: "{bone}" does not hang from "{host}"')
     for role, length in (plan.data.get('soft') or {}).items():
         name = plan.to_bone.get(role, role)
         bone = by_name.get(name)
@@ -738,9 +740,11 @@ def soft_problems(plan, bones):
         if any(abs(v) > 1e-6 for v in bone.get('rotation') or []):
             out.append(f'soft "{role}" is turned in the model at rest: the soft rule does not know that yet')
         for other in bones:
-            if other is not bone and other.get('parent') in (name, bone['parent']):
+            if other is not bone and other.get('parent') in (name, bone['parent']) and other['name'] not in rides:
                 d = abs(other['pivot'][2] - bone['pivot'][2])
-                if d < length:
+                # (what hangs there is stiff on its bone: the back round its joint may go by the other bone a tenth at most)
+                t = max(0.0, min(1.0, (length - d) / (2.0 * length)))
+                if t * t * (3.0 - 2.0 * t) > 0.1:
                     out.append(f'soft "{role}": {other["name"]} hangs {d:.2f} px from it, inside its blend of {length} (it would come loose)')
     return out
 
@@ -836,7 +840,7 @@ def keep_sections(path, data, say=True):
     Studio, the new phase 2, ideas 56 and 58, 2026-11-27; it grew from keep_gaits, 2026-11-25).
 
     A model maker writes what it knows of an animal (its bones, legs, chain, its own checks and clip changes). Other
-    tools and Claude add the rest to the same file: the gait table (clip_check.py --gait-changes --write), the spots,
+    tools and Claude add the rest to the same file: the spots,
     holds and strikes (tools/spots.py reads them), checks.controller and checks.drawn_ahead (read from the Java), the
     course, the verify films, clip changes the game makes. The game cannot do without some of them, and rerunning a
     maker wiped them (lion_models.py game, buffalo_models.py game). The rule, for every maker alike: the maker's sections

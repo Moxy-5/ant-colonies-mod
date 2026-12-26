@@ -294,6 +294,8 @@ def encode(frames, rows, passes, out):
 def frame_at(video, seconds, work, name):
     """The video's frame shown at this time, as a picture."""
     path = work / f'{name}.png'
+    # ffmpeg gives the first frame from this time on: asked in the middle of a one-frame picture, that is the next one
+    seconds = max(0.0, seconds - 1 / FPS + 0.001)
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', f'{seconds:.4f}', '-i', str(video), '-frames:v', '1',
                     str(path)], check=True)
     return Image.open(path).convert('RGB')

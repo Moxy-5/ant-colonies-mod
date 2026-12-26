@@ -21,7 +21,7 @@ public class GemsbokRenderer extends BoneMeshRenderer<GemsbokEntity> {
     /** Each model is drawn at the gemsbok's size over the model's own share (the calf's small model is made at a calf's size). */
     @Override
     protected void draw(GemsbokEntity gemsbok, float yaw, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int packedLight) {
-        withScale((float) (GemsbokEntity.MODEL_SCALE / gemsbok.look().share));
+        withScale((float) (GemsbokEntity.MODEL_SCALE / gemsbok.look().share) * gemsbok.duet().fit(partialTick));
         super.draw(gemsbok, yaw, partialTick, poseStack, buffers, packedLight);
     }
 

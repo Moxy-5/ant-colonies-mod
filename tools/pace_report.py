@@ -12,8 +12,7 @@ clip:
   feet      how the ground went under it against how fast the clip moves its feet: 1.0 the feet stay put on the ground;
             the share of time off by more than a fifth either way (its feet slide, or tread on the spot)
   changes   gait changes, and the quick ones back within a second (the gait flickering on the line between two); each
-            change, where in the old clip it came against its plan's moment (gaits.<old>.change.<new>: the game
-            changes gait as the old clip passes it, the Motion Studio phase 2, step 3)
+            change, where in the old clip it came
 
 and, for every clip that is not a gait, the time it moved faster than half a block a second (a body gliding on a clip
 made in place: a strike or a pounce whose run the clip does not show).
@@ -68,16 +67,6 @@ class Clip:
         self.moving = 0
 
 
-def moments_of(plan):
-    """The plan's gait change moments: (old, new) -> seconds of the old clip."""
-    out = {}
-    for name, g in plan.get('gaits', {}).items():
-        if isinstance(g, dict):
-            for new, at in g.get('change', {}).items():
-                out[(name, new)] = at
-    return out
-
-
 def gaits_of(plan):
     """The plan's gaits: clip -> (its feet's speed, blocks a tick at size 1; min; max), or {}; a gait's young clip
     (gaits.<gait>.young, the Motion Studio, the new phase 2, step 6) too, with its own limits or the grown gait's."""
@@ -102,8 +91,7 @@ def animal_report(path):
     gaits = gaits_of(plan)
     if not gaits or len(moments) < 2:
         return None
-    planned = moments_of(plan)
-    changed = []                                  # (tick, old, new, seconds into the old clip, the plan's moment)
+    changed = []                                  # (tick, old, new, seconds into the old clip)
     scale = header.get('scale', 1.0)
     size = max(0.3, scale)
     name = header.get('name') or os.path.basename(path)
@@ -121,7 +109,7 @@ def animal_report(path):
         if was != clip and was in gaits and clip in gaits:
             rate, into = (before.get('play', {}).get('body') or [None, None])[:2]
             span = None if into is None else (into / 20.0, (into + (rate or 0) * (now['t'] + now['pt'] - before['t'] - before['pt'])) / 20.0)
-            changed.append((now['t'], was, clip, span, planned.get((was, clip))))
+            changed.append((now['t'], was, clip, span))
         play = (now.get('play', {}).get('body') or [1.0, None])[0]
         dx, dz = now['pos'][0] - before['pos'][0], now['pos'][2] - before['pos'][2]
         elapsed = max(0.05, 1.0 + now['pt'] - before['pt'])  # ticks between the two drawings (each its tick's earliest)
@@ -196,10 +184,10 @@ def lines_for(result):
             out.append(f'  young: {c.name} needs a clip made for {needs:.1f} px/s at size 1 to play at 1.0 '
                        f'(its clip is made for {made:.1f}: played at {needs / made if made else float("nan"):.2f})')
     out.append(f'  gait changes {changes}, changed back within {QUICK_BACK / 20:.0f} s: {flickers}')
-    for t, was, clip, into, at in changed:
+    for t, was, clip, into in changed:
         where = ('its clip time not recorded' if into is None
                  else f'between {into[0]:.2f} and {into[1]:.2f} s of {was} (its last moment recorded and the next)')
-        out.append(f'    tick {t}: {was} -> {clip} {where}' + (f' (the plan: {at:.2f} s)' if at is not None else ' (no moment in the plan)'))
+        out.append(f'    tick {t}: {was} -> {clip} {where}')
     return out
 
 

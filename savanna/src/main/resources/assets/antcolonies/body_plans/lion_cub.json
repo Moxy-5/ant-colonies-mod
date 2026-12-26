@@ -58,29 +58,17 @@
   ],
   "walk": {
    "min": 0.4,
-   "max": 2.0,
-   "change": {
-    "trot": 0.64,
-    "gallop": 0.09
-   }
+   "max": 2.0
   },
   "trot": {
    "from": 23.2784,
    "min": 0.6,
-   "max": 1.8,
-   "change": {
-    "walk": 0.45,
-    "gallop": 0.21
-   }
+   "max": 1.8
   },
   "gallop": {
    "from": 46.9104,
    "min": 0.6,
-   "max": 2.0,
-   "change": {
-    "walk": 0.06,
-    "trot": 0.38
-   }
+   "max": 2.0
   },
   "stalk": {
    "min": 0.4,
@@ -181,6 +169,9 @@
    "rest_stretch_up",
    "pride_greet",
    "groom",
+   "rest_flies",
+   "rest_yawn",
+   "rest_roll",
    "cub_call",
    "mama_nuzzle",
    "mood_content",
@@ -207,7 +198,8 @@
    "duet_box_a",
    "duet_box_b",
    "duet_tail_a",
-   "duet_tail_b"
+   "duet_tail_b",
+   "duet_copies_a"
   ],
   "tuck_ok": [
    "sit_down",
@@ -227,6 +219,9 @@
    "swipe_quick",
    "pride_greet",
    "groom",
+   "rest_flies",
+   "rest_yawn",
+   "rest_roll",
    "cub_call",
    "mama_nuzzle",
    "mood_content",
@@ -243,7 +238,8 @@
    "duet_box_a",
    "duet_box_b",
    "duet_tail_a",
-   "duet_tail_b"
+   "duet_tail_b",
+   "duet_copies_a"
   ],
   "feet_up_ok": {
    "groom": [
@@ -255,10 +251,6 @@
    "swipe_quick": [
     "l1"
    ],
-   "play_wrestle": [
-    "l1",
-    "r1"
-   ],
    "hit_recoil": [
     "l1",
     "r1"
@@ -268,7 +260,13 @@
    "duet_box_a": "*",
    "duet_box_b": "*",
    "duet_tail_a": "*",
-   "duet_tail_b": "*"
+   "duet_tail_b": "*",
+   "rest_roll": [
+    "l1",
+    "r1",
+    "l2",
+    "r2"
+   ]
   },
   "body_bones": [
    "chest",
@@ -505,6 +503,30 @@
    ],
    [
     "rest",
+    "rest_flies"
+   ],
+   [
+    "rest_flies",
+    "rest"
+   ],
+   [
+    "rest",
+    "rest_yawn"
+   ],
+   [
+    "rest_yawn",
+    "rest"
+   ],
+   [
+    "rest",
+    "rest_roll"
+   ],
+   [
+    "rest_roll",
+    "rest"
+   ],
+   [
+    "rest",
     "rest_stretch_up"
    ],
    [
@@ -709,6 +731,9 @@
    ],
    "clips": [
     "groom",
+    "rest_flies",
+    "rest_yawn",
+    "rest_roll",
     "feed",
     "pant"
    ]
@@ -724,13 +749,13 @@
  "duets": {
   "about": "Synchronized lion cub play-wrestling duets (2026-11-28; tools/duets.py, clip_check.py --duet). Soft sheathed velvet mittens, call-and-response timing, zero body cutting.",
   "cub_pounce_tumble": {
-   "about": "Ambush butt-wiggle pounce -> real push-down impact -> flush-on-grass side-roll & bunny-kicks -> roll-to-belly heave & buck-off!",
+   "about": "A leaps on B, who goes over on its back; they wrestle, B's paws at A's face; a kick sets A down on its bottom, amazed; B shakes and bows. Made by tools/lion_cub_play.py.",
    "partner": "lion_cub",
    "clip_a": "duet_pounce_a",
    "clip_b": "duet_pounce_b",
    "size_a": 1.0,
    "size_b": 1.0,
-   "arena_radius": 38.0,
+   "arena_radius": 41.0,
    "water_ok": false,
    "entry_clip": "idle",
    "exit_clip": "idle",
@@ -742,41 +767,33 @@
    ],
    "beats": [
     {
-     "t": 0.55,
-     "name": "pounce_launch",
+     "t": 1.42,
+     "name": "leap",
      "kind": "event"
     },
     {
-     "t": 0.95,
-     "name": "push_down",
+     "t": 1.8,
+     "name": "on its shoulder",
      "kind": "contact",
      "bone_a": "leg_fl_paw",
      "bone_b": "chest",
      "max_gap": 2.8
     },
     {
-     "t": 1.55,
-     "name": "chest_pat",
-     "kind": "contact",
-     "bone_a": "leg_fl_paw",
-     "bone_b": "chest",
-     "max_gap": 2.5
-    },
-    {
-     "t": 2.55,
-     "name": "buck_off",
+     "t": 5.1,
+     "name": "kick",
      "kind": "event"
     }
    ]
   },
   "cub_box_flip": {
-   "about": "Oblivious Sneak-Boop & Startled Cat-Bounce: Cub B is already angled away sniffing grass while Cub A creeps in low and boops its shoulder -> startled arched-back kitten BOING spin -> playful counter-swat & giggly play-bow!",
+   "about": "A comes up behind B and pats its rump: B leaps up, turns in the air, arched; then both stand up and box, a pat each in turn, paws on shoulders, until A goes over on its bottom and B after it; two cubs out of breath. Made by tools/lion_cub_play.py.",
    "partner": "lion_cub",
    "clip_a": "duet_box_a",
    "clip_b": "duet_box_b",
    "size_a": 1.0,
    "size_b": 1.0,
-   "arena_radius": 38.0,
+   "arena_radius": 41.0,
    "water_ok": false,
    "entry_clip": "idle",
    "exit_clip": "idle",
@@ -788,36 +805,57 @@
    ],
    "beats": [
     {
-     "t": 0.9,
-     "name": "sneak_boop",
+     "t": 1.38,
+     "name": "a pat on the rump",
      "kind": "contact",
-     "bone_a": "leg_fl_paw",
-     "bone_b": "chest",
-     "max_gap": 3.5
+     "bone_a": "leg_fr_paw",
+     "bone_b": "hips",
+     "max_gap": 2.8
     },
     {
-     "t": 1.17,
-     "name": "cat_boing",
+     "t": 1.64,
+     "name": "up in the air",
      "kind": "event"
     },
     {
-     "t": 2.1,
-     "name": "counter_swat",
+     "t": 3.54,
+     "name": "a pat",
      "kind": "contact",
-     "bone_a": "chest",
-     "bone_b": "leg_fl_paw",
-     "max_gap": 3.5
+     "bone_a": "leg_fr_paw",
+     "bone_b": "head",
+     "max_gap": 2.8
+    },
+    {
+     "t": 3.84,
+     "name": "one back",
+     "kind": "contact",
+     "bone_a": "head",
+     "bone_b": "leg_fr_paw",
+     "max_gap": 2.8
+    },
+    {
+     "t": 5.5,
+     "name": "paws on shoulders",
+     "kind": "contact",
+     "bone_a": "leg_fl_paw",
+     "bone_b": "chest",
+     "max_gap": 2.8
+    },
+    {
+     "t": 6.14,
+     "name": "down they go",
+     "kind": "event"
     }
    ]
   },
   "cub_tail_stalk": {
-   "about": "Oblivious Tail-Tuft Stalk & Spin-Back: Cub B is already facing away scanning the horizon and flicking its black tail tuft while Cub A creeps behind and swats the tuft -> shocked head-whip & snappy 172-deg curved trot-pivot -> cheeky payback boop!",
+   "about": "The tuft of B's tail goes left and right; A pats at it twice and misses, leaps, has it in its mouth; B looks round; A keeps dead still, lets go, looks elsewhere; the tail taps it on the nose. Made by tools/lion_cub_play.py.",
    "partner": "lion_cub",
    "clip_a": "duet_tail_a",
    "clip_b": "duet_tail_b",
    "size_a": 1.0,
    "size_b": 1.0,
-   "arena_radius": 38.0,
+   "arena_radius": 41.0,
    "water_ok": false,
    "entry_clip": "idle",
    "exit_clip": "idle",
@@ -831,25 +869,67 @@
    ],
    "beats": [
     {
-     "t": 0.96,
-     "name": "tail_swat",
-     "kind": "contact",
-     "bone_a": "leg_fl_paw",
-     "bone_b": "tail_4",
-     "max_gap": 4.0
-    },
-    {
-     "t": 1.45,
-     "name": "trot_pivot",
+     "t": 4.16,
+     "name": "the leap",
      "kind": "event"
     },
     {
-     "t": 2.18,
-     "name": "payback_boop",
+     "t": 4.65,
+     "name": "it has it",
+     "kind": "contact",
+     "bone_a": "leg_fl_paw",
+     "bone_b": "tail_5",
+     "max_gap": 2.8
+    },
+    {
+     "t": 6.0,
+     "name": "B looks round",
+     "kind": "event"
+    },
+    {
+     "t": 8.62,
+     "name": "a tap on the nose",
+     "kind": "contact",
+     "bone_a": "head",
+     "bone_b": "tail_5",
+     "max_gap": 2.8
+    }
+   ]
+  },
+  "cub_copies_her": {
+   "about": "The family watches her hunt: a cub creeps as she does, rump far too high; the lioness lying by it lays a paw on its back without taking her eyes off the hunt, draws it in, and puts the paw down again when the rump comes up. Made by tools/lion_cub_copies_duet.py.",
+   "partner": "lioness",
+   "clip_a": "duet_copies_a",
+   "clip_b": "duet_copies_b",
+   "size_a": 1.0,
+   "size_b": 1.0,
+   "arena_radius": 50.0,
+   "ground": "bodies",
+   "water_ok": false,
+   "entry_clip_a": "sit",
+   "entry_clip_b": "rest",
+   "exit_clip": "rest",
+   "soft_bones": [
+    "leg_fl_paw",
+    "leg_fl_2",
+    "leg_fl_1"
+   ],
+   "beats": [
+    {
+     "t": 4.13,
+     "name": "her paw comes down",
      "kind": "contact",
      "bone_a": "chest",
      "bone_b": "leg_fl_paw",
-     "max_gap": 3.5
+     "max_gap": 2.5
+    },
+    {
+     "t": 8.13,
+     "name": "and again",
+     "kind": "contact",
+     "bone_a": "chest",
+     "bone_b": "leg_fl_paw",
+     "max_gap": 2.5
     }
    ]
   }

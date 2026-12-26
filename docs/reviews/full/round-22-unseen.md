@@ -41,6 +41,8 @@ A Matabele nest is hit less: its queen can walk, so she moves to the next finish
 
 ### R22-2 (B, proven): a player who stands still at the elephant's warning is charged and tossed all the same: its "rush that stops short" stops inside its own charging distance
 
+**Status (2026-12-23): fixed: a warned player is charged only for coming nearer; whoever stops is let be after 3 seconds (`GuardGoal`, HOLD).**
+
 **In play (2026-12-21):** B. you walk up to about 9 blocks, the elephant slaps its ears and stomps, you do the right thing and stand still. It rushes, stops about 5 blocks off and trumpets. Under 4 seconds later it charges and throws you: 12 health points (6 hearts) on Normal, 18 on Hard. If you land within 6 blocks (7 with calves) it goes again, and the second blow kills a player without armour. The warning only helps someone who is already walking away. The same meets anyone busy digging, building or with a chest open.
 **Where:** `S/animal/AfricanElephantGoals.java:119, 250-256, 261-265, 266-269`; `S/animal/AfricanElephantEntity.java:705-713`
 **Proof:**

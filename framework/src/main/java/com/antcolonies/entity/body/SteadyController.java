@@ -1,8 +1,19 @@
 package com.antcolonies.entity.body;
 
+import java.util.Map;
+import java.util.Queue;
+
+import javax.annotation.Nullable;
+
 import software.bernie.geckolib.animatable.GeoAnimatable;
 import software.bernie.geckolib.animation.Animation;
 import software.bernie.geckolib.animation.AnimationController;
+import software.bernie.geckolib.animation.AnimationProcessor;
+import software.bernie.geckolib.animation.AnimationState;
+import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.animation.state.BoneSnapshot;
+import software.bernie.geckolib.cache.object.GeoBone;
+import software.bernie.geckolib.model.GeoModel;
 
 /**
  * The body only: a clip player whose play speed changes how fast its clip plays from now on, never where in the clip it
@@ -30,6 +41,9 @@ import software.bernie.geckolib.animation.AnimationController;
  * A loop played at a negative speed plays backwards (2026-12-03: a warthog backing into its burrow walks its walk
  * backwards until a clip of its own is made).
  * <p>
+ * A gait ({@link #stride}, asked by {@link GaitShift}) is not blended into but stepped into (2026-12-25): it plays from
+ * the first frame, entered where its stride matches the legs, the old pose fading out over it ({@link StrideFade}).
+ * <p>
  * Species-neutral: any animal's clip player, made as GeckoLib's ({@code new SteadyController<>(this, "body", 4, this::animate)}).
  */
 public class SteadyController<T extends GeoAnimatable> extends AnimationController<T> {
@@ -42,6 +56,17 @@ public class SteadyController<T extends GeoAnimatable> extends AnimationControll
     /** How far into the clip it is (ticks of the clip), and the animal's tick it was worked out at. */
     private double played, at = Double.NaN;
     private Clock<T> clock;
+    /** The gait this frame's clip belongs to and the speed it is drawn at (null: not a gait), and the play speed last frame. */
+    @Nullable
+    private Gaits.Gait gait;
+    private double gaitRate = 1.0, rate = 1.0;
+    /** The old pose still fading out over a gait, and whether that gait is entered this frame. */
+    @Nullable
+    private StrideFade fade;
+    private boolean entering;
+    /** The bones as last drawn, while a frame is worked out. */
+    @Nullable
+    private Map<String, BoneSnapshot> drawn;
 
     public SteadyController(T animatable, String name, int transitionTicks, AnimationStateHandler<T> handler) {
         super(animatable, name, transitionTicks, handler);
@@ -66,8 +91,71 @@ public class SteadyController<T extends GeoAnimatable> extends AnimationControll
         return played;
     }
 
+    /** The clip asked for next is this gait's, drawn at this speed (blocks a tick at size 1): changed into without a halt. */
+    void stride(Gaits.Gait gait, double speed) {
+        this.gait = gait;
+        gaitRate = gait.rate(speed);
+    }
+
+    @Override
+    public void process(GeoModel<T> model, AnimationState<T> state, Map<String, GeoBone> bones, Map<String, BoneSnapshot> snapshots,
+                        double seekTime, boolean crashWhenCantFindBone) {
+        drawn = snapshots;
+        gait = null;
+        super.process(model, state, bones, snapshots, seekTime, crashWhenCantFindBone);
+        drawn = null;
+        rate = animationSpeedModifier.apply(animatable);
+        if (fade != null) {
+            // (a clip that takes over with no blend starts in the pose the last one ended in: the old pose fades on over it)
+            if (fade.over(seekTime) || animationState == State.STOPPED || animationState == State.TRANSITIONING && transitionLength > 0.0) {
+                fade = null;                    // faded out, or another clip is blended into from here, from the pose as drawn
+            } else {
+                fade.draw(boneAnimationQueues, seekTime);
+            }
+        }
+    }
+
+    @Override
+    public void setAnimation(RawAnimation next) {
+        if (gait == null || !gait.loop().equals(next) || next.equals(currentRawAnimation) || !stepInto(next)) {
+            super.setAnimation(next);
+        }
+    }
+
+    /** Steps into a gait ({@link StrideFade}); false: GeckoLib's own change (nothing drawn yet, or one asked for with no blend). */
+    private boolean stepInto(RawAnimation next) {
+        if (lastModel == null || drawn == null || currentAnimation == null || needsAnimationReload || Double.isNaN(at)
+                || animationState == State.STOPPED || transitionLength <= 1.0) {
+            return false;
+        }
+        Queue<AnimationProcessor.QueuedAnimation> queue = lastModel.getAnimationProcessor().buildAnimationQueue(animatable, next);
+        if (queue == null || queue.isEmpty() || queue.peek().animation().length() <= 0.0) {
+            return false;
+        }
+        AnimationProcessor.QueuedAnimation fresh = queue.poll();
+        boolean playing = animationState == State.RUNNING;
+        fade = StrideFade.into(fresh.animation(), gait, gaitRate, playing ? currentAnimation.animation() : null, played, rate,
+                fade, drawn, at);
+        currentAnimation = fresh;
+        animationQueue = queue;
+        currentRawAnimation = next;
+        animationState = State.RUNNING;
+        entering = true;
+        shouldResetTick = true;                 // (these two: GeckoLib asks for the clip's time again this frame)
+        justStartedTransition = true;
+        return true;
+    }
+
     @Override
     protected double adjustTick(double tick) {
+        if (entering) {                         // into a gait at its own moment, not its start
+            entering = false;
+            shouldResetTick = false;
+            justStartedTransition = false;
+            played = fade.entry;
+            at = tick;
+            return played;
+        }
         // (a clip held on its last frame is "paused" between frames: still on its clock)
         if (clock != null && (animationState == State.RUNNING || animationState == State.PAUSED) && currentAnimation != null) {
             double fixed = clock.ticks(animatable, currentAnimation.animation().name(), tick);

@@ -52,6 +52,155 @@ def of_clip(animal, clip, path=lambda t: (0.0, 0.0, 0.0), look=None, size=1.0, s
     return Actor(a.model_name, boxes_at, look)
 
 
+class Soft(Actor):
+    """An actor whose back bends at soft joints instead of hinging (tools/soft_joints.py, the rule the game draws by): joints {bone: blend px}, ride
+    {bone: the back's bone it hangs on} for a mane or a crest, which bends with the back under it. Give it the plain actor."""
+
+    def __init__(self, actor, joints, ride=None):
+        import soft_joints as sj
+        super().__init__(actor.model, self._boxes, actor.look)
+        self.plain, self.ride = actor.boxes_at, ride or {}
+        g = json.load(open(lab.model_file(actor.model, 'geo', 'entity', f'{actor.model}.geo.json'), encoding='utf-8'))['minecraft:geometry'][0]
+        self.bones = g['bones']
+        self.soft = sj.SoftBody(self.bones, joints)
+        self.rest, self.cuts = [], []                      # each box's rest corners; its slices: None, or [[(rest point, weights)] x 8]
+        for b in self.bones:
+            for c in b.get('cubes', []):
+                o, s = c['origin'], c['size']
+                at = lambda u, c=c, o=o, s=s: mp.world_point(c, *[o[i] + s[i] * u[i] for i in range(3)])
+                self.rest.append([at([k >> 2 & 1, k >> 1 & 1, k & 1]) for k in range(8)])
+                self.cuts.append(self._cut(b['name'], at, s[2]))
+
+    def _cut(self, bone, at, long):
+        host = self.ride.get(bone)
+        if not host and bone not in self.soft.soft:
+            return None
+        if host:                                           # a tuft keeps its shape: all of it goes as the spot it is rooted in
+            w = self.soft.riding(host, at([.5, 0, .5]))
+            return [[(at([k >> 2 & 1, k >> 1 & 1, k & 1]), w) for k in range(8)]]
+        n = max(1, math.ceil(long / 0.4))
+        w = lambda p: self.soft.weights(bone, p)
+        rows = [[(p, w(p)) for p in (at([k >> 2 & 1, k >> 1 & 1, (i + (k & 1)) / n]) for k in range(8))] for i in range(n)]
+        return None if all(len(q) == 1 and q[0][0] == bone for r in rows for _, q in r) else rows
+
+    def _boxes(self, t):
+        posed, out, frames = self.plain(t), [], {}
+        for (b, cs, _), rest in zip(posed, self.rest):     # each bone's way from the model at rest to the stage
+            if b not in frames:
+                r = [[rest[k][i] - rest[0][i] for k in (4, 2, 1)] for i in range(3)]
+                q = [[cs[k][i] - cs[0][i] for k in (4, 2, 1)] for i in range(3)]
+                m = _mul(q, _inv(r))
+                frames[b] = m, [cs[0][i] - sum(m[i][j] * rest[0][j] for j in range(3)) for i in range(3)]
+        joints = {j.child: _Bend(frames[j.parent], frames[j.child], j.pivot) for j in self.soft.joints}
+        for (b, cs, col), cut in zip(posed, self.cuts):
+            if cut is None:
+                out.append((b, cs, col))
+                continue
+            host = self.ride.get(b)
+            own = _back(frames[host], frames[b]) if host else None
+            for row in cut:
+                pts = []
+                for p, w in row:
+                    p = _go(own, p) if own else p
+                    pts.append(_go(frames[w[0][0]], p) if len(w) == 1 else _go(frames[w[1][0]], joints[w[0][0]].at(p, w[0][1])))
+                out.append((b, pts, col))
+        return out
+
+    def shape(self):
+        whole = _shape(self.model, self.look)
+        cubes = []
+        for faces, cut in zip(whole['cubes'], self.cuts):
+            if cut is None:
+                cubes.append(faces)
+                continue
+            n = len(cut)
+            for i in range(n):
+                part = []
+                for f in faces:
+                    ends = {q[0] & 1 for q in f}           # (the corner's lowest bit: low or high along the slices)
+                    if len(ends) == 1:
+                        if (i == 0 and ends == {0}) or (i == n - 1 and ends == {1}):
+                            part.append(f)
+                        continue
+                    lo = {q[0] & 6: q for q in f if not q[0] & 1}
+                    hi = {q[0] & 6: q for q in f if q[0] & 1}
+                    part.append([[q[0]] + [lo[q[0] & 6][m] + (hi[q[0] & 6][m] - lo[q[0] & 6][m]) * (i + (q[0] & 1)) / n for m in (1, 2)] for q in f])
+                cubes.append(part)
+        return {'cubes': cubes, 'tex': whole['tex']}
+
+
+class _Bend:
+    """A joint's own turn and shift, taken part way: the child against the parent, both from the model at rest."""
+
+    def __init__(self, parent, child, pivot):
+        m, t = _back(parent, child)
+        self.pivot = pivot
+        self.shift = [v - p for v, p in zip(_go((m, t), pivot), pivot)]
+        self.grow = [math.sqrt(sum(m[i][j] ** 2 for i in range(3))) for j in range(3)]
+        r = [[m[i][j] / self.grow[j] for j in range(3)] for i in range(3)]
+        self.angle = math.acos(max(-1.0, min(1.0, (r[0][0] + r[1][1] + r[2][2] - 1) / 2)))
+        ax = [r[2][1] - r[1][2], r[0][2] - r[2][0], r[1][0] - r[0][1]]
+        n = math.sqrt(sum(x * x for x in ax))
+        self.axis = [x / n for x in ax] if n > 1e-9 else None
+
+    def at(self, p, w):
+        v = [(p[i] - self.pivot[i]) * (1 + w * (self.grow[i] - 1)) for i in range(3)]
+        if self.axis:
+            a, x = self.axis, w * self.angle
+            c, s, k = math.cos(x), math.sin(x), sum(a[i] * v[i] for i in range(3))
+            cr = [a[1] * v[2] - a[2] * v[1], a[2] * v[0] - a[0] * v[2], a[0] * v[1] - a[1] * v[0]]
+            v = [v[i] * c + cr[i] * s + a[i] * k * (1 - c) for i in range(3)]
+        return [self.pivot[i] + w * self.shift[i] + v[i] for i in range(3)]
+
+
+def _mul(a, b):
+    return [[sum(a[i][k] * b[k][j] for k in range(3)) for j in range(3)] for i in range(3)]
+
+
+def _inv(m):
+    (a, b, c), (d, e, f), (g, h, i) = m
+    k = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g)
+    return [[(e * i - f * h) / k, (c * h - b * i) / k, (b * f - c * e) / k], [(f * g - d * i) / k, (a * i - c * g) / k, (c * d - a * f) / k],
+            [(d * h - e * g) / k, (b * g - a * h) / k, (a * e - b * d) / k]]
+
+
+def _go(frame, p):
+    m, t = frame
+    return [sum(m[i][j] * p[j] for j in range(3)) + t[i] for i in range(3)]
+
+
+def _back(a, b):
+    """b's way seen from a: a undone after b."""
+    inv = _inv(a[0])
+    return _mul(inv, b[0]), [sum(inv[i][j] * (b[1][j] - a[1][j]) for j in range(3)) for i in range(3)]
+
+
+class Prop(Actor):
+    """Plain coloured boxes beside the animals (a stick, a tuft of grass): corners_at(t) -> [eight corners of a box, ...], the corner k at the low or
+    high x, y, z by its bits 4, 2, 1; colour (r, g, b), its faces shaded a little by place."""
+
+    def __init__(self, corners_at, colour, size=1.0):
+        self.corners_at, self.colour, self.size = corners_at, colour, size
+        self.count = len(corners_at(0.0))
+
+    def boxes_at(self, t):
+        return on_stage([('prop', cs, None) for cs in self.corners_at(t)], 0.0, 0.0, 0.0, self.size)
+
+    def shape(self):
+        import io
+        from PIL import Image
+        im = Image.new('RGB', (4, 4))
+        for x in range(4):
+            for y in range(4):
+                k = (1.0, .86, .94, .8)[(x + 2 * y) % 4]
+                im.putpixel((x, y), tuple(round(c * k) for c in self.colour))
+        f = io.BytesIO()
+        im.save(f, 'PNG')
+        quads = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+        faces = [[[k, u, v] for k, (u, v) in zip(q, ((0, 0), (1, 0), (1, 1), (0, 1)))] for q in quads]
+        return {'cubes': [faces] * self.count, 'tex': 'data:image/png;base64,' + base64.b64encode(f.getvalue()).decode()}
+
+
 def on_stage(boxes, x, z, yaw, size=1.0):
     return [(b, [mk.stage_to_world((x, z), yaw, p, size) for p in cs], c) for b, cs, c in boxes]
 
@@ -126,7 +275,7 @@ def _page(actors, times, w, h, black, follow, fov):
         c = [(min(p[i] for p in ps) + max(p[i] for p in ps)) / 2 for i in range(3)]
         at = [c] * len(mid)
     data = {'black': black, 'fov': fov, 'at': at,
-            'actors': [{**_shape(a.model, a.look), 'at': p} for a, p in zip(actors, packed)]}
+            'actors': [{**(a.shape() if isinstance(a, (Prop, Soft)) else _shape(a.model, a.look)), 'at': p} for a, p in zip(actors, packed)]}
     seen = [[max(abs(p[i] - at[k][i]) for rows in every for p in rows[k]) for i in range(3)] for k in range(len(times))]
     return (PAGE % {'three': (ROOT / 'tools/vendor/three.min.js').read_text(encoding='utf-8'), 'data': json.dumps(data), 'w': w, 'h': h},
             [max(s[i] for s in seen) for i in range(3)])
@@ -194,12 +343,12 @@ def stills(actors, times, path, cams=('side', 'three'), black=False, cols=None, 
     return path
 
 
-def film(actors, seconds, path, cams=('side', 'three'), slow=3, follow=False, w=640, h=480, title='', zoom=1.0, plays=1):
+def film(actors, seconds, path, cams=('side', 'three'), slow=3, follow=False, w=640, h=480, title='', zoom=1.0, plays=1, fps=60):
     from PIL import Image, ImageDraw
     import io
     path = Path(path).resolve()
     path.parent.mkdir(parents=True, exist_ok=True)
-    real = [k / 60 for k in range(round(seconds * 60))]
+    real = [k / fps for k in range(round(seconds * fps))]      # (30: half the pictures to draw)
     slowed = [k / (30 * slow) for k in range(round(seconds * 30 * slow))] if slow > 1 else []
     times = sorted(set(real + slowed))
     index = {t: k for k, t in enumerate(times)}
@@ -220,7 +369,7 @@ def film(actors, seconds, path, cams=('side', 'three'), slow=3, follow=False, w=
                     v.save(Path(work) / f'{name}_{k:05d}.jpg', quality=92)
                 del parts[k]
         _shots(actors, times, cams, w, h, False, follow, out, zoom)
-        order = [f'real_{index[t]:05d}.jpg' for _ in range(plays) for t in real]
+        order = [f'real_{index[t]:05d}.jpg' for _ in range(plays) for t in real for _ in range(60 // fps)]
         order += [order[-1]] * 20 + [f'slow_{index[t]:05d}.jpg' for t in slowed for _ in range(2)]
         for i, n in enumerate(order):
             (Path(work) / f'v{i:06d}.jpg').write_bytes((Path(work) / n).read_bytes())

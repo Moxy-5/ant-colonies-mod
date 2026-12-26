@@ -24,6 +24,7 @@ from model_parts import (  # noqa: E402
     clip, cross, euler, from_axes, mat_mul, mat_vec, rot, transpose, unit, vadd, vlen, vsub,
 )
 from motion_kit import (  # noqa: E402
+    walk_feet, walk_sway,
     ease, foot_at, stride, two_bone,
 )
 
@@ -434,24 +435,25 @@ def build_clips(raw_bones):
         L = 1.00
         steps = 20
         speed_px = 20.0
-        # Classic lateral-sequence ungulate walk: hl -> fl -> hr -> fr
-        phases = {"hl": 0.00, "fl": 0.25, "hr": 0.50, "fr": 0.75}
+        # hl -> fl -> hr -> fr, the fore foot 0.19 of a stride after its side's hind one, as filmed (tools/real_strides.py)
+        after = 0.19
+        phases = walk_feet(after)
         duty = 0.64
         def frame(t):
             u = t / L
             bob = 0.45 * math.cos(4.0 * math.pi * u) - 0.42
             pitch = 1.8 * math.sin(4.0 * math.pi * u)
-            roll = 2.4 * math.sin(2.0 * math.pi * u)
-            yaw = 2.8 * math.cos(2.0 * math.pi * u)
-            # Graceful antelope head-nod counter-balancing the stride
-            nod = 3.8 * math.sin(4.0 * math.pi * u - 0.55)
+            fore, hind = walk_sway(u, after, yaw=(2.8, 1.8), roll=(1.0, 2.0), down=duty)
+            yaw, roll = 0.5 * (fore[0] + hind[0]), 0.5 * (fore[1] + hind[1])
+            # Graceful antelope head-nod counter-balancing the stride (it keeps its time to the front feet)
+            nod = 3.8 * math.sin(4.0 * math.pi * (u - (after - 0.25)) - 0.55)
             p = standing_base(
-                bob=bob, pitch=pitch, yaw=yaw * 0.4, roll=roll * 0.5,
-                chest=(pitch * 0.3, yaw * 0.6, -roll * 0.4),
-                hips=(-pitch * 0.3, -yaw * 0.6, roll * 0.5),
-                neck0=(4.0 + nod * 0.7, -yaw * 0.4, -roll * 0.3),
-                neck1=(2.0 + nod * 0.5, -yaw * 0.3, -roll * 0.2),
-                head=(-5.0 - nod * 0.9, -yaw * 0.3, -roll * 0.2),
+                bob=bob, pitch=pitch, yaw=yaw, roll=roll,
+                chest=(pitch * 0.3, fore[0] - yaw, fore[1] - roll),
+                hips=(-pitch * 0.3, hind[0] - yaw, hind[1] - roll),
+                neck0=(4.0 + nod * 0.7, -fore[0] * 0.4, -fore[1] * 0.4),
+                neck1=(2.0 + nod * 0.5, -fore[0] * 0.3, -fore[1] * 0.3),
+                head=(-5.0 - nod * 0.9, -fore[0] * 0.2, -fore[1] * 0.2),
             )
             rig.set_face(p, blink=pulse(t, 0.40, 0.16),
                          ear_l=(2.0 * math.sin(2.0 * math.pi * u), 4.0 * math.cos(2.0 * math.pi * u), 0.0))

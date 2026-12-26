@@ -58,29 +58,17 @@
   ],
   "walk": {
    "min": 0.4,
-   "max": 2.0,
-   "change": {
-    "trot": 0.92,
-    "gallop": 0.09
-   }
+   "max": 2.0
   },
   "trot": {
    "from": 31.4256,
    "min": 0.6,
-   "max": 1.8,
-   "change": {
-    "walk": 0.62,
-    "gallop": 0.58
-   }
+   "max": 1.8
   },
   "gallop": {
    "from": 66.3404,
    "min": 0.6,
-   "max": 2.0,
-   "change": {
-    "walk": 0.06,
-    "trot": 0.41
-   }
+   "max": 2.0
   },
   "stalk": {
    "min": 0.4,
@@ -190,6 +178,9 @@
    "rest_stretch_up",
    "pride_greet",
    "groom",
+   "rest_flies",
+   "rest_yawn",
+   "rest_roll",
    "mood_content",
    "mood_alert",
    "mood_curious",
@@ -234,6 +225,9 @@
    "bluff_charge",
    "pride_greet",
    "groom",
+   "rest_flies",
+   "rest_yawn",
+   "rest_roll",
    "mood_content",
    "mood_alert",
    "mood_curious",
@@ -263,6 +257,12 @@
    "hit_recoil": [
     "l1",
     "r1"
+   ],
+   "rest_roll": [
+    "l1",
+    "r1",
+    "l2",
+    "r2"
    ]
   },
   "body_bones": [
@@ -540,6 +540,30 @@
    ],
    [
     "rest",
+    "rest_flies"
+   ],
+   [
+    "rest_flies",
+    "rest"
+   ],
+   [
+    "rest",
+    "rest_yawn"
+   ],
+   [
+    "rest_yawn",
+    "rest"
+   ],
+   [
+    "rest",
+    "rest_roll"
+   ],
+   [
+    "rest_roll",
+    "rest"
+   ],
+   [
+    "rest",
     "rest_stretch_up"
    ],
    [
@@ -778,6 +802,9 @@
    ],
    "clips": [
     "groom",
+    "rest_flies",
+    "rest_yawn",
+    "rest_roll",
     "feed",
     "pant"
    ]

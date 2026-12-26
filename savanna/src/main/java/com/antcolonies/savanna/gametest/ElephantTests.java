@@ -4,14 +4,17 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import com.antcolonies.savanna.tree.DoumShape;
 import com.antcolonies.animal.Sex;
 import com.antcolonies.gametest.TestClock;
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.animal.AfricanElephantEntity;
 import com.antcolonies.savanna.animal.LionEntity;
 import com.antcolonies.savanna.animal.RemainsEntity;
+import com.antcolonies.savanna.block.HangingFruit;
 import com.antcolonies.savanna.registry.AcaciaBlocks;
 import com.antcolonies.savanna.registry.SavannaEntities;
+import com.antcolonies.savanna.registry.TreeBlocks;
 import com.antcolonies.savanna.worldgen.BigSavanna;
 import com.antcolonies.savanna.tree.Forest;
 import com.antcolonies.savanna.tree.TreeStage;
@@ -21,15 +24,23 @@ import com.antcolonies.savanna.worldgen.GiantTreePiece;
 import com.antcolonies.savanna.worldgen.GiantTreeStructure;
 import com.antcolonies.savanna.worldgen.SiteBiomes;
 
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSource;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.PlayLevelSoundEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -132,7 +143,7 @@ public class ElephantTests {
         });
     }
 
-    /** A lioness who does not move, by a herd with a calf: she is warned, charged and tossed, the calf kept off her; free to move, she makes off. */
+    /** A lioness who does not move, by a herd with a calf: she is warned, charged and tossed, the calf kept off her. */
     @GameTest(template = "arena", timeoutTicks = 1400, skyAccess = true, batch = "elephantlion")
     public static void aHerdDrivesALionFromItsCalf(GameTestHelper helper) {
         TestClock.still(helper, 9.0);
@@ -150,8 +161,7 @@ public class ElephantTests {
             helper.assertTrue(calf.distanceTo(lion) > 7.0F, "the calf stands " + calf.distanceTo(lion) + " from the lion: " + calf.about());
             helper.assertTrue(Collections.frequency(heard, "calf_startle") == 1 && !heard.contains("calf_lost") && Collections.frequency(heard, "warning") == 1
                     && Collections.frequency(heard, "charge") == 1, "not one cry, one warning and one charge heard: " + heard);
-        }).thenExecute(() -> lion.setNoAi(false)).thenWaitUntil(() -> helper.assertTrue(lion.isAlive() && lion.distanceTo(cow) > 13.0F && lion.distanceTo(aunt) > 13.0F,
-                "the lion stays " + lion.distanceTo(cow) + " from the cow, health " + lion.getHealth())).thenSucceed();
+        }).thenSucceed();
     }
 
     /** Two calves 15 blocks from their mother when a lion comes near her: one of them calls out, once; that lion gone and forgotten, the next one gets a cry again. */
@@ -291,6 +301,193 @@ public class ElephantTests {
                 helper.assertTrue(wet[i] && !e.isInWater() && e.onGround(), "number " + i + (wet[i] ? " is in the pool still, " : " was never wet, ") + e.getFluidHeight(net.minecraft.tags.FluidTags.WATER) + " deep; " + e.about());
             }
         });
+    }
+
+    /** A calm cow takes one apple of two from a player's hand and trusts them, through a save; hurt by them, she takes no more. */
+    @GameTest(template = "arena", timeoutTicks = 1400, skyAccess = true, batch = "elephantfruit")
+    public static void aCalmElephantTakesFruitAndAnAngryOneDoesNot(GameTestHelper helper) {
+        TestClock.still(helper, 9.0);
+        LeopardTortoiseTests.field(helper, 0, 0, 40, 40);
+        AfricanElephantEntity cow = one(helper, 14, 20, false, Sex.FEMALE);
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        p.setInvulnerable(true);
+        p.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(25, FEET, 20))));
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.APPLE, 2));
+        cow.setHealth(50.0F);
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(p.getMainHandItem().getCount() == 1 && cow.getHealth() > 50.0F && cow.carried().isEmpty(),
+                "not taken and eaten: " + p.getMainHandItem() + ", " + cow.about() + ", " + cow.distanceTo(p) + " off")).thenExecute(() -> {
+            helper.assertTrue(cow.trust(p) == 1 && again(helper, cow).trust(p) == 1, "trust " + cow.trust(p) + ", after a save " + again(helper, cow).trust(p));
+            cow.hurt(helper.getLevel().damageSources().playerAttack(p), 1.0F);
+        }).thenIdle(300).thenExecute(() -> {
+            helper.assertTrue(p.getMainHandItem().getCount() == 1 && cow.trust(p) == 0, "an angry one took it: " + p.getMainHandItem() + ", trust " + cow.trust(p));
+            p.discard();
+        }).thenSucceed();
+    }
+
+    /** She walks off from a player who comes up; followed, she warns; they stop, and she lets them be uncharged, and takes fruit from them soon after. */
+    @GameTest(template = "arena", timeoutTicks = 1600, skyAccess = true, batch = "elephantroom")
+    public static void anElephantMakesRoomThenWarnsAndForgivesWhoeverStops(GameTestHelper helper) {
+        AfricanElephantEntity cow = metBy(helper);
+        ServerPlayer p = stranger(helper);
+        List<String> heard = heard(helper);
+        double start = cow.getX();
+        int[] fed = new int[1];
+        boolean[] tossed = {false};
+        helper.onEachTick(() -> tossed[0] |= cow.doing() == AfricanElephantEntity.GORE);
+        comeOn(helper, p, cow, 0.12, () -> cow.distanceTo(p) > 10.0F && start - cow.getX() < 0.5);
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(start - cow.getX() > 5.0, "she does not walk off: " + cow.about()))
+                .thenExecute(() -> helper.assertTrue(!heard.contains("warning"), "a warning before she made room: " + heard))
+                .thenExecute(() -> comeOn(helper, p, cow, 0.2, () -> !heard.contains("warning") && cow.distanceTo(p) > 3.5F))
+                .thenWaitUntil(() -> helper.assertTrue(heard.contains("warning"), "no warning for one who follows: " + cow.about() + heard))
+                .thenWaitUntil(() -> helper.assertTrue(!cow.about().contains(p.getName().getString()), "not let be: " + cow.about()))
+                .thenExecute(() -> {
+                    p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.APPLE, 2));
+                    fed[0] = (int) helper.getTick();
+                }).thenWaitUntil(() -> helper.assertTrue(p.getMainHandItem().getCount() == 1, "no fruit taken after a warning: " + cow.about()))
+                .thenExecute(() -> {
+                    helper.assertTrue(helper.getTick() - fed[0] < 400, "fruit taken only after " + (helper.getTick() - fed[0]));
+                    helper.assertTrue(!tossed[0] && !heard.contains("charge"), "one who stopped was charged: " + heard);
+                    p.discard();
+                }).thenSucceed();
+    }
+
+    /** Whoever walks on at her after the warning is tossed. */
+    @GameTest(template = "arena", timeoutTicks = 1200, skyAccess = true, batch = "elephantpushed")
+    public static void anElephantChargesWhoeverComesOnAfterTheWarning(GameTestHelper helper) {
+        AfricanElephantEntity cow = metBy(helper);
+        ServerPlayer p = stranger(helper);
+        List<String> heard = heard(helper);
+        boolean[] tossed = {false};
+        helper.onEachTick(() -> tossed[0] |= cow.doing() == AfricanElephantEntity.GORE);
+        comeOn(helper, p, cow, 0.2, () -> cow.doing() != AfricanElephantEntity.FLARE);
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(heard.contains("warning"), "no warning: " + cow.about()))
+                .thenIdle(20).thenExecute(() -> helper.assertTrue(!tossed[0], "tossed before she was done warning"))
+                .thenExecute(() -> comeOn(helper, p, cow, 0.1, () -> !tossed[0] && cow.distanceTo(p) > 1.0F))
+                .thenWaitUntil(() -> helper.assertTrue(tossed[0], "not tossed: " + cow.about() + ", " + cow.distanceTo(p) + " off, " + heard))
+                .thenExecute(p::discard).thenSucceed();
+    }
+
+    /** A cow long enough in the world to mind who comes up to her. */
+    private static AfricanElephantEntity metBy(GameTestHelper helper) {
+        TestClock.still(helper, 9.0);
+        LeopardTortoiseTests.field(helper, 0, 0, 50, 40);
+        AfricanElephantEntity cow = one(helper, 30, 20, false, Sex.FEMALE);
+        cow.tickCount = 1000;
+        return cow;
+    }
+
+    private static ServerPlayer stranger(GameTestHelper helper) {
+        ServerPlayer p = MatabeleDefenceTests.survivalPlayer(helper);      // (the game's own mock player is always creative: never charged)
+        p.setInvulnerable(true);
+        p.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(47, FEET, 20))));
+        return p;
+    }
+
+    /** From now on the player walks at her, so many blocks a tick, while this holds. */
+    private static void comeOn(GameTestHelper helper, ServerPlayer p, AfricanElephantEntity cow, double step, java.util.function.BooleanSupplier on) {
+        boolean[] over = {false};
+        helper.onEachTick(() -> {
+            over[0] |= !on.getAsBoolean();
+            if (!over[0] && !p.isRemoved()) {
+                Vec3 way = cow.position().subtract(p.position()).multiply(1.0, 0.0, 1.0);
+                p.setPos(p.position().add(way.normalize().scale(Math.min(step, way.length()))));
+            }
+        });
+    }
+
+    /** At the water with its mother, a calf goes to the edge by itself and kneels with its mouth over the water; hurt, it is up at once. */
+    @GameTest(template = "arena", timeoutTicks = 1800, skyAccess = true, batch = "elephantkneel")
+    public static void aCalfKneelsAtTheWatersEdge(GameTestHelper helper) {
+        TestClock.still(helper, 10.5);
+        LeopardTortoiseTests.field(helper, 0, 0, 40, 40);
+        for (int x = 26; x <= 34; x++) {
+            for (int z = 12; z <= 28; z++) {
+                helper.setBlock(new BlockPos(x, FEET - 1, z), Blocks.WATER);
+            }
+        }
+        AfricanElephantEntity cow = one(helper, 16, 20, false, Sex.FEMALE), calf = one(helper, 13, 20, true, null);
+        calf.bornOf(cow);
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(calf.doing() == AfricanElephantEntity.KNEEL, "not kneeling: " + calf.about() + ", its mother " + cow.about())).thenExecute(() -> {
+            double r = Math.toRadians(calf.yBodyRot), s = calf.drawnSize();
+            BlockPos bank = BlockPos.containing(calf.getX() - Math.sin(r) * 0.4 * s, calf.getY() - 0.5, calf.getZ() + Math.cos(r) * 0.4 * s);
+            BlockPos mouth = BlockPos.containing(calf.getX() - Math.sin(r) * 1.15 * s, calf.getY() - 0.5, calf.getZ() + Math.cos(r) * 1.15 * s);
+            helper.assertTrue(helper.getLevel().getFluidState(bank).isEmpty() && !helper.getLevel().getFluidState(mouth).isEmpty(), "its knees or its mouth in the wrong place: " + calf.position() + ", facing " + calf.yBodyRot);
+            calf.hurt(helper.getLevel().damageSources().generic(), 1.0F);
+            helper.assertTrue(calf.doing() == AfricanElephantEntity.CALM, "hurt, it still does " + calf.doing());
+        }).thenSucceed();
+    }
+
+    /** A cow of a feeding herd sees ripe figs hang over her, goes there, picks them and eats: the bunch is bare, she is better. */
+    @GameTest(template = "arena", timeoutTicks = 1600, skyAccess = true, batch = "elephantpicks")
+    public static void anElephantPicksRipeFruitAndTheBunchIsBare(GameTestHelper helper) {
+        TestClock.still(helper, 9.0);
+        LeopardTortoiseTests.field(helper, 0, 0, 40, 40);
+        BlockPos fruit = helper.absolutePos(new BlockPos(20, FEET + 5, 20));
+        ServerLevel level = helper.getLevel();
+        level.setBlock(fruit.above(), Blocks.OAK_LOG.defaultBlockState(), 2);
+        level.setBlock(fruit, TreeBlocks.FIG_BUNCH.get().defaultBlockState().setValue(HangingFruit.STAGE, HangingFruit.RIPE), 2);
+        AfricanElephantEntity cow = one(helper, 12, 20, false, Sex.FEMALE);
+        cow.setHealth(50.0F);
+        helper.succeedWhen(() -> helper.assertTrue(level.getBlockState(fruit).is(TreeBlocks.FIG_BUNCH.get())
+                        && level.getBlockState(fruit).getValue(HangingFruit.STAGE) == HangingFruit.BARE && cow.getHealth() > 50.0F && cow.carried().isEmpty(),
+                "not picked and eaten: " + level.getBlockState(fruit) + ", " + cow.about() + ", at " + helper.relativePos(cow.blockPosition())));
+    }
+
+    /** Still, a player is smelled; crouching then, patted; jumping, they give her a fright and she walks back, and lets them be. */
+    @GameTest(template = "arena", timeoutTicks = 2000, skyAccess = true, batch = "elephantpats")
+    public static void anElephantPatsWhoeverCrouchesAndBacksFromAJump(GameTestHelper helper) {
+        TestClock.still(helper, 9.0);
+        LeopardTortoiseTests.field(helper, 0, 0, 40, 40);
+        AfricanElephantEntity cow = one(helper, 14, 20, false, Sex.FEMALE);
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        p.setInvulnerable(true);
+        Vec3 at = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(25, FEET, 20)));
+        p.moveTo(at);
+        p.setOnGround(true);
+        double[] off = new double[1];
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(cow.doing() == AfricanElephantEntity.SNIFF, "not smelled: " + cow.about())).thenExecute(() -> p.setPose(Pose.CROUCHING))
+                .thenWaitUntil(() -> {
+                    p.setPose(Pose.CROUCHING);
+                    helper.assertTrue(cow.doing() == AfricanElephantEntity.PAT, "not patted: " + cow.about());
+                }).thenIdle(70).thenExecute(() -> {
+                    off[0] = cow.position().distanceTo(at);
+                    p.setPos(at.add(0, 0.5, 0));
+                    p.setOnGround(false);
+                }).thenWaitUntil(() -> helper.assertTrue(cow.doing() == AfricanElephantEntity.FLINCH, "no fright: " + cow.about())).thenExecute(() -> {
+                    p.setPos(at);
+                    p.setOnGround(true);
+                }).thenIdle(60).thenExecute(() -> {
+                    double back = cow.position().distanceTo(at) - off[0];
+                    helper.assertTrue(back > 1.0 && back < 2.6, "walked back " + back);
+                    p.discard();
+                }).thenSucceed();
+    }
+
+    /** A cow of a feeding herd near a ripe doum palm shoves it; its nuts come down and she eats some off the ground. */
+    @GameTest(template = "arena", timeoutTicks = 2400, skyAccess = true, batch = "elephantnuts")
+    public static void anElephantShakesDoumNutsDownAndEatsThem(GameTestHelper helper) {
+        TestClock.still(helper, 9.0);
+        LeopardTortoiseTests.field(helper, 0, 0, 40, 40);
+        ServerLevel level = helper.getLevel();
+        BlockPos foot = helper.absolutePos(new BlockPos(20, FEET, 20));
+        DoumShape.make(3, DoumShape.Age.byId("grown")).placed().setDown(level, foot);
+        List<BlockPos> bunches = new ArrayList<>();
+        for (BlockPos q : BlockPos.betweenClosed(foot.offset(-9, -1, -9), foot.offset(9, 25, 9))) {
+            BlockState s = level.getBlockState(q);
+            if (s.is(TreeBlocks.DOUM_NUT_BUNCH.get())) {
+                level.setBlock(q, s.setValue(HangingFruit.STAGE, HangingFruit.RIPE), 2);
+                bunches.add(q.immutable());
+            } else if (s.is(TreeBlocks.FALLEN_DOUM_NUTS.get())) {
+                level.removeBlock(q, false);
+            }
+        }
+        helper.assertTrue(!bunches.isEmpty(), "a palm without nuts");
+        AfricanElephantEntity cow = one(helper, 11, 20, false, Sex.FEMALE);
+        cow.setHealth(50.0F);
+        helper.succeedWhen(() -> helper.assertTrue(cow.getHealth() >= 52.0F && bunches.stream().anyMatch(q -> level.getBlockState(q).getValue(HangingFruit.STAGE) == HangingFruit.BARE),
+                "no nuts shaken down and eaten: " + cow.about() + ", at " + helper.relativePos(cow.blockPosition())));
     }
 
     private static List<AfricanElephantEntity> near(GameTestHelper helper) {

@@ -27,6 +27,7 @@ import com.antcolonies.savanna.block.AcaciaLeavesBlock;
 import com.antcolonies.savanna.block.TreeLeavesBlock;
 import com.antcolonies.savanna.registry.SavannaEntities;
 import com.antcolonies.savanna.registry.SavannaSounds;
+import com.antcolonies.savanna.registry.SavannaTags;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -57,12 +58,16 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.EntityCollisionContext;
+
+import org.joml.Vector3f;
+
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
@@ -82,15 +87,44 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * alone has a home of his own. New land lays them ({@code worldgen/ElephantHerds}) and they stay for good. Their day and
  * their temper: {@link AfricanElephantGoals}.
  */
-public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, HasLife {
+public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, HasLife, com.antcolonies.debug.FilmFacts {
     /** What it is doing (synced). Calm is standing, or on the move. */
     public static final byte CALM = 0, REST_DOWN = 1, REST = 2, REST_UP = 3, FEED = 4, BROWSE = 5, DRINK = 6, DUST = 7,
-            EAR_FAN = 8, ALERT = 9, TRUMPET = 10, FLARE = 11, GORE = 12, SHOVE = 13;
+            EAR_FAN = 8, ALERT = 9, TRUMPET = 10, FLARE = 11, GORE = 12, SHOVE = 13, SHOWER = 14;
     /** Each doing's clip, by its number (calm: standing, {@code idle}). */
     static final String[] DOING_CLIPS = {"idle", "rest_down", "rest", "rest_up", "feed_ground", "browse_high", "drink", "dust_bath",
-            "ear_fan", "mood_alert", "trumpet", "threat_flare", "tusk_gore", "tree_shove"};
+            "ear_fan", "mood_alert", "trumpet", "threat_flare", "tusk_gore", "tree_shove", "shower",
+            // 15 to 19: the family ("idle": a number not used yet)
+            "idle", "idle", "idle", "idle", "idle",
+            // 20 to 24: the calf and the mud
+            "trunk_puzzle", "kneel_drink", "mud_bath", "idle", "idle",
+            // 25 to 29: you and food
+            "take_fruit", "pick_fruit", "sniff", "flinch", "pat"};
+    /**
+     * The calf and the mud (20 to 24, {@code tools/elephant_scenes_calf_mud.py}): a calf puzzled by its own trunk; it kneels and
+     * drinks with its mouth; a grown one throws mud over itself.
+     */
+    public static final byte PUZZLE = 20, KNEEL = 21, MUD_BATH = 22;
+    /** Their beats: the calf stands on its trunk and comes free, goes into the water and swallows; the forefoot's kicks, the scoops, the throws, the mud landing. */
+    private static final int STEP_AT = 111, FREE_AT = 152;
+    private static final List<Integer> GULPS_AT = List.of(103, 115, 154, 164), KICKS_AT = List.of(21, 36), SCOOPS_AT = List.of(60, 117),
+            THROWS_AT = List.of(85, 143), LANDS_AT = List.of(94, 99, 105, 152, 157, 163);
+    /** You and food (25 to 29, {@code tools/elephant_scenes_food.py}): fruit taken from a hand; it closes on it, it is in its mouth, it chews. */
+    public static final byte TAKE_FRUIT = 25;
+    static final int TAKE_AT = 68, EAT_AT = 108, CHEW_AT = 120, CHEWED = 156;
+    /** Fruit picked off a tree: its tip closes on it, it snaps off, it is in its mouth, it chews. */
+    public static final byte PICK_FRUIT = 26;
+    /** It smells a player who stands still: from its first sniff to the end of the huff, each sniff, the huff. */
+    public static final byte SNIFF = 27;
+    static final int SNIFFS_FROM = 59, HUFF_AT = 140;
+    /** That player jumps: a fright, it walks back, shakes its head, sighs, asks. They crouch: it pats them on the head, three times. */
+    public static final byte FLINCH = 28, PAT = 29;
+    static final int SNORT_AT = -4, SHAKE_AT = 48, BREATH_AT = 68, ASK_AT = 89, HUM_AT = 30, PAT_AT = 42, PATS_APART = 14, GLAD_AT = 99;
+    static final int CLOSE_AT = 67, SNAP_AT = 80, PICK_EAT_AT = 122, PICK_CHEW_AT = 133, PICK_CHEWED = 187;
     /** The clips' beats (clip ticks, Neon's card): the grass is plucked, the call, the dust thrown, the stomp, the tusks' hit, the push. */
     static final int PLUCK_AT = 28, CALL_AT = 6, DUST_AT = 34, STOMP_AT = 14, GORE_AT = 12, PUSH_AT = 16, FAN_AT = 2, SIGH_AT = 24;
+    /** Drinking and showering ({@code tools/water_spray.py}): the water sucked up, blown into its mouth and swallowed; blown over its back, twice. */
+    static final int SUCK_AT = 31, SQUIRT_AT = 85, GULP_AT = 115, BLOW_AT = 88, BLOW_AGAIN_AT = 112;
 
     /**
      * Its looks: each model, the share of a grown one's size the model is made at (the calf's 0.47), its box and eye height at
@@ -160,6 +194,11 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
     /** Counted up at every doing started, so the same one-shot started again plays from its start. */
     private static final EntityDataAccessor<Integer> DATA_DOING_ID = SynchedEntityData.defineId(AfricanElephantEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DATA_TUSKER = SynchedEntityData.defineId(AfricanElephantEntity.class, EntityDataSerializers.BOOLEAN);
+    /** What its trunk is after: an entity's id (-1: none), and a place in the world ({@code client/trunk/TrunkMarks}). */
+    private static final EntityDataAccessor<Integer> DATA_AIM = SynchedEntityData.defineId(AfricanElephantEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Vector3f> DATA_AIM_POINT = SynchedEntityData.defineId(AfricanElephantEntity.class, EntityDataSerializers.VECTOR3);
+    /** What its trunk's tip holds (drawn there, {@code client/AfricanElephantRenderer}). */
+    private static final EntityDataAccessor<ItemStack> DATA_CARRIED = SynchedEntityData.defineId(AfricanElephantEntity.class, EntityDataSerializers.ITEM_STACK);
     private static final EntityDataAccessor<CompoundTag> DATA_MOVE = SynchedEntityData.defineId(AfricanElephantEntity.class, EntityDataSerializers.COMPOUND_TAG);
 
     /** Its block moves (Neon's slow step up and down, four feet one after another), the grown one's and the calf's. */
@@ -223,6 +262,9 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
     /** Where the calves stand while the cows stand round them (null: no calves). */
     @Nullable
     Vec3 ringAt;
+    /** The mud it goes to or bathes at, so that no other of its herd picks the same (server side). */
+    @Nullable
+    BlockPos bathes;
     /** Whether it is the one that faces the threat for the herd, and whether it runs at it now. */
     boolean defending, charging;
     /** Whoever hurt it or its calf, till when it goes for them. */
@@ -233,6 +275,18 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
     private int letBeId = -1, letBeUntil;
     private double letBeAt;
     final WarnMemory warned = new WarnMemory(600);
+    /** Whoever hurt it or one of its herd: no fruit from them for so long (a mere warning is made up for with fruit). */
+    private final WarnMemory hurtBy = new WarnMemory(600);
+    /** The player its herd last made room for, and when: whoever comes after them then is warned, not made room for again. */
+    @Nullable
+    private UUID roomFor;
+    private int roomAt;
+    /** Where the player it looks at was at its last look, and when that was. */
+    @Nullable
+    private Vec3 seenAt;
+    @Nullable
+    private UUID seenWho;
+    private int seenTick;
     private final Wariness players = new Wariness();
 
     /** A cow's calf on the way: ticks left, 0 due, -1 none. */
@@ -241,6 +295,8 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
     private long pushFrom = Long.MIN_VALUE;
     /** Led by a game test ("Led:1b"): its own goals are off, so only where it is sent moves it. */
     public boolean led;
+    /** Led, the doing it does over and over ("Led:1b,Doing:6b" drinks, 14b showers): to look at one, in the game or a film. */
+    private byte ledDoes;
 
     /** Where its eyes go (drawn only, {@code client/AfricanElephantModel}). */
     public final Attention attention = new Attention(20.0, AfricanElephantEntity::catchesEye);
@@ -248,7 +304,8 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
     public AfricanElephantEntity(EntityType<? extends AfricanElephantEntity> type, Level level) {
         super(type, level);
         life = new AnimalLife(this, DATA_LIFE);
-        moveControl = new HeavyTurn(this, MAX_TURN);
+        moveControl = new HeavyTurn(this, MAX_TURN, new RunUp(this, 1.4, () -> 2.5, 4.0,
+                () -> doing() == CALM));   // (picks: tonnes of it, it gathers speed over some 1.5 s)
         refreshDimensions();
     }
 
@@ -286,6 +343,9 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
         builder.define(DATA_DOING, CALM);
         builder.define(DATA_DOING_ID, 0);
         builder.define(DATA_TUSKER, false);
+        builder.define(DATA_CARRIED, ItemStack.EMPTY);
+        builder.define(DATA_AIM, -1);
+        builder.define(DATA_AIM_POINT, new Vector3f());
         MoveRider.define(builder, DATA_MOVE);
     }
 
@@ -477,6 +537,7 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
             }
         }
         does = now;
+        makesRoom = false;
         doesSince = tickCount;
         drinkFrom = 0;
         BlockPos next = switch (now) {
@@ -582,6 +643,43 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
         return entityData.get(DATA_DOING);
     }
 
+    /** Counts its doings, so each is known from the one before (drawing only). */
+    public int doingId() {
+        return entityData.get(DATA_DOING_ID);
+    }
+
+    /** What its trunk scene is to reach for (server side): this one's mouth, back, hand..., whichever mark the scene names. */
+    public void aimAt(Entity at) {
+        entityData.set(DATA_AIM, at.getId());
+    }
+
+    /** What its trunk scene is to reach for (server side): this place in the world, the scene's mark {@code point}. */
+    public void aimAt(Vec3 at) {
+        entityData.set(DATA_AIM_POINT, at.toVector3f());
+    }
+
+    public void aimAtNothing() {
+        entityData.set(DATA_AIM, -1);
+    }
+
+    /** Whom its trunk is after, or null (both sides). */
+    @Nullable
+    public Entity aimedAt() {
+        int id = entityData.get(DATA_AIM);
+        return id < 0 ? null : level().getEntity(id);
+    }
+
+    public Vec3 aimedPoint() {
+        return new Vec3(entityData.get(DATA_AIM_POINT));
+    }
+
+    /** The trunk scene laid over what it does now ({@code trunk/african_elephant.json}, named as its clip), or null: its clip's own trunk. */
+    @Nullable
+    public String trunkScene() {
+        byte d = doing();
+        return d == DRINK || d >= SHOWER ? DOING_CLIPS[d] : null;
+    }
+
     /** Starts a doing and its clip; the one it is on already goes on, unless it is a one-shot that has played out (it plays again). */
     public void setDoing(byte doing) {
         byte now = doing();
@@ -598,13 +696,46 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
         return tickCount - doingSince - BLEND;
     }
 
-    static boolean oneShot(byte doing) {
+    boolean oneShot(byte doing) {
         return doing > CALM && doing < DOING_CLIPS.length && !clips().loops(DOING_CLIPS[doing]);
     }
 
     boolean playedOut() {
         byte d = doing();
         return oneShot(d) && clipTick() >= clips().ticks(DOING_CLIPS[d]);
+    }
+
+    /** Whether it is of the age for a doing: a calf's own scenes, a grown one's mud. */
+    private boolean ofAge(byte doing) {
+        return doing == PUZZLE || doing == KNEEL ? isCalf() : doing != MUD_BATH || !isCalf();
+    }
+
+    /** Startled, it drops a long scene of its own at once. */
+    private void breakOff() {
+        byte d = doing();
+        if (d == PUZZLE || d == KNEEL || d == MUD_BATH) {
+            setDoing(CALM);
+        }
+    }
+
+    /** The mud its trunk comes down on, or stands in (both sides); null: none. */
+    @Nullable
+    private BlockState mudHere() {
+        Vec3 tip = trunkTip();
+        for (BlockPos at : new BlockPos[] {BlockPos.containing(tip.x, getY() - 0.3, tip.z), BlockPos.containing(getX(), getY() - 0.3, getZ())}) {
+            BlockState s = level().getBlockState(at);
+            if (AfricanElephantGoals.mud(s)) {
+                return s;
+            }
+        }
+        return null;
+    }
+
+    /** The soil colour of the mud it throws ({@link com.antcolonies.coat.MudCoat}'s tone): this mud's own, and olive for Minecraft's. */
+    public int mudTone() {
+        BlockState mud = mudHere();
+        return mud != null && mud.getBlock() instanceof com.antcolonies.savanna.block.SavannaMudBlock
+                ? mud.getValue(com.antcolonies.savanna.block.SavannaMudBlock.TONE).ordinal() : 0;
     }
 
     /** Whether a one-shot still plays. */
@@ -690,7 +821,7 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
             return false;
         }
         if (e instanceof Player p) {
-            return !p.isSpectator() && players.minds(p, tickCount);
+            return !p.isSpectator() && players.minds(p, tickCount) && !welcomes(p);
         }
         if (e instanceof LionEntity lion) {
             return !lion.isCub() && !lion.frozen();
@@ -703,13 +834,102 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
         return e instanceof Player p ? p.isCrouching() ? 8.0 : 16.0 : e instanceof LionEntity ? 18.0 : 10.0;
     }
 
-    double warnReach(LivingEntity e) {
-        double near = e instanceof Player p ? p.isCrouching() ? 5.0 : 9.0 : e instanceof LionEntity ? 10.0 : 6.0;
+    /** (A player is not warned for being near, but for what they do: {@link #provokes}.) */
+    private double warnReach(LivingEntity e) {
+        double near = e instanceof LionEntity ? 10.0 : 6.0;
         return withCalves() ? near + 2.0 : near;
     }
 
+    /** Made room for a player, the herd takes it for so long as being followed if they come on (ticks), after the first of these. */
+    private static final int ROOM_FROM = 60, ROOM_TICKS = 1200;
+    /** Too near (blocks), room made or not: to a grown one, and to a calf. For its first ticks in the world ({@link #NEW_HERE}) nobody is. */
+    private static final double TOO_NEAR = 4.5, CALF_NEAR = 6.0;
+    private static final int NEW_HERE = 200;
+    /** How far its herd moves off (blocks), and how long it looks at who comes first (ticks). */
+    private static final double[] ROOM = {22.0, 14.0};
+    private static final int LOOK_FIRST = 20;
+
+    private boolean madeRoomFor(Player p, int sinceAtLeast) {
+        int since = tickCount - roomAt;
+        return p.getUUID().equals(roomFor) && since >= sinceAtLeast && since < ROOM_TICKS;
+    }
+
+    /** Whether this player has come nearer since its last look, by their own steps and not by its own. Asked once each look. */
+    private boolean comesOn(Player p) {
+        Vec3 before = p.getUUID().equals(seenWho) && tickCount - seenTick <= 20 ? seenAt : null;
+        seenWho = p.getUUID();
+        seenAt = p.position();
+        seenTick = tickCount;
+        return before != null && HomeGroup.flat(position(), p.getX(), p.getZ()) < HomeGroup.flat(position(), before.x, before.z) - 0.2;
+    }
+
+    /**
+     * Whether a player who comes on has earned a warning: right up to it or to a calf, running at it, or after a herd that has
+     * made room for them (or warned them) already. Whoever stands, digs or walks away never does.
+     */
+    private boolean provokes(Player p, double d) {
+        boolean again = warned.warnedLately(this, p);
+        if (tickCount < NEW_HERE && !again) {
+            return false;                                    // (one just summoned beside them)
+        }
+        double wary = wary(p);
+        return d < TOO_NEAR * wary
+                || d < (p.isCrouching() ? 5.0 : 9.0) * wary && (p.isSprinting() || again || madeRoomFor(p, ROOM_FROM))
+                || herd().stream().anyMatch(m -> m.isAlive() && m.isCalf() && m.distanceTo(p) < CALF_NEAR * wary);
+    }
+
+    /**
+     * Room made for a player who comes up: the leader takes the herd's place some 22 blocks farther from them, and all walk there
+     * as to any other place. Not at the water, nor asleep, nor out of the herd's own land: there it stays and holds its ground.
+     */
+    private void makeRoom(Player p) {
+        roomMade(p);
+        herd().forEach(m -> m.roomMade(p));                  // (the herd: the others, not itself)
+        leader().moveOff(p);
+    }
+
+    private void roomMade(Player p) {
+        roomFor = p.getUUID();
+        roomAt = tickCount;
+        if (alarm == p && !alarmHigh) {
+            alarmUntil = 0;
+        }
+    }
+
+    private void moveOff(Player p) {
+        if (does != Does.FEED && does != Does.SHADE || home == null) {
+            return;
+        }
+        Vec3 middle = position();
+        for (AfricanElephantEntity m : herd()) {
+            middle = middle.add(m.position());
+        }
+        middle = middle.scale(1.0 / (herd().size() + 1));
+        if (HomeGroup.flat(middle, p.getX(), p.getZ()) < 3.0) {
+            middle = position();                             // (they stand in the midst of them)
+        }
+        double way = Math.atan2(middle.z - p.getZ(), middle.x - p.getX());
+        for (double far : ROOM) {
+            for (int turn : new int[] {0, 35, -35, 70, -70}) {
+                double a = way + Math.toRadians(turn);
+                BlockPos to = Grazing.grassStand(level(), Mth.floor(getX() + Math.cos(a) * far), Mth.floor(getZ() + Math.sin(a) * far), getBlockY(), 10);
+                if (to != null && HomeGroup.flat(Vec3.atBottomCenterOf(to), home) < ROAM + 8.0 && !deepBetween(to)) {
+                    place = to;
+                    placeNumber++;
+                    makesRoom = true;
+                    doesSince = tickCount;
+                    feedUntil = tickCount + FEED_TICKS + random.nextInt(FEED_SPREAD);
+                    return;
+                }
+            }
+        }
+    }
+
+    /** As the leader: whether the herd's place is one it moved off to, so they all set off together. */
+    boolean makesRoom;
+
     double chargeReach(LivingEntity e) {
-        double near = e instanceof Player p ? p.isCrouching() ? 4.0 : 6.0 : e instanceof LionEntity ? 8.0 : 5.0;
+        double near = e instanceof Player p ? (p.isCrouching() ? 4.0 : 6.0) * wary(p) : e instanceof LionEntity ? 8.0 : 5.0;
         return withCalves() ? near + 1.0 : near;
     }
 
@@ -722,7 +942,7 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
         LivingEntity worst = null;
         double worstShare = 1.0;
         for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(17.0, 6.0, 17.0), e -> minds(e, calves))) {
-            double share = distanceTo(e) / noticeReach(e) * (down() ? 2.0 : 1.0);
+            double share = distanceTo(e) / (noticeReach(e) * (e instanceof Player p ? wary(p) : 1.0)) * (down() ? 2.0 : 1.0);
             if (share < worstShare && hasLineOfSight(e)) {
                 worstShare = share;
                 worst = e;
@@ -732,8 +952,22 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
             return;
         }
         double d = distanceTo(worst);
-        boolean high = d < warnReach(worst);
-        if (!high && down() || worst.getId() == letBeId && tickCount < letBeUntil && d > letBeAt - 3.0) {
+        boolean high;
+        if (worst instanceof Player p) {
+            boolean comes = comesOn(p);
+            high = comes && provokes(p, d);
+            if (!high && !alarmHigh && madeRoomFor(p, 0)) {
+                return;                                      // on its way off, or let graze: no more staring
+            }
+            if (comes && !high && alarm == p && !alarmHigh && tickCount - alarmSince >= LOOK_FIRST && trust(p) < FULL_TRUST / 2) {
+                makeRoom(p);
+                return;
+            }
+        } else {
+            high = d < warnReach(worst);
+        }
+        double nearer = worst instanceof Player p && warned.warnedLately(this, p) ? 1.5 : 3.0;
+        if (!high && down() || worst.getId() == letBeId && tickCount < letBeUntil && d > letBeAt - nearer) {
             return;
         }
         Vec3 ring = high && calves ? ringPlace() : null;
@@ -752,6 +986,7 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
             return;
         }
         if (fresh || high && !alarmHigh) {
+            breakOff();
             alarm = e;
             alarmHigh = high;
             alarmSince = tickCount;
@@ -798,8 +1033,15 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
     @Override
     public boolean hurt(DamageSource source, float amount) {
         boolean hit = super.hurt(source, amount);
+        if (hit && !level().isClientSide) {
+            breakOff();
+        }
         if (!hit || level().isClientSide || !isAlive() || !free() || !(source.getEntity() instanceof LivingEntity by) || by instanceof AfricanElephantEntity) {
             return hit;
+        }
+        if (by instanceof Player p) {
+            forget(p);
+            herd().forEach(m -> m.forget(p));
         }
         Vec3 ring = withCalves() ? ringPlace() : null;
         guard(by, true, ring);
@@ -821,6 +1063,66 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
         alarmUntil = tickCount + 100;
         revengeOn = on;
         revengeUntil = tickCount + 300;
+    }
+
+    // --- you and food -------------------------------------------------------------------------------------------------
+
+    /** This many gifts are all the trust there is (my picks, all of this part): it is half as wary of that player, and comes to them from farthest. */
+    public static final int FULL_TRUST = 10;
+    /** The players who fed it and how often, to {@link #FULL_TRUST} (saved). Whoever hurts it or one of its herd starts over. */
+    private final java.util.Map<UUID, Integer> trust = new java.util.HashMap<>();
+    /** The player it is with now, and till when it goes to none (server side). */
+    @Nullable
+    Player guest;
+    int noGuestUntil, noSniffUntil;
+
+    /** Whether a player has stood in one spot for ten seconds, as it has seen them. */
+    boolean still(Player p) {
+        return players.still(p, tickCount);
+    }
+
+    public int trust(Player p) {
+        return trust.getOrDefault(p.getUUID(), 0);
+    }
+
+    void gift(Player p) {
+        trust.merge(p.getUUID(), 1, (a, b) -> Math.min(FULL_TRUST, a + b));
+    }
+
+    /** It was hurt by them: no trust, and no fruit from them for half a minute. */
+    private void forget(Player p) {
+        trust.remove(p.getUUID());
+        warned.warn(this, p);
+        hurtBy.warn(this, p);
+    }
+
+    /** The share of its reaches (noticing, warning, charging) this player gets: 1, down to a half with full trust. */
+    private double wary(Player p) {
+        return 1.0 - 0.5 * trust(p) / FULL_TRUST;
+    }
+
+    /** The fruit a player holds out, in either hand (none: empty). */
+    static ItemStack fruitOf(Player p) {
+        return p.getMainHandItem().is(SavannaTags.FRUIT) ? p.getMainHandItem() : p.getOffhandItem().is(SavannaTags.FRUIT) ? p.getOffhandItem() : ItemStack.EMPTY;
+    }
+
+    /** Whether a player holds fruit out to it as a friend would: not running, and they have not hurt it or its herd lately. */
+    boolean offers(Player p) {
+        return !fruitOf(p).isEmpty() && !p.isSprinting() && revengeOn != p && !hurtBy.warnedLately(this, p);
+    }
+
+    /** Whether a player with fruit in the hand is let come: not while it is warning anyone. */
+    boolean welcomes(Player p) {
+        return offers(p) && !(alarmHigh && alarm == p) && !defending;
+    }
+
+    /** What its trunk's tip holds (both sides). */
+    public ItemStack carried() {
+        return entityData.get(DATA_CARRIED);
+    }
+
+    void carry(ItemStack stack) {
+        entityData.set(DATA_CARRIED, stack);
     }
 
     // --- its body -----------------------------------------------------------------------------------------------------
@@ -875,6 +1177,12 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
             findHome();
         }
         if (led) {
+            if ((ledDoes == TAKE_FRUIT || ledDoes >= SNIFF) && level().getNearestPlayer(this, 16.0) instanceof Player near) {
+                aimAt(near);
+            }
+            if (ledDoes != CALM && playedOut() && ofAge(ledDoes)) {
+                setDoing(ledDoes);
+            }
             return;
         }
         if (alarm != null && tickCount > alarmUntil + 5) {
@@ -892,7 +1200,7 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
         }
     }
 
-    /** What its clips do at their own beats: the call, the stomp, the dust over its back, the drops off its trunk. */
+    /** What its clips do at their own beats: the call, the stomp, the dust over its back, the sounds of its water. */
     private void beats() {
         int t = clipTick();
         if (!(level() instanceof ServerLevel level)) {
@@ -928,15 +1236,53 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
                     playSound(SoundEvents.SAND_FALL, 1.0F, 0.6F);
                 }
             }
+            case PUZZLE -> {
+                if (t == STEP_AT) {
+                    playSound(SoundEvents.WOOL_STEP, 0.6F, 0.7F);
+                } else if (t == FREE_AT) {
+                    playSound(SoundEvents.WOOL_PLACE, 0.8F, 1.4F);
+                }
+            }
+            case KNEEL -> {
+                if (GULPS_AT.contains(t)) {
+                    playSound(SoundEvents.GENERIC_DRINK, 0.6F, 0.9F);
+                }
+            }
+            case MUD_BATH -> bathe(level, t);
+            // (the water itself is each player's own: client/trunk/TrunkPlay)
             case DRINK -> {
-                Vec3 tip = trunkTip();
-                if (t == 14) {
+                if (t == SUCK_AT || t == GULP_AT) {
                     playSound(SoundEvents.GENERIC_DRINK, 1.0F, 0.5F);
-                } else if (t > 40 && t < 60 && t % 4 == 0) {
-                    level.sendParticles(ParticleTypes.FALLING_WATER, tip.x, getY() + getBbHeight() * 0.45, tip.z, 3, 0.15, 0.1, 0.15, 0.0);
+                } else if (t == SQUIRT_AT) {
+                    playSound(SoundEvents.GENERIC_SPLASH, 0.35F, 1.3F);
+                }
+            }
+            case SHOWER -> {
+                if (t == SUCK_AT) {
+                    playSound(SoundEvents.GENERIC_DRINK, 1.0F, 0.5F);
+                } else if (t == BLOW_AT || t == BLOW_AGAIN_AT) {
+                    playSound(SoundEvents.GENERIC_SPLASH, 0.7F, 1.1F);
                 }
             }
             default -> {
+            }
+        }
+    }
+
+    /** Its mud bath's beats: mud kicked and scooped up where it lies, and a coat of it thicker with each throw. */
+    private void bathe(ServerLevel level, int t) {
+        if (KICKS_AT.contains(t) || SCOOPS_AT.contains(t)) {
+            BlockState mud = mudHere();
+            double r = yBodyRot * Mth.DEG_TO_RAD, ahead = KICKS_AT.contains(t) ? 2.4 * drawnSize() : look().trunk * drawnSize();
+            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, mud != null ? mud : net.minecraft.world.level.block.Blocks.MUD.defaultBlockState()),
+                    getX() - Math.sin(r) * ahead, getY() + 0.2, getZ() + Math.cos(r) * ahead, 24, 0.35, 0.1, 0.35, 0.12);
+            playSound(SoundEvents.MUD_BREAK, 1.0F, 0.6F);
+        } else if (THROWS_AT.contains(t)) {
+            playSound(SoundEvents.MUD_HIT, 0.8F, 0.7F);
+        } else if (LANDS_AT.contains(t)) {
+            com.antcolonies.coat.MudCoat.pickUp(this, LANDS_AT.indexOf(t) + 1, mudTone());
+            if (t == LANDS_AT.get(1) || t == LANDS_AT.get(4)) {
+                playSound(SoundEvents.MUD_FALL, 1.2F, 0.7F);
             }
         }
     }
@@ -1095,11 +1441,15 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
             tag.putLong("water_day", waterDay);
         }
         tag.putInt("carrying", carrying);
+        CompoundTag trusts = new CompoundTag();
+        trust.forEach((who, gifts) -> trusts.putInt(who.toString(), gifts));
+        tag.put("trust", trusts);
         if (pushFrom != Long.MIN_VALUE) {
             tag.putLong("push_from", pushFrom);
         }
         if (led) {
             tag.putBoolean("Led", true);
+            tag.putByte("Doing", ledDoes);
         }
     }
 
@@ -1117,9 +1467,16 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
         water = NbtUtils.readBlockPos(tag, "water").orElse(null);
         mother = tag.hasUUID("mother") ? tag.getUUID("mother") : null;
         waterDay = tag.contains("water_day") ? tag.getLong("water_day") : Long.MIN_VALUE;
+        trust.clear();
+        CompoundTag trusts = tag.getCompound("trust");
+        trusts.getAllKeys().forEach(who -> trust.put(UUID.fromString(who), trusts.getInt(who)));
         carrying = tag.contains("carrying") ? tag.getInt("carrying") : -1;
         pushFrom = tag.contains("push_from") ? tag.getLong("push_from") : Long.MIN_VALUE;
         led = tag.getBoolean("Led");
+        ledDoes = led ? (byte) Mth.clamp(tag.getByte("Doing"), CALM, DOING_CLIPS.length - 1) : CALM;
+        if (ledDoes != CALM && ofAge(ledDoes)) {
+            setDoing(ledDoes);
+        }
     }
 
     /** Sends a led one somewhere at a walk (tests). */
@@ -1248,9 +1605,9 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
 
     // --- clips --------------------------------------------------------------------------------------------------------
 
-    /** The grown ones' clips as their file says them; the calf's have the same names and, but for its gaits and steps, lengths. */
-    static Clips clips() {
-        return Clips.of(AfricanElephantEntity.class, SavannaMod.MODID, "african_elephant");
+    /** Its clips as its file says them, the grown ones' or the calf's (a scene only the other has is its {@code idle}). */
+    Clips clips() {
+        return Clips.of(AfricanElephantEntity.class, SavannaMod.MODID, look().suite());
     }
 
     private static final java.util.Map<String, RawAnimation> MOVE_CLIPS = new java.util.concurrent.ConcurrentHashMap<>();
@@ -1265,6 +1622,12 @@ public class AfricanElephantEntity extends PathfinderMob implements GeoEntity, H
     /** How fast its idling and lying play: 0.92 to 1.08 of their speed, fixed for each elephant. */
     private double loopRate() {
         return 0.92 + 0.16 * (Math.floorMod(getUUID().getLeastSignificantBits() ^ getUUID().getMostSignificantBits(), 1000L) / 999.0);
+    }
+
+    @Override
+    public void filmFacts(java.util.Map<String, Object> out) {
+        out.put("doing", DOING_CLIPS[Mth.clamp(doing(), 0, DOING_CLIPS.length - 1)]);
+        out.put("clip_tick", clipTick());
     }
 
     private PlayState animate(AnimationState<AfricanElephantEntity> state) {

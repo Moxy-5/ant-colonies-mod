@@ -347,6 +347,14 @@ public final class FilmDirector {
         return mc.gameDirectory.toPath().resolve("screenshots").resolve(sceneName);
     }
 
+    private static boolean sneaks;
+
+    /** "sneak on": straight into the player's input (the key itself is let go again by the game). */
+    @SubscribeEvent
+    public static void onInput(net.neoforged.neoforge.client.event.MovementInputUpdateEvent event) {
+        event.getInput().shiftKeyDown |= sneaks;
+    }
+
     @SubscribeEvent
     public static void onTick(ClientTickEvent.Post event) {
         if (!active()) {
@@ -596,6 +604,7 @@ public final class FilmDirector {
                         ? ant.getNavigator().moveTo(goal, speed)
                         : mob.getNavigation().moveTo(goal.getX() + 0.5, goal.getY(), goal.getZ() + 0.5, speed)) ? "route found" : "NO ROUTE"));
             }
+            case "sneak" -> sneaks = w[1].equals("on");      // the player crouches, or stands up again
             case "look" -> lookAt = w[1].equals("off") ? null
                     : new Vec3(Double.parseDouble(w[1]), Double.parseDouble(w[2]), Double.parseDouble(w[3]));
             case "follow" -> follow = w[1].equals("off") ? null : new double[] {Double.parseDouble(w[1]),

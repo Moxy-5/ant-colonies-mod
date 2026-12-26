@@ -185,7 +185,8 @@ public class HoneyBadgerEntity extends PathfinderMob implements GeoEntity, HasLi
     public HoneyBadgerEntity(EntityType<? extends HoneyBadgerEntity> type, Level level) {
         super(type, level);
         life = new AnimalLife(this, DATA_LIFE);
-        moveControl = new HeavyTurn(this, MAX_TURN);
+        moveControl = new HeavyTurn(this, MAX_TURN, new RunUp(this, 1.1, () -> 6.0, 7.0,
+                () -> doing() == CALM));   // (picks: small and light)
     }
 
     public static AttributeSupplier.Builder createAttributes() {

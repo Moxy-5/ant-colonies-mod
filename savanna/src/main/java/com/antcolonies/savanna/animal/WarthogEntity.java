@@ -212,7 +212,8 @@ public class WarthogEntity extends PathfinderMob implements GeoEntity, HasLife, 
     public WarthogEntity(EntityType<? extends WarthogEntity> type, Level level) {
         super(type, level);
         life = new AnimalLife(this, DATA_LIFE);
-        moveControl = new HeavyTurn(this, MAX_TURN);
+        moveControl = new HeavyTurn(this, MAX_TURN, new RunUp(this, 1.8, () -> 5.5, 6.0,
+                () -> doing() == CALM && !duet.on()));   // (picks)
     }
 
     public static AttributeSupplier.Builder createAttributes() {

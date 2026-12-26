@@ -1,0 +1,37 @@
+# The elephant's living trunk and its water in the game (2026-12-23): only the running game lays the trunk (client/trunk/TrunkPlay),
+# so the offline films cannot show it. A bull drinks at a pool level with the bank, showers, then drinks at one a block lower.
+# The film camera's own settings have Minecraft's particles at Minimal, so no water: put particles:0 in run-film/options.txt first.
+#   ./gradlew runFilm -PfilmScene=tools/film/elephant_water.film   pictures in run-film/screenshots/elephant_water/
+cmd time set noon
+cmd weather clear
+cmd gamerule doMobSpawning false
+cmd kill @e[type=!player]
+cmd fill -12 -61 -14 12 -50 10 minecraft:air
+cmd fill -12 -64 -14 12 -63 10 minecraft:dirt
+cmd fill -12 -62 -14 12 -62 10 minecraft:grass_block
+cmd fill -5 -62 -9 5 -62 -3 minecraft:water
+lens 45
+wait 40
+walker antcolonies:african_elephant 0.0 -61 0.0 180 Led:1b,sex:"male",young:0b,Doing:6b
+camera 6.5 -58.6 -3.4 90 4
+wait 2
+cmd tick freeze
+burst drink 80 2
+cmd tick unfreeze
+cmd data merge entity @e[type=antcolonies:african_elephant,limit=1] {Doing:14b}
+camera 9.5 -56.0 -0.5 90 6
+wait 2
+cmd tick freeze
+burst shower 92 2
+cmd tick unfreeze
+cmd kill @e[type=!player]
+cmd fill -5 -62 -9 5 -62 -3 minecraft:air
+cmd fill -5 -63 -9 5 -63 -3 minecraft:water
+wait 40
+walker antcolonies:african_elephant 0.0 -61 0.0 180 Led:1b,sex:"male",young:0b,Doing:6b
+camera 6.5 -58.6 -3.4 90 10
+wait 2
+cmd tick freeze
+burst low 20 4
+cmd tick unfreeze
+quit

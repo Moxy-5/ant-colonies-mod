@@ -184,41 +184,6 @@ final class GemsbokGoals {
     }
 
     /**
-     * Calm and in water (a flight that ended in a pool or a river): it walks out to dry ground. Its day does not run in
-     * water, and a leader or a lone one has nobody to walk to, so it stood there for good and its herd with it (review
-     * R14-1).
-     */
-    static final class LeaveWaterGoal extends Goal {
-        private final GemsbokEntity gemsbok;
-        private int wait;
-
-        LeaveWaterGoal(GemsbokEntity gemsbok) {
-            this.gemsbok = gemsbok;
-            setFlags(EnumSet.of(Flag.MOVE));
-        }
-
-        @Override
-        public boolean canUse() {
-            if (!gemsbok.isInWater() || !gemsbok.calm() || --wait > 0) {
-                return false;
-            }
-            wait = 10;
-            Vec3 to = LandRandomPos.getPos(gemsbok, 16, 7);       // (never a spot in water)
-            return to != null && gemsbok.getNavigation().moveTo(to.x, to.y, to.z, gemsbok.walkSpeed(WALK));
-        }
-
-        @Override
-        public boolean canContinueToUse() {
-            return gemsbok.calm() && !gemsbok.getNavigation().isDone();
-        }
-
-        @Override
-        public void stop() {
-            gemsbok.getNavigation().stop();
-        }
-    }
-
-    /**
      * Its day, by the day clock (each one's own clock up to ten seconds off, so a herd does not move as one machine):
      * <ul>
      * <li>morning and afternoon it grazes: a pause with its head up, then a few steps on (the leader mostly: the others
@@ -239,7 +204,7 @@ final class GemsbokGoals {
         @Nullable
         private BlockPos plant;
         private long drankDay = -1;
-        private boolean shadeTried;
+        private boolean shadeTried, calm;
 
         DayGoal(GemsbokEntity gemsbok) {
             this.gemsbok = gemsbok;
@@ -275,6 +240,7 @@ final class GemsbokGoals {
             step = PAUSE;
             timer = 40 + gemsbok.getRandom().nextInt(80);
             plant = null;
+            calm = true;
         }
 
         @Override
@@ -336,6 +302,10 @@ final class GemsbokGoals {
             long day = clock / 24000;
             switch (step) {
                 case PAUSE -> {
+                    if (calm || gemsbok.idles().asked() != null && gemsbok.tickCount % 20 == 0) {
+                        calm = false;
+                        gemsbok.idles().roll(GemsbokEntity.MOMENT_CHANCE);
+                    }
                     if (--timer > 0) {
                         return;
                     }

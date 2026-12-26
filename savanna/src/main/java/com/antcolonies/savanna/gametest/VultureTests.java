@@ -34,6 +34,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public class VultureTests {
     private static final int GROUND = LeopardTortoiseTests.GROUND, FEET = LeopardTortoiseTests.FEET;
+    /** One spawned by a test has this much in its stomach (just grown hungry); a bite is 0.16. */
+    private static final float HUNGRY = 0.35F;
 
     /** Its own spawn group, held by the deadwood flats' list alone; the world's checks pass it on cracked pans and stone at the ground's top, never over water. */
     @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true)
@@ -72,15 +74,43 @@ public class VultureTests {
         ServerLevel level = helper.getLevel();
         VultureEntity v = SavannaEntities.VULTURE.get().create(level);
         v.setCoat(VultureEntity.COAT_GRIFFON);
-        v.ateForTests(2, level.getGameTime() + 5000);
+        v.foodForTests(0.8F, 0);
         VultureEntity stood = savedAndLoaded(level, v);
         helper.assertTrue(stood.coat() == VultureEntity.COAT_GRIFFON, "its coat was lost: " + stood.coat());
-        helper.assertTrue(stood.ateForTests() == 2 && !stood.hungryForTests(), "its meal was lost: " + stood.about());
+        helper.assertTrue(Math.abs(stood.foodForTests() - 0.8F) < 0.01F, "its meal was lost: " + stood.about());
         helper.assertTrue("GROUND".equals(stood.phaseForTests()) && !stood.isNoGravity(), "saved on its feet it loads " + stood.about());
         v.inTheAirForTests(1000);
         VultureEntity flew = savedAndLoaded(level, v);
         helper.assertTrue("SOARING".equals(flew.phaseForTests()) && flew.isNoGravity(), "saved in flight it loads " + flew.about());
         helper.succeed();
+    }
+
+    /** Its hunger falls with the world's time, outlives a save (an old one that knew only its hour too), and its bites fill it. */
+    @GameTest(template = "arena", timeoutTicks = 3600, skyAccess = true, batch = "vulturehunger")
+    public static void itsHungerFallsAndItsBitesFillIt(GameTestHelper helper) {
+        TestClock.still(helper, 10.0);
+        tidy(helper);
+        LeopardTortoiseTests.field(helper, 0, 0, 64, 64);
+        ServerLevel level = helper.getLevel();
+        VultureEntity v = SavannaEntities.VULTURE.get().create(level);
+        v.foodForTests(1.0F, 12000);
+        helper.assertTrue(Math.abs(v.foodForTests() - 0.25F) < 0.01F, "three quarters of its time on it has " + v.foodForTests());
+        helper.assertTrue(Math.abs(savedAndLoaded(level, v).foodForTests() - 0.25F) < 0.01F, "its hunger was lost in a save");
+        CompoundTag old = new CompoundTag();
+        v.saveWithoutId(old);
+        old.remove("Food");
+        old.remove("FoodAt");
+        old.putLong("HungryAt", level.getGameTime() + 8000);
+        VultureEntity fed = SavannaEntities.VULTURE.get().create(level);
+        fed.load(old);
+        helper.assertTrue(Math.abs(fed.foodForTests() - 0.85F) < 0.01F, "an old one hungry in 8000 ticks has " + fed.foodForTests());
+        old.putLong("HungryAt", 0);
+        fed.load(old);
+        helper.assertTrue(Math.abs(fed.foodForTests() - HUNGRY) < 0.01F, "an old hungry one has " + fed.foodForTests());
+        carcass(helper, 32, 32);
+        VultureEntity eats = helper.spawn(SavannaEntities.VULTURE.get(), new BlockPos(35, FEET, 32));
+        low(eats);
+        helper.succeedWhen(() -> helper.assertTrue(eats.foodForTests() > 0.9F, "its bites have not filled it: " + eats.about()));
     }
 
     private static VultureEntity savedAndLoaded(ServerLevel level, VultureEntity one) {
@@ -134,8 +164,8 @@ public class VultureTests {
         VultureEntity a = flying(helper, 20, 12, 32), b = flying(helper, 44, 12, 32);
         helper.succeedWhen(() -> {
             helper.assertTrue(carcass.isAlive(), "the carcass is gone");
-            helper.assertTrue(a.ateForTests() > 0 || !a.hungryForTests(), "the first has not eaten: " + a.about());
-            helper.assertTrue(b.ateForTests() > 0 || !b.hungryForTests(), "the second has not eaten: " + b.about());
+            helper.assertTrue(a.foodForTests() > HUNGRY + 0.1F, "the first has not eaten: " + a.about());
+            helper.assertTrue(b.foodForTests() > HUNGRY + 0.1F, "the second has not eaten: " + b.about());
         });
     }
 
@@ -173,7 +203,7 @@ public class VultureTests {
         long[] since = {0};
         boolean[] sentAway = {false};
         helper.onEachTick(() -> {
-            if (gone[0] == null && v.ateForTests() > 0) {
+            if (gone[0] == null && v.foodForTests() > HUNGRY + 0.1F) {
                 gone[0] = comes.get();
                 since[0] = helper.getTick();
             }

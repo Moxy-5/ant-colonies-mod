@@ -73,18 +73,24 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * A clan is the hyenas within {@link #CLAN_REACH}, led by a grown female ({@link #leader}); the world sends one and it brings
  * its clan ({@link #bringClan}). Alone it runs from lions; three grown ones or more stand their ground ({@link #stands}) in a
  * bluff, till a lion comes at them in earnest and they scatter. Two at one body fight over its leg bone, a duet
- * ({@link #DUETS}, {@link SpottedHyenaTug}). Three or more, hungry by night with nothing dead to smell, run down an impala
- * ({@link SpottedHyenaHunt}). The rest of its nights and days: {@link SpottedHyenaGoals}.
+ * ({@link #DUETS}, {@link SpottedHyenaTug}). Its stomach ({@link Hunger}) empties by the hour, and with nothing dead to smell a
+ * clan runs down an impala ({@link SpottedHyenaHunt}), or, hungry, goes out to find one ({@link SpottedHyenaSearch}). The rest of its nights and days: {@link SpottedHyenaGoals}.
  */
-public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasLife, Duets.Dancer, com.antcolonies.debug.FilmFacts {
+public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasLife, IdleMoments.Idler<SpottedHyenaEntity>, com.antcolonies.debug.FilmFacts {
     /** What it is doing (synced). Calm is standing, or on the move. */
     public static final byte CALM = 0, SIT_DOWN = 1, SIT = 2, SIT_UP = 3, REST_DOWN = 4, REST = 5, REST_UP = 6, DRINK = 7,
             BITE = 8, SNIFF = 9, LAUGH = 10, BRISTLE = 11, FEED = 12, CRUNCH = 13, HURT = 14, RUN_BITE = 15;
+    /** Its idle moments that it has alone ({@link SpottedHyenaMoments}). */
+    public static final byte SCRATCH_EAR = 16, YAWN_STRETCH = 17, ROLL_BACK = 18, CUB_SHY = 19, CUB_DOZE = 20, CUB_WHOOP = 21, CUB_STICK = 22;
     /** Each doing's clip, by its number (calm: standing, {@code idle}). */
     static final String[] DOING_CLIPS = {"idle", "sit_down", "sit", "sit_up", "rest_down", "rest", "rest_up", "drink", "bite",
-            "sniff", "laugh", "threat_bristle", "feed", "bone_crunch", "hurt", "run_bite"};
+            "sniff", "laugh", "threat_bristle", "feed", "bone_crunch", "hurt", "run_bite",
+            "scratch_ear", "yawn_stretch", "roll_back", "cub_shy", "cub_doze", "cub_whoop", "cub_stick"};
     /** The clips' beats (clip ticks, Neon's card): the voice, the jaws' snap, a bone's crack, the tear of meat; and two loops' lengths. */
     static final int LAUGH_AT = 1, GROWL_AT = 1, BARK_AT = 3, SNAP_AT = 6, CRACK_AT = 3, TEAR_AT = 18, FEED_LOOP = 48, CRUNCH_LOOP = 32;
+
+    /** The stick in a cub's mouth ({@link #stick}): none, one to play with, or the longer one two pull at. */
+    public static final byte NO_STICK = 0, STICK = 1, LONG_STICK = 2;
 
     /** Its two grown coats (synced, saved): sandy ochre, and about one in three pale ash. A cub wears the dark cub's. */
     public static final byte COAT_OCHRE = 0, COAT_ASH = 1;
@@ -111,8 +117,14 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
     static final double LION_REACH = 16.0;
     /** Ticks a clan that a lion came at has lost its nerve for, it lets a lion be after its bluff for, and it snaps back at whoever hurt it. */
     static final int NERVE_TICKS = 1200, BLUFFED_TICKS = 1200, SNAP_TICKS = 160;
-    /** A meal (bites), and how long it is full after one (ticks: three quarters of a day). */
-    static final int MEAL = 10, FULL_TICKS = 18000;
+    /** A full stomach is empty after this long (ticks: two and a half days; at half of it a clan of five ate ten impala in six days), and a meal: bites from just hungry to full. */
+    static final int STOMACH_TICKS = 60000, MEAL = 10;
+    /** What a bite fills, and how full it eats itself once it has begun (shares of a stomach). */
+    static final float BITE_FILLS = (1.0F - Hunger.PECKISH_ABOVE) / MEAL, BRIM = 1.0F - BITE_FILLS / 2.0F;
+    /** A clan is as hungry as this part of its grown ones is: one in so many. */
+    static final int CLAN_PART = 3;
+    /** Starving at a carcass they stand up to lions with this many. */
+    static final int STARVING_CLAN = 2;
     /** Its day's rest: from 5:30 to 18:00 (the day clock: 0 is 6:00); each its own few minutes later. */
     static final int REST_FROM = 23500, REST_TO = 12000;
 
@@ -127,7 +139,10 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
     /** Whether it holds a leg bone in its jaws, on its way to fight over it (synced, never saved). */
     private static final EntityDataAccessor<Boolean> DATA_LEG = SynchedEntityData.defineId(SpottedHyenaEntity.class, EntityDataSerializers.BOOLEAN);
 
-    /** Its duets: the tug of war over a leg of meat ({@code docs/plans/hyena-hunting-clips.md}). */
+    /** The stick a cub plays with, in its mouth (synced, never saved). */
+    private static final EntityDataAccessor<Byte> DATA_STICK = SynchedEntityData.defineId(SpottedHyenaEntity.class, EntityDataSerializers.BYTE);
+
+    /** Its duets: the tug of war over a leg of meat ({@code docs/plans/hyena-hunting-clips.md}), and its idle moments with another. */
     public static final Duets DUETS = Duets.of(SpottedHyenaEntity.class, SavannaMod.MODID, "spotted_hyena");
 
     /** Its block moves (Neon's {@code step_up} and {@code step_down}, at a walk). */
@@ -157,10 +172,15 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
     /** The tug of war it is in, from the walk to its place on (both hold the same one), or null. */
     @Nullable
     SpottedHyenaTug tug;
+    /** The small things it does by chance while nothing is the matter. */
+    final SpottedHyenaMoments moments = new SpottedHyenaMoments(this);
     /** The hunt it runs in with its clan, or null; and the world's time before which its clan starts no other. */
     @Nullable
     SpottedHyenaHunt hunt;
     long huntAfter;
+    /** Leading its clan out to prey it cannot see yet ({@link SpottedHyenaSearch}), and at what pace (blocks a second). Not saved. */
+    boolean out;
+    double outPace = LOPE_PACE;
 
     /** The game tick its doing started. */
     private int doingSince;
@@ -204,9 +224,11 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
     @Nullable
     RemainsEntity food;
     int place = -1;
-    /** Bites eaten of this meal, and the world's time it is hungry again from. */
-    int eaten;
-    long hungryAt;
+    /** Carcasses it found no way to, left out for a while: the next one is not (review R20-83). */
+    final GivenUp noWay = new GivenUp();
+    /** How full it is; and whether it is in the middle of a meal (it eats on to the brim, not only till it is no more hungry). */
+    final Hunger hunger = new Hunger(STOMACH_TICKS);
+    boolean meal;
     /** The night it last drank. */
     long drankNight = -1;
     private final Wariness players = new Wariness();
@@ -219,7 +241,9 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
     public SpottedHyenaEntity(EntityType<? extends SpottedHyenaEntity> type, Level level) {
         super(type, level);
         life = new AnimalLife(this, DATA_LIFE);
-        moveControl = new HeavyTurn(this, MAX_TURN);
+        moveControl = new HeavyTurn(this, MAX_TURN, new RunUp(this, 1.0, () -> 5.0, 6.5,
+                () -> doing() == CALM && !duet.on()));   // (picks: a runner over distance, no sprinter)
+        hunger.set(level.getGameTime(), Hunger.Mood.HUNGRY);  // (one from an egg or a command; the world's own and a saved one get theirs after)
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -248,6 +272,7 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
         MoveRider.define(builder, DATA_MOVE);
         Duets.Player.define(builder, DATA_DUET);
         builder.define(DATA_LEG, false);
+        builder.define(DATA_STICK, NO_STICK);
     }
 
     @Override
@@ -262,6 +287,66 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
 
     void holdLeg(boolean holds) {
         entityData.set(DATA_LEG, holds);
+    }
+
+    /** The stick in its mouth (its renderer draws it), 0: none. */
+    public byte stick() {
+        return entityData.get(DATA_STICK);
+    }
+
+    void holdStick(byte stick) {
+        entityData.set(DATA_STICK, stick);
+    }
+
+    // --- its idle moments ({@link IdleMoments}) -------------------------------------------------------------------------
+
+    @Override
+    public IdleMoments<SpottedHyenaEntity> idles() {
+        return moments.idles;
+    }
+
+    @Override
+    public boolean atEase() {
+        return isAlive() && free() && !frightened() && rival == null && foe == null && food == null && hunt == null && tug == null && !leader().out
+                && hurtTime == 0 && !isInWater() && !isPassenger();
+    }
+
+    @Override
+    public boolean toFeet() {
+        return onFeet();
+    }
+
+    @Override
+    public void act(String clip) {
+        setDoing(doingOf(clip));
+    }
+
+    @Override
+    public boolean acts(String clip) {
+        return doing() == doingOf(clip) && !playedOut();
+    }
+
+    /** (Lying down, or yelping, it goes on with that.) */
+    @Override
+    public void stopActing() {
+        if (doing() >= SCRATCH_EAR || doing() == SNIFF || doing() == CRUNCH) {
+            setDoing(CALM);
+        }
+    }
+
+    @Override
+    public double stroll(boolean far) {
+        return speedFor(far ? TROT_PACE : WALK_PACE);
+    }
+
+    @Override
+    public IdleMoments.Before before(String moment, int ticks) {
+        return moments.before(moment, ticks);
+    }
+
+    @Override
+    public boolean after(String moment, int ticks) {
+        return moments.after(ticks);
     }
 
     /** What it was fighting over it lets go of (both do), if it was. */
@@ -344,10 +429,32 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
         return n;
     }
 
-    /** Whether it would stand up to this many lions: a grown one, three or more together and more than they, its nerve not just lost. */
-    boolean stands(int lions) {
+    /**
+     * Whether it would stand up to this many lions: a grown one, its nerve not just lost, three or more together and more than
+     * they; at a carcass ({@code kill}) a starving clan also two together, and as many as they.
+     */
+    boolean stands(int lions, boolean kill) {
         int n = strength();
-        return !isCub() && tickCount >= nerveLost && n >= BOLD_CLAN && n > lions;
+        return !isCub() && tickCount >= nerveLost
+                && (n >= BOLD_CLAN && n > lions || kill && n >= STARVING_CLAN && n >= lions && clanIs(Hunger.Mood.STARVING));
+    }
+
+    /** How many grown ones its clan has, itself counted, near or strayed. */
+    int grownInClan() {
+        int n = isCub() ? 0 : 1;
+        for (SpottedHyenaEntity o : clan()) {
+            n += o.isAlive() && !o.isCub() ? 1 : 0;
+        }
+        return n;
+    }
+
+    /** Whether its clan is this hungry or more: one in {@link #CLAN_PART} of its grown ones is (so one empty stomach never drags five full ones about). */
+    boolean clanIs(Hunger.Mood mood) {
+        int n = isCub() || mood().compareTo(mood) < 0 ? 0 : 1;
+        for (SpottedHyenaEntity o : clan()) {
+            n += o.isAlive() && !o.isCub() && o.mood().compareTo(mood) >= 0 ? 1 : 0;
+        }
+        return n > 0 && n * CLAN_PART >= grownInClan();
     }
 
     // --- its night and day (the one shared day clock) -----------------------------------------------------------------
@@ -368,21 +475,24 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
         return Math.floorDiv(clock() + 12000L, 24000L);
     }
 
+    /** What its stomach makes of it now. */
+    Hunger.Mood mood() {
+        return hunger.mood(level().getGameTime());
+    }
+
+    /** Whether it would eat: anything but full. */
     public boolean hungry() {
-        return level().getGameTime() >= hungryAt;
+        return mood() != Hunger.Mood.FULL;
     }
 
-    /** It has eaten its fill. */
-    void full() {
-        eaten = 0;
-        hungryAt = level().getGameTime() + FULL_TICKS;
+    /** Whether it can eat no more. */
+    boolean brimful() {
+        return hunger.food(level().getGameTime()) >= BRIM;
     }
 
-    /** A bite's worth eaten: at {@link #MEAL} of them it is full. */
+    /** A bite's worth eaten. */
     void ateABite() {
-        if (++eaten >= MEAL) {
-            full();
-        }
+        hunger.ate(level().getGameTime(), BITE_FILLS);
     }
 
     // --- what it does -------------------------------------------------------------------------------------------------
@@ -540,11 +650,13 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
             return;
         }
         if (lion != null) {
-            if (isCub() && leader() != this && leader().stands(lions)) {
+            boolean kill = food != null || clanIs(Hunger.Mood.STARVING) && !level().getEntitiesOfClass(RemainsEntity.class,
+                    getBoundingBox().inflate(LION_REACH, 6.0, LION_REACH), RemainsEntity::carcass).isEmpty();
+            if (isCub() && leader() != this && leader().stands(lions, kill)) {
                 if (distanceTo(lion) < 8.0) {
                     backOff(lion, 14.0);                     // behind the grown ones
                 }
-            } else if (!stands(lions)) {
+            } else if (!stands(lions, kill)) {
                 runFrom(lion);
             } else if (rival == null && !frightened() && (tickCount >= lionsLetBe || distanceTo(lion) < 2.5)) {
                 standUpTo(lion);
@@ -666,11 +778,15 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
         }
         if (!isAlive()) {
             letGo();
+            moments.tick();                                  // (no stick stays in a dead one's mouth)
             return;
         }
         voice();
-        if (duet.on()) {
+        moments.tick();
+        if (tug != null) {
             SpottedHyenaTug.sounds(this);
+        } else if (duet.on()) {
+            SpottedHyenaMoments.sounds(this);
         }
         if (led) {
             return;
@@ -721,16 +837,16 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
         }
     }
 
-    /** Kept near a player, else removed far away (Minecraft's own rule past 128). */
+    /** Kept near a player, else removed far away (Minecraft's own rule past 128); but never on the way to its food, or at it. */
     @Override
     public boolean removeWhenFarAway(double distanceToClosestPlayer) {
-        return distanceToClosestPlayer > KEEP_NEAR * KEEP_NEAR && !hasCustomName() && !led;
+        return distanceToClosestPlayer > KEEP_NEAR * KEEP_NEAR && !hasCustomName() && !led && hunt == null && food == null && !leader().out;
     }
 
-    /** Lying, sitting or in a duet, nothing pushes it about. */
+    /** Lying, sitting, in a duet or an idle moment, nothing pushes it about. */
     @Override
     public boolean isPushable() {
-        return !down() && !placement.placed() && super.isPushable();
+        return !down() && !placement.placed() && doing() < SCRATCH_EAR && super.isPushable();
     }
 
     @Override
@@ -760,8 +876,10 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
         grew();
         setCoat(dice.nextFloat() < ASH_SHARE ? COAT_ASH : COAT_OCHRE);
         if (spawnType == MobSpawnType.NATURAL || spawnType == MobSpawnType.CHUNK_GENERATION) {
-            hungryAt = level.getLevel().getGameTime() + dice.nextInt(12000);   // (one from an egg is hungry at once)
+            hunger.set(level.getLevel().getGameTime(), Mth.lerp(dice.nextFloat(), 0.45F, 0.95F));
             bringClan(level, difficulty);
+        } else if (Hunger.byHand(spawnType)) {
+            hunger.set(level.getLevel().getGameTime(), Hunger.Mood.STARVING);
         }
         return out;
     }
@@ -790,7 +908,8 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
             if (placed >= grown) {
                 mate.becomeCub();
             }
-            mate.hungryAt = hungryAt;
+            long now = level.getLevel().getGameTime();
+            mate.hunger.set(now, hunger.food(now) + (dice.nextFloat() - 0.5F) * 0.1F);   // (they have eaten together)
             level.addFreshEntityWithPassengers(mate);
             placed++;
         }
@@ -825,9 +944,8 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
         super.addAdditionalSaveData(tag);
         life.save(tag);
         tag.putByte("Coat", coat());
-        tag.putLong("HungryAt", hungryAt);
+        hunger.save(tag, level().getGameTime());
         tag.putLong("HuntAfter", huntAfter);
-        tag.putInt("Eaten", eaten);
         tag.putLong("DrankNight", drankNight);
         if (led) {
             tag.putBoolean("Led", true);
@@ -840,9 +958,12 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
         life.load(tag);
         grew();
         setCoat(tag.getByte("Coat"));
-        hungryAt = tag.getLong("HungryAt");
-        huntAfter = tag.getLong("HuntAfter");
-        eaten = tag.getInt("Eaten");
+        long now = level().getGameTime();
+        if (!hunger.load(tag)) {
+            // (from before it had a stomach: hungry from the time it was to be hungry again, which one not saved at all is now)
+            hunger.set(now, Hunger.PECKISH_ABOVE + Math.max(0L, tag.getLong("HungryAt") - now) / (float) STOMACH_TICKS);
+        }
+        huntAfter = Math.min(tag.getLong("HuntAfter"), now + SpottedHyenaHunt.TRY_AGAIN);
         drankNight = tag.contains("DrankNight") ? tag.getLong("DrankNight") : -1;
         led = tag.getBoolean("Led");
     }
@@ -855,7 +976,9 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
         out.put("food", food == null ? "" : String.format("%d bites at %.1f", food.bitesLeft(), distanceTo(food)));
         out.put("move", rider.clip());
         out.put("duet", duet.clip());
+        out.put("moment", moments.idles.name());
         out.put("hunt", hunt == null ? "" : String.format("an impala at %.1f", distanceTo(hunt.prey)));
+        out.put("hunger", hunger.about(level().getGameTime()));
     }
 
     /** For game tests: whether it is in a tug of war (from the walk to its place on). */
@@ -863,22 +986,51 @@ public class SpottedHyenaEntity extends PathfinderMob implements GeoEntity, HasL
         return tug != null;
     }
 
+    /** For game tests: the clip of what it does, and how long an idle moment's lasts (ticks). */
+    public String doingClip() {
+        return DOING_CLIPS[doing()];
+    }
+
+    public int momentTicks(String moment) {
+        return clips().ticks(moment);
+    }
+
+    /** For game tests: whether it is in an idle moment (from the walk to it to the end of its stick). */
+    public boolean inMomentForTests() {
+        return moments.idles.on();
+    }
+
     /** For game tests: whether it runs in a hunt. */
     public boolean inHuntForTests() {
         return hunt != null;
     }
 
-    /** For game tests: it has just eaten its fill. */
-    public void eatFillForTests() {
-        full();
+    /** For game tests: whether it leads its clan out to find prey. */
+    public boolean outForTests() {
+        return out;
+    }
+
+    /** For game tests: it is just into this mood. */
+    public void moodForTests(Hunger.Mood mood) {
+        hunger.set(level().getGameTime(), mood);
+    }
+
+    /** For game tests: its stomach as it is so many ticks from now, 0 to 1. */
+    public float foodForTests(int ticksOn) {
+        return hunger.food(level().getGameTime() + ticksOn);
+    }
+
+    /** For game tests: a bite's worth eaten. */
+    public void biteForTests() {
+        ateABite();
     }
 
     /** What it is about, for tests' messages. */
     public String about() {
         return "doing " + DOING_CLIPS[doing()] + (isCub() ? ", a cub" : "") + ", " + strength() + " together, fright "
                 + (frightened() ? fright.getName().getString() : "-") + ", rival " + (rival == null ? "-" : rival.getName().getString())
-                + ", food " + (food == null ? "-" : String.format("%.1f off", distanceTo(food))) + ", eaten " + eaten + ", hungry " + hungry()
-                + ", duet " + duet.clip() + (tug == null ? "" : ", in a tug of war")
+                + ", food " + (food == null ? "-" : String.format("%.1f off", distanceTo(food))) + ", " + hunger.about(level().getGameTime()) + (out ? ", leads them out" : "")
+                + ", moment " + (moments.idles.on() ? moments.idles.name() : "-") + ", duet " + duet.clip() + (tug == null ? "" : ", in a tug of war")
                 + ", hunt " + (hunt == null ? "-" : String.format("%.1f off", distanceTo(hunt.prey)))
                 + ", rest time " + restTime() + ", at " + blockPosition();
     }

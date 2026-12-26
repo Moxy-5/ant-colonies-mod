@@ -1,0 +1,105 @@
+{
+ "format_version": "1.12.0",
+ "minecraft:geometry": [
+  {
+   "description": {
+    "identifier": "geometry.spotted_hyena_stick",
+    "texture_width": 32,
+    "texture_height": 16,
+    "visible_bounds_width": 1,
+    "visible_bounds_height": 1,
+    "visible_bounds_offset": [
+     0,
+     0,
+     0
+    ]
+   },
+   "bones": [
+    {
+     "name": "stick",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -4.5,
+        -0.4,
+        -0.4
+       ],
+       "size": [
+        9,
+        0.8,
+        0.8
+       ],
+       "uv": {
+        "east": {
+         "uv": [
+          22,
+          2
+         ],
+         "uv_size": [
+          -2,
+          2
+         ]
+        },
+        "west": {
+         "uv": [
+          22,
+          0
+         ],
+         "uv_size": [
+          -2,
+          2
+         ]
+        },
+        "north": {
+         "uv": [
+          18,
+          0
+         ],
+         "uv_size": [
+          -18,
+          2
+         ]
+        },
+        "south": {
+         "uv": [
+          18,
+          2
+         ],
+         "uv_size": [
+          -18,
+          2
+         ]
+        },
+        "up": {
+         "uv": [
+          0,
+          6
+         ],
+         "uv_size": [
+          18,
+          -2
+         ]
+        },
+        "down": {
+         "uv": [
+          0,
+          8
+         ],
+         "uv_size": [
+          18,
+          -2
+         ]
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

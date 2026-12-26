@@ -32,6 +32,7 @@ from model_parts import (  # noqa: E402
     clip, cross, euler, from_axes, mat_mul, mat_vec, rot, transpose, unit, vadd, vlen, vsub,
 )
 from motion_kit import (  # noqa: E402
+    walk_feet, walk_sway,
     ease, foot_at, stride, two_bone,
 )
 
@@ -564,20 +565,21 @@ def build_clips(raw_bones):
         L = 0.60
         speed_px = 18.0   # 1.125 blocks/s sturdy brisk warthog amble (stance span = 6.9 px!)
         duty = 0.64
-        phases = {"hl": 0.00, "fl": 0.25, "hr": 0.50, "fr": 0.75}
+        after = 0.26                    # the fore foot after its side's hind one: a pig's (tools/real_strides.py)
+        phases = walk_feet(after)
         def frame(t):
             u = (t / L) % 1.0
             w = 2.0 * math.pi * u
             bob = -0.34 + 0.30 * math.cos(2.0 * w)
-            roll = 2.4 * math.sin(w)
-            yaw = 2.0 * math.cos(w)
+            fore, hind = walk_sway(u, after, yaw=(2.4, 1.8), roll=(1.4, 2.4), down=duty)
+            yaw, roll = 0.5 * (fore[0] + hind[0]), 0.5 * (fore[1] + hind[1])
             pitch = 1.2 * math.sin(2.0 * w)
             p = standing_base(
-                bob=bob, pitch=pitch, yaw=yaw * 0.4, roll=roll,
-                chest=(0.7 * math.sin(2.0 * w), yaw * 0.7, -roll * 0.45),
-                hips=(-0.7 * math.sin(2.0 * w), -yaw * 0.7, roll * 0.45),
-                neck=(3.8 - 1.8 * math.cos(2.0 * w), -yaw * 0.60, -roll * 0.35),
-                head=(-3.0 + 1.5 * math.cos(2.0 * w), -yaw * 0.40, -roll * 0.25),
+                bob=bob, pitch=pitch, yaw=yaw, roll=roll,
+                chest=(0.7 * math.sin(2.0 * w), fore[0] - yaw, fore[1] - roll),
+                hips=(-0.7 * math.sin(2.0 * w), hind[0] - yaw, hind[1] - roll),
+                neck=(3.8 - 1.8 * math.cos(2.0 * w), -fore[0] * 0.55, -fore[1] * 0.50),
+                head=(-3.0 + 1.5 * math.cos(2.0 * w), -fore[0] * 0.35, -fore[1] * 0.35),
             )
             rig.set_face(
                 p, blink=pulse(t, 0.36, 0.12),

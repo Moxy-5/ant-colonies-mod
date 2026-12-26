@@ -128,6 +128,37 @@ public class GemsbokTests {
         });
     }
 
+    /** Its idle moments, asked for by their tags on a grazing morning, play right through and let go of it; the nudge frees both. */
+    @GameTest(template = "arena", timeoutTicks = 3000, skyAccess = true, batch = "gemsbokmoments")
+    public static void aGemsboksIdleMomentsPlayToTheirEnd(GameTestHelper helper) {
+        com.antcolonies.gametest.TestClock.still(helper, 8.0);
+        LeopardTortoiseTests.field(helper, 0, 0, 40, 20);
+        java.util.Map<String, GemsbokEntity> left = new java.util.TreeMap<>();
+        java.util.Map<String, Integer> played = new java.util.HashMap<>();
+        String[] names = {"flies", "shake", "scratch_horn", "nudge", "calf_play"};
+        for (int i = 0; i < names.length; i++) {
+            GemsbokEntity g = helper.spawn(SavannaEntities.GEMSBOK.get(), new BlockPos(8 + 5 * i, FEET, i % 2 == 0 ? 8 : 13));
+            g.become(i == 4 ? GemsbokEntity.Look.CALF : i == 0 ? GemsbokEntity.Look.BULL : GemsbokEntity.Look.COW);
+            g.addTag("idle." + names[i]);
+            left.put(names[i], g);
+        }
+        helper.onEachTick(() -> left.entrySet().removeIf(e -> {
+            GemsbokEntity g = e.getValue();
+            int ticks = played.merge(e.getKey(), g.momentClip().equals("animation.gemsbok." + e.getKey()) ? 1 : 0, Integer::sum);
+            if (g.inMomentForTests() || g.duet().on()) {
+                return false;
+            }
+            if (ticks < g.momentTicks(e.getKey())) {
+                played.put(e.getKey(), 0);                   // (broken off: it tries again)
+                return false;
+            }
+            g.removeTag("idle." + e.getKey());
+            return true;
+        }));
+        helper.succeedWhen(() -> helper.assertTrue(left.isEmpty(), "never played out: " + left.entrySet().stream()
+                .map(e -> e.getKey() + " (doing " + e.getValue().doing() + ", " + e.getValue().momentClip() + ")").toList()));
+    }
+
     /** The calf of a cow a player keeps is kept as she is, so it is still there when the player comes back; a wild one's is not. */
     @GameTest(template = "arena", timeoutTicks = 40)
     public static void aKeptCowsCalfIsKeptToo(GameTestHelper helper) {
@@ -221,8 +252,8 @@ public class GemsbokTests {
         return helper.getLevel().getEntitiesOfClass(GemsbokEntity.class, one.getBoundingBox().inflate(12.0), GemsbokEntity::isAlive);
     }
 
-    /** A lone gemsbok that finds itself calm in a pool walks out of it, and does not stand there for good. */
-    @GameTest(template = "arena", timeoutTicks = 600, skyAccess = true)
+    /** A lone gemsbok that finds itself calm in a pool walks out of it, and does not stand there for good. (Its own batch: it would follow a bull of the next arena.) */
+    @GameTest(template = "arena", timeoutTicks = 600, skyAccess = true, batch = "gemsbokpool")
     public static void aCalmGemsbokWalksOutOfAPool(GameTestHelper helper) {
         LeopardTortoiseTests.field(helper, 0, 0, 24, 14);
         ServerLevel level = helper.getLevel();
@@ -257,6 +288,32 @@ public class GemsbokTests {
             helper.assertTrue(cow.leader() == bull && calf.leader() == bull, "the bull does not lead the cow and the calf");
             helper.assertTrue(cow.distanceTo(bull) < 9.0, "the cow is still " + cow.distanceTo(bull) + " blocks from the bull");
             helper.assertTrue(calf.distanceTo(bull) < 9.0, "the calf is still " + calf.distanceTo(bull) + " blocks from the bull");
+        });
+    }
+
+    /** A calf in a pool whose edge stands a block above the water climbs out, though its bull stands far off (it bobbed there for good). */
+    @GameTest(template = "arena", timeoutTicks = 400, skyAccess = true)
+    public static void aCalfClimbsOutOfAWalledPool(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        com.antcolonies.gametest.TestClock.still(helper, 9.0);
+        LeopardTortoiseTests.field(helper, 0, 0, 30, 14);
+        for (int x = 0; x <= 30; x++) {
+            for (int z = 0; z <= 14; z++) {
+                boolean pool = x >= 5 && x <= 11 && z >= 4 && z <= 10;
+                level.setBlock(helper.absolutePos(new BlockPos(x, GROUND, z)), (pool ? Blocks.WATER : Blocks.GRASS_BLOCK).defaultBlockState(), 2);
+                level.setBlock(helper.absolutePos(new BlockPos(x, FEET, z)), (pool ? Blocks.AIR : Blocks.GRASS_BLOCK).defaultBlockState(), 2);
+            }
+        }
+        GemsbokEntity calf = helper.spawn(SavannaEntities.GEMSBOK.get(), new BlockPos(8, GROUND, 7));
+        calf.become(GemsbokEntity.Look.CALF);
+        GemsbokEntity bull = helper.spawn(SavannaEntities.GEMSBOK.get(), new BlockPos(26, FEET + 1, 7));
+        bull.become(GemsbokEntity.Look.BULL);
+        bull.setNoAi(true);
+        boolean[] wet = {false};
+        helper.onEachTick(() -> wet[0] |= calf.isInWater());
+        helper.succeedWhen(() -> {
+            helper.assertTrue(wet[0], "it was never in the water");
+            helper.assertTrue(!calf.isInWater() && calf.onGround(), "it is in the pool still");
         });
     }
 }

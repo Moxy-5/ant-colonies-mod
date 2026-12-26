@@ -509,6 +509,9 @@ public class CatfishEntity extends AbstractFish implements GeoEntity, HasLife {
         SpawnGroupData out = super.finalizeSpawn(level, difficulty, spawnType, data);
         life.setUp(false, level.getRandom());
         refresh();
+        if (Hunger.byHand(spawnType)) {
+            makeHungry();
+        }
         return out;
     }
 

@@ -1213,6 +1213,9 @@ public class CrocodileEntity extends PathfinderMob implements GeoEntity, HasLife
         life.setUp(false, level.getRandom());
         hungerIn = level.getRandom().nextInt(2400);     // hungry within 2 minutes or so (my pick)
         refresh();
+        if (Hunger.byHand(spawnType)) {
+            makeHungry();
+        }
         return out;
     }
 

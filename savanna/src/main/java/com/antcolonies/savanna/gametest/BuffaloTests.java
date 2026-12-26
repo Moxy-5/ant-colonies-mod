@@ -671,7 +671,7 @@ public class BuffaloTests {
 
     /**
      * Its charge runs at about 5 blocks a second (4.5 to 5.5: faster than a walking player, slower than a sprint), measured
-     * over 12 blocks of a gallop at a player 28 blocks off who hurt it; its run-up butt's hit lands on the player standing
+     * over 12 blocks of a gallop, once it has gathered its speed (6 blocks), at a player 28 blocks off who hurt it; its run-up butt's hit lands on the player standing
      * still. The pace is logged ({@code [buffalo] charge pace}) for tuning {@code BuffaloEntity.CHARGE}.
      */
     @GameTest(template = "arena", timeoutTicks = 600, skyAccess = true)
@@ -685,22 +685,28 @@ public class BuffaloTests {
         float health = target.getHealth();
         long[] from = {-1}, to = {-1};
         boolean[] runUp = {false};
+        double[] last = {0};
+        StringBuilder gathering = new StringBuilder();
         double startX = helper.absoluteVec(new Vec3(4.5, 0, 0)).x;
         helper.runAtTickTime(5, () -> b.hurt(helper.getLevel().damageSources().playerAttack(target), 1.0F));
         helper.onEachTick(() -> {
             hold(helper, target, 32.5, 32.5);
             double ran = b.getX() - startX;
-            if (from[0] < 0 && ran >= 4.0) {
+            if (from[0] < 0 && ran >= 6.0) {
                 from[0] = helper.getTick();
             }
-            if (to[0] < 0 && ran >= 16.0) {
+            if (to[0] < 0 && ran >= 18.0) {
                 to[0] = helper.getTick();
             }
             runUp[0] |= b.doing() == BuffaloEntity.CHARGE_HEADBUTT;
+            if (from[0] < 0 && ran > 0.01) {
+                gathering.append(String.format(" %.2f", (ran - last[0]) * 20.0));
+            }
+            last[0] = ran;
             if (to[0] > 0 && target.getHealth() < health) {
                 double pace = 12.0 / ((to[0] - from[0]) / 20.0);
-                SavannaMod.LOGGER.info("[buffalo] charge pace {} blocks a second (CHARGE {}), the run-up butt {}", String.format("%.2f", pace),
-                        BuffaloEntity.CHARGE, runUp[0]);
+                SavannaMod.LOGGER.info("[buffalo] charge pace {} blocks a second (CHARGE {}), the run-up butt {}; gathering speed, a tick at a time:{}",
+                        String.format("%.2f", pace), BuffaloEntity.CHARGE, runUp[0], gathering);
                 remove(helper, target);
                 helper.assertTrue(pace >= 4.5 && pace <= 5.5, "the charge ran at " + String.format("%.2f", pace)
                         + " blocks a second, not 4.5 to 5.5 (tune BuffaloEntity.CHARGE, now " + BuffaloEntity.CHARGE + ")");

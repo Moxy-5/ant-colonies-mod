@@ -315,6 +315,9 @@ public final class BuffaloGoals {
                 grazedAt = BlockPos.containing(b.jawPoint());
                 b.cropAtJaws();                         // the chewing part of a graze
             }
+            if (b.runningOut()) {
+                return;                                 // out of a run: its legs stop first
+            }
             long time = Colony.dayTimeAt(b.level(), b.home());
             Act nowAct = actAt(time);
             long nowBout = boutAt(time);
@@ -963,7 +966,7 @@ public final class BuffaloGoals {
                 keeping.reset();
             }
             b.getNavigation().stop();
-            if (d == BuffaloEntity.CALM) {
+            if (d == BuffaloEntity.CALM && !b.runningOut()) {
                 if (!b.faceYaw(mom.getYRot(), 6.0F)) {
                     return;
                 }
@@ -1000,6 +1003,8 @@ public final class BuffaloGoals {
     static final double CHARGE_WARNED = 5.0, CHARGE_ANY = 3.0;
     /** A charge at a player who only came too near ends after one hit or this long (ticks). */
     static final int CHARGE_TICKS = 160;
+    /** The run-up butt is only for a gallop this near its full pace (a share of its clip's own): its strides are made for it. */
+    static final double BUTT_FROM = 0.75;
     /** Hurt, it is angry at whoever did it this long from the last hurt (ticks: as many hits as it can land in 8 s). */
     public static final int REVENGE_TICKS = 160;
     /**
@@ -1355,6 +1360,9 @@ public final class BuffaloGoals {
                 }
                 return;
             }
+            if (b.runningOut() && (stage == Temper.WATCH || stage == Temper.WARN || stage == Temper.CALM)) {
+                return;                                     // a run given up runs out first; then it stands
+            }
             ticks++;
             switch (stage) {
                 case WATCH -> watch();
@@ -1550,7 +1558,8 @@ public final class BuffaloGoals {
                 return;
             }
             double s = b.stride();
-            if (s >= b.gaits.of("charge").from() * b.getScale() && headGap() <= s * RUN_UP) {
+            // (only at a full gallop, which the clip's strides are made for: from too near to gather speed it butts standing)
+            if (s >= BUTT_FROM * b.gaits.of("charge").madeFor() * b.getScale() && headGap() <= s * RUN_UP) {
                 b.setDoing(BuffaloEntity.CHARGE_HEADBUTT);    // its pace times 1.2 s ahead: the run-up butt, running on into it
             }
             chase(BuffaloEntity.CHARGE);

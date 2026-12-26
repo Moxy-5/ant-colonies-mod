@@ -20,16 +20,12 @@
   "order": ["walk", "trot", "charge"],
   "walk": {
    "min": 0.4,
-   "max": 2.0,
+   "max": 1.5,
    "young": {
     "clip": "calf_walk",
     "below": 0.72,
     "min": 0.4,
     "max": 2.2
-   },
-   "change": {
-    "trot": 0.85,
-    "charge": 1.1
    }
   },
   "trot": {
@@ -41,10 +37,6 @@
     "below": 0.72,
     "min": 0.6,
     "max": 2.0
-   },
-   "change": {
-    "walk": 0.55,
-    "charge": 0.6
    }
   },
   "charge": {
@@ -56,10 +48,6 @@
     "below": 0.72,
     "min": 0.6,
     "max": 2.2
-   },
-   "change": {
-    "walk": 0.3,
-    "trot": 0.28
    }
   },
   "flee": {
@@ -170,11 +158,11 @@
   },
   "body_bones": ["hips", "chest"],
   "walks": {
-   "walk": 9.722,
+   "walk": 16.0,
    "trot": 22.222,
    "charge": 79.365,
    "flee": 79.365,
-   "calf_walk": 19.36,
+   "calf_walk": 20.364,
    "calf_trot": 43.981,
    "calf_charge": 130.208,
    "retreat_lookback": 22.222

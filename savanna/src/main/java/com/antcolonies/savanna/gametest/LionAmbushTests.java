@@ -23,7 +23,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 /**
  * A lioness's ambush of an impala ({@code docs/plans/lioness-hunts.md}), what nobody sees by looking: the whole hunt by the
  * pride's own rule with no player near, the scene cut in the middle, and a save in the creep. The herd is led (it stands,
- * heads up, facing west), so none walks off the test's field.
+ * heads up, facing west; it turns to her rustle), so none walks off the test's field.
  */
 @GameTestHolder(SavannaMod.MODID)
 @PrefixGameTestTemplate(false)
@@ -39,6 +39,7 @@ public class LionAmbushTests {
             i.led = true;
             all.add(i);
         }
+        helper.onEachTick(() -> all.forEach(ImpalaEntity::listenForTests));
         return all;
     }
 
@@ -68,6 +69,34 @@ public class LionAmbushTests {
             helper.assertTrue(bodies.size() == 1 && bodies.get(0).limp(), bodies.size() + " bodies; " + she.about());
             helper.assertTrue(bodies.get(0).bitesTaken() > 0 && LionHunt.feedOffForTests(she) >= 0.0 && LionHunt.feedOffForTests(she) < 0.1,
                     bodies.get(0).bitesTaken() + " bites taken, " + LionHunt.feedOffAbout(she) + "; " + she.about());
+        });
+    }
+
+    /**
+     * Among posts, where the scene has nowhere to play, she does not lie waiting: she rushes one, brings it down with her
+     * own clips, and feeds on its body (the herd is led, so it stands: how many get away on open ground is not tested).
+     */
+    @GameTest(template = "arena", timeoutTicks = 4000, skyAccess = true, batch = "lionambushrush")
+    public static void whereTheSceneHasNoRoomSheRushesAnImpala(GameTestHelper helper) {
+        TestClock.still(helper, 12.0);
+        LeopardTortoiseTests.field(helper, 0, 0, 46, 46);
+        for (int x = 18; x <= 36; x += 4) {
+            for (int z = 8; z <= 40; z += 4) {
+                helper.setBlock(new BlockPos(x, FEET, z), net.minecraft.world.level.block.Blocks.STONE);
+            }
+        }
+        List<ImpalaEntity> herd = herd(helper);
+        LionEntity she = lioness(helper, 5.5, 34.5);
+        boolean[] seen = {false, false};
+        helper.onEachTick(() -> {
+            seen[0] |= herd.stream().anyMatch(ImpalaEntity::caught);
+            seen[1] |= she.ambushRushForTests();
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(seen[1] && !seen[0], "rushed " + seen[1] + ", in the scene " + seen[0] + "; " + she.about());
+            helper.assertTrue(alive(herd) == 6, alive(herd) + " of 7 impala left; " + she.about());
+            var bodies = helper.getLevel().getEntitiesOfClass(RemainsEntity.class, she.getBoundingBox().inflate(48.0), r -> r.kind() == RemainsEntity.Kind.IMPALA);
+            helper.assertTrue(bodies.size() == 1 && bodies.get(0).bitesTaken() > 0, bodies.size() + " bodies; " + she.about());
         });
     }
 

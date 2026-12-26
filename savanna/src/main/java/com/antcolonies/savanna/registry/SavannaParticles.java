@@ -66,6 +66,10 @@ public final class SavannaParticles {
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> CASCADE_STREAK = PARTICLE_TYPES.register("cascade_streak",
             () -> new SimpleParticleType(false));
 
+    /** Water an animal squirts, dribbles or showers (made on each player's own computer by {@code client/WaterJet}). */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> WATER_JET = PARTICLE_TYPES.register("water_jet",
+            () -> new SimpleParticleType(false));
+
     private SavannaParticles() {
     }
 }

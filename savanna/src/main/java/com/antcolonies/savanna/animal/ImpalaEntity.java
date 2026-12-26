@@ -298,7 +298,8 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, D
     public ImpalaEntity(EntityType<? extends ImpalaEntity> type, Level level) {
         super(type, level);
         life = new AnimalLife(this, DATA_LIFE);
-        moveControl = new HeavyTurn(this, MAX_TURN);
+        moveControl = new HeavyTurn(this, MAX_TURN, new RunUp(this, 1.3, () -> 5.7, 6.3,
+                () -> doing() == CALM && !duet.on()));   // (a real impala's, measured)
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -687,6 +688,33 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, D
         return !clipMap.startsIn(clip).equals(ClipMap.STANDING) || !clipMap.endsIn(clip).equals(ClipMap.STANDING);
     }
 
+    /** Something rustled there: its head comes up and it turns to look, for so many ticks (its own mind; no alarm to the herd). */
+    void hears(Vec3 at, int ticks) {
+        rustle = at;
+        rustleUntil = tickCount + ticks;
+        watchUntil = Math.max(watchUntil, rustleUntil);
+    }
+
+    /** Where it heard a rustle just now, or null. */
+    @Nullable
+    Vec3 rustle() {
+        return tickCount < rustleUntil ? rustle : null;
+    }
+
+    /** Tests: one held where it stands (led) turns to a rustle at once, as its own mind would have it do. */
+    public void listenForTests() {
+        if (rustle() != null) {
+            float to = (float) (Mth.atan2(rustle.z - getZ(), rustle.x - getX()) * Mth.RAD_TO_DEG) - 90.0F;
+            setYRot(to);
+            yBodyRot = to;
+            yHeadRot = to;
+        }
+    }
+
+    @Nullable
+    private Vec3 rustle;
+    private int rustleUntil;
+
     /** Whether its head is down (grazing, on the way down, or a sip at the water): it sees little. Coming up it looks again. */
     public boolean headDown() {
         byte d = doing();
@@ -771,7 +799,7 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, D
 
     /**
      * How near it lets this come before it notices it (blocks; 0: never): a lion 32 (one creeping crouched
-     * only as {@link LionAmbush#seenWithin} says), a cheetah the same (stalking 14), a crocodile out of the water or with its eyes up 10, a python 6, a player 16 (crouching 6, sprinting 24).
+     * only as {@link LionAmbush#seenWithin} says), a cheetah the same (creeping by {@link CheetahHunt#seenWithin}), a crocodile out of the water or with its eyes up 10, a python 6, a player 16 (crouching 6, sprinting 24).
      * Spectators and the invisible are never seen.
      */
     double noticeReach(Entity e) {
@@ -788,7 +816,7 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, D
             return lion.crouching() ? LionAmbush.seenWithin(this, lion) : 32.0;
         }
         if (e instanceof CheetahEntity cheetah) {
-            return cheetah.stalking() ? 14.0 : 32.0;
+            return cheetah.stalking() ? CheetahHunt.seenWithin(this, cheetah) : 32.0;
         }
         if (e instanceof CrocodileEntity) {
             return 10.0;

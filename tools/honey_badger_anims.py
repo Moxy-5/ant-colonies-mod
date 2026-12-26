@@ -25,6 +25,7 @@ from model_parts import (  # noqa: E402
     clip, cross, euler, mat_mul, mat_vec, rot, transpose, unit, vadd, vlen, vsub,
 )
 from motion_kit import (  # noqa: E402
+    walk_feet, walk_sway,
     ease, stride, two_bone,
 )
 
@@ -487,21 +488,22 @@ def build_clips(raw_bones):
         speed_px = 16.0
         duty = 0.64
         lift_f, lift_h = 1.15, 1.05
-        phases = {"fl": 0.00, "hr": 0.25, "fr": 0.50, "hl": 0.75}
+        after = 0.22                    # the fore foot after its side's hind one: a pick, nobody measured a ratel
+        phases = walk_feet(after)
 
         def frame(t):
             ph = (t / L) % 1.0
             w = 2.0 * math.pi * ph
             bob = -0.22 + 0.14 * math.cos(2.0 * w)
-            roll = 2.0 * math.sin(w)
-            yaw = 2.8 * math.cos(w)
+            fore, hind = walk_sway(ph, after, yaw=(2.8, 2.2), roll=(2.4, 2.2), down=duty)
+            yaw, roll = 0.5 * (fore[0] + hind[0]), 0.5 * (fore[1] + hind[1])
             pitch = 1.0 + 0.9 * math.sin(2.0 * w)
             p = standing_base(
-                bob=bob, pitch=pitch, yaw=yaw * 0.25, roll=roll,
-                chest=(0.8 * math.sin(2.0 * w), yaw * 0.38, roll * 0.35),
-                hips=(-0.8 * math.sin(2.0 * w), -yaw * 0.40, -roll * 0.28),
-                neck=(3.2 - 1.0 * math.sin(2.0 * w), -yaw * 0.34, -roll * 0.45),
-                head=(-1.8 + 0.6 * math.sin(2.0 * w), -yaw * 0.30, -roll * 0.40),
+                bob=bob, pitch=pitch, yaw=yaw, roll=roll,
+                chest=(0.8 * math.sin(2.0 * w), fore[0] - yaw, fore[1] - roll),
+                hips=(-0.8 * math.sin(2.0 * w), hind[0] - yaw, hind[1] - roll),
+                neck=(3.2 - 1.0 * math.sin(2.0 * w), -fore[0] * 0.50, -fore[1] * 0.45),
+                head=(-1.8 + 0.6 * math.sin(2.0 * w), -fore[0] * 0.40, -fore[1] * 0.40),
             )
             rig.set_face(p, brow_rx=1.5, brow_rz=2.0, gaze_x=0.15 * math.sin(w), gaze_y=-0.10)
             targs = {}

@@ -275,6 +275,21 @@ public final class HangingFruit {
                 || ground.is(SavannaBlocks.SILT.get()) || ground.is(SavannaBlocks.WET_SILT.get()) || ground.is(SavannaBlocks.RIVER_MUD.get()));
     }
 
+    /** An animal tears a ripe bunch off: the bunch is bare till its tree's next crop, and this is the fruit it got (empty: it was not ripe). */
+    public static ItemStack torn(ServerLevel level, BlockPos pos, BlockState state) {
+        Fruit fruit = of(state);
+        if (fruit == null || state.getValue(STAGE) != RIPE) {
+            return ItemStack.EMPTY;
+        }
+        level.setBlock(pos, borne(fruit, state, com.antcolonies.colony.WorldDays.clock(level)), Block.UPDATE_CLIENTS);
+        return new ItemStack(fruit.ripe());
+    }
+
+    /** An animal shakes a ripe bunch loose: it is bare till its tree's next crop; true if it was ripe (its fruit is the caller's to let {@link #fall}). */
+    public static boolean shaken(ServerLevel level, BlockPos pos, BlockState state) {
+        return !torn(level, pos, state).isEmpty();
+    }
+
     /** A player picks a ripe bunch by hand, as Minecraft's sweet berries: the fruit pops out, the bunch is bare. */
     public static InteractionResult pick(Fruit fruit, int ripeMin, int ripeMax, BlockState state, Level level, BlockPos pos, Player player) {
         if (state.getValue(STAGE) != RIPE) {
