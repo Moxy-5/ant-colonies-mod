@@ -407,6 +407,19 @@ public abstract class PreyInsect extends SmallCreature {
         flee(by != null ? by.position() : source.getSourcePosition() != null ? source.getSourcePosition() : position());
     }
 
+    // --- driver ants --------------------------------------------------------------------------------------------------
+
+    @Override
+    protected void gripStarts() {
+        super.gripStarts();
+        leaveSpot();
+    }
+
+    @Override
+    protected void tornLoose(Vec3 from) {
+        flee(from);
+    }
+
     // --- taken by the spider (the hunt plan's part C) ------------------------------------------------------------------
 
     /** How far into its duet's clips it got (ticks), and the tick its clips end limp at (its duet's {@code dead} beat). */

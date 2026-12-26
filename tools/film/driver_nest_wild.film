@@ -1,0 +1,37 @@
+# Driver ants come to a wild tree and dig there (docs/plans/driver-ants-game/nest-plan.md, 14). In a normal world, so it needs its seed:
+#   ./gradlew runFilm -PfilmScene=driver_nest_wild -PfilmLand=20261223
+cmd time set 1000
+cmd weather clear
+cmd gamerule doDaylightCycle false
+view 10
+lens 60
+camera -1900 79 -2136 135 32
+wait 500
+cmd execute positioned -1910 71 -2140 run antcolonies driver colony
+wait 6
+cmd data merge entity @e[type=antcolonies:driver_ant_queen,limit=1,sort=nearest,x=-1910,y=71,z=-2146] {CustomName:'"film-queen"'}
+wait 4
+aim film-queen
+lens 45
+cam near 0.7 2.6 0.7
+wait 20
+cmd tick freeze
+wait 5
+burst march 200 1
+cmd tick unfreeze
+cam off
+aim off
+lens 60
+camera -1900 79 -2136 135 32
+wait 900
+repeat 14
+cmd execute positioned -1910 71 -2140 run antcolonies driver hurry
+wait 3
+end
+wait 20
+cmd tick freeze
+wait 5
+burst wild_nest 60 1
+cmd tick unfreeze
+cmd execute positioned -1910 71 -2140 run antcolonies driver look
+quit

@@ -845,6 +845,9 @@ public final class SpiderDen {
                 seize(prey);
                 return;
             }
+            if (victim instanceof SmallCreature bug && bug.gripped()) {
+                return;                                  // (driver ants have just bitten it: a blow would knock it out of their jaws)
+            }
             float damage = (float) (KingBaboonSpiderEntity.BITE_DAMAGE * k);
             if (victim.hurt(s.damageSources().mobAttack(s), damage) && victim instanceof Player) {
                 victim.addEffect(new MobEffectInstance(MobEffects.POISON, KingBaboonSpiderEntity.POISON_TICKS, 0), s);

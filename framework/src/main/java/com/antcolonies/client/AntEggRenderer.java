@@ -47,7 +47,8 @@ public class AntEggRenderer extends EntityRenderer<AntEggEntity> {
     @Override
     public void render(AntEggEntity egg, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         pose.pushPose();
-        pose.scale(0.7F, 0.7F, 0.7F);
+        float size = 0.7F * egg.size();
+        pose.scale(size, size, size);
         VertexConsumer consumer = buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));
         model.render(pose, consumer, light, OverlayTexture.NO_OVERLAY);
         pose.popPose();

@@ -52,9 +52,15 @@ public class SmallCreatureModel<T extends SmallCreature> extends DefaultedEntity
         return textures.computeIfAbsent(name, n -> ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "textures/entity/" + n + ".png"));
     }
 
+    /** A leg in a driver ant's jaws is drawn to those jaws, whatever else moves it ({@link HeldLegs}). */
     @Override
     public void setCustomAnimations(T creature, long instanceId, AnimationState<T> state) {
         super.setCustomAnimations(creature, instanceId, state);
+        placeRoot(creature, state);
+        HeldLegs.draw(creature, name -> getAnimationProcessor().getBone(name), state.getPartialTick());
+    }
+
+    private void placeRoot(T creature, AnimationState<T> state) {
         float pt = state.getPartialTick();
         double x = Mth.lerp(pt, creature.xo, creature.getX()), y = Mth.lerp(pt, creature.yo, creature.getY());
         double z = Mth.lerp(pt, creature.zo, creature.getZ());

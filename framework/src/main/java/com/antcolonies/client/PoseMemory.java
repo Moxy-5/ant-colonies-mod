@@ -46,6 +46,8 @@ public final class PoseMemory {
     private float[] values;
     /** The frame the pose was worked out on. */
     private long madeOn;
+    /** Whether it stands behind solid ground. */
+    final OutOfSight.Found sight = new OutOfSight.Found();
 
     private PoseMemory() {
     }
@@ -56,6 +58,16 @@ public final class PoseMemory {
         lastFrameNanos = frameStart == 0L ? Long.MAX_VALUE : now - frameStart;
         frameStart = now;
         frame++;
+    }
+
+    /** What is kept for this insect. */
+    static PoseMemory of(AbstractAntEntity insect) {
+        if (insect.getDrawMemory() instanceof PoseMemory memory) {
+            return memory;
+        }
+        PoseMemory memory = new PoseMemory();
+        insect.setDrawMemory(memory);
+        return memory;
     }
 
     /** Whether this insect's poses are kept just now: far enough to be small on the screen. */
@@ -101,7 +113,7 @@ public final class PoseMemory {
 
     /** Keeps the pose the bones were just given. */
     static void keep(AbstractAntEntity insect, Object model, Collection<GeoBone> bones) {
-        PoseMemory memory = insect.getDrawMemory() instanceof PoseMemory kept ? kept : new PoseMemory();
+        PoseMemory memory = of(insect);
         if (memory.values == null || memory.values.length != bones.size() * BONE) {
             memory.values = new float[bones.size() * BONE];
         }
@@ -121,6 +133,5 @@ public final class PoseMemory {
         }
         memory.model = model;
         memory.madeOn = frame;
-        insect.setDrawMemory(memory);
     }
 }

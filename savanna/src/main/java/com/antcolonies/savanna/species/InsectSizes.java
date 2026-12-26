@@ -53,6 +53,18 @@ public final class InsectSizes {
     public static final Body TERMITE_KING = new Body(14.0F, 0.42F);
     public static final Body TERMITE_QUEEN = new Body(14.0F, 0.43359F);
 
+    /** The driver ants' models are drawn at this scale before their size factors. */
+    public static final float DRIVER_ANT_DRAWN = 0.6F;
+    /**
+     * The driver ants, at the sizes of the films the user approved (a soldier 0.38 blocks, the medium one 0.62 and the
+     * small one 0.45 of her model, the queen 2.5): the length their models are made for; each ant has her own
+     * ({@code DriverAntEntity.Build}). Drawn lengths: the models' own, 15.01, 18.74, 21.69 and 32.13 pixels.
+     */
+    public static final Body DRIVER_ANT_SMALL = new Body(3.54F, 15.01F / 16.0F * DRIVER_ANT_DRAWN);
+    public static final Body DRIVER_ANT_MEDIUM = new Body(6.08F, 18.74F / 16.0F * DRIVER_ANT_DRAWN);
+    public static final Body DRIVER_ANT_SOLDIER = new Body(11.36F, 21.69F / 16.0F * DRIVER_ANT_DRAWN);
+    public static final Body DRIVER_ANT_QUEEN = new Body(42.06F, 32.13F / 16.0F * DRIVER_ANT_DRAWN);
+
     private static final Map<String, Body> BY_MOB = new LinkedHashMap<>();
 
     static {
@@ -64,6 +76,10 @@ public final class InsectSizes {
         BY_MOB.put("termite_major_soldier", TERMITE_MAJOR_SOLDIER);
         BY_MOB.put("termite_king", TERMITE_KING);
         BY_MOB.put("termite_queen", TERMITE_QUEEN);
+        BY_MOB.put("driver_ant_small", DRIVER_ANT_SMALL);
+        BY_MOB.put("driver_ant_medium", DRIVER_ANT_MEDIUM);
+        BY_MOB.put("driver_ant_soldier", DRIVER_ANT_SOLDIER);
+        BY_MOB.put("driver_ant_queen", DRIVER_ANT_QUEEN);
     }
 
     private InsectSizes() {

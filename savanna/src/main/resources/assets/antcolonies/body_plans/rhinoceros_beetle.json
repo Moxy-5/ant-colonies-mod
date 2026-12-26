@@ -1,6 +1,6 @@
 {
  "model": "rhinoceros_beetle",
- "about": "Savanna Rhinoceros Beetle (Oryctes boas) \u2014 Prey Batch 2 (#4 of 4), 33 bones, 188/300 boxes (Male) / 176/300 boxes (Hornless Female), ~0.403b L x 0.676b open wing span at MODEL_SCALE=0.160, 2 coats (Savanna Mahogany & Midnight Obsidian) x 2 forms (512x512 lossless RGBA cutout), 8 shared clips.",
+ "about": "Savanna Rhinoceros Beetle (Oryctes boas) — Prey Batch 2 (#4 of 4), 33 bones, 188/300 boxes (Male) / 176/300 boxes (Hornless Female), ~0.403b L x 0.676b open wing span at MODEL_SCALE=0.160, 2 coats (Savanna Mahogany & Midnight Obsidian) x 2 forms (512x512 lossless RGBA cutout), 8 shared clips.",
  "family": "six_legged",
  "root": "root",
  "forebody": "body",
@@ -118,7 +118,10 @@
    "takeoff",
    "fly",
    "land",
-   "death"
+   "death",
+   "tuck_in",
+   "tuck_hold",
+   "tuck_out"
   ],
   "feet_up_ok": {
    "dig_push": [
@@ -128,13 +131,19 @@
    "takeoff": "*",
    "fly": "*",
    "land": "*",
-   "death": "*"
+   "death": "*",
+   "tuck_in": "*",
+   "tuck_hold": "*",
+   "tuck_out": "*"
   },
   "tuck_ok": [
    "takeoff",
    "fly",
    "land",
-   "death"
+   "death",
+   "tuck_in",
+   "tuck_hold",
+   "tuck_out"
   ],
   "body_bones": [
    "body"
@@ -216,6 +225,34 @@
    [
     "horn_threat",
     "takeoff"
+   ],
+   [
+    "idle",
+    "tuck_in"
+   ],
+   [
+    "walk",
+    "tuck_in"
+   ],
+   [
+    "dig_push",
+    "tuck_in"
+   ],
+   [
+    "tuck_in",
+    "tuck_hold"
+   ],
+   [
+    "tuck_hold",
+    "tuck_out"
+   ],
+   [
+    "tuck_out",
+    "idle"
+   ],
+   [
+    "tuck_out",
+    "walk"
    ]
   ],
   "switches_about": "The first 11 are Neon's; the rest (Claude, 2026-12-08) are the changes the game plays: digging and walking, a takeoff or a toss from a walk, a walk after a landing or a toss, a toss while digging, a flight off after a toss (a beaten male, a poked one)."

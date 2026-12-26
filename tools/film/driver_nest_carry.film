@@ -1,0 +1,52 @@
+# A carrier on her way to the heap, for the digging film (a part of driver_nest_final).
+cmd gamerule doDaylightCycle false
+cmd weather clear
+cmd time set noon
+view 6
+lens 70
+camera 0.5 -60 7 180 0
+wait 20
+cmd execute positioned 0 -60 6 rotated 180 0 run antcolonies driver show 0 5
+wait 40
+cmd tick sprint 3000
+wait 180
+cmd antcolonies driver point
+wait 3
+aim Carrier
+cam sidea 0.4 0.45 0.4
+cam overa -0.4 0.5 0.35
+lens 45
+wait 3
+cmd tick freeze
+burst carry 140 1
+cmd tick unfreeze
+cam off
+aim off
+wait 200
+cmd antcolonies driver point
+wait 3
+aim Carrier
+cam sideb 0.4 0.45 0.4
+cam overb -0.4 0.5 0.35
+lens 45
+wait 3
+cmd tick freeze
+burst carry 140 1
+cmd tick unfreeze
+cam off
+aim off
+wait 200
+cmd antcolonies driver point
+wait 3
+aim Carrier
+cam sidec 0.4 0.45 0.4
+cam overc -0.4 0.5 0.35
+lens 45
+wait 3
+cmd tick freeze
+burst carry 140 1
+cmd tick unfreeze
+cam off
+aim off
+wait 200
+quit

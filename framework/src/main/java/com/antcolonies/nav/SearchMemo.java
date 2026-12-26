@@ -1,6 +1,9 @@
 package com.antcolonies.nav;
 
+import com.antcolonies.cubes.Spots;
+
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 
@@ -13,10 +16,13 @@ import net.minecraft.core.Direction;
 final class SearchMemo implements CellMap {
     private static final int OPEN_KNOWN = 1, OPEN = 1 << 1, SLOPE_KNOWN = 1 << 2, SLOPE = 1 << 3, MOUTH_KNOWN = 1 << 4, MOUTH = 1 << 5,
             CHANNEL_KNOWN = 1 << 6;
-    private static final int CHANNEL_SHIFT = 7, FACE_KNOWN_SHIFT = 13, FACE_SHIFT = 19;
+    private static final int CHANNEL_SHIFT = 7, FACE_KNOWN_SHIFT = 13, FACE_SHIFT = 19, WAYS_KNOWN = 1 << 25, WAYS = 1 << 26;
 
     private final CellMap map;
     private final Long2IntOpenHashMap cells = new Long2IntOpenHashMap(1024);
+
+    /** The ways of the blocks that have any (tunnels dug by cubes). */
+    private final Long2ObjectOpenHashMap<long[]> ways = new Long2ObjectOpenHashMap<>();
 
     SearchMemo(CellMap map) {
         this.map = map;
@@ -75,6 +81,26 @@ final class SearchMemo implements CellMap {
             cells.put(key, known);
         }
         return known >> CHANNEL_SHIFT & 63;
+    }
+
+    @Override
+    public long[] ways(BlockPos cell) {
+        long key = cell.asLong();
+        int known = cells.get(key);
+        if ((known & WAYS_KNOWN) == 0) {
+            long[] found = map.ways(cell);
+            if (found.length != 0) {
+                ways.put(key, found);
+            }
+            cells.put(key, known | WAYS_KNOWN | (found.length != 0 ? WAYS : 0));
+            return found;
+        }
+        return (known & WAYS) != 0 ? ways.get(key) : Spots.NONE;
+    }
+
+    @Override
+    public boolean hasDoor(BlockPos cell, long way, Direction side) {
+        return map.hasDoor(cell, way, side);
     }
 
     @Override

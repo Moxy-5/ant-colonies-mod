@@ -1,0 +1,91 @@
+{
+  "_note": "The driver ant, Dorylus (docs/plans/driver-ants-game/nest-plan.md, sections 4.1 and 4.2: every number's reason). One room under a tree, 20 to 150 ants, 120 of them real at most. Its workers do not go hungry (DriverFood), the queen lays a steady stream, about 30 eggs a day.",
+  "parts": [
+    "driver_home",
+    "driver_food",
+    "driver_raid",
+    "driver_life"
+  ],
+  "colony": {
+    "numbers_when_far": true,
+    "max_workers": 150,
+    "real_cap": 120,
+    "crew": 120,
+    "watch_radius": 48,
+    "swaps_per_second": 2,
+    "nurses_from_workers": [
+      3,
+      8,
+      12,
+      20
+    ]
+  },
+  "worker": {
+    "meal_interval_ticks": 24000,
+    "slow_after_ticks": 96000,
+    "starve_after_ticks": 96000,
+    "nurse_until_ticks": 24000,
+    "builder_until_ticks": 192000,
+    "lifespan_ticks": 1440000,
+    "eats": true,
+    "diet": {
+      "young": "nurse_food",
+      "older": "nurse_food",
+      "workers_per_piece": 20,
+      "mouth_to_mouth": false
+    },
+    "rest_in_rooms": true
+  },
+  "queen": {
+    "meal": 6,
+    "rich_meal": 5,
+    "burst_eggs": 5,
+    "burst_interval_ticks": 1200,
+    "incubation_ticks": 3600,
+    "starve_ticks": 120000
+  },
+  "brood": {
+    "max_young": 8,
+    "hatch_ticks": 3600,
+    "larva_meal": 3,
+    "larva_starve_ticks": 48000
+  },
+  "food": {
+    "radius": 24,
+    "items": "antcolonies:matabele_food",
+    "plants": [],
+    "piece": "minecraft:air",
+    "pile": "antcolonies:fungus_comb",
+    "forage_at": []
+  },
+  "refuse": {
+    "corpse_decay_ticks": 6000
+  },
+  "nest": {
+    "max_levels": 1,
+    "seal_while_founding": false,
+    "dug": false
+  },
+  "body_language": {
+    "traits": {
+      "boldness": [
+        0.0,
+        1.0
+      ],
+      "curiosity": [
+        0.0,
+        1.0
+      ],
+      "restlessness": [
+        0.0,
+        1.0
+      ],
+      "older_bolder": 0.3
+    }
+  },
+  "laying": {
+    "egg_interval_ticks": 800,
+    "egg_interval_ticks_full_size": 800,
+    "food_per_egg": 1
+  }
+}

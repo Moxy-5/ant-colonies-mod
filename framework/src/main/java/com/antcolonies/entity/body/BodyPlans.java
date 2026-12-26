@@ -38,10 +38,11 @@ public final class BodyPlans {
      * One model's plan: role to bone, the head player's bones, the spine (the pieces of the body behind the thorax, front
      * to back), how the body climbs, and its soft joints (2026-12-12): the bones whose boxes bend into their parent's like a
      * hose where they would hinge, each with how far either side of the joint they blend (model pixels;
-     * {@code client/SoftMesh}), with what rides on them (a mane, a crest: {@link Soft}).
+     * {@code client/SoftMesh}), with what rides on them (a mane, a crest: {@link Soft}). {@code tunnelWidth}: how wide it is at
+     * its narrowest, legs drawn in (a block is 16), for the tunnels dug by cubes; NaN: its box says it ({@code AbstractAntEntity#fitsSmallTunnels}).
      */
     public record Plan(String model, Map<String, String> bones, Set<String> headPlayer, List<Piece> spine, Climb climb,
-                       @Nullable Gaits gaits, @Nullable ClipMap clipMap, @Nullable Turns turns, Soft soft) {
+                       @Nullable Gaits gaits, @Nullable ClipMap clipMap, @Nullable Turns turns, Soft soft, float tunnelWidth) {
         /** The model's bone for a role (the role itself if the plan does not name it). */
         public String bone(String role) {
             return bones.getOrDefault(role, role);
@@ -292,7 +293,8 @@ public final class BodyPlans {
                     bones.getOrDefault(e.getValue().getAsString(), e.getValue().getAsString())));
         }
         return new Plan(model, Collections.unmodifiableMap(bones), Collections.unmodifiableSet(head), List.copyOf(spine), climb,
-                Gaits.read(json), ClipMap.read(json), Turns.read(json), new Soft(Map.copyOf(soft), Map.copyOf(rides)));
+                Gaits.read(json), ClipMap.read(json), Turns.read(json), new Soft(Map.copyOf(soft), Map.copyOf(rides)),
+                json.has("tunnel_width") ? json.get("tunnel_width").getAsFloat() : Float.NaN);
     }
 
     @Nullable

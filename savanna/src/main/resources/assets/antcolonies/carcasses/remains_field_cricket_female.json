@@ -1,0 +1,201 @@
+{
+ "model": "remains_field_cricket_female",
+ "pieces": [
+  {
+   "id": "piece_leg_l1",
+   "label": "Front Left Leg",
+   "bit": 0,
+   "bones": [
+    "piece_leg_l1"
+   ],
+   "requires": [],
+   "centerPx": [
+    3.093,
+    2.979,
+    -7.429
+   ],
+   "grip": [
+    3.467,
+    3.303,
+    -7.71
+   ],
+   "carriers": "small"
+  },
+  {
+   "id": "piece_leg_r1",
+   "label": "Front Right Leg",
+   "bit": 1,
+   "bones": [
+    "piece_leg_r1"
+   ],
+   "requires": [],
+   "centerPx": [
+    -3.183,
+    3.583,
+    -7.429
+   ],
+   "grip": [
+    -3.489,
+    3.973,
+    -7.71
+   ],
+   "carriers": "small"
+  },
+  {
+   "id": "piece_leg_l2",
+   "label": "Mid Left Leg",
+   "bit": 2,
+   "bones": [
+    "piece_leg_l2"
+   ],
+   "requires": [],
+   "centerPx": [
+    2.891,
+    3.071,
+    -3.73
+   ],
+   "grip": [
+    3.484,
+    3.297,
+    -3.52
+   ],
+   "carriers": "small"
+  },
+  {
+   "id": "piece_leg_r2",
+   "label": "Mid Right Leg",
+   "bit": 3,
+   "bones": [
+    "piece_leg_r2"
+   ],
+   "requires": [],
+   "centerPx": [
+    -2.968,
+    3.635,
+    -3.73
+   ],
+   "grip": [
+    -3.507,
+    3.97,
+    -3.52
+   ],
+   "carriers": "small"
+  },
+  {
+   "id": "piece_leg_l3",
+   "label": "Hind Left Jumping Leg",
+   "bit": 4,
+   "bones": [
+    "piece_leg_l3"
+   ],
+   "requires": [],
+   "centerPx": [
+    3.692,
+    5.753,
+    3.541
+   ],
+   "grip": [
+    3.432,
+    6.913,
+    3.826
+   ],
+   "carriers": "medium"
+  },
+  {
+   "id": "piece_leg_r3",
+   "label": "Hind Right Jumping Leg",
+   "bit": 5,
+   "bones": [
+    "piece_leg_r3"
+   ],
+   "requires": [],
+   "centerPx": [
+    -3.242,
+    6.42,
+    3.541
+   ],
+   "grip": [
+    -2.766,
+    7.51,
+    3.826
+   ],
+   "carriers": "medium"
+  },
+  {
+   "id": "piece_head",
+   "label": "Head",
+   "bit": 6,
+   "bones": [
+    "piece_head"
+   ],
+   "requires": [],
+   "centerPx": [
+    0.307,
+    4.172,
+    -11.154
+   ],
+   "grip": [
+    -0.052,
+    3.531,
+    -8.129
+   ],
+   "carriers": "medium"
+  },
+  {
+   "id": "piece_chest",
+   "label": "Chest & Wings",
+   "bit": 7,
+   "bones": [
+    "piece_chest"
+   ],
+   "requires": [
+    "piece_leg_l1",
+    "piece_leg_r1",
+    "piece_leg_l2",
+    "piece_leg_r2",
+    "piece_leg_l3",
+    "piece_leg_r3",
+    "piece_head"
+   ],
+   "centerPx": [
+    0.047,
+    4.244,
+    -3.227
+   ],
+   "grip": [
+    -0.043,
+    3.303,
+    -8.29
+   ],
+   "carriers": "team"
+  },
+  {
+   "id": "piece_belly",
+   "label": "Belly",
+   "bit": 8,
+   "bones": [
+    "piece_belly"
+   ],
+   "requires": [
+    "piece_leg_l1",
+    "piece_leg_r1",
+    "piece_leg_l2",
+    "piece_leg_r2",
+    "piece_leg_l3",
+    "piece_leg_r3",
+    "piece_head"
+   ],
+   "centerPx": [
+    0.332,
+    3.163,
+    5.075
+   ],
+   "grip": [
+    -0.084,
+    2.923,
+    -0.502
+   ],
+   "carriers": "team"
+  }
+ ]
+}

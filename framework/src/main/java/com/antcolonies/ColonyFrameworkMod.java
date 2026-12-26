@@ -34,6 +34,8 @@ public class ColonyFrameworkMod {
         SoilRamps.BLOCKS.register(modEventBus);
         // Deep Soil, the soft ground under the dirt that every digging species needs (shared since the harvester left).
         com.antcolonies.block.DeepSoil.signUp(modEventBus);
+        // Soil dug cube by cube (docs/plans/half-tunnels.md): off for every species, only the command digs this way.
+        com.antcolonies.cubes.CutSoils.signUp(modEventBus);
         // The one synced slot for what an insect carries, and the framework's rows of the load list (Apex part 3, T3).
         ModDataSerializers.SERIALIZERS.register(modEventBus);
         FrameworkLoads.signUp();

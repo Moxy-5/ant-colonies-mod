@@ -90,14 +90,58 @@ Every piece has its reason in the game (a touch, a smell, a load, an order to mo
 
 ## Steps
 
-- [ ] **0. The stage.** Copies of the chosen models in a folder of our own (Astra's originals are left as they are), a film tool that shows them from an ant's
+- [x] **0. The stage.** Copies of the chosen models in a folder of our own (Astra's originals are left as they are), a film tool that shows them from an ant's
   height and from a player's, and a bend test of every joint. Check the soldier's head on a small walk before anything else.
 - [ ] **1. On the road.** Also decides the pace and the look of all that follows.
+  Key poses shown to the user 22 December (`python tools/driver_ants_road.py OUT`); nothing moves yet.
 - [ ] **2. Growing up Button.** Uses the egg, the three grubs, the pupae and the pale new adults Astra made; hatching and shedding were already tried
   out in Astra's viewers, so look at those first.
 - [ ] **3. Moving day.**
 - [ ] **4. Home.**
 - [ ] **5. Into the game**, planned with the user then.
+
+## The stage, and what building it showed
+
+- `tools/driver_ants.py`: the models as actors for `tools/coat_film.py`, and the pose kit (body, head, jaws, feelers in plain words; a foot stays where it is
+  told, whatever the body does). `bend` draws every joint both ways. `tools/driver_ants_road.py`: batch 1. Models: `Blockbench/Driver-ant-films/models`, copies.
+- **A fault in two of Astra's files:** in `Soldiers-08/B-Round` and `Brood-05/Callow-Soldier` the last two cubes of the belly's tip (`gaster_back_22`, `_23`)
+  hang on the right jaw, so they fly about when she opens it. Mended in our copy of the soldier; mend the callow the same way in batch 2.
+- Astra's `leg_l`, `antenna_l`, `mandible_l` are on the ant's right side as she walks. The kit turns this round in one place (`SIDE`).
+- Sizes used on the stage: soldier 1, medium 0.62, small 0.45 of their own models; the grub a worker carries is half of Button-Mature's. The grub's is a pick.
+- Seen on film (a sleeve of ants along a branch, YouTube "Safari Ants create tunnel of live soldiers for workers"): the guards at the edge hardly move, the middle
+  is a blur. So guards are still and workers never stop.
+- From a standing player's height they are specks. Rearing up and the white grub show from there; a feeler does not, it is for a crouching player.
+
+## The walk, and the ten essentials (agreed with the user, 22 December)
+
+**First one walk, then ten sessions at once.** `tools/driver_ants_walk.py` is the walk all of them use; the ten start only when the user has said yes
+to its film. The user pointed at the termite walk they made with Astra (`tools/termite_movement.py` on `codex/astra-colonies`) as solved, "especially for
+blind ants". Kept from it: a foot that is down stays on its spot, slightly uneven steps, three feet always down, and a turn that runs through her:
+feelers, head, body, belly. New for the ants (picks): 2.8 strides a second, a waist that bends in two places, a lower head, feelers that tap the
+ground by turns, and slower in a hard bend (or the outer feet step past each other). `check` measures all of it. Speed in the game is not decided.
+
+| | Animation | What is in it | The little thing |
+|---|---|---|---|
+| 1 | Everyone's walk | small, soldier; hurry, stop, turn on the spot | The soldier's heavy head arrives a beat late |
+| 2 | Standing around | rest, feel about, clean a feeler | She checks the clean feeler, then does it once more |
+| 3 | Hello, sister | two meet, touch feelers, go round each other | One turns back for a last touch |
+| 4 | On guard | rear up, hold, come down | One feeler dips to ask who bumped her |
+| 5 | Baby on board | lift a grub, carry alone or as a pair, set down | Two steps out of time, the third together |
+| 6 | Feeding Button | beg, eat, hold on | The nurse stops pulling, waits, and it slides free |
+| 7 | The queen | walk, halt, lay an egg, a nurse takes it | The nurse checks the egg twice |
+| 8 | Digging | bite the soil, pull a crumb loose, carry it out | The crumb sticks to her jaw; she wipes it off |
+| 9 | Bite and hold | lunge, grip, tug, let go | She braces her feet again but never opens her jaws |
+| 10 | Hurt and falling | flinch, limp, die | A feeler is the last thing to go still |
+
+Each session: its own files only, and three helpers who judge and never animate: one sees the key poses as black shapes, one sees only the film (cute or
+cartoon?), one hunts faults (sliding feet, bodies in each other, stiff joints). All ten films go on the website. The living curtain, hatching,
+sleeping and moving day come later. Ten copies need about 6 GB; the disk had 17 GB free, so look for old copies first.
+
+## The website
+
+Everything made so far can be seen on one page: https://claude.ai/artifact/8u7qU7Rdk9Zdn9ZmdjnpdP (private to the user until they share it).
+Its files are in `Blockbench/Driver-ant-films/site/`. After a pose, clip or model changes, run `python tools/driver_ants_site.py` to pack
+`ants.json` again, then update the page (index.html, ants.json and the three shedding films). The words are in index.html.
 
 ## To watch out for
 

@@ -50,7 +50,8 @@ public final class Fights {
     /**
      * Whether {@code entity} is an enemy of an insect of this species and colony (the alarm rises at it, defenders go at
      * it): an animal of the species' {@code foe_types}, an insect of another species (listed as a foe or prey, or of any
-     * colony), or an insect of another colony of the same species. Never a felled insect, never anything dead.
+     * colony whose own species fights: one with no fight numbers harms nobody's nest and is let by), or an insect of another
+     * colony of the same species. Never a felled insect, never anything dead.
      */
     public static boolean isFoe(SpeciesProfile profile, ResourceLocation species, @Nullable UUID colony, Entity entity) {
         if (!(entity instanceof LivingEntity living) || !living.isAlive()) {
@@ -64,7 +65,7 @@ public final class Fights {
             return false;
         }
         if (!insect.species().equals(species)) {
-            return listed(numbers, insect.species()) || insect.getColonyId() != null;
+            return listed(numbers, insect.species()) || insect.getColonyId() != null && FightNumbers.of(insect.profile()).isPresent();
         }
         return colony != null && insect.getColonyId() != null && !colony.equals(insect.getColonyId());
     }

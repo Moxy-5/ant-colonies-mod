@@ -106,22 +106,22 @@ def as_lab(pose):
 
 
 PAGE = r"""<!doctype html><meta charset=utf-8><body style="margin:0;background:#000"><script>/*THREE*/</script><script>
-const W=/*W*/0,H=/*H*/0,BLACK=/*BLACK*/false,GRASS=/*GRASS*/false,DATA=/*DATA*/0;
+const W=/*W*/0,H=/*H*/0,BLACK=/*BLACK*/false,GPX=/*GPX*/1,DATA=/*DATA*/0;
 const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(W,H);r.setPixelRatio(1);
 document.body.appendChild(r.domElement);r.outputEncoding=THREE.LinearEncoding;
 const scene=new THREE.Scene();scene.background=new THREE.Color(BLACK?0xf6f3ec:0xbfd4dc);
 const root=new THREE.Group();root.scale.x=-1;scene.add(root);
 if(!BLACK){scene.fog=new THREE.Fog(0xcfd6cc,260,900);
  r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;
- scene.add(new THREE.HemisphereLight(0xfdf6ea,0x9c8c66,0.66));
+ scene.add(new THREE.HemisphereLight(0xfdf6ea,0x9c8c66,GPX>1?0.9:0.66));
  const sun=new THREE.DirectionalLight(0xffefd4,0.50);sun.position.set(-90,150,-70);sun.castShadow=true;
  const s=sun.shadow.camera;s.left=-90;s.right=90;s.top=90;s.bottom=-90;s.near=10;s.far=400;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-0.002;scene.add(sun);
  let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
  const cv=document.createElement('canvas');cv.width=cv.height=64;const g=cv.getContext('2d');
  for(let y=0;y<64;y++)for(let x=0;x<64;x++){const k=rnd(),e=(x%16==0||y%16==0)?-7:0;const b=k<.2?[170,156,104]:k<.55?[186,170,118]:k<.85?[197,181,129]:[178,166,108];
   g.fillStyle=`rgb(${b.map(v=>v+e).join()})`;g.fillRect(x,y,1,1);}
- const gt=new THREE.CanvasTexture(cv);gt.magFilter=THREE.NearestFilter;gt.wrapS=gt.wrapT=THREE.RepeatWrapping;gt.repeat.set(40,40);gt.anisotropy=8;
- const gr=new THREE.Mesh(new THREE.PlaneGeometry(2560,2560),new THREE.MeshLambertMaterial({map:gt}));gr.rotation.x=-Math.PI/2;gr.receiveShadow=true;gr.position.y=-0.02;scene.add(gr);
+ const gt=new THREE.CanvasTexture(cv);gt.magFilter=THREE.NearestFilter;gt.wrapS=gt.wrapT=THREE.RepeatWrapping;gt.repeat.set(40/GPX,40/GPX);gt.anisotropy=GPX>1?1:8;
+ const gr=new THREE.Mesh(new THREE.PlaneGeometry(2560,2560),new THREE.MeshLambertMaterial({map:gt,color:GPX>1?0xc4c0b8:0xffffff}));gr.rotation.x=-Math.PI/2;gr.receiveShadow=true;gr.position.y=-0.02;scene.add(gr);
 }
 const waits=[];
 const FV={west:[[1,1,1],[1,1,0],[1,0,0],[1,0,1]],east:[[0,1,0],[0,1,1],[0,0,1],[0,0,0]],north:[[1,1,0],[0,1,0],[0,0,0],[1,0,0]],
@@ -150,10 +150,11 @@ window.shot=(mats,cams)=>{mats.forEach((ms,i)=>ms&&ms.forEach((m,j)=>{const o=ac
 
 
 class Stage:
-    """The actors before the cameras. middle: what the named cameras look at (stage px)."""
+    """The actors before the cameras. middle: what the named cameras look at (stage px). ground: how many stage px a
+    pixel of the ground is (insects are filmed enlarged, so theirs is more than 1)."""
 
-    def __init__(self, actors, cams=('side',), size=(640, 420), middle=(0, 0, 0), black=False, near=1.0):
-        self.actors, self.size, self.black = actors, size, black
+    def __init__(self, actors, cams=('side',), size=(640, 420), middle=(0, 0, 0), black=False, near=1.0, ground=1.0):
+        self.actors, self.size, self.black, self.ground = actors, size, black, ground
         self.cams = [self._cam(c, middle, near) for c in cams]
 
     @staticmethod
@@ -170,6 +171,7 @@ class Stage:
         page = Path(self.tmp.name) / 'stage.html'
         html = (PAGE.replace('/*THREE*/', (ROOT / 'tools/vendor/three.min.js').read_text(encoding='utf-8'))
                 .replace('/*W*/0', str(w)).replace('/*H*/0', str(h)).replace('/*BLACK*/false', json.dumps(self.black))
+                .replace('/*GPX*/1', str(self.ground))
                 .replace('/*DATA*/0', json.dumps([a.data() for a in self.actors])))
         page.write_text(html, encoding='utf-8')
         self.b = viewer_shot.Browser(str(Path(self.tmp.name) / 'p'), f'{w},{h}', gpu=True)

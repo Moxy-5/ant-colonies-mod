@@ -95,7 +95,7 @@ final class SpiderHunt {
      * mouth and the footsteps that wake it.
      */
     static boolean isPrey(KingBaboonSpiderEntity s, SmallCreature c) {
-        return c instanceof PreyInsect p && p.isAlive() && !p.isRemoved() && !p.held() && !p.duet().on() && !p.led && !p.inBush()
+        return c instanceof PreyInsect p && p.isAlive() && !p.isRemoved() && !p.held() && !p.duet().on() && !p.led && !p.inBush() && !p.gripped()
                 && !com.antcolonies.animal.PlayersOwn.is(p) && !s.shuns(p) && duetFor(s, p) != null;
     }
 

@@ -107,6 +107,53 @@ public class SavannaEntities {
                     .sized(0.48F, 0.36F)
                     .build("matabele_queen"));
 
+    // The driver ants (docs/plans/driver-ants-game, part 1): the boxes a third wider than the body, legs and feelers out of
+    // them, as the Matabele's; each scaled to the ant's own length (DriverAnt).
+    public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.entity.DriverAntEntity>> DRIVER_ANT_SMALL =
+            ENTITY_TYPES.register("driver_ant_small", () -> EntityType.Builder
+                    .of(com.antcolonies.savanna.entity.DriverAntEntity.of(com.antcolonies.savanna.entity.DriverAntEntity.Build.SMALL), MobCategory.CREATURE)
+                    .sized(0.26F, 0.18F)
+                    .build("driver_ant_small"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.entity.DriverAntEntity>> DRIVER_ANT_MEDIUM =
+            ENTITY_TYPES.register("driver_ant_medium", () -> EntityType.Builder
+                    .of(com.antcolonies.savanna.entity.DriverAntEntity.of(com.antcolonies.savanna.entity.DriverAntEntity.Build.MEDIUM), MobCategory.CREATURE)
+                    .sized(0.3F, 0.22F)
+                    .build("driver_ant_medium"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.entity.DriverAntEntity>> DRIVER_ANT_SOLDIER =
+            ENTITY_TYPES.register("driver_ant_soldier", () -> EntityType.Builder
+                    .of(com.antcolonies.savanna.entity.DriverAntEntity.of(com.antcolonies.savanna.entity.DriverAntEntity.Build.SOLDIER), MobCategory.CREATURE)
+                    .sized(0.32F, 0.23F)
+                    .build("driver_ant_soldier"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.entity.DriverAntQueenEntity>> DRIVER_ANT_QUEEN =
+            ENTITY_TYPES.register("driver_ant_queen", () -> EntityType.Builder
+                    .of(com.antcolonies.savanna.entity.DriverAntQueenEntity::new, MobCategory.CREATURE)
+                    .sized(0.36F, 0.24F)
+                    .build("driver_ant_queen"));
+
+    /** The driver ants' living curtain: one entity in the middle of its room's floor ({@code curtain/LivingCurtain}). */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.curtain.LivingCurtain>> LIVING_CURTAIN =
+            ENTITY_TYPES.register("living_curtain", () -> EntityType.Builder
+                    .<com.antcolonies.savanna.curtain.LivingCurtain>of(com.antcolonies.savanna.curtain.LivingCurtain::new, MobCategory.MISC)
+                    .sized(0.1F, 0.1F)
+                    .clientTrackingRange(6)
+                    .updateInterval(20)
+                    .fireImmune()
+                    .build("living_curtain"));
+
+    /** A driver ant nest's loose heaps to look at: soil at the wall they dig, a crumb of food. Never saved. */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.driver.nest.SoilPile>> SOIL_PILE =
+            ENTITY_TYPES.register("soil_pile", () -> EntityType.Builder
+                    .<com.antcolonies.savanna.driver.nest.SoilPile>of(com.antcolonies.savanna.driver.nest.SoilPile::new, MobCategory.MISC)
+                    .sized(0.2F, 0.1F)
+                    .clientTrackingRange(4)
+                    .updateInterval(20)
+                    .noSave()
+                    .noSummon()
+                    .build("soil_pile"));
+
     // The Nile tilapia (M9 river life, 2026-11-14): a river fish about 0.6 blocks long grown (my pick, made
     // bigger than life so it is seen, the user's ask), its box the
     // grown fish's; young and big fish are scaled through their SCALE attribute.
@@ -618,6 +665,15 @@ public class SavannaEntities {
                     .clientTrackingRange(6)
                     .build("remains"));
 
+    /** A bug driver ants killed, coming apart, or one part of it (docs/plans/driver-ants-behaviour.md, step 3); no living thing. */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.driver.hunt.BugInPieces>> BUG_IN_PIECES =
+            ENTITY_TYPES.register("bug_in_pieces", () -> EntityType.Builder
+                    .<com.antcolonies.savanna.driver.hunt.BugInPieces>of(com.antcolonies.savanna.driver.hunt.BugInPieces::new, MobCategory.MISC)
+                    .sized(0.1F, 0.06F)
+                    .clientTrackingRange(4)
+                    .updateInterval(10)
+                    .build("bug_in_pieces"));
+
     // M8 step 1c: the Matabele young and dead, for the shared brood and refuse code (no nest to raise young in yet, step
     // 1d; the dead are carried home in step 5). Drawn MATABELE_DRAW_SIZE times a small ant's grub and body.
     public static final float MATABELE_DRAW_SIZE = 2.0F * InsectSizes.MATABELE_MAJOR.factor();
@@ -638,6 +694,25 @@ public class SavannaEntities {
                     .updateInterval(20)
                     .build("matabele_corpse"));
 
+    /** The driver ants' young and dead for the shared brood code: a small worker's length (my pick; the drawn heaps are the curtain's). */
+    public static final float DRIVER_DRAW_SIZE = 0.4F;
+
+    public static final DeferredHolder<EntityType<?>, EntityType<AntLarvaEntity>> DRIVER_ANT_LARVA =
+            ENTITY_TYPES.register("driver_ant_larva", () -> EntityType.Builder
+                    .<AntLarvaEntity>of(AntLarvaEntity::new, MobCategory.MISC)
+                    .sized(0.4F * DRIVER_DRAW_SIZE, 0.24F * DRIVER_DRAW_SIZE)
+                    .clientTrackingRange(6)
+                    .updateInterval(20)
+                    .build("driver_ant_larva"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<AntCorpseEntity>> DRIVER_ANT_CORPSE =
+            ENTITY_TYPES.register("driver_ant_corpse", () -> EntityType.Builder
+                    .of(AntCorpseEntity::new, MobCategory.MISC)
+                    .sized(0.5F * DRIVER_DRAW_SIZE, 0.3F * DRIVER_DRAW_SIZE)
+                    .clientTrackingRange(6)
+                    .updateInterval(20)
+                    .build("driver_ant_corpse"));
+
     // Apex step 9c: the species' bodies, for the shared brood and population code (what eggs hatch into, the dead, each
     // caste's mob); the split, S3: with the looks of its young and its dead (the dead: pale and dull, drawn by
     // tools/corpse_textures.py).
@@ -654,5 +729,13 @@ public class SavannaEntities {
                 ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "textures/entity/matabele_larva.png"),
                 ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "textures/entity/matabele_corpse.png"),
                 Map.of(MatabeleEntity.CASTE, MatabeleEntity::pickBody), MATABELE_DRAW_SIZE));
+        // The driver ants' small, medium and soldier are one caste too (real Dorylus: one run of sizes). Their grubs and
+        // dead look like the Matabele's, small (the dead are not left lying yet).
+        SpeciesBodies.eggs(SavannaSpecies.DORYLUS, 0.2F);
+        SpeciesBodies.register(SavannaSpecies.DORYLUS, new SpeciesBodies(DRIVER_ANT_LARVA, DRIVER_ANT_CORPSE,
+                Map.of(com.antcolonies.colony.Caste.WORKER, DRIVER_ANT_SMALL),
+                ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "textures/entity/matabele_larva.png"),
+                ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "textures/entity/matabele_corpse.png"),
+                Map.of(com.antcolonies.colony.Caste.WORKER, com.antcolonies.savanna.entity.DriverAntEntity::pickBody), DRIVER_DRAW_SIZE));
     }
 }

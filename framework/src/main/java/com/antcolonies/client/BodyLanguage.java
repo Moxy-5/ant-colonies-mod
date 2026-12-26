@@ -53,7 +53,16 @@ public final class BodyLanguage {
 
     private static <T extends AbstractAntEntity> void headLook(T insect, AnimationState<T> state, Function<String, GeoBone> bones,
             @Nullable BodyPlans.Plan plan, float partialTick) {
-        float weight = insect.getLookWeight(partialTick);
+        float tunnel = insect.getTunnelPose().weight(partialTick);
+        if (tunnel > 0.0F) {
+            // In a tunnel dug by cubes the head goes round the bend first.
+            GeoBone neck = bones.apply(plan != null ? plan.bone("head") : "head");
+            if (neck != null) {
+                turnBy(neck, insect.getTunnelPose().neckUp(partialTick) * Mth.DEG_TO_RAD * tunnel,
+                        insect.getTunnelPose().neckLeft(partialTick) * Mth.DEG_TO_RAD * tunnel);
+            }
+        }
+        float weight = insect.getLookWeight(partialTick) * (1.0F - tunnel);
         if (weight <= 0.001F) {
             return;
         }

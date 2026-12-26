@@ -8,6 +8,8 @@ import com.antcolonies.colony.Colony;
 import com.antcolonies.colony.ColonyManager;
 
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -21,6 +23,9 @@ import net.minecraft.world.phys.Vec3;
  * disappears when its colony is gone. Once a worker has put it in its place (the nursery, or the queen's room while there is none) it hatches after a while into a larva (see AntLarvaEntity).
  */
 public class AntEggEntity extends Entity {
+    /** How big it is drawn ({@code SpeciesBodies.eggSize}), told to the players' games. Saved. */
+    private static final EntityDataAccessor<Float> DATA_SIZE = SynchedEntityData.defineId(AntEggEntity.class, EntityDataSerializers.FLOAT);
+
     @Nullable
     private UUID colonyId;
     /** The game time when the egg hatches; -1 until it lies in the nursery (the clock starts there). Saved. */
@@ -60,6 +65,15 @@ public class AntEggEntity extends Entity {
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(DATA_SIZE, 1.0F);
+    }
+
+    public float size() {
+        return entityData.get(DATA_SIZE);
+    }
+
+    public void setSize(float size) {
+        entityData.set(DATA_SIZE, size);
     }
 
     @Override
@@ -67,6 +81,7 @@ public class AntEggEntity extends Entity {
         colonyId = tag.hasUUID("colony") ? tag.getUUID("colony") : null;
         hatchAt = tag.contains("hatchAt") ? tag.getLong("hatchAt") : -1;
         placed = tag.getBoolean("placed");
+        setSize(tag.contains("size") ? tag.getFloat("size") : 1.0F);
     }
 
     @Override
@@ -76,6 +91,9 @@ public class AntEggEntity extends Entity {
         }
         tag.putLong("hatchAt", hatchAt);
         tag.putBoolean("placed", placed);
+        if (size() != 1.0F) {
+            tag.putFloat("size", size());
+        }
     }
 
     /** The game time of this one's last server tick (not saved: after a load it has always just come back). */

@@ -1,0 +1,62 @@
+# The driver ants' nest: the mended show commands to look at (nest-plan.md, 15). Pictures only, one launch.
+# Twenty walk up in a column; planks laid behind the tree stay clean; typed again and again the bank stays at its height;
+# the young lying at the start of a small nest; the curtain from above through one broken roof block.
+cmd time set 1000
+cmd weather clear
+cmd gamerule doDaylightCycle false
+view 8
+lens 70
+camera -13 -51 -13 315 38
+wait 40
+cmd execute positioned 0 -60 6 rotated 180 0 run antcolonies driver show 0 4
+wait 3
+shot column_a
+wait 60
+shot column_b
+wait 100
+shot column_c
+cmd fill -13 -58 -13 6 -54 -7 minecraft:oak_planks replace #antcolonies:driver_nest_soil
+wait 10
+shot planks_before
+repeat 14
+cmd execute positioned 0 -60 6 run antcolonies driver hurry
+wait 3
+end
+wait 700
+shot planks_after
+cmd fill -13 -58 -13 6 -54 -7 minecraft:air replace minecraft:oak_planks
+lens 70
+camera 0 -58 12 180 2
+wait 10
+shot again_0
+cmd execute positioned 0 -60 5 rotated 180 0 run antcolonies curtain room
+wait 10
+cmd execute positioned 0 -60 6 rotated 180 0 run antcolonies driver show 30 4
+wait 4
+shot again_1
+camera 0 -60.35 1.6 180 0
+wait 3
+shot young_first
+wait 200
+shot young_later
+cmd execute positioned 0 -45 6 rotated 180 0 run antcolonies driver show 150 4
+wait 100
+camera 0 -58 12 180 2
+wait 10
+shot again_2
+cmd setblock 2 -60 -9 minecraft:chest
+cmd execute positioned 0 -60 6 rotated 180 0 run antcolonies driver show 150 4
+cmd setblock 2 -60 -9 minecraft:red_sandstone
+wait 300
+cmd fill 1 -58 -2 1 -52 -2 minecraft:air
+wait 60
+lens 60
+camera 1.5 -53.2 -1.5 0 90
+wait 20
+shot roof_a
+camera 1.5 -54.6 -1.5 0 90
+wait 20
+shot roof_b
+cmd antcolonies driver look
+wait 5
+quit

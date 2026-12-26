@@ -239,9 +239,60 @@ public class ArmoredGroundCricketEntity extends PreyInsect implements SingingIns
         }
     }
 
+    // --- driver ants (my picks): its bitter blood ----------------------------------------------------------------------
+
+    /** It has blood for so many squirts, one every so often (ticks), and all of it again after so long. */
+    private static final int SQUIRTS = 3, SQUIRTS_EVERY = 70, BLED = 6000;
+    /** Its hind legs, which its blood does not reach. */
+    private static final int HIND = 4;
+    private int squirted, nextSquirt, lastSquirt;
+
     @Override
-    protected void hurtBy(DamageSource source) {
-        super.hurtBy(source);
+    public com.antcolonies.savanna.driver.hunt.PreyBug preyBug() {
+        return com.antcolonies.savanna.driver.hunt.PreyBug.ARMORED_GROUND_CRICKET;
+    }
+
+    /** Low in its spiked saddle, snapping. */
+    @Override
+    protected byte struggleDoing() {
+        return HUNKER;
+    }
+
+    @Override
+    protected void gripStarts() {
+        super.gripStarts();
+        nextSquirt = tickCount + 30;                     // (first they get hold of it)
+        if (tickCount - lastSquirt > BLED) {
+            squirted = 0;
+        }
+    }
+
+    /** It squirts, and whoever has it by a front or middle leg lets go and wipes herself. */
+    @Override
+    public void inJaws(com.antcolonies.savanna.driver.hunt.Jaws jaws) {
+        if (squirted >= SQUIRTS || tickCount < nextSquirt) {
+            return;
+        }
+        boolean any = false;
+        for (int leg = 0; leg < HIND; leg++) {
+            any |= jaws.has(leg);
+        }
+        if (!any) {
+            return;
+        }
+        squirted++;
+        lastSquirt = tickCount;
+        nextSquirt = tickCount + SQUIRTS_EVERY;
+        touched(null);
+        for (int leg = 0; leg < HIND; leg++) {
+            if (jaws.has(leg)) {
+                jaws.throwOff(leg, random.nextBoolean() ? "clean_l" : "clean_r");
+            }
+        }
+    }
+
+    public int squirtsForTests() {
+        return squirted;
     }
 
     /** Bitten in the spider's catch: its yellow blood squirted from its sides at the clips' beat (its real defence). */

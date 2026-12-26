@@ -1,0 +1,232 @@
+{
+ "model": "remains_armored_ground_cricket",
+ "pieces": [
+  {
+   "id": "piece_shield",
+   "label": "Armored Pronotum Shield",
+   "parent": "body",
+   "bit": 0,
+   "bones": [
+    "piece_shield"
+   ],
+   "requires": [],
+   "centerPx": [
+    0,
+    7.093,
+    -2.359
+   ],
+   "grip": [
+    0,
+    5.361,
+    -8.131
+   ],
+   "carriers": "medium"
+  },
+  {
+   "id": "piece_leg_l1",
+   "label": "Front Left Leg",
+   "parent": "body",
+   "bit": 1,
+   "bones": [
+    "piece_leg_l1"
+   ],
+   "requires": [],
+   "centerPx": [
+    5,
+    4.858,
+    -7.419
+   ],
+   "grip": [
+    3.695,
+    4.637,
+    -6.062
+   ],
+   "carriers": "small"
+  },
+  {
+   "id": "piece_leg_r1",
+   "label": "Front Right Leg",
+   "parent": "body",
+   "bit": 2,
+   "bones": [
+    "piece_leg_r1"
+   ],
+   "requires": [],
+   "centerPx": [
+    -5,
+    4.858,
+    -7.419
+   ],
+   "grip": [
+    -3.695,
+    4.637,
+    -6.062
+   ],
+   "carriers": "small"
+  },
+  {
+   "id": "piece_leg_l2",
+   "label": "Mid Left Leg",
+   "parent": "body",
+   "bit": 3,
+   "bones": [
+    "piece_leg_l2"
+   ],
+   "requires": [],
+   "centerPx": [
+    5.781,
+    4.786,
+    -1.755
+   ],
+   "grip": [
+    4.094,
+    4.651,
+    -1.625
+   ],
+   "carriers": "small"
+  },
+  {
+   "id": "piece_leg_r2",
+   "label": "Mid Right Leg",
+   "parent": "body",
+   "bit": 4,
+   "bones": [
+    "piece_leg_r2"
+   ],
+   "requires": [],
+   "centerPx": [
+    -5.781,
+    4.785,
+    -1.755
+   ],
+   "grip": [
+    -4.094,
+    4.651,
+    -1.625
+   ],
+   "carriers": "small"
+  },
+  {
+   "id": "piece_leg_l3",
+   "label": "Hind Left Leg",
+   "parent": "body",
+   "bit": 5,
+   "bones": [
+    "piece_leg_l3"
+   ],
+   "requires": [],
+   "centerPx": [
+    4.507,
+    8.336,
+    3.701
+   ],
+   "grip": [
+    3.876,
+    7.001,
+    2.653
+   ],
+   "carriers": "medium"
+  },
+  {
+   "id": "piece_leg_r3",
+   "label": "Hind Right Leg",
+   "parent": "body",
+   "bit": 6,
+   "bones": [
+    "piece_leg_r3"
+   ],
+   "requires": [],
+   "centerPx": [
+    -4.507,
+    8.336,
+    3.701
+   ],
+   "grip": [
+    -3.876,
+    7.001,
+    2.653
+   ],
+   "carriers": "medium"
+  },
+  {
+   "id": "piece_head",
+   "label": "Armored Head, Jaws & Feelers",
+   "parent": "body",
+   "bit": 7,
+   "bones": [
+    "piece_head"
+   ],
+   "requires": [],
+   "centerPx": [
+    0,
+    5.427,
+    -9.825
+   ],
+   "grip": [
+    0,
+    5.079,
+    -7.321
+   ],
+   "carriers": "medium"
+  },
+  {
+   "id": "piece_chest",
+   "label": "Thorax Chest",
+   "parent": "body",
+   "bit": 8,
+   "bones": [
+    "piece_chest"
+   ],
+   "requires": [
+    "piece_shield",
+    "piece_leg_l1",
+    "piece_leg_r1",
+    "piece_leg_l2",
+    "piece_leg_r2",
+    "piece_leg_l3",
+    "piece_leg_r3",
+    "piece_head"
+   ],
+   "centerPx": [
+    0,
+    4.452,
+    -2.656
+   ],
+   "grip": [
+    0,
+    4.517,
+    -7.452
+   ],
+   "carriers": "team"
+  },
+  {
+   "id": "piece_belly",
+   "label": "Plump Barrel Belly",
+   "parent": "body",
+   "bit": 9,
+   "bones": [
+    "piece_belly"
+   ],
+   "requires": [
+    "piece_leg_l1",
+    "piece_leg_r1",
+    "piece_leg_l2",
+    "piece_leg_r2",
+    "piece_leg_l3",
+    "piece_leg_r3",
+    "piece_head"
+   ],
+   "centerPx": [
+    0,
+    4.167,
+    6.651
+   ],
+   "grip": [
+    0,
+    4.31,
+    0.492
+   ],
+   "carriers": "team"
+  }
+ ]
+}

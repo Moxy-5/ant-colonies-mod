@@ -65,6 +65,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
@@ -199,6 +200,11 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
     /** How pale a young worker is drawn, 0 (grown dark) to 100 (just grown up). Synced for the renderer. */
     private static final EntityDataAccessor<Byte> DATA_YOUTH =
             SynchedEntityData.defineId(AbstractAntEntity.class, EntityDataSerializers.BYTE);
+    /** In a tunnel dug by cubes: how the body is turned, and the bends of its neck and rear (0: in no such tunnel; {@link com.antcolonies.entity.body.TunnelPose}). */
+    private static final EntityDataAccessor<org.joml.Quaternionf> DATA_TUNNEL_TURN =
+            SynchedEntityData.defineId(AbstractAntEntity.class, EntityDataSerializers.QUATERNION);
+    private static final EntityDataAccessor<Integer> DATA_TUNNEL_BENDS =
+            SynchedEntityData.defineId(AbstractAntEntity.class, EntityDataSerializers.INT);
     /** {@link #grownUpAt} before it is known (a worker from a spawn egg or an older save: its colony gives it an age). */
     public static final long AGE_NOT_SET = Long.MIN_VALUE;
     private static final int PEEKING = 1;
@@ -274,6 +280,8 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
     /** Client: how the drawn body tilts on a slope (a ramp): head up (pitch) and right side up (roll), in degrees. */
     private float slopePitch;
     private float slopePitchO;
+    private float slopeSink;
+    private float slopeSinkO;
     private float slopeRoll;
     private float slopeRollO;
     private float wallYaw;
@@ -342,6 +350,8 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
         builder.define(DATA_CLAMP_LOOK, "");
         builder.define(DATA_CLAMP_SIZE, 0.1F);
         builder.define(DATA_CLAMPING, false);
+        builder.define(DATA_TUNNEL_TURN, new org.joml.Quaternionf());
+        builder.define(DATA_TUNNEL_BENDS, 0);
     }
 
     /** What it holds ({@link CarriedLoad#NONE}: nothing). */
@@ -973,6 +983,11 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
     /** Server: whether it is out of the fight: felled by venom (staggering or already lying paralysed). */
     public boolean isDowned() {
         return venomAt != NO_VENOM || paralysedAt != NOT_PARALYSED;
+    }
+
+    /** Server: whether another insect takes it along just now (two carry one load): it is where that one is, so the legs neither make room for it nor move it. */
+    public boolean isTakenAlong() {
+        return false;
     }
 
     /** Server: whether another insect holds it in its jaws now (the blow under way, M8 fight polish, round A). */
@@ -1624,7 +1639,7 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
      */
     public boolean standsToFight() {
         return isAlive() && !isDowned() && pinnedBy == null && clampingOn == null && navigator.getSurface() == Direction.DOWN
-                && !isClimbing() && onGround() && !fightsNoMore();
+                && !isClimbing() && onGround() && navigator.getTunnelPose() == null && !fightsNoMore(); // (nobody fights in a small tunnel)
     }
 
     /**
@@ -2461,6 +2476,59 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
         }
     }
 
+    /** Whether it goes along a tunnel dug by cubes, its place set exactly by {@link com.antcolonies.nav.TunnelWalk}. */
+    private boolean crawlsFree;
+
+    /** In such a tunnel its box meets no soil: the walk itself sees that the tunnel is free (a box turned on its side would catch). */
+    private void crawlFree(boolean free) {
+        if (free != crawlsFree) {
+            crawlsFree = free;
+            noPhysics = free || clampingOnId != null;
+            if (!noPhysics) {
+                standOnSoil();
+            }
+        }
+    }
+
+    /**
+     * Out of such a tunnel, or stopped half way in one: its place there was exact only to a hair, and the ground does not hold a
+     * body that is in it already by so little as that (driver ants stopped on dug soil sank into it and were stifled). So it is
+     * set on top of the soil it is in, by a small step at most.
+     */
+    private void standOnSoil() {
+        AABB box = getBoundingBox();
+        double top = box.minY;
+        for (net.minecraft.world.phys.shapes.VoxelShape soil : level().getBlockCollisions(this, box)) {
+            double over = soil.max(Direction.Axis.Y);
+            if (over - box.minY < SETS_UP) {
+                top = Math.max(top, over);
+            }
+        }
+        if (top > box.minY) {
+            setPos(getX(), top, getZ());
+        }
+    }
+
+    /** The most it is set up by (blocks): more than that and it is a wall beside it, not the soil under it. */
+    private static final double SETS_UP = 0.1;
+
+    /**
+     * Whether it is small enough for the tunnels dug by cubes, half a block wide and high: by its body plan's {@code
+     * tunnel_width} if it has one, else by its box.
+     */
+    public boolean fitsSmallTunnels() {
+        if (navigator.getTunnelPose() != null) {
+            return true;                    // (it is in one: whatever it carries now, or before it has its own size after loading)
+        }
+        com.antcolonies.entity.body.BodyPlans.Plan plan = com.antcolonies.entity.body.BodyPlans.of(
+                getType().builtInRegistryHolder().key().location().getPath());
+        double width = plan == null || Float.isNaN(plan.tunnelWidth()) ? Math.max(getBbWidth(), getBbHeight()) : plan.tunnelWidth() / 16.0 * getScale();
+        return width <= SMALL_TUNNEL_BODY;
+    }
+
+    /** The widest body (blocks) for those tunnels: a little over 4 pixels, so two can pass (a pick, the walking plan). */
+    private static final double SMALL_TUNNEL_BODY = 0.27;
+
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
@@ -2488,10 +2556,13 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
                 lookForNeighbours(serverLevel);
             }
         }
+        crawlFree(navigator.getTunnelPose() != null);
         if (navigator.isAttached()) {
             // Holding a wall or going round an edge: the navigator decides the exact motion along the surface.
             setDeltaMovement(navigator.getClimbMotion());
             lastClimbMotion = navigator.getClimbMotion();
+        } else if (navigator.getTunnelPose() != null) {
+            setDeltaMovement(Vec3.ZERO); // (in a tunnel, planning anew this tick: nothing there would stop it from sinking into the soil)
         } else if (wasAttached) {
             // Just let go: no leftover ladder push. Let go onto a floor (at a wall's foot, over its top) it walks on at
             // the pace it had along the floor, standing on it from this tick: from a standstill, and a tick in the air
@@ -2586,6 +2657,7 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
         if (!level().isClientSide && isImmobile() && (wasAttached || navigator.isAttached() || navigator.isClimbing())) {
             // Frozen (paralysed, gripped, calling for help, carried, dead, knocked off its wall): its legs do not run, so they let go here.
             navigator.letGo();
+            crawlFree(false);
             wasAttached = false;
             lastClimbMotion = Vec3.ZERO;
         }
@@ -2597,15 +2669,89 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
             entityData.set(DATA_POSE_FLAGS, (byte) ((navigator.isPeeking() ? PEEKING : 0) | (navigator.isTurningSlowly() ? TURNING_SLOWLY : 0)
                     | (navigator.isInChannel() ? IN_CHANNEL : 0) | (asleep ? ASLEEP : 0) | (onHotGround ? ON_HOT_GROUND : 0)
                     | (paralysedAt != NOT_PARALYSED ? PARALYSED : 0)));
+            sendTunnelPose();
             tickFight();
         } else {
-            turnBody();
-            tiltOnSlope();
+            if (!lieInTunnel()) {
+                turnBody();
+                tiltOnSlope();
+            }
             measureWalk();
             tickNap();
             tickLookWeight();
             tickWaist();
             tickSteam();
+        }
+    }
+
+    /** Tells the players how the body lies in a tunnel dug by cubes, when that has changed by more than about a degree. */
+    private void sendTunnelPose() {
+        com.antcolonies.nav.TunnelWalk.Pose held = navigator.getTunnelPose();
+        if (held == null) {
+            entityData.set(DATA_TUNNEL_BENDS, 0);
+            return;
+        }
+        entityData.set(DATA_TUNNEL_BENDS, com.antcolonies.entity.body.TunnelPose.pack(held.neckYaw(), held.neckPitch(), held.gasterYaw(), held.gasterPitch()));
+        org.joml.Quaternionf turn = com.antcolonies.entity.body.TunnelPose.turn(held.forward(), held.up());
+        if (Math.abs(turn.dot(entityData.get(DATA_TUNNEL_TURN))) < 0.99995F) {
+            entityData.set(DATA_TUNNEL_TURN, turn);
+        }
+    }
+
+    private final com.antcolonies.entity.body.TunnelPose tunnelPose = new com.antcolonies.entity.body.TunnelPose();
+
+    /** Client: how it lies in a tunnel dug by cubes (asked only while {@code isActive}, and for the bends that fade after). */
+    public com.antcolonies.entity.body.TunnelPose getTunnelPose() {
+        return tunnelPose;
+    }
+
+    /** Client: true while the body lies in such a tunnel, or on its way in or out; the usual turning rests meanwhile. */
+    private boolean lieInTunnel() {
+        int bends = entityData.get(DATA_TUNNEL_BENDS);
+        if (bends != 0) {
+            org.joml.Quaternionf usual = wallPose
+                    ? com.mojang.math.Axis.YP.rotationDegrees(180.0F - wallYaw).mul(com.mojang.math.Axis.XP.rotationDegrees(bodyTilt))
+                            .mul(com.mojang.math.Axis.YP.rotationDegrees(bodyHeading))
+                    : com.mojang.math.Axis.YP.rotationDegrees(180.0F - yBodyRot);
+            Vec3 shift = edgeShift != null ? edgeShift : usualDrawShift();
+            tunnelPose.tick(entityData.get(DATA_TUNNEL_TURN), bends, getBbHeight(), usual, shift == null ? Vec3.ZERO : shift, tickCount < 3);
+            wallPose = false;
+            bodyTilt = bodyTiltO = 0.0F;
+            edgeShift = edgeShiftO = null;
+            edgeFading = false;
+            edgeFromTilt = Float.NaN;
+            slopePitch = slopePitchO = slopeRoll = slopeRollO = slopeSink = slopeSinkO = 0.0F;
+            faceAlong(tunnelPose.forward());
+            return true;
+        }
+        if (tunnelPose.tickOutside()) {
+            edgeShift = edgeShiftO = tunnelPose.shift(1.0F); // (what is left of its shift fades out, fadeEdge)
+            Direction surface = getSurface();
+            if (surface == Direction.DOWN) {
+                faceAlong(tunnelPose.forward());
+                yBodyRotO = yBodyRot;
+            } else {
+                // Out onto a wall or a ceiling: it is there already, no tipping up from a floor.
+                wallPose = true;
+                wallYaw = wallYawO = (surface == Direction.UP ? getCeilingRef() : surface).toYRot();
+                bodyTilt = bodyTiltO = surface == Direction.UP ? 180.0F : 90.0F;
+                // (on a wall the way its head points now: where it goes on to, it turns from here)
+                org.joml.Vector3f forward = tunnelPose.forward();
+                Direction left = surface.getCounterClockWise(Direction.Axis.Y);
+                bodyHeading = bodyHeadingO = surface == Direction.UP ? entityData.get(DATA_HEADING)
+                        : (float) Math.toDegrees(Math.atan2(forward.x * left.getStepX() + forward.z * left.getStepZ(), forward.y));
+            }
+        }
+        return false;
+    }
+
+    private void faceAlong(org.joml.Vector3f forward) {
+        if (forward.x * forward.x + forward.z * forward.z > 0.1F) {
+            float yaw = (float) Math.toDegrees(Math.atan2(-forward.x, forward.z));
+            setYRot(yaw);
+            yBodyRot = yaw;
+            yHeadRot = yaw;
+            floorYaw = yaw;
         }
     }
 
@@ -2641,7 +2787,8 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
         // tilt turns it about the wall's level line, the heading turns it within the wall).
         float tipped = (bodyTilt - bodyTiltO) * Mth.cos(bodyHeading * Mth.DEG_TO_RAD);
         // Turning right is a growing body yaw on a floor; on a wall the heading grows turning left.
-        float turned = wallPose ? -Mth.wrapDegrees(bodyHeading - bodyHeadingO) : Mth.wrapDegrees(yBodyRot - yBodyRotO);
+        float turned = tunnelPose.isActive() ? 0.0F // (there the rear's bend is the tunnel's, TunnelPose)
+                : wallPose ? -Mth.wrapDegrees(bodyHeading - bodyHeadingO) : Mth.wrapDegrees(yBodyRot - yBodyRotO);
         // Across an edge the thorax leans from the old surface to the new one; the rear behind the hind feet follows the
         // ground they walked over, the old surface until they are over the edge.
         float lean = Float.isNaN(edgeFromTilt) ? 0.0F
@@ -2656,7 +2803,9 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
 
     /** Client: how far the piece in front of this spine piece has tipped up past it (degrees, its bend). */
     public float getSpinePitch(int piece, float partialTick) {
-        return spine.pitch(piece, partialTick);
+        float tunnel = tunnelPose.weight(partialTick);
+        return tunnel <= 0.0F ? spine.pitch(piece, partialTick)
+                : Mth.lerp(tunnel, spine.pitch(piece, partialTick), -tunnelPose.rearUp(partialTick) / Math.max(1, spine.pieces()));
     }
 
     /** Client: how many pieces its spine bends (for the in-game camera's log). */
@@ -2666,7 +2815,9 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
 
     /** Client: how far the piece in front of this spine piece has turned right past it (degrees, its bend). */
     public float getSpineYaw(int piece, float partialTick) {
-        return spine.yaw(piece, partialTick);
+        float tunnel = tunnelPose.weight(partialTick);
+        return tunnel <= 0.0F ? spine.yaw(piece, partialTick)
+                : Mth.lerp(tunnel, spine.yaw(piece, partialTick), tunnelPose.rearLeft(partialTick) / Math.max(1, spine.pieces()));
     }
 
     /**
@@ -2679,7 +2830,12 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
         slopeRollO = slopeRoll;
         float pitch = 0.0F;
         float roll = 0.0F;
-        double[] rise = wallPose || getSurface() != Direction.DOWN ? null : slopeUnder();
+        slopeSinkO = slopeSink;
+        slopeSink = 0.0F;
+        double[] rise = null;
+        if (!wallPose && getSurface() == Direction.DOWN) {
+            rise = settlesOnSlopes() ? settle() : slopeUnder();
+        }
         if (rise != null) {
             double yaw = Math.toRadians(yBodyRot);
             double forwardX = -Math.sin(yaw);
@@ -2706,6 +2862,10 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
         if (!(state.getBlock() instanceof Slope slope)) {
             return null;
         }
+        return riseOf(slope, state, pos);
+    }
+
+    private double[] riseOf(Slope slope, BlockState state, BlockPos pos) {
         int last = Slope.COLUMNS - 1;
         int u = Mth.clamp(Mth.floor((getX() - pos.getX()) * Slope.COLUMNS), 0, last);
         int w = Mth.clamp(Mth.floor((getZ() - pos.getZ()) * Slope.COLUMNS), 0, last);
@@ -2717,6 +2877,44 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
         double east = (slope.surfaceHeight(state, u1, w) - slope.surfaceHeight(state, u0, w)) / ((u1 - u0) * columnPixels);
         double south = (slope.surfaceHeight(state, u, w1) - slope.surfaceHeight(state, u, w0)) / ((w1 - w0) * columnPixels);
         return new double[] {east, south};
+    }
+
+    /**
+     * Whether its body is drawn lying on a slope with its middle. The hitbox of a broad one rests on the highest step under
+     * it, so on a slope it stands over the ground, and near a block's edge it seems to stand on none.
+     */
+    protected boolean settlesOnSlopes() {
+        return false;
+    }
+
+    /** Client: finds the ground under the body's middle, sinks the drawn body onto it, and tells its rise ({@link #slopeUnder}). */
+    @Nullable
+    private double[] settle() {
+        BlockPos pos = blockPosition();
+        for (int down = 0; down < 2; down++, pos = pos.below()) {
+            BlockState state = level().getBlockState(pos);
+            if (state.getBlock() instanceof Slope slope) {
+                double[] rise = riseOf(slope, state, pos);
+                int last = Slope.COLUMNS - 1;
+                double x = (getX() - pos.getX()) * Slope.COLUMNS, z = (getZ() - pos.getZ()) * Slope.COLUMNS;
+                int u = Mth.clamp(Mth.floor(x), 0, last), w = Mth.clamp(Mth.floor(z), 0, last);
+                double ground = pos.getY() + slope.surfaceHeight(state, u, w) / (double) Slope.PIXELS
+                        + ((x - u - 0.5) * rise[0] + (z - w - 0.5) * rise[1]) / Slope.COLUMNS;
+                slopeSink = (float) Mth.clamp(getY() - ground, 0.0, 0.5);
+                return rise;
+            }
+            double top = state.getCollisionShape(level(), pos).max(Direction.Axis.Y);
+            if (top > 0.0) {
+                slopeSink = (float) Mth.clamp(getY() - pos.getY() - top, 0.0, 0.5);
+                return null;
+            }
+        }
+        return null;
+    }
+
+    /** Client: how far under its hitbox's foot the body is drawn on a slope (blocks). */
+    public float getSlopeSink(float partialTick) {
+        return Mth.lerp(partialTick, slopeSinkO, slopeSink);
     }
 
     /** Client: how far the drawn body tilts head up on a slope (degrees; negative = head down). */
@@ -2898,6 +3096,10 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
         // or round an inside corner, the foot of a wall (see EdgeOver.findCorner)
         double dx = getX() - xo;
         double dz = getZ() - zo;
+        double going = Math.sqrt(dx * dx + dz * dz), yaw = Math.toRadians(getYRot());
+        if (settlesOnSlopes() && !wallPose && getSurface() == Direction.DOWN && dz * Math.cos(yaw) - dx * Math.sin(yaw) < 0.9 * going) {
+            return null; // (a broad one sidling to her place with a wall before her does not go up it: she once stood up there in one tick)
+        }
         return EdgeOver.findCorner(level(), position(), getBbWidth(), getBbHeight(), getSurface(),
                 entityData.get(DATA_HEADING), getYRot(), climb, drawScale / 16.0, drawLift, drawIntoWall,
                 wallPose ? Direction.fromYRot(wallYaw) : null, bodyHeading, dx * dx + dz * dz > 1.0E-5);
@@ -3080,7 +3282,18 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
             tag.putLong("HoldCell", hold.cell().asLong());
             tag.putByte("HoldSurface", (byte) hold.surface().get3DDataValue());
             tag.putBoolean("HoldChannel", hold.isChannel());
+            if (hold.isWay()) {
+                tag.putInt("HoldSpot", hold.spot());
+            }
             tag.putFloat("HoldHeading", navigator.getHeading());
+            com.antcolonies.nav.TunnelWalk.Pose held = navigator.getTunnelPose();
+            if (held != null) {
+                net.minecraft.nbt.ListTag way = new net.minecraft.nbt.ListTag();
+                for (double each : new double[] {held.forward().x, held.forward().y, held.forward().z, held.up().x, held.up().y, held.up().z}) {
+                    way.add(net.minecraft.nbt.DoubleTag.valueOf(each));
+                }
+                tag.put("HoldBody", way);
+            }
         }
     }
 
@@ -3113,8 +3326,17 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
             restlessness = tag.getFloat("Restlessness");
         }
         if (tag.contains("HoldCell") && tag.contains("HoldSurface")) {
-            navigator.restoreHold(new Foothold(BlockPos.of(tag.getLong("HoldCell")), Direction.from3DDataValue(tag.getByte("HoldSurface")),
-                    tag.getBoolean("HoldChannel")), tag.getFloat("HoldHeading"));
+            BlockPos cell = BlockPos.of(tag.getLong("HoldCell"));
+            navigator.restoreHold(tag.contains("HoldSpot") ? Foothold.way(cell, tag.getInt("HoldSpot"))
+                    : new Foothold(cell, Direction.from3DDataValue(tag.getByte("HoldSurface")), tag.getBoolean("HoldChannel")), tag.getFloat("HoldHeading"));
+            net.minecraft.nbt.ListTag way = tag.getList("HoldBody", net.minecraft.nbt.Tag.TAG_DOUBLE);
+            if (way.size() == 6) {
+                org.joml.Vector3d forward = new org.joml.Vector3d(way.getDouble(0), way.getDouble(1), way.getDouble(2));
+                org.joml.Vector3d up = new org.joml.Vector3d(way.getDouble(3), way.getDouble(4), way.getDouble(5));
+                if (Math.abs(forward.length() - 1) < 0.01 && Math.abs(up.length() - 1) < 0.01 && Math.abs(forward.dot(up)) < 0.01) {
+                    navigator.restoreTunnelPose(forward, up);
+                }
+            }
         }
     }
 
@@ -3195,6 +3417,28 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
                 getX(), getY(), getZ(), getSurface(), yBodyRot, bodyHeading, bodyTilt, walkSpeed, moved, turnSpeed, turning,
                 spine.pitch(0, 1.0F), spine.yaw(0, 1.0F), spine.frontPitch(), spine.frontYaw())
                 + (edgeShift == null ? " edge -" : String.format(java.util.Locale.ROOT, " edge %.3f %.3f %.3f", edgeShift.x, edgeShift.y, edgeShift.z));
+    }
+
+    /**
+     * The lane it walks in, from -1 (its left) to 1 (its right); {@code own}: the one it was born with. An insect on a trail
+     * used both ways may keep to one side instead.
+     */
+    public double lane(double own) {
+        return own;
+    }
+
+    /**
+     * Server: it meets this one head on in a tunnel dug by cubes, their feelers about to touch ({@code nav/TunnelWalk}). How
+     * long it stops for that (ticks), if nobody else is near ({@code quiet}); 0: it goes by.
+     */
+    public int greetInPassing(AbstractAntEntity other, boolean quiet) {
+        return 0;
+    }
+
+    /** A clip only its head and feelers play, over whatever the legs do, or null. */
+    @Nullable
+    protected RawAnimation headClip() {
+        return null;
     }
 
     /** An animation this insect plays instead of walking or standing (a soldier's head bang), or null. */
@@ -3351,6 +3595,10 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
      */
     @Nullable
     private RawAnimation noticingClip(boolean head) {
+        RawAnimation own = head ? headClip() : null;
+        if (own != null) {
+            return own;
+        }
         return switch (getNoticing()) {
             case NOTICE_LOOK -> LOOK;
             case NOTICE_WARY -> LOOK_WARY;
@@ -3528,14 +3776,15 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
      */
     private void measureWalk() {
         double dx = getX() - xo;
-        double dy = isClimbing() ? getY() - yo : 0.0;
+        double dy = isClimbing() || tunnelPose.isActive() ? getY() - yo : 0.0;
         double dz = getZ() - zo;
         moved = Math.sqrt(dx * dx + dy * dy + dz * dz);
         walkSpeed += (moved - walkSpeed) * 0.4;
         walking = walkSpeed > (walking ? STOP_WALKING : START_WALKING);
         // Turning: the drawn body's turn this tick (right is a growing body yaw on a floor; on a wall the heading grows
         // turning left). Its feet step round when the turn would move them over the ground faster than the walk does.
-        double turned = wallPose ? -Mth.wrapDegrees(bodyHeading - bodyHeadingO) : Mth.wrapDegrees(yBodyRot - yBodyRotO);
+        double turned = tunnelPose.isActive() ? tunnelPose.turned()
+                : wallPose ? -Mth.wrapDegrees(bodyHeading - bodyHeadingO) : Mth.wrapDegrees(yBodyRot - yBodyRotO);
         turnSpeed += (turned - turnSpeed) * 0.4;
         double feet = Math.abs(turnSpeed) * Mth.DEG_TO_RAD * turnReach / 16.0 * drawScale;
         turning = !Double.isNaN(turnReach) && !isOnHotGround() && feet > walkSpeed

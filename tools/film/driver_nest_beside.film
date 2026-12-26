@@ -1,0 +1,217 @@
+# How one digs down into the ground (dig_down), then how they dig and load right beside the queen when the room grows.
+cmd gamerule doDaylightCycle false
+cmd weather clear
+cmd time set noon
+view 6
+lens 70
+camera 0.5 -60 7 180 0
+wait 20
+cmd execute positioned 0 -60 6 rotated 180 0 run antcolonies driver show 0 5
+wait 40
+cmd tick sprint 1700
+wait 110
+cmd tick sprint 250
+wait 30
+cmd antcolonies driver point
+wait 3
+aim Digger
+cam sidea 0.35 0.3 0.1
+cam overa -0.2 0.4 -0.3
+lens 45
+wait 3
+cmd tick freeze
+burst down 90 1
+cmd tick unfreeze
+cam off
+aim off
+wait 5
+cmd tick sprint 250
+wait 30
+cmd antcolonies driver point
+wait 3
+aim Digger
+cam sideb 0.35 0.3 0.1
+cam overb -0.2 0.4 -0.3
+lens 45
+wait 3
+cmd tick freeze
+burst down 90 1
+cmd tick unfreeze
+cam off
+aim off
+wait 5
+cmd tick sprint 250
+wait 30
+cmd antcolonies driver point
+wait 3
+aim Digger
+cam sidec 0.35 0.3 0.1
+cam overc -0.2 0.4 -0.3
+lens 45
+wait 3
+cmd tick freeze
+burst down 90 1
+cmd tick unfreeze
+cam off
+aim off
+wait 5
+cmd tick sprint 250
+wait 30
+cmd antcolonies driver point
+wait 3
+aim Digger
+cam sided 0.35 0.3 0.1
+cam overd -0.2 0.4 -0.3
+lens 45
+wait 3
+cmd tick freeze
+burst down 90 1
+cmd tick unfreeze
+cam off
+aim off
+wait 5
+cmd tick sprint 250
+wait 30
+cmd antcolonies driver point
+wait 3
+aim Digger
+cam sidee 0.35 0.3 0.1
+cam overe -0.2 0.4 -0.3
+lens 45
+wait 3
+cmd tick freeze
+burst down 90 1
+cmd tick unfreeze
+cam off
+aim off
+wait 5
+cmd tick sprint 250
+wait 30
+cmd antcolonies driver point
+wait 3
+aim Digger
+cam sidef 0.35 0.3 0.1
+cam overf -0.2 0.4 -0.3
+lens 45
+wait 3
+cmd tick freeze
+burst down 90 1
+cmd tick unfreeze
+cam off
+aim off
+wait 5
+cmd tick sprint 250
+wait 30
+cmd antcolonies driver point
+wait 3
+aim Digger
+cam sideg 0.35 0.3 0.1
+cam overg -0.2 0.4 -0.3
+lens 45
+wait 3
+cmd tick freeze
+burst down 90 1
+cmd tick unfreeze
+cam off
+aim off
+wait 5
+cmd tick sprint 250
+wait 30
+cmd antcolonies driver point
+wait 3
+aim Digger
+cam sideh 0.35 0.3 0.1
+cam overh -0.2 0.4 -0.3
+lens 45
+wait 3
+cmd tick freeze
+burst down 90 1
+cmd tick unfreeze
+cam off
+aim off
+wait 5
+cmd tick sprint 250
+wait 30
+cmd antcolonies driver point
+wait 3
+aim Digger
+cam sidei 0.35 0.3 0.1
+cam overi -0.2 0.4 -0.3
+lens 45
+wait 3
+cmd tick freeze
+burst down 90 1
+cmd tick unfreeze
+cam off
+aim off
+wait 5
+cmd tick sprint 250
+wait 30
+cmd antcolonies driver point
+wait 3
+aim Digger
+cam sidej 0.35 0.3 0.1
+cam overj -0.2 0.4 -0.3
+lens 45
+wait 3
+cmd tick freeze
+burst down 90 1
+cmd tick unfreeze
+cam off
+aim off
+wait 5
+cmd execute positioned 0 -60 6 rotated 180 0 run antcolonies driver show 105 5
+wait 60
+cmd antcolonies driver add 12
+cmd tick sprint 900
+wait 80
+cmd antcolonies driver digging
+cmd antcolonies driver point
+wait 3
+aim Digger
+cam sideu 0.35 0.3 0.1
+cam overu -0.2 0.4 -0.3
+lens 45
+wait 3
+cmd tick freeze
+burst beside 90 1
+cmd tick unfreeze
+cam off
+aim off
+wait 5
+cmd tick sprint 700
+wait 60
+cmd antcolonies driver digging
+cmd antcolonies driver point
+wait 3
+aim Digger
+cam sidev 0.35 0.3 0.1
+cam overv -0.2 0.4 -0.3
+lens 45
+wait 3
+cmd tick freeze
+burst beside 90 1
+cmd tick unfreeze
+cam off
+aim off
+wait 5
+cmd tick sprint 700
+wait 60
+cmd antcolonies driver digging
+cmd antcolonies driver point
+wait 3
+aim Digger
+cam sidew 0.35 0.3 0.1
+cam overw -0.2 0.4 -0.3
+lens 45
+wait 3
+cmd tick freeze
+burst beside 90 1
+cmd tick unfreeze
+cam off
+aim off
+wait 5
+cmd tick sprint 700
+wait 60
+cmd antcolonies driver digging
+quit

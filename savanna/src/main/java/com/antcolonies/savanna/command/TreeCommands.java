@@ -270,6 +270,7 @@ public class TreeCommands {
         for (var e : states.long2ObjectEntrySet()) {
             level.setBlock(foot.offset(BlockPos.of(e.getLongKey())), e.getValue(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
         }
+        com.antcolonies.savanna.tree.RootedGround.under(level, states, foot, net.minecraft.world.level.levelgen.structure.BoundingBox.infinite(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
         for (var e : states.long2ObjectEntrySet()) {
             com.antcolonies.savanna.block.HangingFruit.litter(level, foot.offset(BlockPos.of(e.getLongKey())), e.getValue(),
                     net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
@@ -288,6 +289,8 @@ public class TreeCommands {
         int s = seed > 0 ? seed : 1 + source.getLevel().getRandom().nextInt(10_000);
         var placed = DoumShape.make(s, age).placed();
         int set = placed.setDown(source.getLevel(), BlockPos.containing(source.getPosition()));
+        com.antcolonies.savanna.tree.RootedGround.under(source.getLevel(), placed.blocks(), BlockPos.containing(source.getPosition()),
+                net.minecraft.world.level.levelgen.structure.BoundingBox.infinite(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
         source.sendSuccess(() -> Component.literal("A doum palm, " + age.id + ", seed " + s + ": " + set + " blocks."), false);
         return 1;
     }

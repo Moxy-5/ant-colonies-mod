@@ -1,0 +1,24 @@
+import com.antcolonies.cubes.*; import net.minecraft.core.Direction; import java.util.*;
+public class W { static Map<Long,Long> air=new HashMap<>(); static long k(int x,int y,int z){return (x+512L)<<40|(y+512L)<<20|(z+512L);}
+ static long a(int x,int y,int z){return air.getOrDefault(k(x,y,z),0L);}
+ static final long X3=0x8888888888888888L,Z3=0xF000F000F000F000L;
+ static long px(long a,long n){return (a&~0x1111111111111111L)>>>1|(n&0x1111111111111111L)<<3;}
+ static long pz(long a,long n){return (a&~0x000F000F000F000FL)>>>4|(n&0x000F000F000F000FL)<<12;}
+ static long py(long a,long n){return a>>>16|n<<48;}
+ static long free(int x,int y,int z){ long a=a(x,y,z); // free 8px places with lowest corner here
+  long b=a&px(a,a(x+1,y,z)), bz=a(x,y,z+1), b2=bz&px(bz,a(x+1,y,z+1)); long lo=b&pz(b,b2);
+  long u=a(x,y+1,z),uz=a(x,y+1,z+1); long c=u&px(u,a(x+1,y+1,z)),c2=uz&px(uz,a(x+1,y+1,z+1)); long hi=c&pz(c,c2); return lo&py(lo,hi);}
+ static void lay(CubeShape s,int x,int y,int z){for(int i=0;i<s.blocks();i++)air.merge(k(x+s.dx(i),y+s.dy(i),z+s.dz(i)),s.cubes(i),(p,q)->p|q);}
+ static List<Long> pieces(long w){List<Long> l=new ArrayList<>();while(w!=0){long f=Long.lowestOneBit(w),b;do{b=f;long n=0;for(long t=f;t!=0;t&=t-1){int i=Long.numberOfTrailingZeros(t),x=i&3,z=i>>2&3,y=i>>4;for(int d=0;d<27;d++){int dx=d%3-1,dy=d/3%3-1,dz=d/9-1;if(Math.abs(dx)+Math.abs(dy)+Math.abs(dz)>2)continue;int X=x+dx,Y=y+dy,Z=z+dz;if((X|Y|Z)<0||X>3||Y>3||Z>3)continue;n|=1L<<(X|Z<<2|Y<<4);}}f|=n&w;}while(f!=b);l.add(f);w&=~f;}return l;}
+ record P(int x,int y,int z){}
+ static String test(P s,P e){ // bfs over places, count block pieces used
+  Map<P,P> from=new HashMap<>();ArrayDeque<P> q=new ArrayDeque<>();q.add(s);from.put(s,s);while(!q.isEmpty()){P p=q.poll();if(p.equals(e))break;for(int d=0;d<27;d++){int dx=d%3-1,dy=d/3%3-1,dz=d/9-1,m=Math.abs(dx)+Math.abs(dy)+Math.abs(dz);if(m==0||m>2)continue;P n=new P(p.x+dx,p.y+dy,p.z+dz);if(from.containsKey(n))continue;if((free(n.x>>2,n.y>>2,n.z>>2)>>>((n.x&3)|(n.z&3)<<2|(n.y&3)<<4)&1)==0)continue;from.put(n,p);q.add(n);}}
+  if(!from.containsKey(e))return "NOT REACHED"; int places=0,edge=0,nodes=1;P p=e;while(!p.equals(s)){P o=from.get(p);places++;int c=((p.x>>2)!=(o.x>>2)?1:0)+((p.y>>2)!=(o.y>>2)?1:0)+((p.z>>2)!=(o.z>>2)?1:0);if(c>0)nodes++;if(c>1)edge++;p=o;}return "places "+places+", blocks as nodes "+nodes+", over an edge "+edge;}
+ public static void main(String[] q){ for(Direction E:new Direction[]{Direction.EAST,Direction.WEST,Direction.NORTH,Direction.SOUTH})for(int f=0;f<4;f++)for(int kind=0;kind<4;kind++){air.clear();int n=kind==0||kind==1?2:kind==2?2:1,top; for(int i=1;i<4;i++)lay(CubeShape.straight(E,f),-i*E.getStepX(),0,-i*E.getStepZ());
+   if(kind==0){lay(CubeShape.slope(E,f,2),0,0,0);top=f+4;}else if(kind==1){lay(CubeShape.steepSlope(E,f,2),0,0,0);top=f+8;}else if(kind==2){lay(CubeShape.shaft(E.getOpposite(),E,f,2),0,0,0);top=f+8;n=1;}else{lay(CubeShape.bend(E.getOpposite(),E.getClockWise(),f),0,0,0);top=f;}
+   Direction o=kind==3?E.getClockWise():E;int bx=kind==3?0:(n-1)*E.getStepX(),bz=kind==3?0:(n-1)*E.getStepZ(); for(int i=1;i<4;i++)lay(CubeShape.straight(o,top&3),bx+i*o.getStepX(),top>>2,bz+i*o.getStepZ());
+   P s=new P(-2*E.getStepX()*4+1,f,-2*E.getStepZ()*4+1),e=new P((bx+2*o.getStepX())*4+1,top,(bz+2*o.getStepZ())*4+1); int most=0,cells=0;for(int x=-6;x<7;x++)for(int y=-1;y<5;y++)for(int z=-6;z<7;z++){int c=pieces(free(x,y,z)).size();most=Math.max(most,c);if(c>0)cells++;}
+   System.out.println(new String[]{"gentle","steep ","shaft ","bend  "}[kind]+" "+E+" floor "+f+": "+test(s,e)+"; blocks with a way "+cells+", most ways "+most);}
+  Random r=new Random(1);int[] h=new int[12];for(int t=0;t<20000;t++){air.clear();int m=1+r.nextInt(7);for(int i=0;i<m;i++){int x=r.nextInt(4),y=r.nextInt(4),z=r.nextInt(4);for(int c=0;c<8;c++){int X=x+(c&1),Y=y+(c>>1&1),Z=z+(c>>2);air.merge(k(X>>2,Y>>2,Z>>2),CubeMask.bit(X&3,Y&3,Z&3),(p,u)->p|u);}}h[pieces(free(0,0,0)).size()]++;}System.out.println("random blocks, ways: "+Arrays.toString(h));
+  air.clear();lay(CubeShape.straight(Direction.EAST,0),0,0,0);lay(CubeShape.straight(Direction.SOUTH,3),0,0,0);System.out.println("two crossing, floors 0 and 3: ways "+pieces(free(0,0,0)).size());air.clear();lay(CubeShape.straight(Direction.EAST,0),0,0,0);lay(CubeShape.straight(Direction.SOUTH,2),0,0,0);System.out.println("two crossing, floors 0 and 2: ways "+pieces(free(0,0,0)).size());
+  air.clear();lay(CubeShape.slope(Direction.EAST,0,2),0,0,0);for(int w=0;w<3;w++){long t0=System.nanoTime();long acc=0;for(int i=0;i<1000000;i++)acc+=pieces(free(i&1,0,0)).size();System.out.println("free+pieces ns "+(System.nanoTime()-t0)/1e6+" "+acc);} }}

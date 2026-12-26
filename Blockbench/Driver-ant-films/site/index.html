@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Driver ant nest</title>
+<meta name="claude:search" content="An explorable 3D website of the driver ants made for a Minecraft mod. Scroll from a sunset savanna with a marching parade down into underground rooms: turn the four grown ants round, watch a grub grow up, play ten short animation films and step round three scenes. Blocky pixel look with a hotbar. Also a model viewer, ant gallery, storyboard.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Pixelify+Sans:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--sky1:light-dark(#ff9e5a,#23113d);--sky2:light-dark(#ffe09a,#b8456a);--sun:light-dark(#fff3c4,#f3ead9);--far:light-dark(#d9764a,#5c2350);--tree:light-dark(#6d2a22,#1d0b20);--ink:light-dark(#33100c,#fff1d8);
+--soil:#4a1c14;--den:#260d09;--cream:#fff1d8;--soft:#e3bfa0;--sand:#e2bf78;--grub:#ff9c3f;--dark:#2b0d0b;--pix:"Pixelify Sans","Trebuchet MS",sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:20px}
+body{margin:0;background:var(--soil);color:var(--cream);font:500 16.5px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip;padding-bottom:104px}
+h1,h2,h3,button,.pix{font-family:var(--pix);font-weight:700;line-height:1.05;margin:0}
+h1{font-size:clamp(42px,8vw,84px)}h2{font-size:clamp(34px,5vw,52px)}h3{font-size:24px}p{margin:0;max-width:62ch}
+a{color:inherit}canvas{display:block;width:100%;height:100%;outline-offset:-4px}
+:focus-visible{outline:3px solid var(--grub);outline-offset:3px}
+button{font-size:18px;min-height:46px;padding:8px 16px;border:0;cursor:pointer;color:var(--dark);background:var(--sand);box-shadow:inset 3px 3px 0 #ffffff66,inset -3px -3px 0 #0000003d}
+button:hover{background:#f2d596}button:active{box-shadow:inset 3px 3px 0 #0000003d,inset -3px -3px 0 #ffffff55}
+button[aria-pressed=true]{background:var(--grub)}
+.wrap{width:min(1240px,100% - max(10vw,32px));margin-inline:auto}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+/* the savanna */
+#top{position:relative;height:clamp(560px,88vh,820px);overflow:hidden;background:linear-gradient(var(--sky1),var(--sky2) 74%);color:var(--ink)}
+#land{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+#top .wrap{position:relative;padding-top:clamp(30px,7vh,76px);display:grid;gap:14px}
+#top p{font-size:19px;font-weight:700;max-width:34ch}
+#sand{position:absolute;left:0;right:0;bottom:0;height:150px;image-rendering:pixelated;background:#c9a45c}
+#parade{position:absolute;left:0;right:0;bottom:26px;height:min(400px,56%);touch-action:pan-y;cursor:pointer}
+#wait{position:absolute;left:0;right:0;bottom:92px;text-align:center;color:var(--dark);font-size:20px}
+/* the rooms */
+section{padding-block:clamp(44px,7vw,92px) 0}
+section>.wrap{display:grid;gap:22px}
+.head{display:grid;gap:10px}
+.head p{color:var(--soft)}
+.den{background:var(--den);--c:10px;clip-path:polygon(0 var(--c),var(--c) var(--c),var(--c) 0,calc(100% - var(--c)) 0,calc(100% - var(--c)) var(--c),100% var(--c),100% calc(100% - var(--c)),calc(100% - var(--c)) calc(100% - var(--c)),calc(100% - var(--c)) 100%,var(--c) 100%,var(--c) calc(100% - var(--c)),0 calc(100% - var(--c)))}
+.view{position:relative;height:clamp(340px,56vh,560px);background:radial-gradient(circle at 50% 42%,#8a3f28,#3a140e 72%);touch-action:pan-y;cursor:grab}
+.view:active{cursor:grabbing}
+.view .hint{position:absolute;left:16px;top:14px;font-size:14px;font-weight:700;color:#ffe3c2;pointer-events:none}
+.bar{padding:16px;display:grid;gap:14px}
+#family .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:18px}
+.pick{display:grid;gap:10px;align-content:stretch}
+.pick button{display:grid;grid-template-columns:92px 1fr;gap:4px 14px;align-items:center;text-align:left;padding:8px 14px;background:#7a3322;color:var(--cream);font-size:22px}
+.pick button:hover{background:#8f4030}.pick button[aria-pressed=true]{background:var(--grub);color:var(--dark)}
+.pick img{width:92px;height:62px;object-fit:contain;grid-row:span 2}
+.pick i{display:flex;align-items:center;gap:8px;font:700 14px Nunito,sans-serif;white-space:nowrap}.pick i::before{content:"";height:10px;width:calc(var(--n)*34%);min-width:4px;background:currentColor;flex:none}
+.say{font-size:18px}
+/* nursery */
+.steps{display:grid;grid-template-columns:repeat(var(--k),minmax(0,1fr));gap:4px}
+.steps button{padding:4px 2px;background:none;box-shadow:none;color:var(--soft);font-size:15px;display:grid;justify-items:center;gap:2px;align-content:end}
+.steps button img{width:100%;height:52px;object-fit:contain}.steps button[aria-pressed=true]{color:var(--dark);background:var(--grub)}
+input[type=range]{appearance:none;width:100%;height:44px;background:none;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:14px;background:#7a3322;box-shadow:inset 0 4px 0 #00000055}
+input[type=range]::-moz-range-track{height:14px;background:#7a3322}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:30px;height:34px;margin-top:-10px;background:var(--cream);box-shadow:inset -4px -4px 0 #d9a868,inset 0 9px 0 var(--grub)}
+input[type=range]::-moz-range-thumb{width:30px;height:34px;border:0;border-radius:0;background:var(--cream);box-shadow:inset -4px -4px 0 #d9a868,inset 0 9px 0 var(--grub)}
+.film{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:22px;align-items:center;padding:18px}
+.film div{display:grid;gap:10px}video{display:block;width:100%;max-height:440px;background:#160604}
+/* scenes */
+.strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.strip button{padding:6px 6px 10px;display:grid;gap:6px;align-content:start;background:#7a3322;color:var(--cream);font:700 14px/1.25 Nunito,sans-serif;text-align:left}
+.strip button[aria-pressed=true]{background:var(--grub);color:var(--dark)}.strip img{width:100%;aspect-ratio:3/2;object-fit:cover}
+#line{font-size:26px;min-height:1.1em}
+/* films */
+#cinema video{max-height:none;aspect-ratio:var(--both,2.5)}#cinema[data-v=left] video,#cinema[data-v=right] video{aspect-ratio:var(--one,1.25);max-height:72vh;object-fit:cover;object-position:left}#cinema[data-v=right] video{object-position:right}
+#fwhat{font-size:18px;margin-top:8px}#flove{color:#ffc58a;font-weight:700}
+#reel{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+#reel button{padding:6px 6px 10px;display:grid;gap:8px;align-content:start;text-align:left;background:#7a3322;color:var(--cream);font-size:17px}#reel button:hover{background:#8f4030}#reel button[aria-pressed=true]{background:var(--grub);color:var(--dark)}
+#reel img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+/* real life */
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px 34px}
+.facts b{display:block;font:700 clamp(38px,5vw,58px)/1 var(--pix);color:var(--grub);margin-bottom:6px}
+small{font-size:14px;color:var(--soft)}
+/* hotbar */
+#hot{position:fixed;z-index:5;left:50%;translate:-50% 0;bottom:10px;display:flex;padding:4px;background:#1c0907;box-shadow:0 0 0 3px #000,0 8px 0 3px #00000055}
+#hot a{width:clamp(52px,14.6vw,78px);display:grid;justify-items:center;text-decoration:none;font:700 13px/1.1 var(--pix);padding:4px 0 6px;background:#6b5a4f;color:#fff;box-shadow:inset 3px 3px 0 #00000055,inset -3px -3px 0 #ffffff33;border:3px solid transparent}
+#hot a.on{border-color:#fff;background:#8f6f55}#hot img{width:46px;height:38px;object-fit:contain}
+@media(max-width:820px){#family .cols,.film{grid-template-columns:minmax(0,1fr)}.pick{grid-template-columns:1fr 1fr}.pick button{grid-template-columns:1fr;justify-items:start;font-size:19px;gap:2px;padding:8px 10px}.pick img{grid-row:auto;height:54px}.facts{grid-template-columns:1fr 1fr}#reel{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.strip{display:flex;overflow-x:auto;scroll-snap-type:x mandatory}.strip button{flex:0 0 44%;scroll-snap-align:start}.steps button{font-size:0;min-height:44px}.steps button img{height:40px}#hot img{height:30px}.facts{gap:26px 18px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style></head><body>
+
+<header id="top"><canvas id="land" aria-hidden="true"></canvas>
+<div class="wrap"><h1>The driver ant nest</h1><p>A huge blind family, always in a hurry. Tap an ant to see what she does, then dig down.</p></div>
+<div id="sand"></div><canvas id="parade" aria-label="Driver ants marching along the ground. Tap one."></canvas><div id="wait" class="pix" role="status">Waking the ants</div></header>
+
+<main>
+<section id="family"><div class="wrap"><div class="head"><h2>Meet the family</h2><p>Every one stands on real Minecraft blocks, at the size she has in the game. Drag to turn her round.</p></div>
+<div class="cols"><div class="pick" id="pick"></div>
+<div class="den"><div class="view"><canvas id="v1" tabindex="0" aria-label="3D ant. Arrow keys turn her."></canvas><span class="hint">Drag to turn</span></div>
+<div class="bar"><p class="say" id="say"></p><div class="row" id="acts"></div></div></div></div></div></section>
+
+<section id="films"><div class="wrap"><div class="head"><h2>Ten little films</h2><p>Real speed first, then the best moment slowly. Each one has a small thing to love, written in orange.</p></div>
+<div class="den" id="cinema"><video id="film" controls muted loop playsinline preload="none"></video>
+<div class="bar"><div><h3 id="fname"></h3><p id="fwhat"></p><p id="flove"></p></div><div class="row" id="fview"><button data-v="both">Both views</button><button data-v="left">First view</button><button data-v="right">Second view</button></div></div></div>
+<div id="reel"></div><p><b class="pix">Still to come:</b> the living curtain, hatching, sleeping and moving day.</p></div></section>
+
+<section id="nursery"><div class="wrap"><div class="head"><h2>Button grows up</h2><p>Button is the grub with the orange head. She never lets go of what she grabs. Choose what she becomes, then slide.</p></div>
+<div class="den"><div class="view"><canvas id="v2" tabindex="0" aria-label="3D view of one stage of growing up. Arrow keys turn it."></canvas><span class="hint">Drag to turn</span></div>
+<div class="bar"><div class="row" id="caste"></div><h3 id="stage"></h3><div><input type="range" id="grow" min="0" value="2" aria-label="Stage of growing up"><div class="steps" id="steps"></div></div><small>Each stage is shown large. How big the babies are in the game is not decided yet.</small></div></div>
+<div class="den film"><video id="shed" controls muted loop playsinline preload="metadata" src="shedding-soldier.mp4"></video><div><h3>Out of the old skin</h3><p>Astra's eight-second film of the grub shedding and turning into a pupa. It follows the ant you chose above.</p></div></div></div></section>
+
+<section id="scenes"><div class="wrap"><div class="head"><h2>Walk round a scene</h2><p>Three of the films as still poses. Step through them like a flip book, from any side you like.</p></div>
+<div class="row" id="tabs"></div>
+<div class="den"><div class="view"><canvas id="v3" tabindex="0" aria-label="3D scene. Arrow keys turn it."></canvas><span class="hint">Drag to turn</span></div>
+<div class="bar"><div class="pix" id="line" aria-live="polite"></div><div class="row"><button id="prev">Back</button><button id="play" aria-pressed="false">Flip through</button><button id="next">Next</button><button data-cam="side">From the side</button><button data-cam="front">From the front</button><button data-cam="eyes">Your eyes in the game</button></div><div class="strip" id="strip"></div></div></div></div></section>
+
+<section id="real"><div class="wrap"><div class="head"><h2>What the real ones do</h2><p>The films start from this.</p></div><div class="facts" id="facts"></div>
+<small>Moving house and raid times: Leroux's years with savanna colonies at Lamto, Ivory Coast. Team loads: Franks 1999 and 2001. Growing time and eggs: forest species <i>Dorylus wilverthi</i>.</small></div></section>
+</main>
+<nav id="hot" aria-label="Rooms"></nav>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i), T=THREE, still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const BLOCK=57.29, FV={west:[7,6,4,5],east:[2,3,1,0],north:[6,2,0,4],south:[3,7,5,1],up:[7,3,2,6],down:[4,0,1,5]}, FN=['west','east','north','south','up','down'];
+const FAMILY=[
+ ['small','Small worker',.13,'She looks after the queen and the babies most of the time. On a raid she squeezes into gaps nobody else fits through.'],
+ ['medium','Medium worker',.21,'The carrier. In our scenes she is the one who picks up a baby almost as big as herself.'],
+ ['soldier','Soldier',.38,'She stands at the edge of the trail, head up and jaws wide, while everyone runs past her feet.'],
+ ['queen','Queen',1.4,'There is only one. She is blind like the rest, and on moving day she walks in the middle of the line.']];
+const YOUNG=[['egg','Egg'],['grub_hatchling','Just hatched'],['grub','Button'],['grub_mature','Big grub']];
+const FILMS=[
+ ['walks', 'Everyone’s walk', 'A soldier plods, a little one hurries, and somebody turns back.', 'When the soldier stops, her heavy head arrives a beat late.'],
+ ['standing', 'Standing around', 'She feels about, then draws a feeler through her front foot to clean it.', 'She tries the clean feeler on the ground, and cleans it once more.'],
+ ['greeting', 'Hello, sister', 'Two ants meet head on. They are blind, so the feelers say hello.', 'The little one turns back for one last touch.'],
+ ['guard', 'On guard', 'The soldier goes still, rears up and opens her jaws.', 'Somebody bumps into her. Only one feeler comes down to ask who it is.'],
+ ['baby', 'Baby on board', 'The grub is too big for one, so a sister takes the other end.', 'Two steps out of time, the third together.'],
+ ['feeding', 'Feeding Button', 'Button sways about, begging, until a nurse finds her with a bite of food.', 'She keeps the nurse’s feeler, and lets go only when she nods off.'],
+ ['queen', 'The queen', 'She walks, halts, settles and lays an egg.', 'The nurse checks the egg twice before she dares to take it.'],
+ ['digging', 'Digging', 'Three pulls and a cube of soil comes loose. Out it goes to the heap.', 'The cube sticks to her jaw, so she wipes it off.'],
+ ['bite', 'Bite and hold', 'A soldier grabs a blade of grass and hangs on.', 'It lifts her off her feet, and she still does not open her jaws.'],
+ ['hurt', 'Hurt and falling', 'She is hit, limps on with a foot held up, and falls.', 'One feeler is the last to go still.']];
+const FACTS=[['Blind','All of them, the queen too. They live by smell and touch, so in our films the feelers are the face.'],['Every week','is about how often savanna colonies moved house, 26 to 125 metres at a time.'],['68%','of their raids began between six in the evening and eight in the morning.'],
+ ['4 in 10','loads of prey are carried by a team: an unusually big one in front and a small helper behind.'],['38 days','from egg to grown worker.'],['3 to 4 million','eggs in a month from one queen.']];
+
+/* pixel ground, drawn once */
+const rnd=(s=>()=>(s=s*16807%2147483647)/2147483647)(11);
+function tile(cols,w=16,h=16,top){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){g.fillStyle=cols[rnd()*cols.length|0];if(top&&y<3+(x*7%4))g.fillStyle=top[rnd()*top.length|0];g.fillRect(x,y,1,1);}return c;}
+const SAND=['#cda75e','#d8b56c','#c39c52','#d2ae65','#e0c07c'],STAGE=['#8f7443','#977b4a','#876d3e','#9b8050','#8b7747'],SOIL=['#4a1c14','#4f2017','#451910','#54241a','#4a1c14'];
+const cap=t=>t.replace(/(^|[.?!] )([a-z])/g,(_,b,c)=>b+c.toUpperCase());
+const css=(c,s)=>`url(${c.toDataURL()}) 0 0/${s}px auto`;
+document.body.style.background=css(tile(SOIL,32,32),256);document.body.style.imageRendering='pixelated';
+const edge=tile(SAND,32,18);{const g=edge.getContext('2d');for(let x=0;x<32;x++){const d=11+(x*5%7<3?2:0)+(x*3%5<2?1:0);for(let y=d;y<18;y++){g.fillStyle=SOIL[rnd()*5|0];g.fillRect(x,y,1,1);}}}
+$('sand').style.background=css(edge,256+0);$('sand').style.backgroundSize='266px 150px';
+
+/* sky, square sun and blocky acacias */
+function land(){const c=$('land'),k=6,w=c.width=Math.ceil(c.clientWidth/k),h=c.height=Math.ceil(c.clientHeight/k),g=c.getContext('2d'),s=getComputedStyle(document.documentElement);
+ const probe=n=>{const e=document.createElement('i');e.style.color=`var(${n})`;document.body.append(e);const v=getComputedStyle(e).color;e.remove();return v;},sun=probe('--sun'),far=probe('--far'),tree=probe('--tree');
+ const base=h-24,box=(col,x,y,a,b)=>{g.fillStyle=col;g.fillRect(x|0,y|0,a|0,b|0)};
+ const sx=w*.72,sz=Math.min(26,w*.2);g.globalAlpha=.22;box(sun,sx-5,base-sz-19,sz+10,sz+10);g.globalAlpha=1;box(sun,sx,base-sz-14,sz,sz);
+ for(let x=0;x<w;x+=4)box(far,x,base-5-3*Math.round(1.6+1.5*Math.sin(x*.045)+Math.sin(x*.11+2)),4,40);
+ const acacia=(x,z,col)=>{const u=z/10,b=base+2;for(const[a,y,w,t]of[[-1,-8,2,9],[1,-10,2,3],[3,-14,2,5],[-3,-10,2,3],[-5,-12,2,3],[-11,-13.6,12,2],[-9,-15.2,8,2],[-2,-16,14,2.4],[0,-17.8,10,2]])box(col,x+a*u,b+y*u,w*u+1,t*u+1);};
+ acacia(w*.5,9,far);acacia(w*.62,13,far);acacia(w*.9,Math.min(34,w*.24),tree);if(w>120)acacia(w*.42,17,tree);}
+land();const landRO=new ResizeObserver(land);landRO.observe($('land'));new MutationObserver(land).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',land);
+
+/* words that need no models */
+$('reel').innerHTML=FILMS.map(f=>`<button data-f="${f[0]}"><img alt="" loading="lazy" src="films/${f[0]}.jpg">${f[1]}</button>`).join('');
+const cine=v=>{$('cinema').dataset.v=v;for(const b of $('fview').children)b.setAttribute('aria-pressed',b.dataset.v===v);};
+const showFilm=(n,go)=>{const f=FILMS.find(x=>x[0]===n),v=$('film');v.poster=`films/${n}.jpg`;v.src=`films/${n}.mp4`;$('fname').textContent=f[1];$('fwhat').textContent=f[2];$('flove').textContent=f[3];for(const b of $('reel').children)b.setAttribute('aria-pressed',b.dataset.f===n);if(go){v.play().catch(()=>{});$('cinema').scrollIntoView({block:'nearest'});}};
+$('film').addEventListener('loadedmetadata',e=>{const r=e.target.videoWidth/e.target.videoHeight;$('cinema').style.setProperty('--both',r);$('cinema').style.setProperty('--one',r/2);});
+$('reel').onclick=e=>{const b=e.target.closest('button');if(b)showFilm(b.dataset.f,true);};$('fview').onclick=e=>{const b=e.target.closest('button');if(b)cine(b.dataset.v);};
+cine(innerWidth<700?'left':'both');showFilm('walks');
+$('facts').innerHTML=FACTS.map(f=>`<p><b>${f[0]}</b>${f[1]}</p>`).join('');
+const ROOMS=[['top','Top'],['family','Family'],['films','Films'],['nursery','Nursery'],['scenes','Scenes'],['real','Facts']];
+$('hot').innerHTML=ROOMS.map(r=>`<a href="#${r[0]}" id="h-${r[0]}"><img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">${r[1]}</a>`).join('');
+const mark=()=>{let on='top';for(const r of ROOMS)if($(r[0]).getBoundingClientRect().top<innerHeight*.45)on=r[0];if(scrollY+innerHeight>document.documentElement.scrollHeight-40)on='real';for(const r of ROOMS){$('h-'+r[0]).classList.toggle('on',r[0]===on);}};
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const r=ROOMS[+e.key-1];if(r)$(r[0]).scrollIntoView();});
+addEventListener('scroll',mark,{passive:true});mark();
+
+/* models */
+const D={model:{},coat:{},clip:{},scene:{}},geo={},mats={};
+async function fetchAll(){const res=await fetch('ants.json');if(!res.ok)throw Error('ants.json '+res.status);const rd=res.body.getReader(),parts=[];let n=0;
+ for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;$('wait').textContent=`Waking the ants, ${n>>10} KB so far`;}
+ for(const t of JSON.parse(await new Blob(parts).text()))D[t.kind][t.name]=t;}
+function material(png){if(mats[png])return mats[png];const im=new Image(),t=new T.Texture(im);t.magFilter=t.minFilter=T.NearestFilter;t.generateMipmaps=false;
+ const m=mats[png]=new T.MeshLambertMaterial({map:t,side:T.DoubleSide,alphaTest:.1});m.ready=new Promise(ok=>im.onload=()=>{t.needsUpdate=true;ok()});im.src=png;return m;}
+function shapes(name){if(geo[name])return geo[name];const M=D.model[name];
+ return geo[name]=M.bones.map(cubes=>{if(!cubes.length)return null;const P=[],N=[],U=[];
+  for(const c of cubes){const uv=c.slice(24),pt=k=>[c[k*3],c[k*3+1],c[k*3+2]],mid=[0,1,2].map(i=>{let s=0;for(let k=0;k<8;k++)s+=c[k*3+i];return s/8});
+   FN.forEach((f,fi)=>{const[u,v,a,b]=uv.slice(fi*4,fi*4+4);if(!a&&!b)return;const p=FV[f].map(pt),t=[[u+a,v],[u,v],[u,v+b],[u+a,v+b]],e1=[0,1,2].map(i=>p[1][i]-p[0][i]),e2=[0,1,2].map(i=>p[3][i]-p[0][i]);
+    let n=[e1[1]*e2[2]-e1[2]*e2[1],e1[2]*e2[0]-e1[0]*e2[2],e1[0]*e2[1]-e1[1]*e2[0]];const l=Math.hypot(...n)||1,fm=[0,1,2].map(i=>(p[0][i]+p[1][i]+p[2][i]+p[3][i])/4),s=n[0]*(fm[0]-mid[0])+n[1]*(fm[1]-mid[1])+n[2]*(fm[2]-mid[2])<0?-1:1;n=n.map(q=>q*s/l);
+    for(const i of s>0?[0,1,2,0,2,3]:[0,2,1,0,3,2]){P.push(...p[i]);N.push(...n);U.push(t[i][0]/M.tw,1-t[i][1]/M.th);}});}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));return g;});}
+class Actor{constructor(model,coat,shadow=true){this.model=model;this.g=new T.Group();this.b=shapes(model).map(s=>{if(!s)return null;const m=new T.Mesh(s,material(coat||D.model[model].png));m.matrixAutoUpdate=false;m.frustumCulled=false;m.castShadow=m.receiveShadow=shadow;this.g.add(m);return m;});this.t=0;this.now=null;}
+ set(a){this.now=a;this.b.forEach((m,i)=>{if(!m)return;const k=i*12;m.matrix.set(a[k],a[k+3],a[k+6],a[k+9],a[k+1],a[k+4],a[k+7],a[k+10],a[k+2],a[k+5],a[k+8],a[k+11],0,0,0,1);m.matrixWorldNeedsUpdate=true;});}
+ play(name){const c=D.clip[this.model+'/'+name];if(!c||c===this.clip)return;this.from=this.now&&this.now.slice();this.mix=this.from?0:1;this.clip=c;this.t=0;}
+ step(dt,rate=1){const c=this.clip;if(!c)return;this.t=(this.t+dt*rate)%c.seconds;const f=this.t/c.seconds*c.frames.length,i=Math.floor(f)%c.frames.length,a=c.frames[i],b=c.frames[(i+1)%c.frames.length],k=f-Math.floor(f);
+  this.mix=Math.min(1,(this.mix??1)+dt/.35);const e=this.mix*this.mix*(3-2*this.mix),o=new Array(a.length);for(let j=0;j<a.length;j++){const v=a[j]+(b[j]-a[j])*k;o[j]=e<1?this.from[j]+(v-this.from[j])*e:v;}this.set(o);}}
+function lights(s,sh){s.add(new T.HemisphereLight(0xfff4e2,0xa07850,.95));const d=new T.DirectionalLight(0xffe9c8,.6);d.position.set(60,110,-50);if(sh){d.castShadow=true;d.shadow.mapSize.set(1024,1024);d.shadow.bias=-.002;}s.add(d);s.add(d.target);return d;}
+
+/* a room's 3D window */
+const views=[];
+class View{constructor(id){const c=this.c=$(id);this.r=new T.WebGLRenderer({canvas:c,antialias:true,alpha:true});this.r.shadowMap.enabled=true;this.r.shadowMap.type=T.PCFSoftShadowMap;this.s=new T.Scene();this.sun=lights(this.s,true);this.root=new T.Group();this.root.scale.x=-1;this.s.add(this.root);
+  this.cam=new T.PerspectiveCamera(20,1,.5,3000);this.want={yaw:-2.2,pitch:.24,dist:60,fov:20,y:2.5,x:0,z:0};this.is={...this.want};this.touched=false;this.seen=false;
+  let p=null;c.addEventListener('pointerdown',e=>{p=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId);this.touched=true;});c.addEventListener('pointermove',e=>{if(!p)return;this.want.yaw-=(e.clientX-p[0])*.009;this.want.pitch=Math.max(-.02,Math.min(1.5,this.want.pitch+(e.clientY-p[1])*.007));p=[e.clientX,e.clientY];});
+  for(const n of['pointerup','pointercancel'])c.addEventListener(n,()=>p=null);
+  c.addEventListener('keydown',e=>{const k={ArrowLeft:[-.2,0],ArrowRight:[.2,0],ArrowUp:[0,.12],ArrowDown:[0,-.12]}[e.key];if(!k)return;e.preventDefault();this.touched=true;this.want.yaw+=k[0];this.want.pitch=Math.max(-.02,Math.min(1.5,this.want.pitch+k[1]));});
+  const io=new IntersectionObserver(e=>this.seen=e[0].isIntersecting);io.observe(c);views.push(this);}
+ look(o,cut){Object.assign(this.want,o);if(cut)Object.assign(this.is,this.want);}
+ size(){const w=this.c.clientWidth,h=this.c.clientHeight,d=Math.min(2,devicePixelRatio);if(w!==this.w||h!==this.h){this.w=w;this.h=h;this.r.setPixelRatio(d);this.r.setSize(w,h,false);}this.cam.aspect=w/h;}
+ draw(dt){this.size();if(!this.touched&&!still&&this.spin)this.want.yaw+=dt*.22;const k=1-Math.exp(-dt*7),a=this.is;for(const n in a)a[n]+=(this.want[n]-a[n])*k;
+  const wide=Math.max(1,1.55/this.cam.aspect),d=a.dist*(a.fov>45?1:wide),cp=Math.cos(a.pitch);this.cam.fov=a.fov;this.cam.position.set(a.x+d*Math.sin(a.yaw)*cp,a.y+d*Math.sin(a.pitch),a.z+d*Math.cos(a.yaw)*cp);this.cam.lookAt(a.x,a.y,a.z);this.cam.updateProjectionMatrix();
+  this.tick&&this.tick(dt);const r=this.reach||30,s=this.sun.shadow.camera;if(s.right!==r){s.left=s.bottom=-r;s.right=s.top=r;s.near=1;s.far=400;s.updateProjectionMatrix();}this.r.render(this.s,this.cam);}}
+function tex(cols,n,rx,ry,top){const t=new T.CanvasTexture(tile(cols,n,n,top));t.magFilter=T.NearestFilter;t.minFilter=T.NearestFilter;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);return t;}
+function blocks(nx,nz){const g=new T.Group(),top=tex(STAGE,16,nx,nz),m=t=>new T.MeshLambertMaterial({map:t}),a=m(tex(['#8a4a2c','#7d4027','#955434','#84462a'],16,nz,1,STAGE)),b=m(tex(['#8a4a2c','#7d4027','#955434','#84462a'],16,nx,1,STAGE));
+ const box=new T.Mesh(new T.BoxGeometry(nx*BLOCK,BLOCK,nz*BLOCK),[a,a,m(top),b,b,b]);box.position.y=-BLOCK/2-.05;box.receiveShadow=true;g.add(box);g.top=top;g.nz=nz;return g;}
+
+function family(){const v=new View('v1');v.spin=true;let ant,ground,act='stand',who='soldier',near=true;
+ const B={small:[1,1],medium:[1,1],soldier:[1,1],queen:[1,2]},CL={small:27,medium:42,soldier:74,queen:255},Y={small:1.1,medium:1.7,soldier:2.8,queen:6};
+ const zoom=cut=>v.look(near?{dist:CL[who],y:Y[who],pitch:.26}:{dist:who==='queen'?520:290,y:-14,pitch:.42},cut);
+ const show=(n,cut)=>{who=n;if(ant)v.root.remove(ant.g);if(ground)v.s.remove(ground);ant=new Actor(n);v.root.add(ant.g);ground=blocks(...B[n]);v.s.add(ground);v.reach=n==='queen'?70:n==='soldier'?18:10;if(n==='queen'&&act==='guard')act='stand';ant.play(act);ant.step(0);zoom(cut);draw();};
+ const draw=()=>{for(const b of $('pick').children)b.setAttribute('aria-pressed',b.dataset.n===who);$('say').textContent=FAMILY.find(f=>f[0]===who)[3];
+  $('acts').innerHTML=[['stand','Stand'],['walk','Walk'],...(who==='queen'?[]:[['guard','On guard']])].map(a=>`<button data-a="${a[0]}" aria-pressed="${a[0]===act}">${a[1]}</button>`).join('')+`<button data-z aria-pressed="${!near}">See the whole block</button>`;};
+ $('pick').innerHTML=FAMILY.map(f=>`<button data-n="${f[0]}" style="--n:${f[2]}"><img alt="" src="${snap([[f[0]]],{})}">${f[1]}<i>${f[2]} blocks</i></button>`).join('');
+ $('pick').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.n);};
+ $('acts').onclick=e=>{const b=e.target.closest('button');if(!b)return;if('z'in b.dataset){near=!near;zoom();}else{act=b.dataset.a;ant.play(act);}draw();};
+ v.tick=dt=>{ant.step(still?0:dt);if(act==='walk'&&!still)ground.top.offset.y=(ground.top.offset.y+dt*ant.clip.speed/BLOCK)%1;};show('soldier',true);}
+
+function nursery(){const v=new View('v2');v.spin=true;const g=blocks(1,1);v.s.add(g);let caste='soldier',ant,list=[],cur='';
+ const names={small:'Small worker',medium:'Medium worker',soldier:'Soldier'};
+ const stages=c=>[...YOUNG.map(y=>[y[0],null,y[1]]),['pupa_'+c,null,'Pupa'],...(c==='soldier'?[['pupa_soldier','pupa_soldier_amber','Amber pupa'],['pupa_soldier','pupa_soldier_copper','Copper pupa'],['pupa_soldier','pupa_soldier_chestnut','Chestnut pupa']]:[]),[c,'callow_'+c,'Pale and new'],[c,null,'Grown '+names[c].toLowerCase()]];
+ const choose=(c,i)=>{caste=c;list=stages(c);$('grow').max=list.length-1;$('steps').style.setProperty('--k',list.length);$('steps').innerHTML=list.map((s,j)=>`<button data-i="${j}" aria-label="${s[2]}"><img alt="" src="${snap([[s[0],s[1]&&D.coat[s[1]].png]],{})}">${s[2]}</button>`).join('');
+  $('caste').innerHTML=Object.keys(names).map(n=>`<button data-c="${n}" aria-pressed="${n===c}">${names[n]}</button>`).join('');const f=`shedding-${c}.mp4`;if($('shed').getAttribute('src')!==f)$('shed').src=f;to(Math.min(i,list.length-1));};
+ const to=i=>{$('grow').value=i;const s=list[i],key=s.join();[...$('steps').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));$('stage').textContent=s[2];$('grow').setAttribute('aria-valuetext',s[2]);if(key===cur)return;cur=key;
+  if(ant)v.root.remove(ant.g);ant=new Actor(s[0],s[1]&&D.coat[s[1]].png);v.root.add(ant.g);if(D.clip[s[0]+'/stand']){ant.play('stand');ant.step(0);}ant.g.scale.setScalar(1);
+  const b=new T.Box3().setFromObject(ant.g),c=b.getSize(new T.Vector3());ant.k=1/Math.max(c.x*.8,c.z)*20;ant.y=-b.min.y*ant.k;ant.pop=still?1:0;v.reach=18;};
+ $('grow').oninput=e=>to(+e.target.value);$('steps').onclick=e=>{const b=e.target.closest('button');if(b)to(+b.dataset.i);};$('caste').onclick=e=>{const b=e.target.closest('button');if(b){const last=+$('grow').value===list.length-1;choose(b.dataset.c,last?99:+$('grow').value);}};
+ v.tick=dt=>{ant.step(still?0:dt);ant.pop=Math.min(1,ant.pop+dt*4);const e=1-(1-ant.pop)**3,k=ant.k*(.8+.2*e);ant.g.scale.setScalar(k);ant.g.position.y=ant.y*k/ant.k;};v.look({dist:78,y:3,pitch:.3},true);choose('soldier',2);}
+
+function scenes(){const v=new View('v3'),ids=['hurry','guard','baby'],plane=new T.Mesh(new T.PlaneGeometry(BLOCK*48,BLOCK*48),new T.MeshLambertMaterial({map:tex(STAGE,64,12,12)}));plane.rotation.x=-Math.PI/2;plane.position.y=-.05;plane.receiveShadow=true;v.s.add(plane);v.s.fog=new T.Fog(0x5e2718,150,420);v.reach=34;
+ const shots={};let S,cast={},i=0,timer=0,view='side';for(const n of ids)shots[n]=null;
+ const film=n=>shots[n]??=D.scene[n].moments.map(m=>snap(D.scene[n].cast.filter(c=>m.at[c[0]]).map(c=>[c[1],null,m.at[c[0]]]),{look:D.scene[n].look,dist:74*D.scene[n].near,ground:true,w:300,h:200}));
+ const cam=(n,cut)=>{view=n;const L=S.look,o={x:-L[0],y:L[1],z:L[2],fov:17,dist:75*S.near};if(n==='side')Object.assign(o,{yaw:Math.atan2(-60,-42),pitch:.17});if(n==='front')Object.assign(o,{yaw:Math.atan2(-14,-72),pitch:.12});if(n==='eyes')Object.assign(o,{x:0,y:0,z:0,yaw:Math.atan2(-1,-1),pitch:Math.atan2(1.62,1.84),fov:70,dist:2.45*BLOCK});v.s.fog.far=n==='eyes'?620:420;v.look(o,cut);};
+ const to=k=>{i=(k+S.moments.length)%S.moments.length;const m=S.moments[i];for(const l in cast){const a=m.at[l];cast[l].g.visible=!!a;if(a)cast[l].set(a);}$('line').textContent=cap(m.line);[...$('strip').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));};
+ const open=(n,cut)=>{S=D.scene[n];for(const l in cast)v.root.remove(cast[l].g);cast={};for(const[l,m]of S.cast){cast[l]=new Actor(m);v.root.add(cast[l].g);}
+  $('tabs').innerHTML=ids.map(k=>`<button data-s="${k}" aria-pressed="${k===n}">${D.scene[k].title}</button>`).join('')+`<p style="flex-basis:100%;color:var(--soft)">${S.words}</p>`;$('strip').innerHTML=S.moments.map((m,j)=>`<button data-i="${j}"><img alt="" src="${film(n)[j]}">${cap(m.line)}</button>`).join('');cam('side',cut);to(0);};
+ const run=on=>{clearInterval(timer);timer=on?setInterval(()=>to(i+1),1300):0;$('play').setAttribute('aria-pressed',on);$('play').textContent=on?'Stop':'Flip through';};
+ $('tabs').onclick=e=>{const b=e.target.closest('button');if(b){run(false);open(b.dataset.s);}};$('strip').onclick=e=>{const b=e.target.closest('button');if(b){run(false);to(+b.dataset.i);}};
+ $('prev').onclick=()=>{run(false);to(i-1)};$('next').onclick=()=>{run(false);to(i+1)};$('play').onclick=()=>run(!timer);for(const b of document.querySelectorAll('[data-cam]'))b.onclick=()=>cam(b.dataset.cam);open('guard',true);to(4);}
+
+/* small pictures, all from one hidden studio */
+let studio;
+function snap(who,o){if(!studio){const r=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});studio={r,cam:new T.PerspectiveCamera(17,1,1,3000)};}
+ const w=o.w||220,h=o.h||140,{r,cam}=studio,s=new T.Scene(),root=new T.Group();r.setSize(w,h,false);root.scale.x=-1;s.add(root);lights(s);const as=who.map(([m,coat,at])=>{const a=new Actor(m,coat,false);const c=D.clip[m+'/'+(o.clip||'stand')];if(at||c)a.set(at||c.frames[0]);root.add(a.g);return a;});
+ let L=o.look&&new T.Vector3(-o.look[0],o.look[1],o.look[2]),d=o.dist;if(!L){const b=new T.Box3().setFromObject(root),z=b.getSize(new T.Vector3());L=b.getCenter(new T.Vector3());d=Math.max(z.z*1.02,z.x*1.15,z.y*2.6)*2.55;}
+ if(o.ground){r.setClearColor(0xd2ae65,1);}else r.setClearColor(0,0);cam.aspect=w/h;const q=new T.Vector3(-60,o.look?13:26,-42).normalize().multiplyScalar(d);cam.position.copy(L).add(q);cam.lookAt(L);cam.updateProjectionMatrix();s.updateMatrixWorld(true);r.render(s,cam);return r.domElement.toDataURL('image/png');}
+
+/* the march on top */
+function parade(){const c=$('parade'),r=new T.WebGLRenderer({canvas:c,antialias:true,alpha:true}),s=new T.Scene(),root=new T.Group(),cam=new T.OrthographicCamera(-1,1,1,-1,1,2000),tilt=.24;root.scale.x=-1;s.add(root);lights(s);
+ const LOOP=430,ants=[],shade=new T.MeshBasicMaterial({color:0x3a1a08,transparent:true,opacity:.28,depthWrite:false}),disc=new T.CircleGeometry(1,20),len={small:7.4,medium:12,soldier:21.8,queen:80};
+ const add=(n,lane,z)=>{const a=new Actor(n,null,false),h=new T.Mesh(disc,shade);h.rotation.x=-Math.PI/2;h.scale.set(len[n]*.2,len[n]*.42,1);h.position.y=.05;a.g.add(h);a.lane=lane;a.z=z;a.kind=n;a.len=len[n];a.pace=7.4*(.94+rnd()*.12);a.play('walk');a.t=rnd()*a.clip.seconds;a.step(0);root.add(a.g);ants.push(a);};
+ /* lanes: how near to us; places: along the line */
+ add('queen',0,190);[['soldier',21,-8],['soldier',-24,70],['soldier',22,150],['soldier',-24,262],['soldier',21,330],['medium',9,18],['medium',-9,-26],['medium',9,58],['medium',-9,96],['medium',24,95],['medium',9,278],['medium',-9,310],['medium',24,232],['small',0,2],['small',0,36],['small',12,42],['small',-14,20],['small',0,80],['small',13,100],['small',0,112],['small',25,60],['small',-14,130],['small',27,190],['small',0,262],['small',0,296],['small',12,350],['small',0,372],['small',-14,390]].forEach(a=>add(...a));
+ let w,h,span,seen=true;const io=new IntersectionObserver(e=>seen=e[0].isIntersecting);io.observe(c);
+ const fit=()=>{if(c.clientWidth===w&&c.clientHeight===h)return;w=c.clientWidth;h=c.clientHeight;r.setPixelRatio(Math.min(2,devicePixelRatio));r.setSize(w,h,false);span=Math.max(105,Math.min(250,w/5.2));const u=span/w,low=72*u;cam.left=-span/2;cam.right=span/2;cam.bottom=-low;cam.top=h*u-low;cam.position.set(-400*Math.cos(tilt),400*Math.sin(tilt),0);cam.lookAt(0,0,0);cam.updateProjectionMatrix();};
+ const zAt=a=>((a.z%LOOP)+LOOP)%LOOP-LOOP/2;
+ c.addEventListener('click',e=>{const b=c.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;let best=null,bd=60;for(const a of ants){const p=new T.Vector3(-a.lane,a.len*.12,zAt(a)).project(cam),dx=Math.max(0,Math.abs((p.x+1)/2*w-x)-a.len*w/span*.42),d=Math.hypot(dx,(1-p.y)/2*h-y);if(d<bd){bd=d;best=a;}}if(best){best.stop=2.4;best.play(best.kind==='queen'?'stand':'guard');}});
+ return dt=>{if(!seen)return;fit();for(const a of ants){let v=still?0:a.pace;if(a.stop>0){a.stop-=dt;v=0;if(a.stop<=0)a.play('walk');}else{let gap=1e9;for(const o of ants)if(o!==a&&Math.abs(o.lane-a.lane)<(o.kind==='queen'||a.kind==='queen'?14:7)){const d=((a.z-o.z)%LOOP+LOOP)%LOOP-(a.len+o.len)/2;if(d<gap&&d>-4)gap=d;}
+   if(gap<2){v=0;}const n=v?'walk':'stand';if(!still&&a.clip!==D.clip[a.kind+'/'+n]&&(n==='walk'?gap>5:true))a.play(n);if(a.clip===D.clip[a.kind+'/stand'])v=0;}
+   a.z-=v*dt;a.step(still?0:dt,v?v/a.clip.speed:1);a.g.position.set(a.lane,0,zAt(a));}r.render(s,cam);};}
+
+fetchAll().then(async()=>{for(const m of Object.values(D.model))material(m.png);for(const m of Object.values(D.coat))material(m.png);await Promise.all(Object.values(mats).map(m=>m.ready));
+ const go=parade();$('wait').remove();family();nursery();scenes();
+ const ic={top:snap([['medium']],{clip:'walk'}),family:snap([['soldier']],{}),nursery:snap([['grub']],{}),scenes:snap([['soldier']],{clip:'guard'}),films:snap([['small']],{clip:'walk'}),real:snap([['queen']],{})};for(const k in ic)$('h-'+k).firstChild.src=ic[k];
+ for(const v of views)v.draw(0);
+ let last=performance.now();const loop=t=>{const dt=Math.min(.05,(t-last)/1000);last=t;go(dt);for(const v of views)if(v.seen)v.draw(dt);requestAnimationFrame(loop);};requestAnimationFrame(loop);
+}).catch(e=>{console.error(e);const w=$('wait');if(w)w.textContent='The ants did not wake up. Reload the page to try again.';});
+}
+</script></body></html>

@@ -6,9 +6,9 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Predicate;
 
 import it.unimi.dsi.fastutil.doubles.DoubleArrays;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenCustomHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import it.unimi.dsi.fastutil.objects.ObjectOpenCustomHashSet;
 import net.minecraft.resources.ResourceLocation;
 import software.bernie.geckolib.animation.Animation;
 import software.bernie.geckolib.animation.EasingType;
@@ -55,18 +55,26 @@ public final class ClipKeys {
         return false;
     }
 
-    /** One axis's keys, with the moment (ticks from the clip's start) each one ends, summed as GeckoLib sums them. */
-    public static final class Timed extends ObjectArrayList<Keyframe<MathValue>> {
-        private static final long serialVersionUID = 1L;
-        private final transient double[] ends;
+    /**
+     * The moments (ticks from the clip's start) the keys of an axis end. Most axes of a clip share one such list, and an
+     * insect asks for them all at one moment: the place last found is tried first.
+     */
+    private static final class Moments {
+        private final double[] ends;
+        /** Only a guess, checked each time (so it does no harm if two threads ask at once). */
+        private int last;
 
-        private Timed(List<Keyframe<MathValue>> keys, double[] ends) {
-            super(keys);
+        private Moments(double[] ends) {
             this.ends = ends;
         }
 
-        /** As GeckoLib's {@code AnimationController.getCurrentKeyFrameLocation}: the first key ending after this moment, else the last. */
-        public KeyframeLocation<Keyframe<MathValue>> at(double tick) {
+        /** The first key ending after this moment; the number of keys if none does. */
+        private int at(double tick) {
+            double[] ends = this.ends;
+            int guess = last;
+            if ((guess == ends.length || ends[guess] > tick) && (guess == 0 || ends[guess - 1] <= tick)) {
+                return guess;
+            }
             int low = 0, high = ends.length;
             while (low < high) {
                 int middle = (low + high) >>> 1;
@@ -76,6 +84,25 @@ public final class ClipKeys {
                     low = middle + 1;
                 }
             }
+            last = low;
+            return low;
+        }
+    }
+
+    /** One axis's keys, with the moment (ticks from the clip's start) each one ends, summed as GeckoLib sums them. */
+    public static final class Timed extends ObjectArrayList<Keyframe<MathValue>> {
+        private static final long serialVersionUID = 1L;
+        private final transient Moments moments;
+
+        private Timed(List<Keyframe<MathValue>> keys, Moments moments) {
+            super(keys);
+            this.moments = moments;
+        }
+
+        /** As GeckoLib's {@code AnimationController.getCurrentKeyFrameLocation}: the first key ending after this moment, else the last. */
+        public KeyframeLocation<Keyframe<MathValue>> at(double tick) {
+            double[] ends = moments.ends;
+            int low = moments.at(tick);
             if (low == ends.length) {
                 return new KeyframeLocation<>(get(low - 1), tick);
             }
@@ -89,7 +116,7 @@ public final class ClipKeys {
         Map<String, Animation> out = new Object2ObjectOpenHashMap<>();
         clips.animations().forEach((name, clip) -> {
             // (most axes of a clip are keyed at the same moments: one list of moments for them all)
-            ObjectOpenCustomHashSet<double[]> moments = new ObjectOpenCustomHashSet<>(DoubleArrays.HASH_STRATEGY);
+            Map<double[], Moments> moments = new Object2ObjectOpenCustomHashMap<>(DoubleArrays.HASH_STRATEGY);
             BoneAnimation[] bones = clip.boneAnimations().clone();
             for (int i = 0; i < bones.length; i++) {
                 BoneAnimation b = bones[i];
@@ -102,11 +129,11 @@ public final class ClipKeys {
     }
 
     private static KeyframeStack<Keyframe<MathValue>> lighten(KeyframeStack<Keyframe<MathValue>> stack,
-            ObjectOpenCustomHashSet<double[]> moments) {
+            Map<double[], Moments> moments) {
         return new KeyframeStack<>(lighten(stack.xKeyframes(), moments), lighten(stack.yKeyframes(), moments), lighten(stack.zKeyframes(), moments));
     }
 
-    private static List<Keyframe<MathValue>> lighten(List<Keyframe<MathValue>> keys, ObjectOpenCustomHashSet<double[]> moments) {
+    private static List<Keyframe<MathValue>> lighten(List<Keyframe<MathValue>> keys, Map<double[], Moments> moments) {
         if (keys.isEmpty()) {
             return keys;
         }
@@ -142,7 +169,7 @@ public final class ClipKeys {
             end += out.get(i).length();
             ends[i] = end;
         }
-        return new Timed(out, moments.addOrGet(ends));
+        return new Timed(out, moments.computeIfAbsent(ends, Moments::new));
     }
 
     /** A key that holds one number from its start to its end. */

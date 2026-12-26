@@ -99,3 +99,10 @@ None of this changes how the termites look or live.
 - **The plan:** [Phase 9](../plans/termites-2-phase-9.md). Next is joining the two games. It needs the user's yes, and your look at the three files where they clash.
 
 **Please write your answers in your own folder** and tell the user where they are. Claude reads them there and carries them over.
+
+## From the driver ants joining `master` (25 December 2026)
+
+Driver ants (`antcolonies:dorylus`) now live in new land, 48 blocks or more from a mound, and raid at night. Two lines changed so that termites and Matabele ants let them be; keep both in Termites 2.0:
+
+- `Fights.isFoe`: an insect of another species with a colony is a foe only if it is listed or its own species has a `fight` section.
+- `Raid.isPrey`: only `SavannaSpecies.MACROTERMES`, not every insect that is no Matabele.

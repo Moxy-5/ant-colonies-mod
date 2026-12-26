@@ -2,10 +2,12 @@ package com.antcolonies.savanna.animal;
 
 import com.antcolonies.colony.LandReady;
 import java.util.EnumSet;
+import java.util.List;
 
 import javax.annotation.Nullable;
 
 import com.antcolonies.entity.body.BlockMoves;
+import com.antcolonies.savanna.driver.hunt.PreyBug;
 import com.antcolonies.savanna.registry.SavannaSounds;
 
 import net.minecraft.core.BlockPos;
@@ -49,9 +51,9 @@ import net.minecraft.world.phys.Vec3;
  */
 public class FieldCricketEntity extends PreyInsect implements SingingInsect {
     public static final byte EAT = 1, HOP = 2, CALL_IN = 3, CALL = 4, CALL_OUT = 5, HUSH = 6, SLIP_IN = 7, PEEK = 8, GROOM = 9,
-            GROOM_RIGHT = 10, GROOM_ANTENNA = 11, GROOM_ANTENNA_RIGHT = 12;
+            GROOM_RIGHT = 10, GROOM_ANTENNA = 11, GROOM_ANTENNA_RIGHT = 12, STRUGGLE = 13;
     static final String[] CLIPS = {"idle", "eat", "hop", "call_in", "call", "call_out", "hush", "slip_in", "peek", "groom", "groom_right",
-            "groom_antenna", "groom_antenna_right"};
+            "groom_antenna", "groom_antenna_right", "struggle"};
     /** Neon's drawn scale (0.21 blocks long). */
     public static final float MODEL_SCALE = 0.132F;
     /** Its two coats, worn by both sexes: Savanna Walnut and the Two-Spotted Ebony, one in this many. */
@@ -385,6 +387,31 @@ public class FieldCricketEntity extends PreyInsect implements SingingInsect {
         setDoing(HOP);
     }
 
+    // --- caught by driver ants (driver/hunt/Catch) ---------------------------------------------------------------------
+
+    @Override
+    public PreyBug preyBug() {
+        return PreyBug.FIELD_CRICKET;
+    }
+
+    @Override
+    protected byte struggleDoing() {
+        return STRUGGLE;
+    }
+
+    @Override
+    public boolean onItsFeet() {
+        return hopTo == null;
+    }
+
+    /** (Every tick: a player's blow sends it off, and it cannot go.) */
+    @Override
+    protected void heldStill() {
+        hopTo = null;
+        hopsLeft = 0;
+        slipTo = null;
+    }
+
     /** On its way by a hop, or down from one with the next to come (its last ticks count: its alarm cut the rest off, R16-16). */
     @Override
     protected boolean busy() {
@@ -475,6 +502,9 @@ public class FieldCricketEntity extends PreyInsect implements SingingInsect {
         super.customServerAiStep();
         if (isDeadOrDying() || duet().on() || held()) {
             hopTo = null;
+            return;
+        }
+        if (doing() == STRUGGLE) {
             return;
         }
         if (hopTo != null) {

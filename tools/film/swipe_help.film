@@ -1,0 +1,61 @@
+# The soil of a first dig is cleared up (nest-plan.md, 15): a digger with too much of it behind her calls, others come, and scoop it
+# hug by hug. The same wild tree as swipe_first.film, and as there nothing is staged but the grass:
+#   python tools/swipe_films.py swipe_help -PfilmLand=20261223
+# Pictures: run-film/screenshots/swipe_help/.
+cmd time set 2500
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd gamerule doMobSpawning false
+view 8
+lens 60
+camera -1905 76 -2138 135 30
+wait 300
+camera -1914.2 70.8 -2146.3 66 20
+wait 10
+seed 7
+cmd execute positioned -1910 71 -2140 run antcolonies driver colony
+cmd tick freeze
+cmd fill -1920 71 -2149 -1912 73 -2143 minecraft:air
+cmd kill @e[type=item]
+wait 3
+cmd tick unfreeze
+lens 55
+until clip=call 9000 freeze
+cmd execute positioned -1910 71 -2140 run antcolonies driver digging
+cmd execute positioned -1910 71 -2140 run antcolonies driver point
+# (down in the hole, one block wide and open above: the cameras stand over her and along it)
+lens 50
+aim fact clip=call
+cam back -0.5 0.62 0.08
+cam up -0.12 0.8 0.05
+cam low -0.42 0.3 0.12
+wait 5
+burst c 50 1
+aim off
+cam off
+camera -1917.2 71.6 -2146.5 270 42
+lens 55
+wait 5
+burst come 40 2
+until clip=load 2000 freeze
+aim fact clip=load
+cam south 0.1 0.3 0.5
+cam east 0.45 0.35 0.1
+cam west -0.5 0.4 0.1
+cam up -0.1 0.62 0.05
+lens 45
+wait 5
+burst scoop 72 1
+aim off
+cam off
+camera -1917.2 71.6 -2146.5 270 42
+lens 55
+wait 5
+burst clear 90 2
+cmd execute positioned -1910 71 -2140 run antcolonies driver digging
+camera -1915.2 70.9 -2144.3 180 36
+lens 45
+wait 5
+shot after
+cmd tick unfreeze
+quit

@@ -63,3 +63,35 @@ soil walls along the columns. Check before the models.
 
 Game tests, category `driver_ants`, about five: a colony is laid by the world itself; it survives save and load; a raid ends with
 every ant home or counted; a march ends in a new home; the prey insects hold over days.
+
+## Digging by cubes (the user's idea, 22 December, after the digging film; not built)
+
+Driver ants would be the first here to take a block apart cube by cube instead of the whole block going at the last bite. How it stands today: `DigGoal` counts bites (plain
+dirt about 6) and the block vanishes at once; only the baboon spider's dig sinks in steps, 4 pixels at a time in one fixed shape (`SpiderDigBlock`).
+
+Claude's proposal, to be agreed: cubes of 4 pixels, 64 to a block, taken from whichever side the ant stands at. A block becomes "being dug" at the first bite, remembers which
+cubes are left, and turns into air at the last one, so only the few blocks being worked on are special. A cube is a little bigger than a medium worker and far bigger than the crumb in the film: several bites loosen
+one cube, each bite carries out a crumb. The heap outside grows by the same cubes. Built into the shared framework as something a species turns on; the termites stay as they are.
+Open: the pace (64 cubes against today's 6 bites), whether ants walk in half-dug blocks or wait, what a player gets from breaking one. Waits for Astra's shared nest changes to land.
+
+**Half-size tunnels (the user's idea, 23 December; not decided, the user will pitch it to Astra).** Tunnels half a block wide and half a block tall (8 by 8 pixels, 16 cubes a block of
+tunnel instead of 64). Seen in `tools/half_tunnels.py`. Measured mid-walk, legs out, in pixels wide: termite worker 1.7, minor soldier 2.1, major soldier 3.9, king 5.3, Matabele minor 3.0,
+usual big Matabele 5.7 (3.1 tall), the biggest (18 mm) 6.8. So everybody but the grown termite queen fits as they are; two big Matabele ants cannot pass side by side. At 70 percent they
+can (4.0 each), but then a big one is 5.6 long against the major soldier's 6.4. Claude's other way: keep their size and let one pass on the ceiling (3.1 + 3.1 is less than 8).
+
+**The order (the user, 23 December).** Nobody is shrunk: the Matabeles stay full size and draw their legs in underground (the user: "I love that idea"). First that walk, which is Claude's (agreed with
+Astra), then digging by cubes in today's tunnels, then the half-size tunnels. `Nest.java` and `DigGoal.java` wait until Claude and Astra have agreed on the shared methods. Nothing of it is in the game yet.
+Numbers and the agreement: `docs/reviews/half-tunnels-answer-to-astra.md`.
+
+## New order (the user, 22 December, after the six half-tunnel sessions): driver ants first
+
+The half-size tunnels are for the driver ants first. Astra then takes the finished code for the termites and the Matabele and adjusts it. This replaces "The order" above; the join with
+Termites 2.0 is no longer needed first. The legs-in walk, the termite bundle and the rescue wait on their branches for Astra.
+
+How it stays out of Astra's files (Claude's proposal, not started; waits for the user's go): the driver ants dig with a goal of their own on the cube block's `dig`, and hand their finished rooms to the shared
+nest with `Nest.settle`, as `MatabeleNest` does today. So `Nest.java` and `DigGoal.java` stay as they are.
+
+1. Side by side: the ants in the game (small, medium, soldier, queen, brood: models, sizes, spawn eggs, walk); the ten films as game clips; walking in half-size tunnels (`half-tunnels-walking.md`, its steps 1 to 5);
+   the home drawn out on paper (where, how deep, rooms, who digs what).
+2. The home: a queen and her first workers dig in at the foot of a tree, cube by cube; eggs, grubs, feeding. About 100 to 120 ants when grown.
+3. With the user: the raid, moving day, the living curtain, fights in tunnels.

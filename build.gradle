@@ -391,6 +391,10 @@ neoForge {
                 systemProperty 'antcolonies.film.out', modFolders.collect { project.file("${it}/build/resources/main").absolutePath }.join(File.pathSeparator)
                 systemProperty 'antcolonies.film.project', project.projectDir.absolutePath
             }
+            // -PfilmLand=<seed>: a normal world of that seed, with real land, in place of the flat one
+            if (project.hasProperty('filmLand')) {
+                systemProperty 'antcolonies.film.land', project.property('filmLand').toString()
+            }
             // -PfilmDebug: the game listens for the debugger on port 5005, so tools/film.sh swap can swap changed Java
             // method bodies into it (tools/film_swap.py) without a relaunch
             // -PfilmRawFrames: every frame's drawing time in order, run-film/screenshots/frames_<scene>.txt (FilmFrameMeter)
@@ -422,6 +426,10 @@ neoForge {
             if (project.hasProperty('poseReuse')) {
                 systemProperty 'antcolonies.poseReuse', project.property('poseReuse').toString()
             }
+            // -PhiddenInsects=draw: insects behind solid ground drawn all the same (client/OutOfSight), to compare
+            if (project.hasProperty('hiddenInsects')) {
+                systemProperty 'antcolonies.hiddenInsects', project.property('hiddenInsects').toString()
+            }
             // -PfilmProfile: Java's own flight recorder samples where the game's time goes while filming, written to
             // run-film/film.jfr (read it with tools/film_profile.py)
             if (project.hasProperty('filmProfile')) {
@@ -435,7 +443,21 @@ neoForge {
             if (project.hasProperty('filmDebug')) {
                 jvmArguments.add '-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=127.0.0.1:5005'
             }
-            programArguments.addAll '--width', '960', '--height', '540'
+            // -PcurtainCost: what the driver ants' living curtain costs (savanna's client/curtain/CurtainMeter; tools/film/curtain_cost.film)
+            if (project.hasProperty('curtainCost')) {
+                systemProperty 'antcolonies.curtainCost', 'true'
+            }
+            // -PswipeBench: driver ants that swipe at a test wall for ever (savanna's driver/nest/SwipeBench; tools/film/swipe_close.film);
+            // -PswipeCost and -PswipeFlicker: the same with one of its meters (client/SwipeMeter; tools/film/swipe_cost.film, swipe_flicker.film)
+            ['swipeBench', 'swipeCost', 'swipeFlicker'].each {
+                if (project.hasProperty(it)) {
+                    systemProperty 'antcolonies.swipeBench', 'true'
+                    systemProperty 'antcolonies.' + it, 'true'
+                }
+            }
+            // -PfilmSize=1920x1080: bigger pictures than the usual ones
+            def filmSize = (project.findProperty('filmSize') ?: '960x540').toString().split('x')
+            programArguments.addAll '--width', filmSize[0], '--height', filmSize[1]
         }
 
         data {

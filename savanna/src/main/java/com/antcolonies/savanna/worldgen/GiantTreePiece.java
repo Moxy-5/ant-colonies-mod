@@ -288,6 +288,10 @@ public class GiantTreePiece extends StructurePiece {
         if (shepherd && pick.age() >= com.antcolonies.savanna.tree.TreeShapes.GROWN) { // (worn by what rests in its shade: none under a little one)
             com.antcolonies.savanna.tree.shepherd.ShepherdPlacer.ring(level, foot, box, Block.UPDATE_CLIENTS);
         }
+        // Under one or another of the living trees, small kinds too, lives a driver ant colony (once, by the chunk that holds the foot).
+        if (WildHives.mayHold(pick, tree) && box.isInside(foot.getX(), box.minY(), foot.getZ())) {
+            com.antcolonies.savanna.driver.life.WildDriverNests.treeLaid(level.getLevel(), foot);
+        }
         if (TreePlacer.kind(pick.kind()).cubes() != null || TreePlacer.kind(pick.kind()).isMopane()) {
             // no eagle, no hole and no bees in a small tree of cubes or a mopane, the plains' lone giants the only landmarks with a nest in them
             com.antcolonies.savanna.tree.Forest.queue(level.getLevel(), pick.kind(), foot, pick.seed(), pick.age(), pick.stage());

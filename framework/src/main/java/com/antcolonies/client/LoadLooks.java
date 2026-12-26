@@ -66,7 +66,8 @@ public final class LoadLooks {
             ModelPart egg = context.bakeLayer(AntEggRenderer.LAYER);
             return (pose, carrier, load, buffers, light, overlay) -> {
                 // The egg model stands on its foot point and is 6 pixels tall: lay it along the ant and centre it.
-                pose.scale(EGG_SIZE, EGG_SIZE, EGG_SIZE);
+                float size = EGG_SIZE * com.antcolonies.species.SpeciesBodies.eggSize(carrier.species());
+                pose.scale(size, size, size);
                 pose.mulPose(Axis.XP.rotationDegrees(90.0F));
                 pose.translate(0.0F, -3.0F / 16.0F, 0.0F);
                 egg.render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(EGG_TEXTURE)), light, OverlayTexture.NO_OVERLAY);

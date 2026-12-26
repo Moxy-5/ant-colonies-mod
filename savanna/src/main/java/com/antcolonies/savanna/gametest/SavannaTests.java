@@ -35,21 +35,27 @@ public final class SavannaTests {
     public static void signUp() {
         // The categories, broad to narrow (the user, 2026-12-19). A change runs the narrowest one that covers it: a new
         // animal its own category, never the whole of "land". The list for people is in docs/TESTING.md.
-        TestFilter.addGroup("colonies", "legs", "body", "mound", "termitefood", "soldiers", "raids", "colony", "away", "hills", "replays");
+        TestFilter.addGroup("colonies", "legs", "body", "mound", "termitefood", "soldiers", "raids", "colony", "away", "hills", "replays", "driver_ants", "driver_nest", "driver_life");
         TestFilter.addGroup("animals", "land", "insects", "river", "bees", "life");
         TestFilter.addGroup("land", "buffalo", "lion", "hare", "eagle", "python", "warthog", "impala", "gemsbok", "cheetah", "hyena", "elephant", "vulture", "tortoise", "badger", "routes");
         TestFilter.addGroup("insects", "spider", "locust", "beetle", "dragonfly", "singers", "moth");
         TestFilter.addGroup("river", "riverlife", "shark", "waterbug", "riverplants");
         TestFilter.addGroup("bees", "hives", "honeybees", "hivedefence", "harvest", "swarms", "wildhives");
         TestFilter.addGroup("plants", "trees", "flowers");
-        TestFilter.addGroup("trees", "treelife", "acacia", "treeholes", "shepherd", "steppetrees", "rivertrees", "mopane");
+        TestFilter.addGroup("trees", "treeroots", "treelife", "acacia", "treeholes", "shepherd", "steppetrees", "rivertrees", "mopane");
         TestFilter.addGroup("flowers", "raisin", "lilies", "woodland", "thorns", "finds", "steppeflora", "riverplants");
-        TestFilter.addGroup("world", "lands", "worldgen", "landedge", "landsaving", "speed", "highland", "ground", "mud");
+        TestFilter.addGroup("world", "lands", "worldgen", "landedge", "landsaving", "cutsoil", "speed", "highland", "ground", "mud");
         TestFilter.addGroup("ground", "dryground", "kopje", "wind", "air");
 
         // --- colonies: the termites and the Matabele ants ---
         // The legs: climbing, crawling through termite tunnels, reloads of climbing insects, the Matabele up a pillar.
-        TestFilter.addCategory("legs", TermiteClimbingTests.class, TermiteTunnelTests.class, MatabeleTests.class, LegsTests.class);
+        TestFilter.addCategory("legs", TermiteClimbingTests.class, TermiteTunnelTests.class, MatabeleTests.class, LegsTests.class, SmallTunnelTests.class, BusyTunnelTests.class);
+        // The driver ants: they keep their size over a save, the smallest to the largest climb a pillar, and soldiers guard the waiting queen.
+        TestFilter.addCategory("driver_ants", DriverAntTests.class, SmellTrailTests.class, CricketCatchTests.class, BugDefenceTests.class, LivingCurtainTests.class,
+                com.antcolonies.savanna.driver.life.DriverGuardTests.class);
+        // Their nest and its digging; their colony: eggs, the hunt at dusk, the curtain.
+        TestFilter.addCategory("driver_nest", com.antcolonies.savanna.driver.nest.DriverNestTests.class);
+        TestFilter.addCategory("driver_life", com.antcolonies.savanna.driver.life.DriverLifeTests.class);
         // The body (the animation engine): what the server decides about how a termite holds itself.
         TestFilter.addCategory("body", TermiteBodyTests.class, MatabeleBodyTests.class);
         // The termite mound: its blocks, the cathedral, doorways and chimney mouths, mending the nest.
@@ -149,6 +155,8 @@ public final class SavannaTests {
         // --- world: new land, the ground and its weather ---
         TestFilter.addCategory("lands", LandSharesTests.class);         // which animal lives in which land
         TestFilter.addCategory("worldgen", SavannaWorldTests.class, SavannaLoadingTests.class);
+        TestFilter.addCategory("treeroots", TreeRootsTests.class);      // the soil full of roots under our trees, and what digging it leaves
+        TestFilter.addCategory("cutsoil", CutSoilTests.class);          // soil dug away cube by cube
         TestFilter.addCategory("landsaving", LandSavingTests.class);    // a chunk written to the world's files
         TestFilter.addCategory("landedge", LandEdgeTests.class);        // Minecraft's blocks beside land still being made
         TestFilter.addCategory("speed", SpeedTests.class);              // the shortcuts in Minecraft's own work give its answers

@@ -151,6 +151,10 @@ public final class ColonyParts {
     public static final Type<WorkerFood> WORKER_FOOD = shared("worker_food", WorkerFood::new, part -> part
             .saves(WorkerFood::save, WorkerFood::load)
             .sample(WorkerFood::fillForTests));
+    /** Digging by cubes: the points of soil dug and not yet a whole pellet. */
+    public static final Type<com.antcolonies.cubes.SoilPoints> SOIL_POINTS = shared("soil_points", colony -> new com.antcolonies.cubes.SoilPoints(), part -> part
+            .saves(com.antcolonies.cubes.SoilPoints::save, com.antcolonies.cubes.SoilPoints::load)
+            .sample((points, level) -> points.add(7)));
 
     /**
      * M8 step 2e: the nest's defence against a player, for species that list it (their numbers in the species file's

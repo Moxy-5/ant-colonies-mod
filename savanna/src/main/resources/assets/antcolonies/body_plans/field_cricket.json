@@ -1,6 +1,6 @@
 {
  "model": "field_cricket",
- "about": "African Field Cricket (Gryllus bimaculatus) \u2014 Savanna Singing Insects ambience. 39 bones (incl. 2-segment articulated maxillary palps), 65m/66f cubes, 0 clashes, 0.213b body at MODEL_SCALE=0.132, 2 shared-atlas 256x256 opaque RGB coats (Savanna Walnut & Classic Ebony), Male+Female geos, 16 clips.",
+ "about": "African Field Cricket (Gryllus bimaculatus) — Savanna Singing Insects ambience. 39 bones (incl. 2-segment articulated maxillary palps), 65m/66f cubes, 0 clashes, 0.213b body at MODEL_SCALE=0.132, 2 shared-atlas 256x256 opaque RGB coats (Savanna Walnut & Classic Ebony), Male+Female geos, 16 clips.",
  "family": "six_legged",
  "root": "root",
  "forebody": "body",
@@ -133,7 +133,8 @@
    "hop",
    "slip_in",
    "in_fangs",
-   "death"
+   "death",
+   "struggle"
   ],
   "feet_up_ok": {
    "groom": [
@@ -161,7 +162,8 @@
    "hush",
    "slip_in",
    "in_fangs",
-   "death"
+   "death",
+   "struggle"
   ],
   "body_bones": [
    "body"

@@ -278,10 +278,13 @@ public class SavannaEvents {
             long dead = System.nanoTime();
             com.antcolonies.savanna.colony.NewLandMounds.tick(level);
             long newLand = System.nanoTime();
+            com.antcolonies.savanna.driver.life.WildDriverNests.tick(level);
+            com.antcolonies.debug.Perf.other("new-land driver ants", System.nanoTime() - newLand);
+            long view = System.nanoTime();
             com.antcolonies.savanna.command.RaidView.tick(level);
             com.antcolonies.debug.Perf.other("dead mounds", dead - started);
             com.antcolonies.debug.Perf.other("new-land mounds", newLand - dead);
-            com.antcolonies.debug.Perf.other("raid view", System.nanoTime() - newLand);
+            com.antcolonies.debug.Perf.other("raid view", System.nanoTime() - view);
         }
     }
 
@@ -357,6 +360,7 @@ public class SavannaEvents {
             com.antcolonies.savanna.colony.NewLandMounds.closing(level);
             com.antcolonies.savanna.tree.Forest.closing(level);
             com.antcolonies.savanna.bee.HiveBook.closing(level);
+            com.antcolonies.savanna.driver.life.WildDriverNests.closing(level);
             com.antcolonies.savanna.tree.TreeHoles.closing(level);
         }
     }
@@ -371,12 +375,17 @@ public class SavannaEvents {
 
     @SubscribeEvent
     public static void onServerStopped(net.neoforged.neoforge.event.server.ServerStoppedEvent event) {
+        com.antcolonies.savanna.driver.nest.DriverNestCommands.clear();
+        com.antcolonies.savanna.driver.hunt.Catch.clear();
+        com.antcolonies.savanna.driver.hunt.BugInPieces.clear();
+        com.antcolonies.savanna.driver.hunt.HelpCarryGoal.clear();
         com.antcolonies.savanna.colony.NewLandMounds.forgetAll();
         com.antcolonies.savanna.tree.Forest.forgetAll();
         com.antcolonies.savanna.worldgen.RiverSites.forgetAll();
         com.antcolonies.savanna.worldgen.BigSavanna.forget();
         com.antcolonies.savanna.worldgen.SiteBiomes.forget();
         com.antcolonies.savanna.bee.HiveBook.forgetAll();
+        com.antcolonies.savanna.driver.life.WildDriverNests.forgetAll();
         com.antcolonies.savanna.tree.TreeHoles.forgetAll();
         com.antcolonies.savanna.bee.HiveBees.clear();
         com.antcolonies.savanna.bee.HiveDefence.clear();
@@ -457,6 +466,7 @@ public class SavannaEvents {
             event.accept(SavannaItems.SILT);
             event.accept(SavannaItems.WET_SILT);
             event.accept(SavannaItems.RIVER_MUD);
+            event.accept(SavannaItems.CLEAR_GLASS);
             event.accept(SavannaItems.HANGING_HIVE);
             event.accept(SavannaItems.ACACIA_CAVITY_HIVE);
             event.accept(SavannaItems.BAOBAB_CAVITY_HIVE);
@@ -466,6 +476,9 @@ public class SavannaEvents {
             event.accept(SavannaItems.OCHRE_EARTH);
             event.accept(SavannaItems.STONY_EARTH);
             event.accept(SavannaItems.RED_EARTH);
+            event.accept(SavannaItems.ROOTED_RED_EARTH);
+            event.accept(SavannaItems.SAVANNA_ROOTED_DIRT);
+            event.accept(SavannaItems.TREE_ROOTS);
             event.accept(SavannaItems.RED_EARTH_PEBBLE);
             event.accept(SavannaItems.RED_DUST_EARTH);
             event.accept(SavannaItems.RED_DUST_TRACKS);

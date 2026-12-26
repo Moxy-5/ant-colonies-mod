@@ -916,6 +916,43 @@ def build_cricket_clips(raw_bones):
             return _blend_poses(rig, p_idle0, p, smoothstep(0.0, 0.10, t))
         return p
 
+    # -------------------------------------------------------------------------
+    # 14. STRUGGLE (1.20 s, loop, grounded: the driver ants have it by the legs; for Claude's docs/plans/driver-ants-behaviour.md)
+    # -------------------------------------------------------------------------
+    def _struggle(t, L):
+        """Pressed low, it heaves twice a loop: one hind leg shoves back, then the other, the body thrown to that side."""
+        u = (t / L) % 1.0
+        ph = 2.0 * math.pi * u
+
+        def shove(at):
+            d = (u - at) % 1.0
+            return smoothstep(0.0, 0.10, d) * (1.0 - smoothstep(0.16, 0.40, d))
+
+        left, right = shove(0.08), shove(0.58)
+        both, side = left + right, left - right
+        p = rig.empty_pose()
+        # (its held feet stay in the ants' jaws, client/HeldLegs: the more it heaves, the more its legs are seen to pull and give)
+        p["body"]["position"] = [round(0.7 * side, 3), round(1.0 * both, 3), round(-1.3 * both, 3)]
+        p["body"]["rotation"] = [round(-5.0 * both, 3), round(9.0 * side, 3), round(8.0 * side, 3)]
+        p["head"]["rotation"] = [round(-6.0 * both, 3), round(-9.0 * side, 3), 0.0]
+        p["abdomen_1"]["rotation"] = [round(3.0 * both, 3), round(-7.0 * side, 3), 0.0]
+        p["abdomen_2"]["rotation"] = [round(3.0 * both, 3), round(-9.0 * side, 3), 0.0]
+        for s, tag in ((1, "l"), (-1, "r")):
+            p[f"cercus_{tag}"]["rotation"] = [round(6.0 * both, 3), 0.0, 0.0]
+            _set_palp(p, tag, [6.0 * math.sin(2 * ph), 0.0, 0.0], [8.0 * math.sin(2 * ph - 0.6), 0.0, 0.0])
+            _set_ant(
+                p, tag,
+                [-10.0 * both + 4.0 * math.sin(ph), s * 8.0 * math.sin(ph + s * 0.7), 0.0],
+                [8.0 * math.sin(ph - 0.6 + s * 0.5), s * 7.0 * math.sin(ph - 0.5), 0.0],
+                [10.0 * math.sin(ph - 1.2 + s * 0.5), s * 8.0 * math.sin(ph - 1.0), 0.0],
+            )
+        for i, key in enumerate(("l1", "r2", "r1", "l2")):
+            w = max(0.0, math.sin(ph + i * math.pi / 2.0))
+            rig.set_leg_fk(p, key, 5.0 * math.sin(ph + i * 1.7), 13.0 * w, -9.0 * w, -4.0 * w, body_comp=True)
+        for key, k in (("l3", left), ("r3", right)):
+            rig.set_leg_fk(p, key, 9.0 * k, -16.0 * k, 30.0 * k, 6.0 * k, body_comp=True)
+        return p
+
     clips = {
         "idle":                build_clip(3.00, lambda t: _idle(t, 3.00),                30, loop=True),
         "groom":               build_clip(2.20, lambda t: _groom(t, 2.20),               44, loop="hold"),
@@ -933,6 +970,7 @@ def build_cricket_clips(raw_bones):
         "eat":           build_clip(1.80, lambda t: _eat(t, 1.80),           30, loop=True),
         "in_fangs":      build_clip(1.00, lambda t: _in_fangs(t, 1.00),      16, loop=True),
         "death":         build_clip(0.75, lambda t: _death(t, 0.75),         16, loop="hold"),
+        "struggle":      build_clip(1.20, lambda t: _struggle(t, 1.20),      36, loop=True),
     }
 
     clips["hop"]["timeline"]  = {"0.20": "kick_off", "0.60": "land"}
@@ -975,7 +1013,7 @@ def build_body_plan(bones):
             "walks": {"walk": WALK_SPEED_PX},
             "air": ["in_fangs"],
             "feet_parts": ["tarsus"],
-            "feet_free": ["groom", "groom_right", "groom_antenna", "groom_antenna_right", "hop", "slip_in", "in_fangs", "death"],
+            "feet_free": ["groom", "groom_right", "groom_antenna", "groom_antenna_right", "hop", "slip_in", "in_fangs", "death", "struggle"],
             "feet_up_ok": {
                 "groom": ["l1"],
                 "groom_right": ["r1"],
@@ -985,7 +1023,7 @@ def build_body_plan(bones):
                 "in_fangs": "*",
                 "death": "*",
             },
-            "tuck_ok": ["groom", "groom_right", "groom_antenna", "groom_antenna_right", "hop", "hush", "slip_in", "in_fangs", "death"],
+            "tuck_ok": ["groom", "groom_right", "groom_antenna", "groom_antenna_right", "hop", "hush", "slip_in", "in_fangs", "death", "struggle"],
             "body_bones": ["body"],
             "switches": [
                 ["idle",                "walk"],

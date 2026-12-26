@@ -1083,6 +1083,7 @@ public final class TreePlacer {
                 }
             }
         }
+        com.antcolonies.savanna.tree.RootedGround.under(level, tree, foot, clip, flags);
         return placed;
     }
 
@@ -1501,6 +1502,10 @@ public final class TreePlacer {
             if (gone != null) {
                 gone.accept(pos.immutable(), e.getValue());
             }
+        }
+        double thick = com.antcolonies.savanna.tree.RootedGround.trunk(to);
+        if (thick > 0 && (from == null || thick > com.antcolonies.savanna.tree.RootedGround.trunk(from) + 0.05)) { // new here, or grown thicker
+            com.antcolonies.savanna.tree.RootedGround.under(level, to, foot, BoundingBox.infinite(), flags);
         }
         return changed;
     }

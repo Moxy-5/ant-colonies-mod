@@ -687,8 +687,11 @@ public class Population {
                 }
             }
         }
+        for (ColonyHooks.WaysIn ways : colony.hooks().all(ColonyHooks.WAYS_IN)) {
+            cells.addAll(ways.cells(level));
+        }
         cells.removeIf(cell -> !Nest.isDugOut(level, cell) || !level.getBlockState(cell.below()).isFaceSturdy(level, cell.below(), Direction.UP)
-                || !outOfSight(level, Vec3.atBottomCenterOf(cell).add(0, 0.2, 0), eyes));
+                || !outOfSight(level, Vec3.atBottomCenterOf(cell).add(0, 0.2 + slopeTop(level, cell), 0), eyes));
         return cells;
     }
 
@@ -738,7 +741,7 @@ public class Population {
         }
         // On top of a low floor in the cell (fungus comb, a heap), never inside it (BUGS 112: stuck in the comb).
         double floorTop = NestWalls.lowFloorTop(level, cell);
-        double standY = Double.isNaN(floorTop) ? cell.getY() : floorTop;
+        double standY = Double.isNaN(floorTop) ? cell.getY() + slopeTop(level, cell) : floorTop;
         mob.moveTo(cell.getX() + 0.5, standY, cell.getZ() + 0.5, colony.random().nextFloat() * 360.0F, 0.0F);
         // Somewhere in the minute it grew up, so the ones of the same minute are not all exactly the same age.
         mob.comeOutOfNest(colony, minute + colony.random().nextInt((int) AGE_STEP));
@@ -753,6 +756,17 @@ public class Population {
         level.addFreshEntity(mob);
         return mob;
 
+    }
+
+    /** How high the middle of a slope in this cell is, where one stands on it; 0 in an open cell. */
+    private static double slopeTop(ServerLevel level, BlockPos cell) {
+        net.minecraft.world.phys.shapes.VoxelShape shape = level.getBlockState(cell).getCollisionShape(level, cell);
+        double top = 0.0;
+        for (int i = 0; i < 9 && !shape.isEmpty(); i++) {
+            double high = shape.max(Direction.Axis.Y, 0.3 + 0.2 * (i % 3), 0.3 + 0.2 * (i / 3));
+            top = high > top && high < 1.0 ? high : top;
+        }
+        return top;
     }
 
     /**

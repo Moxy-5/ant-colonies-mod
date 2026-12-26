@@ -13,16 +13,16 @@ category that covers it**: a new animal runs its own category and nothing else.
 
 | Broad | Holds | Categories (the ones to run) |
 |---|---|---|
-| `colonies` | the termites and the Matabele ants | `legs`, `body`, `mound`, `termitefood`, `soldiers`, `raids`, `colony`, `away`, `hills`, `replays` |
+| `colonies` | the termites and the Matabele ants | `legs`, `body`, `mound`, `termitefood`, `soldiers`, `raids`, `colony`, `away`, `hills`, `replays`, `driver_ants` |
 | `animals` | every animal | `land`, `insects`, `river`, `bees`, `life` (the shared life kit) |
 | `land` | the land animals | `buffalo`, `lion`, `hare`, `eagle`, `python`, `warthog`, `impala`, `gemsbok`, `cheetah`, `hyena`, `vulture`, `elephant`, `tortoise`, `badger`, `routes` (every land animal past a root step) |
 | `insects` | the spider and the small insects | `spider`, `locust`, `beetle`, `dragonfly`, `singers` (cicada, field cricket), `moth` |
 | `river` | river life | `riverlife` (the older river animals' one class), `shark`, `waterbug`, `riverplants`; inside `riverlife`, one animal at a time: `otter`, `hippo`, `crocodile`, `monitor`, `crab` (and snail), `fish` (and algae) |
 | `bees` | the honey bees | `hives`, `honeybees`, `hivedefence`, `harvest`, `swarms`, `wildhives` |
 | `plants` | every plant | `trees`, `flowers` |
-| `trees` | the trees | `treelife` (blocks, growth, fall), `acacia`, `treeholes`, `shepherd`, `steppetrees`, `rivertrees`, `mopane` |
+| `trees` | the trees | `treeroots` (the rooted soil under them and what digging it leaves), `treelife` (blocks, growth, fall), `acacia`, `treeholes`, `shepherd`, `steppetrees`, `rivertrees`, `mopane` |
 | `flowers` | bushes, flowers, small plants | `raisin`, `lilies`, `woodland`, `thorns`, `finds`, `steppeflora`, `riverplants` |
-| `world` | new land, the ground, its weather | `lands` (which animal lives in which land), `worldgen`, `landedge` (vaults and trial spawners beside unmade land), `landsaving` (a chunk as it is written to disk), `speed` (the shortcuts in Minecraft's own work give its very answers), `highland`, `ground`, `mud` |
+| `world` | new land, the ground, its weather | `lands` (which animal lives in which land), `worldgen`, `landedge` (vaults and trial spawners beside unmade land), `landsaving` (a chunk as it is written to disk), `cutsoil` (soil dug away cube by cube), `speed` (the shortcuts in Minecraft's own work give its very answers), `highland`, `ground`, `mud` |
 | `ground` | the drylands' ground | `dryground`, `kopje`, `wind` (tumbleweeds, dust devils), `air` |
 
 `stress` (the soaks) runs only when named. The list lives in `SavannaTests.signUp` (`TestFilter.addGroup`,

@@ -1,0 +1,150 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "antcolonies:block/savanna_rooted_dirt"
+      },
+      {
+        "model": "antcolonies:block/savanna_rooted_dirt",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/savanna_rooted_dirt",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/savanna_rooted_dirt",
+        "y": 270
+      },
+      {
+        "model": "antcolonies:block/savanna_rooted_dirt",
+        "x": 90
+      },
+      {
+        "model": "antcolonies:block/savanna_rooted_dirt",
+        "x": 90,
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/savanna_rooted_dirt",
+        "x": 90,
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/savanna_rooted_dirt",
+        "x": 90,
+        "y": 270
+      },
+      {
+        "model": "antcolonies:block/savanna_rooted_dirt",
+        "x": 180
+      },
+      {
+        "model": "antcolonies:block/savanna_rooted_dirt",
+        "x": 180,
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/savanna_rooted_dirt",
+        "x": 180,
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/savanna_rooted_dirt",
+        "x": 180,
+        "y": 270
+      },
+      {
+        "model": "antcolonies:block/savanna_rooted_dirt",
+        "x": 270
+      },
+      {
+        "model": "antcolonies:block/savanna_rooted_dirt",
+        "x": 270,
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/savanna_rooted_dirt",
+        "x": 270,
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/savanna_rooted_dirt",
+        "x": 270,
+        "y": 270
+      },
+      {
+        "model": "antcolonies:block/savanna_rooted_dirt_mirrored"
+      },
+      {
+        "model": "antcolonies:block/savanna_rooted_dirt_mirrored",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/savanna_rooted_dirt_mirrored",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/savanna_rooted_dirt_mirrored",
+        "y": 270
+      },
+      {
+        "model": "antcolonies:block/savanna_rooted_dirt_mirrored",
+        "x": 90
+      },
+      {
+        "model": "antcolonies:block/savanna_rooted_dirt_mirrored",
+        "x": 90,
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/savanna_rooted_dirt_mirrored",
+        "x": 90,
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/savanna_rooted_dirt_mirrored",
+        "x": 90,
+        "y": 270
+      },
+      {
+        "model": "antcolonies:block/savanna_rooted_dirt_mirrored",
+        "x": 180
+      },
+      {
+        "model": "antcolonies:block/savanna_rooted_dirt_mirrored",
+        "x": 180,
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/savanna_rooted_dirt_mirrored",
+        "x": 180,
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/savanna_rooted_dirt_mirrored",
+        "x": 180,
+        "y": 270
+      },
+      {
+        "model": "antcolonies:block/savanna_rooted_dirt_mirrored",
+        "x": 270
+      },
+      {
+        "model": "antcolonies:block/savanna_rooted_dirt_mirrored",
+        "x": 270,
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/savanna_rooted_dirt_mirrored",
+        "x": 270,
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/savanna_rooted_dirt_mirrored",
+        "x": 270,
+        "y": 270
+      }
+    ]
+  }
+}

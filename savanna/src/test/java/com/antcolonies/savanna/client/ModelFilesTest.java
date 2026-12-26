@@ -105,6 +105,11 @@ class ModelFilesTest {
         asPainted("ants and termites: made by tools of their own, not by the animals' (Termites 2.0 is Astra's)",
                 "matabele_major", "matabele_major_far", "matabele_minor", "matabele_minor_far", "matabele_queen",
                 "termite_king", "termite_queen", "termite_worker", "termite_minor_soldier", "termite_major_soldier");
+        asPainted("from Blockbench files, with the faces as Blockbench's own export for GeckoLib writes them; the turning here is for "
+                        + "models drawn in our viewers (tools/driver_ant_models.py)",
+                "driver_ant_small", "driver_ant_medium", "driver_ant_medium_far", "driver_ant_soldier", "driver_ant_soldier_far",
+                "driver_ant_queen", "driver_ant_egg", "driver_ant_grub", "driver_ant_grub_hatchling", "driver_ant_grub_mature",
+                "driver_ant_pupa", "driver_ant_pupa_small", "driver_ant_pupa_soldier");
         asPainted("not an animal: a ball of twigs, with no left or right", "tumbleweed");
     }
 

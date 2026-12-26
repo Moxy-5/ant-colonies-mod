@@ -1,0 +1,63 @@
+# How the soldiers guard their waiting queen, from the start to the end, in the real game (driver-ants-game/clips.md, "The watch
+# round the waiting queen"): the colony comes, the soldiers take their places, one of them close by, the digging goes on (every 15th
+# tick), and the queen walks in. Nothing is staged but the grass, cut so that they can be seen, and the last pieces of the
+# room, finished by command so that the camera is there when she goes. In a normal world, so it needs its seed:
+#   python -c "import sys; sys.path.insert(0,'tools'); import film_run as f; f.LIMIT_SCENE=1500; print(f.run(['tools/film/queen_guard.film'],'.',extra=['-PfilmSize=1280x720','-PfilmLand=20261223']))"
+# (about ten minutes, longer than a scene may take by itself; then tools/burst_film.py joins the pictures)
+cmd time set 2500
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd gamerule doMobSpawning false
+view 8
+lens 60
+camera -1905 76 -2138 135 30
+wait 300
+camera -1914.2 70.8 -2146.3 66 20
+wait 10
+# (the dice right before the colony: where they start hangs on them)
+seed 7
+cmd execute positioned -1910 71 -2140 run antcolonies driver colony
+cmd tick freeze
+# (only now: before, they would choose another spot)
+cmd fill -1923 71 -2150 -1912 73 -2139 minecraft:air
+cmd kill @e[type=item]
+lens 50
+camera -1922.3 73.2 -2143.0 244 31
+wait 10
+frames 2
+burst come 260 1
+cmd tick unfreeze
+until clip=guard 3000 freeze
+burst posts 260 1
+aim fact clip=guard
+lens 40
+cam west -1.5 0.8 0.5
+cam south 0.5 0.8 1.5
+burst close 200 1
+cam off
+aim off
+lens 50
+camera -1922.3 73.2 -2143.0 244 31
+wait 5
+frames 1
+burst dig 150 15
+cmd tick unfreeze
+cmd tick sprint 20000
+wait 2600
+cmd execute positioned -1910 71 -2140 run antcolonies driver look
+cmd execute positioned -1910 71 -2140 run antcolonies driver digging
+cmd tick freeze
+wait 5
+frames 2
+burst watch 60 1
+repeat 14
+cmd execute positioned -1910 71 -2140 run antcolonies driver hurry
+wait 2
+end
+cmd execute positioned -1910 71 -2140 run antcolonies driver look
+camera -1920.0 73.0 -2142.4 229 32
+wait 5
+burst goes 440 1
+cmd execute positioned -1910 71 -2140 run antcolonies driver look
+wait 5
+quit

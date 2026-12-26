@@ -297,7 +297,11 @@ public class AntNavigator {
     /** The mind stepped it up to something on purpose ({@link #stepToward}) since its last walk: never shuffled away from it. */
     private boolean closedIn;
 
+    /** Its legs in tunnels dug by cubes. */
+    private final TunnelWalk tunnel;
+
     public AntNavigator(AbstractAntEntity ant) {
+        tunnel = new TunnelWalk(ant);
         this.ant = ant;
     }
 
@@ -430,6 +434,7 @@ public class AntNavigator {
         attached = false;
         exact = false;
         motion = Vec3.ZERO;
+        tunnel.drop();
         startLeg();
     }
 
@@ -458,6 +463,7 @@ public class AntNavigator {
         route = null;
         failed = false;
         gaveUpOn = null;
+        tunnel.rest();
         startLeg();
     }
 
@@ -889,6 +895,9 @@ public class AntNavigator {
             z += start.surface().getStepZ() * in;
         }
         ant.moveTo(x, y, z, ant.getYRot(), ant.getXRot());
+        if (start.isWay()) {
+            TunnelWalk.putIn(new LevelCellMap(ant.level(), ant), start, ant);
+        }
         ant.setDeltaMovement(Vec3.ZERO);
         at = start;
         surface = start.inChannel() ? Direction.DOWN : start.surface();
@@ -943,6 +952,11 @@ public class AntNavigator {
             Foothold channel = Foothold.channel(cell);
             if (channel.isValid(map) && goalTest.test(channel)) {
                 return true;
+            }
+            for (long way : map.ways(cell)) {
+                if (goalTest.test(Foothold.way(cell, com.antcolonies.cubes.Spots.name(way)))) {
+                    return true;
+                }
             }
             for (Direction surface : Direction.values()) {
                 Foothold hold = new Foothold(cell, surface, false);
@@ -1041,7 +1055,9 @@ public class AntNavigator {
         if (route == null) {
             stepFrom = at;
             stepTo = null;
-            hold(map);
+            if (at == null || !at.isWay() || !holdInTunnel(map)) {
+                hold(map);
+            }
             return;
         }
         if (at == null) {
@@ -1064,6 +1080,10 @@ public class AntNavigator {
             }
             at = landed;
             stepTicks = 0;
+        }
+        if (next >= route.size() ? at.isWay() && !tunnel.walks(route) : at.isWay() || route.step(next).to().isWay()) {
+            crawlTunnel(map);
+            return;
         }
         if (next >= route.size()) {
             walkHold = at;
@@ -1119,6 +1139,152 @@ public class AntNavigator {
         }
         walkHold = holdOfStep();
         faceTheWayItGoes();
+    }
+
+    // --- Tunnels dug by cubes: one line from outside the door to outside the other (TunnelWalk) ---
+
+    /** So often (ticks) the step ahead is looked at whole, besides whenever a new one begins. */
+    private static final int TUNNEL_LOOK = 8;
+    /** So long (ticks) it is waited for one that was let go of in a tunnel to land. */
+    private static final int MOST_FALL = 40;
+    private int tunnelTicks;
+
+    /** One tick along the tunnel stretch of the route the insect is at, in or out of. */
+    private void crawlTunnel(CellMap map) {
+        if (next >= route.size()) {
+            endInTunnel(map);                   // (its goal was the way it is in already)
+            return;
+        }
+        boolean look = ++tunnelTicks % TUNNEL_LOOK == 0;
+        if (!tunnel.walks(route)) {
+            if (at.isWay() && tunnel.pose() == null) {
+                // Let go of (a blow, venom) and free again: it falls first, and then it is where it landed.
+                if (!ant.onGround() && !ant.isInWater() && ant.tickCount > 2 && ++stepTicks < MOST_FALL) {
+                    return;
+                }
+                Foothold here = tunnel.find(map);
+                if (!at.equals(here)) {
+                    at = here;
+                    replan("fell in the tunnel");
+                    return;
+                }
+            }
+            look = true;
+            stepFrom = at;
+            Direction from = at.isWay() ? Direction.DOWN : at.surface();
+            surface = from;
+            if (!tunnel.begin(map, route, next, at)) {
+                avoid.put(route.step(next).to(), ant.level().getGameTime() + AVOID_TICKS);
+                replan("the tunnel is not as planned at " + route.step(next).to());
+                return;
+            }
+        }
+        if (tunnel.isOff()) {
+            tunnel.end();
+            at = null;
+            replan("moved away from its tunnel");
+            return;
+        }
+        String shut = tunnel.blocked();
+        if (shut == null && look) {
+            // What the line's own spots do not show: the door's outside, and a holder that shuts the tunnel (HeldCells).
+            shut = AntPathFinder.whatChanged(map, at, route.step(next).to(), route.step(next).kind());
+        }
+        if (shut != null) {
+            replan("the way changed: " + shut);
+            return;
+        }
+        stepTo = route.step(next).to();
+        surface = Direction.DOWN;
+        attached = true;
+        exact = true;
+        motion = tunnel.tick(climbSpeed());
+        inChannel = tunnel.isInside();
+        while (next < route.size() && !tunnel.isTurning() && tunnel.isPast(next)) {
+            at = route.step(next).to();
+            next++;
+            replans = 0;
+            tunnelTicks = -1;                   // (the next step is looked at in the next tick)
+            stepFrom = at;
+            if (!at.isWay() && !tunnel.covers(next)) {
+                break;
+            }
+        }
+        stepTicks = 0;
+        arriveTicks = 0;
+        // (Saved now it is held where it is: in the tunnel by the way, outside of it by nothing, it only drops to the floor.)
+        walkHold = at.isWay() ? at : next < route.size() && inChannel ? route.step(next).to() : null;
+        TunnelWalk.Pose held = tunnel.pose();
+        if (held != null && held.forward().x * held.forward().x + held.forward().z * held.forward().z > 0.1) {
+            setYaw((float) Math.toDegrees(Math.atan2(-held.forward().x, held.forward().z)));
+        }
+        if (!at.isWay() && tunnel.isDone()) {
+            // Outside: the usual legs go on from here, on the surface it stands on now.
+            surface = at.surface();
+            if (at.isWall()) {
+                Direction left = surface.getCounterClockWise();
+                heading = (float) Math.toDegrees(Math.atan2(held.forward().x * left.getStepX() + held.forward().z * left.getStepZ(), held.forward().y));
+            } else if (at.isCeiling()) {
+                ceilingRef = Direction.getNearest(-held.forward().x, 0.0, -held.forward().z);
+                heading = 0.0F;
+            }
+            tunnel.end();
+            exact = false;
+            inChannel = false;
+            startLeg();
+        } else if (next >= route.size() && tunnel.isDone()) {
+            endInTunnel(map);
+        }
+    }
+
+    /** Its walk ends in the tunnel: it holds still where it is. */
+    private void endInTunnel(CellMap map) {
+        route = null;
+        failed = false;
+        attached = true;
+        exact = true;
+        inChannel = true;
+        tunnel.rest();
+    }
+
+    /** Nothing to walk, in a tunnel: lies still where it is. False if there is no tunnel round it any more, or it fell. */
+    private boolean holdInTunnel(CellMap map) {
+        if (tunnel.pose() == null) {
+            if (ant.isInWater()) {
+                at = null;
+                return false;                   // (it swims, as anywhere)
+            }
+            if (!ant.onGround() && ant.tickCount > 2) {
+                return true;                    // (let go of, frozen or knocked: it falls first)
+            }
+            double yaw = Math.toRadians(ant.getYRot());
+            tunnel.restore(new TunnelWalk.Pose(new org.joml.Vector3d(-Math.sin(yaw), 0, Math.cos(yaw)), new org.joml.Vector3d(0, 1, 0), 0, 0, 0, 0));
+        }
+        Foothold here = tunnel.find(map);
+        if (here == null) {
+            at = null;
+            tunnel.end();
+            return false;
+        }
+        at = here;                              // (what its way is called changes when somebody digs in this block)
+        surface = Direction.DOWN;
+        attached = true;
+        exact = true;
+        inChannel = true;
+        tunnel.rest();
+        motion = tunnel.makeRoom();
+        return true;
+    }
+
+    /** How the body is held in a tunnel dug by cubes, or on the way in or out of one; null anywhere else. */
+    @Nullable
+    public TunnelWalk.Pose getTunnelPose() {
+        return tunnel.pose();
+    }
+
+    /** After loading: held like this in its tunnel (with {@link #restoreHold}). */
+    public void restoreTunnelPose(org.joml.Vector3d forward, org.joml.Vector3d up) {
+        tunnel.restore(new TunnelWalk.Pose(forward, up, 0, 0, 0, 0));
     }
 
     /**
@@ -1264,6 +1430,7 @@ public class AntNavigator {
             case CRAWL_CEILING -> crawlCeiling(from, to);
             case UNDER_EDGE -> underEdge(from, to);
             case OUT_FROM_UNDER -> outFromUnder(from, to);
+            case CRAWL_SLOPE, CRAWL_STEEP, CRAWL_SHAFT -> true; // (never: crawlTunnel walks these)
             case CRAWL_CHANNEL -> crawlChannel(from.cell(), to.cell());
             case INTO_CHANNEL -> intoChannel(from, to.cell());
             case OUT_OF_CHANNEL -> outOfChannel(from.cell(), to);
@@ -1433,6 +1600,7 @@ public class AntNavigator {
      * did the same for minutes. A step that is not straight along an axis, or a rim point with no room, keeps the aim.
      */
     private Vec3 roundHoles(CellMap map, BlockPos from, BlockPos to, Vec3 aim) {
+        aim = roundCutHole(map.cutHole(to), roundCutHole(map.cutHole(from), aim));
         double holeFrom = holeUnder(map, from);
         double holeTo = holeUnder(map, to);
         if (holeFrom <= 0.0 && holeTo <= 0.0) {
@@ -1474,6 +1642,58 @@ public class AntNavigator {
         return fits(rim) ? rim : aim;
     }
 
+    /**
+     * The same for a tunnel dug by cubes that comes up anywhere in a floor: a straight way over the hole goes by one of its
+     * corners instead, and an aim over the hole moves to its nearest edge.
+     */
+    private Vec3 roundCutHole(@Nullable double[] hole, Vec3 aim) {
+        if (hole == null) {
+            return aim;
+        }
+        double out = half() + HOLE_MARGIN;
+        double west = hole[0] - out, north = hole[1] - out, east = hole[2] + out, south = hole[3] + out;
+        if (aim.x > west && aim.x < east && aim.z > north && aim.z < south) {
+            double w = aim.x - west, e = east - aim.x, n = aim.z - north, s = south - aim.z;
+            double least = Math.min(Math.min(w, e), Math.min(n, s));
+            aim = least == w ? new Vec3(west, aim.y, aim.z) : least == e ? new Vec3(east, aim.y, aim.z)
+                    : least == n ? new Vec3(aim.x, aim.y, north) : new Vec3(aim.x, aim.y, south);
+        }
+        if (!crosses(ant.getX(), ant.getZ(), aim.x, aim.z, west, north, east, south)) {
+            return aim;
+        }
+        Vec3 best = aim;
+        double least = Double.MAX_VALUE;
+        for (int i = 0; i < 4; i++) {
+            Vec3 corner = new Vec3(i % 2 == 0 ? west : east, aim.y, i < 2 ? north : south);
+            double far = Math.hypot(corner.x - ant.getX(), corner.z - ant.getZ()) + corner.distanceTo(aim);
+            if (far < least && Math.hypot(corner.x - ant.getX(), corner.z - ant.getZ()) > 0.03
+                    && !crosses(ant.getX(), ant.getZ(), corner.x, corner.z, west, north, east, south) && fits(corner)) {
+                least = far;
+                best = corner;
+            }
+        }
+        return best;
+    }
+
+    /** Whether the straight way between two points goes through the inside of a rectangle (by more than a hair). */
+    private static boolean crosses(double x0, double z0, double x1, double z1, double west, double north, double east, double south) {
+        double from = 0.0, to = 1.0;
+        for (int axis = 0; axis < 2; axis++) {
+            double a = axis == 0 ? x0 : z0, d = axis == 0 ? x1 - x0 : z1 - z0;
+            double low = (axis == 0 ? west : north) + 0.01, high = (axis == 0 ? east : south) - 0.01;
+            if (Math.abs(d) < 1.0E-9) {
+                if (a <= low || a >= high) {
+                    return false;
+                }
+                continue;
+            }
+            double in = (low - a) / d, out = (high - a) / d;
+            from = Math.max(from, Math.min(in, out));
+            to = Math.min(to, Math.max(in, out));
+        }
+        return from < to;
+    }
+
     // --- Personal space: lanes, stepping round, free spots, standing apart (real sizes, step 3) ---
 
     /** The speed {@link #steer} last chose (slower behind a nestmate, 0 while waiting). */
@@ -1482,7 +1702,7 @@ public class AntNavigator {
     /** Writes the insect into its world's crowd for this tick, if it keeps its space and stands on a floor. */
     private void noteInCrowd() {
         if (!Crowd.keepsSpace(ant) || surface != Direction.DOWN || inChannel || attached || ant.isPassenger()
-                || ant.isDowned() || ant.isPinned()) {
+                || ant.isDowned() || ant.isPinned() || ant.isTakenAlong()) {
             return; // (on a wall, a ceiling or in a channel it moves exactly; felled or held, the others step over it)
         }
         Vec3 v = ant.getDeltaMovement();
@@ -1498,7 +1718,7 @@ public class AntNavigator {
         long bits = ant.getUUID().getLeastSignificantBits() ^ ant.getUUID().getMostSignificantBits();
         double a = ((bits >>> 8) & 0xFFFF) / 65536.0;
         double b = ((bits >>> 32) & 0xFFFF) / 65536.0;
-        return a + b - 1.0;
+        return ant.lane(a + b - 1.0);
     }
 
     /** How far its lane may lie off a cell's middle in a passage {@code width} wide sideways: up to {@link #LANE_ROOM}. */
@@ -1706,7 +1926,7 @@ public class AntNavigator {
      * moves it this tick.
      */
     private void keepApart() {
-        if (!Crowd.keepsSpace(ant) || closedIn || ant.holdsStill() || !ant.onGround() || ant.getMoveControl().hasWanted()) {
+        if (!Crowd.keepsSpace(ant) || closedIn || ant.holdsStill() || ant.isTakenAlong() || !ant.onGround() || ant.getMoveControl().hasWanted()) {
             apartWhy = closedIn ? "closed in" : ant.holdsStill() ? "holds still" : !ant.onGround() ? "off the ground"
                     : ant.getMoveControl().hasWanted() ? "a move wanted" : "no size";
             return;
@@ -2418,6 +2638,13 @@ public class AntNavigator {
     @Nullable
     private Foothold currentFoothold(CellMap map) {
         BlockPos feet = ant.blockPosition();
+        if (tunnel.pose() != null || map.ways(BlockPos.containing(ant.getX(), ant.getY() + ant.getBbHeight() / 2.0, ant.getZ())).length != 0) {
+            Foothold way = tunnel.find(map);
+            if (way != null) {
+                return way;
+            }
+            tunnel.end();
+        }
         double inChannelReach = Math.max(IN_THE_CHANNEL, channelWallOffset() + 2 * CHANNEL_GAP);
         if (map.channelSides(feet) != 0 && Math.abs(ant.getX() - (feet.getX() + 0.5)) < inChannelReach
                 && Math.abs(ant.getZ() - (feet.getZ() + 0.5)) < inChannelReach) {

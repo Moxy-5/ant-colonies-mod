@@ -58,6 +58,7 @@ public class SavannaMod {
         SavannaParts.signUp();
         com.antcolonies.savanna.colony.RaidRules.signUp(); // the raid test bench's raid rules (docs/plans/raid-test-bench.md)
         com.antcolonies.savanna.entity.MatabeleLoads.signUp(); // its own loads, before any save is read
+        com.antcolonies.savanna.driver.hunt.BugLoads.signUp(); // the driver ants'
         SavannaEvents.signUpCreativeTab();
         SavannaTests.signUp();
         com.antcolonies.savanna.gametest.LionScenes.signUpFilms(); // the in-game camera's lion scenes (the Motion Studio, phase 0)

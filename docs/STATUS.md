@@ -1,13 +1,11 @@
 # Status
 
-One screen. Rewrite in place; it never grows. Rounded up from the code on 23 December 2026. Older status:
+One screen. Rewrite in place; it never grows. Rounded up from the code on 23 December 2026, the driver ants on the 25th. Older status:
 `docs/archive/STATUS-before-2026-12-19.md`.
 
-## Two games to play
+## One game to play
 
-- **The normal game**, `C:\Ant Mod`, on `master`: everything except the driver ants.
-- **The driver ants' copy**, `.claude\worktrees\driver-ants-play`, branch `driver-ants-play`: the driver ant nest, with older
-  elephants. Not in `master`; ask the user before merging it.
+**The normal game**, `C:\Ant Mod`, on `master`: everything, the driver ants too since 25 December 2026.
 
 The play folder's logs show no start after 19 December, and more than 400 commits came in since. "Approved" below means a
 film was approved, not that the user played it. **Playing comes before new features.**
@@ -33,17 +31,13 @@ film was approved, not that the user played it. **Playing comes before new featu
 - **Speed work** (`savanna-loading-3.md`) and **look-back fixes, round 1** (`docs/reviews/look-back-2026-12-21.md`). Round 2
   starts after the play.
 
-## Driver ants, in their own copy
+## Driver ants, in the normal game, waiting for the user's play
 
-- Works after a command (`/antcolonies driver show 0 5`, then `/antcolonies driver hurry`): digging, soil heap, queen,
-  curtain, brood, growth to 150 (80 real ants), a trail at dusk.
-- Missing: colonies that appear by themselves, and any real hunt. The food carried home is made from nothing.
-- The user, 23 December: the animations got too creative and not logical, but are good inspiration. Ask which moments.
-  Proposed rule: a game clip is short, caused by touch or smell, and right when 100 ants do it at once; stories stay films.
-- Proposed order: the user plays it; one real cricket hunt with every part carried home; colonies by themselves; the other bugs.
-- In work on `claude/swipe-real-bits-8f1cf0`: scooping up the loose soil, and calling for help.
-- Films only: five bug fights, the march, the queen's squeeze.
-- Before merging: run the termite and Matabele tests too, since shared legs, bodies and path finding changed.
+- Colonies of 40 to 150 live under trees of new land (`/antcolonies driver find` tells where); they raid at dusk, catch crickets, locusts, armored
+  crickets and spiders, and carry every part home. The rhinoceros beetle wins. `/antcolonies driver show 0`: twenty arrive and dig, soldiers round the queen.
+- How it is built, step by step: `docs/plans/driver-ants-behaviour.md`; the nest and the clips: `docs/plans/driver-ants-game/`. Tests: `driver_ants`, `driver_nest`, `driver_life`.
+- Open bugs: 698, 699. Later: moving house.
+- Termites and Matabele ants let them be, and they those. The user, 25 December: no tests of the termites and Matabele, they are being made anew.
 
 ## Films waiting for the user's verdict
 

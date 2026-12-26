@@ -10,7 +10,7 @@ for the number there).
 |---|---|
 | In the game: A, it breaks play | 2 |
 | In the game: B, it looks or plays wrong | 34 |
-| In the game: C, small or rare | 101 |
+| In the game: C, small or rare | 103 |
 | Waiting for your call | 29 |
 | Behind the scenes (code review) | 210 |
 | Tool faults | 17 |
@@ -61,7 +61,7 @@ A player will likely see it, and the game goes on.
 - **R22-16** A lion comes at the player head on. The player jumps and strikes, as everyone does for a critical hit: no stars, no extra half of damage. A sprinting hit or a Knockback sword does not push it back, a Fire Aspect sword does not set it alight. From afar a Flame bow, a Punch bow and arrows of poison or slowness only do the plain arrow's damage. Strike the same lion in the flank and all of it works. The same goes for the buffalo, crocodile, hippo, monitor, python, otter, catfish and bull shark.
 - **R22-17** The player building a house goes to the river for windows. The bends have wide beaches of red, golden or pale river sand. A stack of it goes in the furnace: nothing. It makes no concrete powder and no TNT either. Real sand, which Minecraft lays in the beds of its own savanna rivers, is nowhere to be seen, and no clay on the bed either: the bed is silt from bank to bank. The player has to walk to a beach or another land for the first window.
 
-## C: small or rare (101)
+## C: small or rare (103)
 
 Hard to notice, or it needs an unusual case.
 
@@ -103,6 +103,8 @@ Hard to notice, or it needs an unusual case.
 - **651** the water bug's feet shuffle along the ground when it crawls on land; a small looks fault in its crawl animation, asked of Neon.
 - **690** Where the boughs of two trees cross, new land is probably short of a block of wood now and then
 - **697** Now and then a cheetah standing in a shallow pool takes a long time to walk out.
+- **698** a cricket sitting on the driver ants' soil heap takes them longer to catch, and once in a while they miss it.
+- **699** now and then a driver ant stands frozen in the nest after a raid, and the nest acts for longer as if the raid were still on.
 - **R3-10** Big fights cost the server more than they need: a fighter with no foe near still looks round once a second. *(half fixed)*
 - **R3-30** Some ants lose one try (a short pause) when they set off to go in, wait at the nest or follow the queen. *(half fixed)*
 - **R4-27** The termite queen's walk and turn lose their body bob.

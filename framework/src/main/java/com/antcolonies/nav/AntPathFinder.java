@@ -1,5 +1,6 @@
 package com.antcolonies.nav;
 
+import com.antcolonies.cubes.Spots;
 import com.antcolonies.debug.Perf;
 
 import java.util.ArrayList;
@@ -66,6 +67,9 @@ public final class AntPathFinder {
     private static final double CHANNEL_UP_DOWN_COST = 1.1;
     /** Cost of going into or out of a channel by an opening. */
     private static final double CHANNEL_DOOR_COST = 1.0;
+    /** Cost of a block of a tunnel dug by cubes: gently up or down it is as good as level, steep or a shaft is a little dearer (picks). */
+    private static final double STEEP_COST = 1.2;
+    private static final double SHAFT_COST = 1.3;
     /** Cost of coming out of a chimney mouth (up the tube, a look round, down the outside) or going in by it. */
     private static final double MOUTH_COST = 3.0;
     /** Cost of one block upside down along a ceiling. */
@@ -218,7 +222,7 @@ public final class AntPathFinder {
     public static Route find(CellMap map, List<Foothold> starts, BlockPos goal, int maxExpansions, StepCosts costs) {
         BlockPos floorAt = floorCell(map, goal);
         final BlockPos target = floorAt != null ? floorAt.immutable() : goal.immutable();
-        if (!map.isOpen(target) && !map.isSlope(target) && map.channelSides(target) == 0) {
+        if (!map.isOpen(target) && !map.isSlope(target) && map.channelSides(target) == 0 && map.ways(target).length == 0) {
             return null;
         }
         boolean hasFloor = floorAt != null;
@@ -241,7 +245,7 @@ public final class AntPathFinder {
         int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
         for (BlockPos goal : goals) {
             BlockPos target = goal.immutable();
-            if (!map.isOpen(target) && !map.isSlope(target) && map.channelSides(target) == 0) {
+            if (!map.isOpen(target) && !map.isSlope(target) && map.channelSides(target) == 0 && map.ways(target).length == 0) {
                 continue;
             }
             boolean floor = Foothold.isValid(map, target, Direction.DOWN);
@@ -271,7 +275,7 @@ public final class AntPathFinder {
 
     /** Whether a cell with no floor has anything else a walk can end on: a channel, a wall or a ceiling to hold. */
     private static boolean hasHold(CellMap map, BlockPos cell) {
-        if (map.channelSides(cell) != 0) {
+        if (map.channelSides(cell) != 0 || map.ways(cell).length != 0) {
             return true;
         }
         for (Direction surface : Direction.values()) {
@@ -429,6 +433,12 @@ public final class AntPathFinder {
             found.add(Foothold.channel(cell));
             return found;
         }
+        for (long way : map.ways(cell)) {
+            found.add(Foothold.way(cell, Spots.name(way)));
+        }
+        if (!found.isEmpty()) {
+            return found;
+        }
         if (Foothold.isValid(map, cell, Direction.DOWN)) {
             found.add(Foothold.floor(cell));
         }
@@ -462,11 +472,16 @@ public final class AntPathFinder {
     /** Every move an insect can make from this foothold. Public so other code (a mind, wandering) can reuse the movement rules. */
     public static void neighbours(CellMap map, Foothold from, MoveSink out) {
         BlockPos c = from.cell();
+        if (from.isWay()) {
+            wayNeighbours(map, from, out);
+            return;
+        }
         if (from.isChannel()) {
             channelNeighbours(map, from, out);
             return;
         }
         intoChannels(map, from, out);
+        intoWays(map, from, out);
         if (from.isFloor()) {
             boolean onSlope = map.isSlope(c);
             for (Direction d : Direction.Plane.HORIZONTAL) {
@@ -664,6 +679,75 @@ public final class AntPathFinder {
         }
     }
 
+    /**
+     * The moves from a way of a tunnel dug by cubes: on into the ways of the blocks round it that are linked with it, over a
+     * side or over an edge (a slope crosses edges), and out by its doors, as out of a channel.
+     */
+    private static void wayNeighbours(CellMap map, Foothold from, MoveSink out) {
+        BlockPos c = from.cell();
+        long way = Spots.named(map.ways(c), from.spot());
+        if (way == 0) {
+            return;
+        }
+        for (int s = 0; s < Spots.STEP_COUNT; s++) {
+            int dx = Spots.stepX(s), dy = Spots.stepY(s), dz = Spots.stepZ(s);
+            if (Spots.facing(way, dx, dy, dz) == 0) {
+                continue;
+            }
+            BlockPos n = c.offset(dx, dy, dz);
+            int blocks = Math.abs(dx) + Math.abs(dy) + Math.abs(dz);
+            for (long next : map.ways(n)) {
+                if (Spots.linked(way, next, dx, dy, dz)) {
+                    StepKind kind = crawl(next);
+                    out.add(Foothold.way(n, Spots.name(next)), kind,
+                            blocks * (kind == StepKind.CRAWL_SHAFT ? SHAFT_COST : kind == StepKind.CRAWL_STEEP ? STEEP_COST : CHANNEL_COST));
+                }
+            }
+            Direction d = blocks == 1 ? Direction.getNearest(dx, dy, dz) : null;
+            if (d == null || !map.isOpen(n) || !map.hasDoor(c, way, d)) {
+                continue;
+            }
+            if (d != Direction.DOWN && Foothold.isValid(map, n, Direction.DOWN)) {
+                out.add(Foothold.floor(n), StepKind.OUT_OF_CHANNEL, CHANNEL_DOOR_COST);
+            }
+            if (d != Direction.UP && Foothold.isValid(map, n, d.getOpposite())) {
+                out.add(new Foothold(n, d.getOpposite()), StepKind.OUT_OF_CHANNEL, CHANNEL_DOOR_COST);
+            }
+        }
+    }
+
+    private static StepKind crawl(long way) {
+        return switch (Spots.kind(way)) {
+            case LEVEL -> StepKind.CRAWL_CHANNEL;
+            case GENTLE -> StepKind.CRAWL_SLOPE;
+            case STEEP -> StepKind.CRAWL_STEEP;
+            case SHAFT -> StepKind.CRAWL_SHAFT;
+        };
+    }
+
+    /** The ways into a tunnel dug by cubes from the floor, wall or ceiling its door is in or beside. */
+    private static void intoWays(CellMap map, Foothold from, MoveSink out) {
+        BlockPos c = from.cell();
+        if (!from.isFloor()) {
+            intoWay(map, c, from.surface(), out);
+        } else if (!map.isSlope(c)) {
+            for (Direction d : Direction.values()) {
+                if (d != Direction.UP) {
+                    intoWay(map, c, d, out);
+                }
+            }
+        }
+    }
+
+    private static void intoWay(CellMap map, BlockPos c, Direction d, MoveSink out) {
+        BlockPos block = c.relative(d);
+        for (long way : map.ways(block)) {
+            if (map.hasDoor(block, way, d.getOpposite())) {
+                out.add(Foothold.way(block, Spots.name(way)), StepKind.INTO_CHANNEL, CHANNEL_DOOR_COST);
+            }
+        }
+    }
+
     /** The moves from a ceiling: down a wall of the cell, on along the ceiling, out round its edge, or let go. */
     private static void ceilingNeighbours(CellMap map, Foothold from, MoveSink out) {
         BlockPos c = from.cell();
@@ -774,9 +858,19 @@ public final class AntPathFinder {
             BlockPos outside = kind == StepKind.INTO_CHANNEL ? from.cell() : to.cell();
             Direction side = Direction.getNearest(outside.getX() - channel.getX(), outside.getY() - channel.getY(),
                     outside.getZ() - channel.getZ());
+            Foothold inside = kind == StepKind.INTO_CHANNEL ? to : from;
+            if (inside.isWay()) {
+                return map.hasDoor(channel, Spots.named(map.ways(channel), inside.spot()), side) ? null
+                        : "the door between " + from + " and " + to + " closed";
+            }
             if (!Channel.has(map.channelSides(channel), side)) {
                 return "the opening between " + from + " and " + to + " closed";
             }
+        }
+        if (from.isWay() && to.isWay()) {
+            return Spots.linked(Spots.named(map.ways(from.cell()), from.spot()), Spots.named(map.ways(to.cell()), to.spot()),
+                    to.cell().getX() - from.cell().getX(), to.cell().getY() - from.cell().getY(), to.cell().getZ() - from.cell().getZ()) ? null
+                    : "the tunnel from " + from + " to " + to + " closed";
         }
         if (kind == StepKind.CRAWL_CHANNEL) {
             Direction d = Direction.getNearest(to.cell().getX() - from.cell().getX(), to.cell().getY() - from.cell().getY(),

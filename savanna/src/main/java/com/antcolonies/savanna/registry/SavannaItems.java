@@ -60,6 +60,10 @@ public class SavannaItems {
     public static final DeferredItem<BlockItem> WET_SILT = ITEMS.registerSimpleBlockItem(SavannaBlocks.WET_SILT);
     public static final DeferredItem<BlockItem> RIVER_MUD = ITEMS.registerSimpleBlockItem(SavannaBlocks.RIVER_MUD);
     /** The honey bees' hives (docs/plans/honey-bees-game.md, stage 1), for putting down by hand in creative. */
+    public static final DeferredItem<BlockItem> SAVANNA_ROOTED_DIRT = ITEMS.registerSimpleBlockItem(RootBlocks.ROOTED_DIRT);
+    public static final DeferredItem<BlockItem> ROOTED_RED_EARTH = ITEMS.registerSimpleBlockItem(RootBlocks.ROOTED_RED_EARTH);
+    public static final DeferredItem<BlockItem> TREE_ROOTS = ITEMS.registerSimpleBlockItem(RootBlocks.TREE_ROOTS);
+    public static final DeferredItem<BlockItem> CLEAR_GLASS = ITEMS.registerSimpleBlockItem(CurtainBlocks.CLEAR_GLASS);
     public static final DeferredItem<BlockItem> HANGING_HIVE = ITEMS.registerSimpleBlockItem(HiveBlocks.HANGING_HIVE);
     public static final DeferredItem<BlockItem> ACACIA_CAVITY_HIVE = ITEMS.registerSimpleBlockItem(HiveBlocks.ACACIA_CAVITY_HIVE);
     public static final DeferredItem<BlockItem> BAOBAB_CAVITY_HIVE = ITEMS.registerSimpleBlockItem(HiveBlocks.BAOBAB_CAVITY_HIVE);
@@ -558,6 +562,23 @@ public class SavannaItems {
     public static final DeferredItem<DeferredSpawnEggItem> MATABELE_QUEEN_SPAWN_EGG =
             ITEMS.register("matabele_queen_spawn_egg",
                     () -> new DeferredSpawnEggItem(SavannaEntities.MATABELE_QUEEN, 0x050505, 0x050505, new Item.Properties()));
+
+    // The driver ants (docs/plans/driver-ants-game, part 1), in their models' browns.
+    public static final DeferredItem<DeferredSpawnEggItem> DRIVER_ANT_SMALL_SPAWN_EGG =
+            ITEMS.register("driver_ant_small_spawn_egg",
+                    () -> new DeferredSpawnEggItem(SavannaEntities.DRIVER_ANT_SMALL, 0x3B1518, 0xE07A3C, new Item.Properties()));
+
+    public static final DeferredItem<DeferredSpawnEggItem> DRIVER_ANT_MEDIUM_SPAWN_EGG =
+            ITEMS.register("driver_ant_medium_spawn_egg",
+                    () -> new DeferredSpawnEggItem(SavannaEntities.DRIVER_ANT_MEDIUM, 0x211C24, 0xA83A2A, new Item.Properties()));
+
+    public static final DeferredItem<DeferredSpawnEggItem> DRIVER_ANT_SOLDIER_SPAWN_EGG =
+            ITEMS.register("driver_ant_soldier_spawn_egg",
+                    () -> new DeferredSpawnEggItem(SavannaEntities.DRIVER_ANT_SOLDIER, 0x1A171F, 0xC2562B, new Item.Properties()));
+
+    public static final DeferredItem<DeferredSpawnEggItem> DRIVER_ANT_QUEEN_SPAWN_EGG =
+            ITEMS.register("driver_ant_queen_spawn_egg",
+                    () -> new DeferredSpawnEggItem(SavannaEntities.DRIVER_ANT_QUEEN, 0x1A171F, 0xE8C9A0, new Item.Properties()));
 
     /** The items of the giant savanna trees' blocks (M7.5), in creative tab order. */
     public static final List<DeferredItem<BlockItem>> TREE_ITEMS = new ArrayList<>();

@@ -950,7 +950,7 @@ final class HoneyBadgerGoals {
 
     /** Whether he would eat this insect now: alive on the ground, no one else's catch, not up in a bush, not led or named. */
     static boolean edible(PreyInsect p) {
-        return p.isAlive() && !p.isRemoved() && !p.held() && !p.duet().on() && !p.led && !p.inBush() && !p.hasCustomName()
+        return p.isAlive() && !p.isRemoved() && !p.held() && !p.duet().on() && !p.led && !p.inBush() && !p.gripped() && !p.hasCustomName()
                 && !(p instanceof PreyFlier f && f.flying());
     }
 

@@ -1,0 +1,60 @@
+# The driver ants' swipe on the bench for each who digs, and by torchlight (swipe_close.film: the plain one by day).
+#   python tools/swipe_films.py swipe_kinds
+cmd gamerule doDaylightCycle false
+cmd gamerule randomTickSpeed 0
+cmd gamerule doMobSpawning false
+cmd weather clear
+cmd time set noon
+view 4
+lens 36
+camera 1.5 -60 0 100 20
+wait 20
+cmd summon item_display 0.75 -59.86 0.92 {CustomName:'"SwipeSpot"'}
+cmd execute positioned 0 -60 0 rotated 0 0 run antcolonies driverbench 1 small wall minecraft:dirt
+cmd tick freeze
+wait 10
+step 2
+aim SwipeSpot
+cam side 0.40 0.18 -0.12
+burst small 130 1
+cam off
+aim off
+cmd tick unfreeze
+wait 5
+cmd execute positioned 0 -60 0 rotated 0 0 run antcolonies driverbench 1 soldier wall minecraft:grass_block
+cmd tick freeze
+wait 10
+step 2
+aim SwipeSpot
+cam side 0.75 0.40 -0.30
+burst soldier 190 1
+cam off
+aim off
+cmd tick unfreeze
+wait 5
+cmd execute positioned 0 -60 0 rotated 0 0 run antcolonies driverbench 1 medium down antcolonies:red_earth
+cmd tick freeze
+wait 10
+step 2
+aim SwipeSpot
+cam side 0.55 0.45 -0.25
+burst down 130 1
+cam off
+aim off
+cmd tick unfreeze
+wait 5
+cmd time set midnight
+cmd execute positioned 0 -60 0 rotated 0 0 run antcolonies driverbench 1 medium wall antcolonies:red_earth
+cmd setblock 2 -60 0 torch
+wait 5
+cmd tick freeze
+wait 10
+step 2
+aim SwipeSpot
+cam side 0.52 0.24 -0.14
+burst torch 180 1
+cam off
+aim off
+cmd tick unfreeze
+wait 5
+quit

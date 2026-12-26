@@ -32,8 +32,8 @@ import net.minecraft.world.phys.Vec3;
  * shared {@link PreyFlier}).
  */
 public class SavannaLocustEntity extends PreyFlier {
-    public static final byte GRAZE = 1, CHARGE = 2, LAUNCH = 3, FLY = 4, GLIDE = 5, LAND = 6;
-    static final String[] CLIPS = {"idle", "graze_chomp", "jump_charge", "jump_launch", "flutter_fly", "swarm_glide", "jump_land"};
+    public static final byte GRAZE = 1, CHARGE = 2, LAUNCH = 3, FLY = 4, GLIDE = 5, LAND = 6, STRUGGLE = 7, KICK = 8;
+    static final String[] CLIPS = {"idle", "graze_chomp", "jump_charge", "jump_launch", "flutter_fly", "swarm_glide", "jump_land", "struggle", "kick"};
     /** Neon's drawn scale (0.30 blocks long). */
     public static final float MODEL_SCALE = 0.145F;
     /** Out from 7:00 to 18:00 (and not in rain). */
@@ -90,7 +90,7 @@ public class SavannaLocustEntity extends PreyFlier {
     /** The crouch leads into the kick-off, the kick-off into its flight; after the landing, calm. */
     @Override
     protected byte after(byte doing) {
-        return doing == CHARGE ? LAUNCH : doing == LAUNCH ? FLY : CALM;
+        return doing == CHARGE ? LAUNCH : doing == LAUNCH ? FLY : doing == KICK && gripped() ? STRUGGLE : CALM;
     }
 
     @Override
@@ -131,12 +131,83 @@ public class SavannaLocustEntity extends PreyFlier {
 
     @Override
     protected int awayNear() {
-        return AWAY_NEAR;
+        return torn ? TORN_NEAR : AWAY_NEAR;
     }
 
     @Override
     protected int awayFar() {
-        return AWAY_FAR;
+        return torn ? TORN_FAR : AWAY_FAR;
+    }
+
+    // --- driver ants (my picks): its hind legs are its defence ---------------------------------------------------------
+
+    /** Out of their jaws it gets this far (blocks): tired, and the smell of the bite goes with it. */
+    private static final int TORN_NEAR = 4, TORN_FAR = 7;
+    /** So long after they have it, every other time, it kicks (ticks); the kick lands at this tick of its clip. */
+    private static final int KICKS_AFTER = 10, KICK_LANDS = 3;
+    private static final int HIND = 4;
+    /** Two alone cannot keep it down for longer (ticks). */
+    private static final int TOO_FEW = 160;
+    private boolean torn;
+    private int kicked, weak;
+
+    @Override
+    public com.antcolonies.savanna.driver.hunt.PreyBug preyBug() {
+        return com.antcolonies.savanna.driver.hunt.PreyBug.SAVANNA_LOCUST;
+    }
+
+    @Override
+    protected byte struggleDoing() {
+        return STRUGGLE;
+    }
+
+    @Override
+    public boolean onItsFeet() {
+        return !flying();
+    }
+
+    @Override
+    protected void struggle() {
+        if (doing() != KICK) {
+            super.struggle();
+        }
+    }
+
+    /** With a hind leg free it kicks the one behind it away. */
+    @Override
+    public void inJaws(com.antcolonies.savanna.driver.hunt.Jaws jaws) {
+        if (doing() == KICK) {
+            if (clipTick() == KICK_LANDS) {
+                for (int leg = HIND + 1; leg >= 0; leg--) {
+                    if (jaws.has(leg)) {
+                        kicked++;
+                        jaws.throwOff(leg, leg % 2 == 0 ? "flinch_l" : "flinch_r");
+                        return;
+                    }
+                }
+            }
+        } else if (jaws.looseFor() == KICKS_AFTER && jaws.tears() % 2 == 0) {
+            setDoing(KICK);
+        }
+    }
+
+    /** Held by both hind legs it cannot leap, however few they are, for a good while; with one of them free nothing holds it. */
+    @Override
+    public boolean breaksFree(com.antcolonies.savanna.driver.hunt.Jaws jaws, boolean enough) {
+        boolean pinned = jaws.has(HIND) && jaws.has(HIND + 1);
+        weak = pinned && !enough ? weak + 1 : 0;
+        return !pinned || weak > TOO_FEW;
+    }
+
+    @Override
+    protected void tornLoose(Vec3 from) {
+        torn = true;
+        super.tornLoose(from);
+        torn = false;
+    }
+
+    public int kicksForTests() {
+        return kicked;
     }
 
     /** Flapping, it glides once its line goes down to its landing (real locusts glide the last of a flight). */
