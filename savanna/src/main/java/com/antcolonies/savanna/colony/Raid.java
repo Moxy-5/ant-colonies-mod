@@ -24,6 +24,7 @@ import com.antcolonies.entity.Wounds;
 import com.antcolonies.fight.FightDiary;
 import com.antcolonies.fight.FightNumbers;
 import com.antcolonies.savanna.SavannaMod;
+import com.antcolonies.savanna.SavannaSpecies;
 import com.antcolonies.savanna.entity.MatabeleEntity;
 import com.antcolonies.savanna.entity.MatabeleLoads;
 import com.antcolonies.savanna.entity.TermiteSoldierEntity;
@@ -437,7 +438,7 @@ public final class Raid implements FightDiary {
      * home from two on their beat, and the judge then found nobody there).
      */
     public static boolean isPrey(AbstractAntEntity insect) {
-        return insect.isAlive() && !insect.isDowned() && !(insect instanceof MatabeleEntity) && !(insect instanceof TermiteSoldierEntity);
+        return insect.isAlive() && !insect.isDowned() && SavannaSpecies.MACROTERMES.equals(insect.species()) && !(insect instanceof TermiteSoldierEntity);
     }
 
     /**

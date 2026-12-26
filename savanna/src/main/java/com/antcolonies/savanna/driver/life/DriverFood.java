@@ -35,7 +35,10 @@ public final class DriverFood implements NurseFood {
 
     public DriverFood(Colony colony) {
         this.colony = colony;
-        colony.setHungerOn(false); // the workers' own hunger: not yet (the field starts as true and is not saved)
+        // (only where it is truly theirs: loading any other colony makes one of every part for a moment, Colony.skipUnused)
+        if (colony.profile().parts().contains("driver_food")) {
+            colony.setHungerOn(false); // the workers' own hunger: not yet (the field starts as true and is not saved)
+        }
     }
 
     public static Optional<DriverFood> of(Colony colony) {

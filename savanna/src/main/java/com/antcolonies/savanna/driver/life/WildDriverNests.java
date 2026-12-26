@@ -127,7 +127,8 @@ public final class WildDriverNests extends SavedData {
             SavannaMod.LOGGER.debug("[driver ants] new land: no nest at the tree at {}: {}", foot.toShortString(), found.why());
             return null;
         }
-        if (moundBelongsNear(level, plan.ground())) {
+        // (from the tree, and from where the queen waits: that is the colony's middle, which the mounds measure from)
+        if (moundBelongsNear(level, plan.ground()) || moundBelongsNear(level, plan.waitPlace())) {
             count(Count.MOUND);
             return null;
         }

@@ -27,7 +27,7 @@ hundred ants do it. Small idle moments may come by chance; the big things never 
 3. **Every part goes home**, alone or by two. Food counts when it arrives, not at the kill.
 4. **The dusk raid** in place of `DriverHunt` and `DriverTrailGoal`, whose crumbs are made from nothing. A limit on the catch.
 5. **The other bugs**, each with its own defence: locust, armored cricket, tarantula. The rhinoceros beetle wins.
-6. **Into the normal game:** colonies that appear by themselves, the queen's guards and the scooping brought in (built, 25 December 2026, in the ants' own copy only); then `master`.
+6. **Into the normal game:** colonies that appear by themselves, the queen's guards and the scooping brought in (built, 25 December 2026); in `master` since then.
 
 Later, a piece of its own: moving house. Beside this: soldiers round the waiting queen, `driver-ants-queen-guard`.
 
@@ -156,3 +156,11 @@ and the bug does its own part in `inJaws` and `breaksFree`. No bug notices an an
 - **A growing nest no longer stops being dug** (`DriverHeadway`): the way from the room to the second hole goes out by the first and over the soil heap, over 1000 ticks for a small one, and
   her walk was cut off after 900: she turned back, so did the next one, for ever. It was so before these two pieces came in (2 of 3 runs). Now a digger or carrier gives up only
   when she has come no nearer for 300 ticks. The test's nest is done after about 6000 ticks in 6 of 6 runs.
+
+## Joined with the normal game (25 December 2026)
+
+- **Termites and Matabele ants do not mind them.** `Fights.isFoe`: an insect of another species is a foe if it is listed, or if its own species has fight numbers; driver ants have none.
+  Else a raid passing a mound at night raised its alarm till morning. A Matabele raid counts termites only (`Raid.isPrey`).
+- **A part of a colony must change nothing in its constructor:** loading any colony makes one of every part for a moment (`Colony.skipUnused`). `DriverFood` turned the hunger off there, so
+  it would have been off for every termite and Matabele colony after a load.
+- A nest keeps 48 from mound places measured from the tree and from the queen's waiting place, for that is the colony's middle.
