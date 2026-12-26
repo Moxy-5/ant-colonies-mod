@@ -95,6 +95,7 @@ More cost little while they hang, but each is a full creature the moment she is 
 Worked out from the places, not tried by a player with a sword. The room begins with none: `/antcolonies curtain real 50`.
 
 ## Weak points
+- In a nest they go over the soil that is really there (`CurtainSoil`, cube by cube): along what hangs from the roof, into the bites in the walls, round what is not dug yet. Before, a nest was a plain box to them and they went through all of that. Strands whose place is still in soil are not there until it is dug. While somebody digs their ways are found anew every 3 seconds at most.
 - Ants on the floor and the roof walk through each other; nobody makes way.
 - On the back wall they climb without a shadow, so from the front it can look as if they hung in the air.
 - `/tick rate` far over 20 makes them stutter.

@@ -187,8 +187,76 @@ class CurtainMotionTest {
         follow(state, ticks, what, CurtainSpace.USUAL);
     }
 
+    /** A room as ants dig it: soil left hanging along the roof, bitten walls, a corner not dug yet, a lump on the floor. */
+    private static CurtainSoil dug(CurtainSpace space, int seed) {
+        return new CurtainSoil(space, (x, y, z) -> {
+            if (y < 0 || y > 2) {
+                return true;
+            }
+            boolean hole = Math.abs(z - space.back() - 0.5F) < 0.5F && y > 1 && Math.abs(x) > 1.9F;
+            if (hole) {
+                return x < 0 ? !space.leftHole() : !space.rightHole();
+            }
+            float side = Math.min(x - space.left(), space.right() - x), end = Math.min(z - space.back(), space.front() - z), in = Math.min(side, end);
+            int cx = Math.round(x * 4), cy = Math.round(y * 4), cz = Math.round(z * 4);
+            if (in < 0) {                       // the walls: bites a cube or two deep
+                return in < -0.5F || CurtainMotion.hash((cx >> 1) * 31 + (cz >> 1), seed + (cy >> 1)) > 0.3F;
+            }
+            boolean way = z < space.back() + 1.0F && Math.abs(x) > 1.0F;
+            if (!way && (2 - y) + in < 0.9F * CurtainMotion.hash((cx >> 1) * 31 + (cz >> 1), seed + 50)) {
+                return true;                    // hanging along the roof's edge
+            }
+            return x > 1 && z > 0.5F || y < 0.25F && x < -1.5F && Math.abs(z) < 0.4F;
+        });
+    }
+
+    /** Whether there is soil right under these feet. */
+    private static boolean treads(CurtainSoil soil, Spot spot) {
+        for (int i = 0; i < 27; i++) {
+            if (soil.isSoil(spot.at.x + 0.09F * (i % 3 - 1), spot.at.y + 0.09F * (i / 3 % 3 - 1), spot.at.z + 0.09F * (i / 9 - 1))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Over a nest's real soil nobody jumps, blinks or is in it: who fills it, thins out, comes and goes. */
+    @Test
+    void nobodyWalksThroughTheSoilOfANest() {
+        CurtainSpace both = new CurtainSpace(-2, 2, -1.5F, 1.5F, true, true, false), one = new CurtainSpace(-2, 2, -1.5F, 1.5F, false, true, false);
+        for (int seed = 0; seed < 2; seed++) {
+            CurtainSpace space = seed % 2 == 0 ? both : one;
+            CurtainSoil soil = dug(space, 900 + seed);
+            follow(new CurtainState(100, 1300, 0, CurtainState.NEVER, new Vector3f(), 0, 0, CurtainState.whole(), CurtainState.NEVER), 30 * 20, "filling a dug nest " + seed, space, soil);
+            follow(new CurtainState(1300, 455, 0, CurtainState.NEVER, new Vector3f(), 0, 0, CurtainState.whole(), CurtainState.NEVER), 30 * 20, "thinning in a dug nest " + seed, space, soil);
+            CurtainState fright = new CurtainState(1300, 1300, 0, 40, new Vector3f(0, 1, 2), 0, 0, CurtainState.whole(), CurtainState.NEVER);
+            follow(fright, 40 + (int) (CurtainMotion.DROP_OVER * 20), "a fright in a dug nest " + seed, space, soil);
+            CurtainMotion motion = new CurtainMotion(PLAN, fright, null, space, soil, false);
+            Spot spot = new Spot();
+            int before = 0, home = 0, walk = 0;
+            for (int k = 0; k < 1300; k++) {
+                motion.place(k, 0, spot);
+                before += spot.gait == Gait.HANG ? 1 : 0;
+                motion.place(k, 40 + CurtainMotion.DROP_OVER * 20.0, spot);
+                home += spot.gait == Gait.HANG ? 1 : 0;
+            }
+            CurtainMotion calm = new CurtainMotion(PLAN, CurtainState.still(1300), null, space, soil, false);
+            for (int t = 0; t < 40 * 20; t++) {
+                for (int i = 0; i < 1300 / CurtainMotion.PASSING; i++) {
+                    calm.passing(i, t, spot);
+                    walk += spot.gait == Gait.WALK && spot.onMass == 0 ? 1 : 0;
+                }
+            }
+            assertTrue(before > 900 && home == before && walk > 5000, "in dug nest " + seed + " only " + before + " hang, " + home + " come home, " + walk + " steps of passers");
+        }
+    }
+
     private static void follow(CurtainState state, int ticks, String what, CurtainSpace space) {
-        CurtainMotion motion = new CurtainMotion(PLAN, state, null, space);
+        follow(state, ticks, what, space, null);
+    }
+
+    private static void follow(CurtainState state, int ticks, String what, CurtainSpace space, CurtainSoil soil) {
+        CurtainMotion motion = new CurtainMotion(PLAN, state, null, space, soil, false);
         Spot spot = new Spot();
         int passing = motion.most(0) / CurtainMotion.PASSING;
         for (int k = -1080; k < motion.most(0); k++) {          // (under 0: who comes and goes; under -1000: who climbs about)
@@ -196,6 +264,8 @@ class CurtainMotionTest {
                 continue;
             }
             Vector3f last = null;
+            Gait was = Gait.GONE;
+            boolean fell = false;
             for (int t = 0; t <= ticks; t++) {          // (the words are put together only when something is wrong: they are slow)
                 if (k < -1000) {
                     if (motion.climber(-k - 1001, t, spot) == null) {
@@ -207,32 +277,37 @@ class CurtainMotionTest {
                     motion.place(k, t, spot);
                 }
                 if (spot.gait == Gait.GONE) {
-                    if (!(last == null || beyond(space, last, -0.29F) || k < -1000 && spot.out < 0.1F)) {
+                    if (!(last == null || beyond(space, last, -0.29F) || k < -1000 && spot.out < 0.1F || soil != null && was == Gait.FALL)) {   // (past a lump under the roof)
                         fail(what + ": ant " + k + " blinks out at tick " + t + " at " + last);
                     }
+                    fell = last != null || fell && t > 0;
                     last = null;
                     continue;
                 }
                 if (!(spot.at.isFinite() && Float.isFinite(spot.turn.lengthSquared()))) {
                     fail(what + ": ant " + k + " at tick " + t + " is " + spot.at);
                 }
-                if (!(!beyond(space, spot.at, 0.41F) && spot.at.y > -0.05F && spot.at.y < 2.05F && spot.at.z > space.back() - 0.1F && spot.at.z < space.front() + 0.1F
+                if (soil == null && !(!beyond(space, spot.at, 0.41F) && spot.at.y > -0.05F && spot.at.y < 2.05F && spot.at.z > space.back() - 0.1F && spot.at.z < space.front() + 0.1F
                         && (space.own() || !beyond(space, spot.at, 0.1F) || spot.at.z < space.back() + 1.0F && spot.at.y > 1.5F))) {
                     fail(what + ": ant " + k + " at tick " + t + " is outside, " + spot.at);
+                }
+                if (soil != null && spot.gait == Gait.WALK && spot.onMass == 0 && !treads(soil, spot)) {
+                    fail(what + ": ant " + k + " walks on air at tick " + t + ", " + spot.at);
                 }
                 if (Math.abs(spot.turn.lengthSquared() - 1.0F) > 0.01F) {
                     fail(what + ": ant " + k + "'s turn at tick " + t);
                 }
-                if (!(last != null || t == 0 || beyond(space, spot.at, -0.29F) || k < -1000 && spot.out < 0.1F)) {
+                if (!(last != null || t == 0 || beyond(space, spot.at, -0.29F) || k < -1000 && spot.out < 0.1F || soil != null && fell)) {
                     fail(what + ": ant " + k + " appears at tick " + t + " at " + spot.at);
                 }
                 if (last != null) {
                     float way = last.distance(spot.at);
-                    if (way > 0.26F) {
+                    if (way > (soil != null && spot.at.y == 0 && spot.onMass == 0 ? 0.40F : 0.26F)) {     // (in a fright, along the edge of what is not dug, she is quick)
                         fail(what + ": ant " + k + " jumped " + way + " blocks at tick " + t + " (" + spot.gait + ") from " + last + " to " + spot.at);
                     }
                 }
                 last = new Vector3f(spot.at);
+                was = spot.gait;
             }
         }
     }

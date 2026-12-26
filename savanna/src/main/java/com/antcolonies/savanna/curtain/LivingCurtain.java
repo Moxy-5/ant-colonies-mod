@@ -233,10 +233,55 @@ public class LivingCurtain extends Entity {
 
     /** The room's ants' ways at this moment. */
     public CurtainMotion motion() {
-        if (motion == null || motion.state != state || motion.space != space) {
-            motion = new CurtainMotion(CurtainPlan.current(), state, motion, space);
+        if (motion == null || motion.state != state || motion.space != space || motion.soil != soil && !space.own()) {
+            boolean under = motion != null && !motion.settled(level().getGameTime());
+            motion = new CurtainMotion(CurtainPlan.current(), state, motion, space, soil, under);
         }
         return motion;
+    }
+
+    /** A nest's soil at the last look, its blocks (the cubes left of each) then, and when that was. */
+    @org.jetbrains.annotations.Nullable
+    private CurtainSoil soil;
+    private long[] blocks = {};
+    private CurtainSpace lookedIn;
+    private long lookedAt;
+    /** While somebody digs the ants' ways are found anew this often at most (ticks, a pick). */
+    private static final int LOOKS = 60;
+
+    /**
+     * Looks at the soil round a nest's room, so that its ants go over what is there. Cheap when nothing was dug. For the server's
+     * real ants and in every player's game; not in a fright, when all are on their ways.
+     */
+    public void lookAtSoil() {
+        long time = level().getGameTime();
+        if (space.own() || soil != null && (state.dropping() || Math.abs(time - lookedAt) < LOOKS)) {
+            return;
+        }
+        long[] now = new long[CurtainSoil.WIDE * CurtainSoil.HIGH * CurtainSoil.DEEP];
+        BlockPos[] at = new BlockPos[now.length];
+        for (int i = 0; i < now.length; i++) {
+            at[i] = BlockPos.containing(toWorld(new Vector3f(CurtainSoil.X0 + i % CurtainSoil.WIDE + 0.5F,
+                    CurtainSoil.Y0 + i / CurtainSoil.WIDE / CurtainSoil.DEEP + 0.5F, CurtainSoil.Z0 + i / CurtainSoil.WIDE % CurtainSoil.DEEP + 0.5F)));
+            if (!LandReady.at(level(), at[i])) {
+                return;
+            }
+            now[i] = com.antcolonies.cubes.CutSoils.remaining(level(), at[i]);
+        }
+        if (soil != null && space.equals(lookedIn) && java.util.Arrays.equals(now, blocks)) {
+            return;
+        }
+        blocks = now;
+        lookedIn = space;
+        lookedAt = time;
+        soil = new CurtainSoil(space, (x, y, z) -> {
+            int i = ((Mth.floor(y - CurtainSoil.Y0) * CurtainSoil.DEEP) + Mth.floor(z - CurtainSoil.Z0)) * CurtainSoil.WIDE + Mth.floor(x - CurtainSoil.X0);
+            if (now[i] == 0 || now[i] == -1L) {
+                return now[i] != 0;
+            }
+            Vec3 in = toWorld(new Vector3f(x, y, z)).subtract(Vec3.atLowerCornerOf(at[i]));
+            return (now[i] >>> com.antcolonies.cubes.CubeMask.index(Mth.floor(in.x * 4), Mth.floor(in.y * 4), Mth.floor(in.z * 4)) & 1) != 0;
+        });
     }
 
     // ---------------------------------------------------------------- living
@@ -326,6 +371,9 @@ public class LivingCurtain extends Entity {
     private void keepReal(ServerLevel server) {
         if (real == 0 && held.isEmpty()) {
             return;
+        }
+        if (soil == null || tickCount % 10 == 4) {
+            lookAtSoil();
         }
         CurtainPlan plan = CurtainPlan.current();
         CurtainMotion ways = motion();

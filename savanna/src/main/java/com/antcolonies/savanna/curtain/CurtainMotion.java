@@ -1,6 +1,7 @@
 package com.antcolonies.savanna.curtain;
 
 import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -61,6 +62,8 @@ public final class CurtainMotion {
         final float[] p, n, d;
         /** Distance along at which she steps onto the mass. */
         float mass;
+        /** The most she sways to a side of the straight way (blocks). */
+        float weaves = 0.09F;
 
         Way(List<float[]> points) {
             int count = points.size();
@@ -86,7 +89,7 @@ public final class CurtainMotion {
             if (span < 0.25F) {
                 return;
             }
-            float off = Math.min(0.09F, span * 0.12F) * (float) (Math.sin(Math.PI * t) * Math.sin(5.0F * span * t + p[0] * 40.0F + p[2] * 90.0F));
+            float off = Math.min(weaves, span * 0.12F) * (float) (Math.sin(Math.PI * t) * Math.sin(5.0F * span * t + p[0] * 40.0F + p[2] * 90.0F));
             int b = a + 3;
             float dx = (p[b] - p[a]) / span, dy = (p[b + 1] - p[a + 1]) / span, dz = (p[b + 2] - p[a + 2]) / span;
             place.add((dy * n[a + 2] - dz * n[a + 1]) * off, (dz * n[a] - dx * n[a + 2]) * off, (dx * n[a + 1] - dy * n[a]) * off);
@@ -107,14 +110,21 @@ public final class CurtainMotion {
         }
     }
 
+    /** No way leads there. */
+    private static final Way NONE = new Way(List.of(new float[6], new float[6]));
+
     private final CurtainPlan plan;
     public final CurtainState state;
     public final CurtainSpace space;
+    /** A nest's soil as it really is, over which its ants go; null in {@link CurtainRoom} (a plain box), and as long as it is not looked at yet. */
+    @org.jetbrains.annotations.Nullable
+    public final CurtainSoil soil;
     /** The longest way in or out (seconds): with one hole shut the ants of its side have the whole roof to cross. */
     private final float longest;
     /** Each ant's way home from a hole, made when first asked for: past the roof's missing blocks, so by which are missing. */
     private final Map<Integer, Way[]> fromHole = new HashMap<>();
     private final Way[] fromFloor;
+    private final BitSet buried;
     /** The ways of those who were only passing when a fright came, out of the room; and of those who visit the queen. */
     private final Map<Integer, Way> out = new HashMap<>();
     private final Map<Long, Way> visits;
@@ -130,17 +140,41 @@ public final class CurtainMotion {
 
     /** {@code before}: this curtain's motion until now, whose ways are kept. */
     public CurtainMotion(CurtainPlan plan, CurtainState state, CurtainMotion before, CurtainSpace space) {
+        this(plan, state, before, space, null, false);
+    }
+
+    /**
+     * {@code soil}: what the room is dug out of. {@code under}: somebody is on her way just now, so the ways of the soil before are kept
+     * (who only passes through keeps hers to its end anyway).
+     */
+    public CurtainMotion(CurtainPlan plan, CurtainState state, CurtainMotion before, CurtainSpace space, @org.jetbrains.annotations.Nullable CurtainSoil soil, boolean under) {
         this.plan = plan;
         this.state = state;
         this.space = space;
-        longest = space.leftHole() && space.rightHole() ? 6.5F : 9.5F;
-        boolean same = before != null && before.plan == plan && before.space.equals(space);
+        this.soil = space.own() ? null : soil;
+        longest = (space.leftHole() && space.rightHole() ? 6.5F : 9.5F) + (space.own() ? 0.0F : 2.0F);
+        boolean room = before != null && before.plan == plan && before.space.equals(space), same = room && (before.soil == this.soil || under && before.soil != null);
         for (int gaps : new int[] {state.missing(), state.before()}) {
             Way[] known = same ? before.fromHole.get(gaps) : null;
             fromHole.put(gaps, known != null ? known : new Way[plan.slots.size()]);
         }
-        visits = same ? before.visits : new HashMap<>();
+        visits = same || room && before.soil != null ? before.visits : new HashMap<>();
         fromFloor = new Way[state.dropping() ? plan.slots.size() : 0];
+        buried = this.soil == null ? new BitSet() : before != null && before.plan == plan && before.soil == this.soil ? before.buried : buried(plan, this.soil);
+    }
+
+    /** The places that are still in soil, with all that hang under them, and those that whoever climbs there would go through soil to. */
+    private static BitSet buried(CurtainPlan plan, CurtainSoil soil) {
+        BitSet in = new BitSet();
+        for (Slot slot : plan.slots) {
+            Vector3f back = slot.back(), out = slot.out(), at = new Vector3f(slot.at()).fma(slot.size().middle, back);
+            float off = slot.size().middle + OVER * 0.5F;
+            if (slot.up() >= 0 && in.get(slot.up()) || soil.isSoil(at.x, at.y, at.z) || soil.isSoil(at.x + out.x * off, at.y, at.z + out.z * off)
+                    || soil.isSoil(at.x + out.x * 2.0F * off, at.y, at.z + out.z * 2.0F * off)) {
+                in.set(slot.index());           // (each hangs on an earlier one)
+            }
+        }
+        return in;
     }
 
     /** How many places have anybody to work out at all. */
@@ -185,9 +219,24 @@ public final class CurtainMotion {
     public void place(int k, double now, Spot spot) {
         placed(k, now, spot);
         onGround(spot);
+        inSoil(plan.slots.get(k).size(), spot);
+    }
+
+    /** Whose body would be in the soil is not there: her place is not dug yet. */
+    private void inSoil(CurtainPlan.Size size, Spot spot) {
+        if (soil != null && spot.gait != Gait.GONE) {
+            spot.turn.transform(ahead.set(0.0F, size.middle, 0.0F)).add(spot.at);
+            if (soil.isSoil(ahead.x, ahead.y, ahead.z)) {
+                spot.gait = Gait.GONE;
+            }
+        }
     }
 
     private void placed(int k, double now, Spot spot) {
+        if (buried.get(k)) {
+            spot.gait = Gait.GONE;
+            return;
+        }
         if (state.dropping() && now >= state.dropAt()) {
             dropped(k, (float) ((now - state.dropAt()) / 20.0), spot);
         } else {
@@ -247,7 +296,8 @@ public final class CurtainMotion {
             spot.gait = Gait.GONE;
             return;
         }
-        follow(wayFromHole(slot, gaps), slot, s * slot.size().pace * BRISK, true, spot);
+        Way way = wayFromHole(slot, gaps);
+        follow(way, slot, way == NONE ? 1.0F : s * slot.size().pace * BRISK, true, spot);
     }
 
     private void leaving(Slot slot, float s, int gaps, Spot spot) {
@@ -335,7 +385,10 @@ public final class CurtainMotion {
     /** The {@code i}th of those who come and go all the time; places her at {@code now}. Returns whose size she has. */
     public Slot passing(int i, double now, Spot spot) {
         Slot her = passes(i, now, spot);
-        onGround(spot);
+        if (her != null) {
+            onGround(spot);
+            inSoil(her.size(), spot);
+        }
         return her;
     }
 
@@ -343,6 +396,9 @@ public final class CurtainMotion {
         spot.gait = Gait.GONE;
         boolean fled = state.dropping() && now >= state.dropAt();
         double then = fled ? state.dropAt() : now;
+        if (this.visits.size() > 400) {         // (those of now are found again, over the soil of now)
+            this.visits.clear();
+        }
         boolean visits = i % VISITS == 0;
         float round = visits ? 40.0F + 16.0F * hash(i, 101) : 17.0F + 9.0F * hash(i, 101);
         double t = then / 20.0 + round * hash(i, 102);
@@ -353,10 +409,15 @@ public final class CurtainMotion {
             return null;
         }
         Slot slot = plan.slots.get((int) (hash((int) turn * 31 + i, 103) * hanging));
-        if (slot.size() == CurtainPlan.Size.GRUB && visits || !visits && (slot.layer() == CurtainPlan.Layer.CORE || rooflessAt(slot, setOff, fled))) {
+        if (slot.size() == CurtainPlan.Size.GRUB && visits || !visits && (slot.layer() == CurtainPlan.Layer.CORE || buried.get(slot.index()) || rooflessAt(slot, setOff, fled))) {
             return slot;
         }
-        passing(visits ? visit(i, turn) : wayFromHole(slot, state.dropping() ? state.before() : state.missing()), slot, i, visits ? 3.0F + 5.0F * hash((int) turn, i) : 0.0F, t - turn * round, spot);
+        Way way = visits ? visit(i, turn) : soil != null ? this.visits.computeIfAbsent(turn * 1000 + i, key -> overSoil(slot, (int) turn * 31 + i))
+                : wayFromHole(slot, state.dropping() ? state.before() : state.missing());
+        if (way == NONE) {
+            return slot;
+        }
+        passing(way, slot, i, visits ? 3.0F + 5.0F * hash((int) turn, i) : 0.0F, t - turn * round, spot);
         if (fled && spot.gait != Gait.GONE) {
             flees(slot.size(), i, (float) ((now - state.dropAt()) / 20.0), spot);
         }
@@ -405,6 +466,7 @@ public final class CurtainMotion {
             flees(her.size(), 1000 + i, (float) ((now - state.dropAt()) / 20.0), spot);
             onGround(spot);
         }
+        inSoil(her.size(), spot);
         return her;
     }
 
@@ -419,6 +481,22 @@ public final class CurtainMotion {
             return;
         }
         float fall = fallTime(spot.at.y), side = spot.at.x < 0 ? -1.0F : 1.0F, y = spot.at.y;
+        if (soil != null && spot.onMass == 0) { // on the soil she does not let go: she runs over it to the hole
+            Way way = out.get(i);
+            if (way == null) {
+                List<float[]> over = soil.out(space.holeSide(spot.at.x) > 0, spot.at, spot.turn.transform(new Vector3f(0, 1, 0)), i);
+                out.put(i, way = over == null ? NONE : onSoil(over));
+            }
+            float ran = t * size.pace * FRIGHT;
+            if (way == NONE || ran >= way.length()) {
+                spot.gait = Gait.GONE;
+                return;
+            }
+            q.set(spot.turn);
+            along(way, ran, true, spot);
+            spot.turn.set(q.slerp(spot.turn, Math.min(1.0F, t / 0.25F)));
+            return;
+        }
         spot.onMass = 0.0F;
         if (Math.abs(spot.at.x) > space.wall(side) - 0.04F && y > 1.5F) {   // in the mouth of a burrow: off through it
             spot.at.x += side * t * size.pace * FRIGHT;
@@ -464,11 +542,11 @@ public final class CurtainMotion {
 
     /** From a hole over the roof, down a wall and over the floor to the queen's side; another place each time. */
     private Way visit(int i, long turn) {
-        if (visits.size() > 400) {
-            visits.clear();
-        }
         return visits.computeIfAbsent(turn * 1000 + i, key -> {
             int dice = (int) turn * 31 + i;
+            if (soil != null) {
+                return visitOverSoil(dice);
+            }
             float side = space.holeSide(hash(dice, 110) - 0.5F);
             // (from her side's wall she comes to the queen's front or end without crossing her)
             float angle = (float) Math.toRadians(-15.0F + 80.0F * hash(dice, 111));
@@ -508,7 +586,7 @@ public final class CurtainMotion {
     /** The {@code i}th of the queen's court: she tends her, turns, goes a few steps off to the brood or to look about, and comes back. A fright does not move them. */
     public void court(int i, double now, Spot spot) {
         Nurse nurse = COURT[i];
-        if (!space.has(nurse.x(), nurse.z())) {
+        if (!space.has(nurse.x(), nurse.z()) || soil != null && soil.floorAt(nurse.x(), nurse.z()) > CurtainSoil.LUMP) {
             spot.gait = Gait.GONE;              // there is still soil where she would stand
             return;
         }
@@ -521,7 +599,12 @@ public final class CurtainMotion {
         qz /= len;
         // the other place: away from the queen, to one side or the other
         float off = 0.12F + 0.14F * hash(i * 53 + turn, 303), aside = (hash(i * 53 + turn, 304) - 0.5F) * 0.5F;
-        float dx = -qx * off - qz * aside, dz = -qz * off + qx * aside, way = (float) Math.sqrt(dx * dx + dz * dz), takes = Math.max(0.8F, way / (nurse.size().pace * 0.75F));
+        float dx = -qx * off - qz * aside, dz = -qz * off + qx * aside;
+        for (int n = 0; soil != null && n < 4 && !free(nurse.x(), nurse.z(), dx, dz); n++) {      // (soil there: not so far)
+            dx *= n < 3 ? 0.6F : 0.02F;
+            dz *= n < 3 ? 0.6F : 0.02F;
+        }
+        float way = (float) Math.sqrt(dx * dx + dz * dz), takes = Math.max(0.8F, way / (nurse.size().pace * 0.75F));
         float here = round * (0.30F + 0.20F * hash(i, 305)), there = Math.max(1.0F, round - here - 2.0F * takes);
         float toQueen = (float) Math.atan2(-qx, -qz), out = (float) Math.atan2(-dx, -dz), back = out + (float) Math.PI;
         float look = out + (hash(i * 53 + turn, 306) - 0.5F) * 2.0F;
@@ -558,6 +641,18 @@ public final class CurtainMotion {
         float u = Math.min(1.0F, since / 0.7F);
         spot.at.set(space.insideX(nurse.x() + dx * far), 0.0F, space.insideZ(nurse.z() + dz * far));
         spot.turn.rotationY(was + (float) Math.IEEEremainder(is - was, Math.PI * 2) * u * u * (3.0F - 2.0F * u));
+        onGround(spot);
+        inSoil(nurse.size(), spot);
+    }
+
+    /** Whether no soil stands in her way over the floor, nor close beside its end. */
+    private boolean free(float x, float z, float dx, float dz) {
+        for (float u = 0.25F; u < 1.3F; u += 0.25F) {
+            if (soil.top(space.insideX(x + dx * u), space.insideZ(z + dz * u)) > 0.0F) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** Which way one of the court walked when she came back to the queen in her round {@code turn}. */
@@ -566,9 +661,57 @@ public final class CurtainMotion {
         return (float) (Math.atan2(qx * off + qz * aside, qz * off - qx * aside) + Math.PI);
     }
 
+    /** A way over the soil as {@link CurtainSoil} found it. */
+    private static Way onSoil(List<float[]> points) {
+        Way way = new Way(points);
+        way.weaves = 0.03F;                     // (so far to both sides there is soil under her)
+        way.mass = Float.MAX_VALUE;
+        return way;
+    }
+
+    /** From a hole over the soil to the ants that hold her, and down them. */
+    private Way overSoil(Slot slot, int dice) {
+        Slot top = top(slot);
+        Vector3f out = top.out();
+        float near = space.holeSide(top.at().x);
+        for (float side = near;; side = -near) {
+            for (float beside = 0.08F; beside >= 0.0F; beside -= 0.08F) {   // (she steps on from outside, or right where the topmost hangs)
+                List<float[]> points = soil.fromHole(side > 0, top.at().x + out.x * beside, top.at().z + out.z * beside, true, dice);
+                if (points != null) {
+                    int onMass = points.size() - 1;
+                    chain(points, slot);
+                    Way way = onSoil(points);
+                    way.mass = way.d[onMass];
+                    return way;
+                }
+            }
+            if (side != near || !(near > 0 ? space.leftHole() : space.rightHole())) {
+                return NONE;
+            }
+        }
+    }
+
+    /** From a hole over the soil to a free place on the floor at the queen's side. */
+    private Way visitOverSoil(int dice) {
+        for (int n = 0; n < 5; n++) {
+            int cast = dice + n * 7919;
+            float side = space.holeSide(hash(cast, 110) - 0.5F);
+            Vector3f goal = new Vector3f();
+            ring((float) Math.toRadians(-15.0F + 80.0F * hash(cast, 111)), 0.10F + 0.10F * hash(cast, 112), goal);
+            List<float[]> points = soil.fromHole(side > 0, space.insideX(side * goal.x), space.insideZ(-Math.max(0.45F, Math.abs(goal.z))), false, cast);
+            if (points != null) {
+                return onSoil(points);
+            }
+        }
+        return NONE;
+    }
+
     private Way wayFromHole(Slot slot, int gaps) {
         Way[] ways = fromHole.computeIfAbsent(gaps, m -> new Way[plan.slots.size()]);
         Way way = ways[slot.index()];
+        if (way == null && soil != null) {
+            way = ways[slot.index()] = overSoil(slot, slot.index());
+        }
         if (way == null) {
             List<float[]> points = new ArrayList<>();
             Slot top = top(slot);
@@ -592,6 +735,22 @@ public final class CurtainMotion {
         if (way == null && !stays) {
             way = fromFloor[slot.index()] = wayOut(floor.x, floor.z, slot.index());
         } else if (way == null) {
+            if (soil != null) {
+                Slot top = top(slot);
+                Vector3f out = top.out();
+                List<float[]> over = soil.up(space.holeSide(floor.x) > 0, floor.x, floor.z, top.at().x + out.x * 0.08F, top.at().z + out.z * 0.08F, slot.index());
+                if (over == null) {
+                    over = soil.up(space.holeSide(floor.x) > 0, floor.x, floor.z, top.at().x, top.at().z, slot.index());
+                }
+                if (over == null) {
+                    return fromFloor[slot.index()] = NONE;
+                }
+                int onMass = over.size() - 1;
+                chain(over, slot);
+                way = fromFloor[slot.index()] = onSoil(over);
+                way.mass = way.d[onMass];
+                return way;
+            }
             List<float[]> points = new ArrayList<>();
             climb(points, floor.x, floor.z, floor.x < 0 ? -1.0F : 1.0F, slot.index());
             way = fromFloor[slot.index()] = down(points, slot, top(slot), state.missing());
@@ -634,6 +793,10 @@ public final class CurtainMotion {
 
     /** From the floor up a wall and out by the nearer hole. */
     private Way wayOut(float x, float z, int dice) {
+        if (soil != null) {
+            List<float[]> over = soil.out(space.holeSide(x) > 0, x, z, dice);
+            return over == null ? NONE : onSoil(over);
+        }
         List<float[]> points = new ArrayList<>();
         float side = x < 0 ? -1.0F : 1.0F;
         climb(points, x, z, side, dice);
@@ -660,6 +823,14 @@ public final class CurtainMotion {
         round(points, top.at().x + out.x * beside, top.at().z + out.z * beside, gaps);
         points.add(point(top.at().x + out.x * beside, CurtainPlan.ROOF - 0.005F, top.at().z + out.z * beside, 0, -1, 0));
         int onMass = points.size() - 1;
+        chain(points, slot);
+        Way way = new Way(points);
+        way.mass = way.d[onMass];
+        return way;
+    }
+
+    /** Down the backs of the ants that hold her, to her own place. */
+    private void chain(List<float[]> points, Slot slot) {
         List<Slot> chain = new ArrayList<>();
         for (Slot s = slot; s.up() >= 0; s = plan.slots.get(s.up())) {
             chain.add(plan.slots.get(s.up()));
@@ -673,9 +844,6 @@ public final class CurtainMotion {
         }
         Vector3f back = slot.back();
         points.add(point(slot.at().x, slot.at().y, slot.at().z, back.x, back.y, back.z));
-        Way way = new Way(points);
-        way.mass = way.d[onMass];
-        return way;
     }
 
     /** Along the roof from the last of {@code points} towards {@code x z}: round the blocks that are missing, where there is a way round. */
@@ -765,6 +933,7 @@ public final class CurtainMotion {
         }
         floor.x = space.insideX(floor.x);
         floor.z = space.insideZ(floor.z);
+        inside(floor);
         // (who stood on the queen or the floor scrambles off)
         float fall = Math.max(fallTime(y0), (float) Math.sqrt(sq(floor.x - spot.at.x) + sq(floor.z - spot.at.z)) / 1.8F), since = t - go;
         float yaw = (float) (Math.PI * 2 * hash(k, 15));
@@ -811,6 +980,7 @@ public final class CurtainMotion {
                 between(x, z, angle, far, turnTo, out, hop, Math.max(0.0F, u - 0.06F), ahead);
                 a.sub(ahead);
                 facing(ahead.set(a), up.set(0, 1, 0), spot.turn);
+                inside(spot.at);
                 spot.gait = Gait.WALK;
                 spot.walked = walked + u * way;
                 return;
@@ -827,6 +997,7 @@ public final class CurtainMotion {
                 float stand = last ? Math.max(end, busy) : busy + rests;
                 if (since < stand) {
                     spot.at.set(x, 0, z);
+                    inside(spot.at);
                     spot.turn.rotationY(heading);
                     spot.gait = Gait.STAND;
                     spot.walked = walked;
@@ -837,13 +1008,20 @@ public final class CurtainMotion {
             busy += rests;
         }
         float d = (since - Math.max(end, busy)) * slot.size().pace * BRISK * 1.25F;
-        Way way = wayFromFloor(slot, a.set(x, 0, z), stays);
+        inside(a.set(x, 0, z));
+        Way way = wayFromFloor(slot, a, stays);
         if (stays) {
             follow(way, slot, d, true, spot);
         } else if (d < way.length()) {          // her roof is gone: up the wall and out
             along(way, d, true, spot);
         } else {
             spot.gait = Gait.GONE;
+        }
+    }
+
+    private void inside(Vector3f at) {
+        if (soil != null) {
+            soil.inside(at);
         }
     }
 
@@ -902,6 +1080,12 @@ public final class CurtainMotion {
     }
 
     private void onGround(Spot spot) {
+        if (soil != null && spot.at.y < 0.25F && spot.gait != Gait.GONE) {
+            float high = soil.floorAt(spot.at.x, spot.at.z);
+            if (high <= CurtainSoil.LUMP) {
+                spot.at.y = Math.max(spot.at.y, high);
+            }
+        }
         if (space.own() && spot.at.y < 0.25F && spot.gait != Gait.GONE) {
             spot.at.y = Math.max(spot.at.y, ground(spot.at.x, spot.at.z));
         }
